@@ -3,7 +3,7 @@
 /* Elunea v9 — public browser application. No provider secret belongs here. */
 const SUPABASE_URL = 'https://hfosegnpsqdpadtsrdcf.supabase.co';
 const SUPABASE_PUBLIC_KEY = 'sb_publishable_AZigMzMr9ikP29gkIs--rw_OWWPDxoo';
-const EDGE_URL = `${SUPABASE_URL}/functions/v1/ai-gateway`;
+const EDGE_URL = `${SUPABASE_URL}/functions/v1/ai-gateway-v10`;
 const BUCKET = 'aelys-creations';
 const PING_ROUNDS_KEY = 'elunea_pingpong_rounds_v9';
 const STORE = {
