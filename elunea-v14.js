@@ -39,15 +39,14 @@ const CATALOG_FALLBACK = [
 
 const $ = id => document.getElementById(id);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `elunea-${Date.now()}-${Math.random().toString(16).slice(2)}`);
-const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
-const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+let storageScope = 'guest';
+const scopedKey = key => `elunea:${storageScope}:${key}`;
+const read = (key, fallback) => { try { const scoped=localStorage.getItem(scopedKey(key)); const raw=scoped===null && storageScope==='guest' ? localStorage.getItem(key) : scoped; if(scoped===null && raw!==null && storageScope==='guest') localStorage.setItem(scopedKey(key),raw); return raw===null ? fallback : (JSON.parse(raw) ?? fallback); } catch { return fallback; } };
+const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
 let supa = null, user = null, session = null, providersState = {}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
-let chats = read(STORE.chats, []), currentChatId = localStorage.getItem(STORE.current) || '';
-const storedRolesRaw = read(STORE.roles, null);
-const hasStoredRoles = Array.isArray(storedRolesRaw);
-const storedRoles = hasStoredRoles ? storedRolesRaw : DEFAULT_AGENTS;
+let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
 function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
   const normalized = (Array.isArray(source) ? source : []).filter(agent => agent && typeof agent === 'object').map((agent,index)=>({
     id:agent.id || `legacy-${index}-${String(agent.name||'role').toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
@@ -63,10 +62,27 @@ function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
   }
   return normalized;
 }
-let roles = normalizeAndExtendRoles(storedRoles, hasStoredRoles);
-let projects = read(STORE.projects, []);
-let settings = read(STORE.settings, {provider:'auto'}), teamSettings = read(STORE.team, {synthesis:true});
-let tasks = read(STORE.tasks, []), zipQueue = read(STORE.zip, []), attachments = [], currentModelUrl = null;
+function loadScopedState(nextScope) {
+  storageScope = nextScope;
+  chats = read(STORE.chats, []);
+  currentChatId = read(STORE.current, '') || '';
+  const storedRolesRaw = read(STORE.roles, null);
+  roles = normalizeAndExtendRoles(Array.isArray(storedRolesRaw) ? storedRolesRaw : DEFAULT_AGENTS, Array.isArray(storedRolesRaw));
+  projects = read(STORE.projects, []);
+  settings = read(STORE.settings, {provider:'auto'});
+  teamSettings = read(STORE.team, {synthesis:true});
+  tasks = read(STORE.tasks, []);
+  zipQueue = read(STORE.zip, []);
+}
+function switchStorageScope(nextUser) {
+  const nextScope = nextUser?.id ? `user:${nextUser.id}` : 'guest';
+  if (storageScope === nextScope) return false;
+  saveLocal();
+  loadScopedState(nextScope);
+  return true;
+}
+loadScopedState('guest');
+let attachments = [], currentModelUrl = null;
 let isSending = false;
 
 function toast(message) {
@@ -84,7 +100,7 @@ function currentChat() {
   return chat;
 }
 function saveLocal() {
-  write(STORE.chats,chats); localStorage.setItem(STORE.current,currentChatId);
+  write(STORE.chats,chats); write(STORE.current,currentChatId);
   renderChats();
   write(STORE.roles,roles); write(STORE.projects,projects); write(STORE.settings,settings);
   write(STORE.team,teamSettings); write(STORE.tasks,tasks); write(STORE.zip,zipQueue);
@@ -215,12 +231,12 @@ async function initSupabase() {
   supa = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data,error} = await supa.auth.getSession();
   if (error) setStatus('authStatus',error.message,true);
-  session = data?.session || null; user = session?.user || null; updateAccount();
+  session = data?.session || null; user = session?.user || null; switchStorageScope(user); updateAccount();
   if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); }
   supa.auth.onAuthStateChange((_event,next) => {
-    session=next; const previous=user?.id; user=next?.user || null; updateAccount();
-    if (user && user.id!==previous) setTimeout(async()=>{await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
-    if (!user) { providersState={}; renderProviders(); }
+    session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
+    if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
+    if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
 }
 function updateAccount() {
@@ -239,7 +255,7 @@ async function authenticate(mode) {
   setStatus('authStatus',mode==='signup'?'Création du compte…':'Connexion…');
   const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
   if (result.error) return setStatus('authStatus',result.error.message,true);
-  session=result.data.session || null; user=result.data.user || result.data.session?.user || null; updateAccount();
+  session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
   if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
   if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
 }
@@ -515,7 +531,7 @@ function bindEvents() {
   $('refreshLibrary').onclick=loadLibrary;$('librarySearch').oninput=loadLibrary;
   $('createProject').onclick=()=>{const name=$('newProjectName').value.trim();if(!name)return toast('Saisissez un nom de projet.');projects.unshift({id:uid(),name,description:'Espace de travail Elunea',createdAt:new Date().toISOString()});$('newProjectName').value='';saveLocal();renderProjects();saveWorkspace();};
   $('projectGrid').addEventListener('click',event=>{const rename=event.target.closest('[data-project-rename]');const remove=event.target.closest('[data-project-delete]');if(rename){const item=projects.find(project=>project.id===rename.dataset.projectRename);const name=prompt('Nouveau nom du projet :',item?.name||'');if(name?.trim()){item.name=name.trim();saveLocal();renderProjects();saveWorkspace();}}if(remove){const item=projects.find(project=>project.id===remove.dataset.projectDelete);if(item&&confirm(`Supprimer le projet « ${item.name} » ?`)){projects=projects.filter(project=>project.id!==item.id);saveLocal();renderProjects();saveWorkspace();}}});
-  $('refreshProviders').onclick=refreshProviders;$('signIn').onclick=()=>authenticate('signin');$('signUp').onclick=()=>authenticate('signup');$('signOut').onclick=async()=>{if(supa){const {error}=await supa.auth.signOut();if(error)toast(error.message);session=null;user=null;updateAccount();providersState={};renderProviders();}};
+  $('refreshProviders').onclick=refreshProviders;$('signIn').onclick=()=>authenticate('signin');$('signUp').onclick=()=>authenticate('signup');$('signOut').onclick=async()=>{if(supa){const {error}=await supa.auth.signOut();if(error)toast(error.message);session=null;user=null;switchStorageScope(null);updateAccount();providersState={};renderProviders();renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadLibrary();}};
   $('saveWorkspace').onclick=saveWorkspace;$('exportBackup').onclick=exportBackup;$('importBackup').onclick=()=>$('importBackupFile').click();$('importBackupFile').onchange=async event=>{if(event.target.files[0])await importBackup(event.target.files[0]);event.target.value='';};
   $('clearTasks').onclick=()=>{if(confirm('Effacer l’historique local des tâches ?')){tasks=[];saveLocal();renderTasks();}};
 }
