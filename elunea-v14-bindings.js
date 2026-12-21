@@ -1,7 +1,7 @@
 window.addEventListener('DOMContentLoaded',()=>{
  const bind=(id,fn)=>{const e=document.getElementById(id);if(e)e.addEventListener('click',()=>Promise.resolve(fn()).catch(err=>toast(err.message)));};
  bind('v14VoiceStart',v14StartVoice);bind('v14VoiceStop',v14StopVoice);bind('v14SpeakToggle',v14SayLast);
- bind('v14CameraStart',v14StartCamera);bind('v14CameraCapture',v14CaptureCamera);bind('v14VisionAnalyze',v14AnalyzeImage);
+ bind('v14CameraStart',v14StartCamera);bind('v14CameraStop',v14StopCamera);bind('v14CameraCapture',v14CaptureCamera);bind('v14VisionAnalyze',v14AnalyzeImage);
  bind('v14WikiSearch',v14WikiSearch);bind('v14CodeReview',v14ReviewCode);bind('v14ScadBuild',v14MakeScad);bind('v14ScadDownload',v14DownloadScad);
  bind('v14SimHigh',()=>{v14SimValues[document.getElementById('v14SimPin').value]=1;v14RenderSim();});
  bind('v14SimLow',()=>{v14SimValues[document.getElementById('v14SimPin').value]=0;v14RenderSim();});
