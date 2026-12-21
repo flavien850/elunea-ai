@@ -293,3 +293,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){
   .quick-orb,.quick-orb:before,.quick-orb:after,.quick-wave i{animation:none!important}
 }
+
+.quick-replay-button{min-height:40px;padding:8px 10px;border:1px solid rgba(166,173,226,.17);border-radius:11px;background:rgba(255,255,255,.025);color:#bac5e2;font-size:10px}
+.quick-replay-button:disabled{opacity:.42}
+.quick-replay-button:not(:disabled):hover{border-color:rgba(173,157,255,.42);background:rgba(173,157,255,.08)}
+@media(max-width:760px){.quick-replay-button{min-height:44px;padding:8px 9px}}
