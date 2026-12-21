@@ -297,7 +297,7 @@ async function refreshProviders() {
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     catalog = Array.isArray(data.catalog) ? data.catalog : CATALOG_FALLBACK;
-    renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
+    renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics(); updateActionAvailability();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
   } catch (error) { providersStatusLoaded=false; updateActionAvailability(); toast(`Statut des fournisseurs : ${error.message}`); }
 }
