@@ -8,7 +8,7 @@ Les changements sont préparés dans la branche elunea-v14-installation. Ne remp
 
 À la racine du dépôt, avec Supabase CLI et le projet déjà lié :
 
-1. Appliquer les migrations dans l'ordre : 20261221_elunea_v13_devices_and_quotas.sql, puis 20261221_elunea_v14_cloudflare_provider.sql.
+1. Appliquer les migrations dans l'ordre : 20261221_elunea_v13_devices_and_quotas.sql, 20261221_elunea_v14_cloudflare_provider.sql, puis 20261221_elunea_v14_creations_library.sql.
 2. Déployer la passerelle IA : supabase functions deploy ai-gateway-v13
 3. Déployer la passerelle appareils : supabase functions deploy elunea-device-gateway --no-verify-jwt
 
@@ -20,7 +20,7 @@ Vérifie que SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont disponibles dans l'e
 
 Dans Supabase → Edge Functions → Secrets, ajoute uniquement les secrets des fournisseurs réellement autorisés gratuitement sur ton compte.
 
-Obligatoire pour le chat NVIDIA : NVIDIA_API_KEY.
+NVIDIA NIM : NVIDIA_API_KEY et NVIDIA_FREE_CONFIRMED=true. Le connecteur reste désactivé sans ce second drapeau. Ne l'active que si ton compte et l'utilisation envisagée sont réellement autorisés sans paiement ; la clé seule ne prouve pas qu'un endpoint soit gratuit.
 
 Facultatif Cloudflare Workers AI :
 - CLOUDFLARE_API_TOKEN
@@ -35,7 +35,7 @@ Facultatif SambaNova : SAMBANOVA_API_KEY, SAMBANOVA_MODEL et SAMBANOVA_FREE_CONF
 Facultatif Gemini : GEMINI_API_KEY, GEMINI_MODEL et GEMINI_FREE_CONFIRMED=true.
 Facultatif Cohere : COHERE_API_KEY, COHERE_MODEL et COHERE_FREE_CONFIRMED=true.
 
-Les drapeaux FREE_CONFIRMED sont une confirmation manuelle, pas un contrôle automatique de facturation. Si un modèle nécessite un plan payant, ne le configure pas.
+NVIDIA_FREE_CONFIRMED et les autres drapeaux FREE_CONFIRMED sont une confirmation manuelle, pas un contrôle automatique de facturation. Si un modèle nécessite un plan payant, ne le configure pas.
 
 Après avoir ajouté les secrets, redéploie ai-gateway-v13, puis connecte-toi au site et actualise le Centre des IA. Le sélecteur manuel refuse un fournisseur non configuré. Le mode automatique tente les fournisseurs actifs selon une priorité fixe ; il ne fait aucun fallback payant.
 
