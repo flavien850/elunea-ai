@@ -26,6 +26,25 @@ jobs:
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
+      - name: Check V14 serial and camera contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          serial = Path("elunea-v14-serial.js").read_text()
+          voice = Path("elunea-v14-voice-camera.js").read_text()
+          bindings = Path("elunea-v14-bindings.js").read_text()
+          html = Path("index.html").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          assert "line+'\\n'" in serial, "Serial writes must terminate with a real newline escape."
+          assert "line+'\\\\n'" not in serial, "Serial writes must not send a literal backslash-n."
+          assert "buffer.split(/\\r?\\n/)" in serial, "Serial reader must split real line endings."
+          assert "buffer.split(/\\\\r?\\\\n/)" not in serial, "Serial reader must not split on literal backslashes."
+          assert 'id="v14CameraStop"' in html and "function v14StopCamera()" in voice, "Camera stop control is required."
+          assert "bind('v14CameraStop',v14StopCamera)" in bindings, "Camera stop button is not bound."
+          assert "name!=='devices' && typeof v14StopCamera==='function'" in Path("elunea-v14.js").read_text(), "Camera must close when leaving the devices screen."
+          assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
+          print("V14 serial, camera lifecycle, and rounds checks passed.")
+          PY
       - name: Check manifest JSON and HTML ids/assets
         run: |
           python - <<'PY'
