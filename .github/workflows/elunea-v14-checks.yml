@@ -1,7 +1,7 @@
 name: Elunea V14 static checks
 on:
   push:
-    branches: [elunea-v14-installation]
+    branches: [elunea-v14-installation, elunea-v15-ux-guardrails]
   pull_request:
     branches: [main]
 jobs:
