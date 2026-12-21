@@ -1,0 +1,555 @@
+'use strict';
+
+/* Elunea v9 — public browser application. No provider secret belongs here. */
+const SUPABASE_URL = 'https://hfosegnpsqdpadtsrdcf.supabase.co';
+const SUPABASE_PUBLIC_KEY = 'sb_publishable_AZigMzMr9ikP29gkIs--rw_OWWPDxoo';
+const EDGE_URL = `${SUPABASE_URL}/functions/v1/ai-gateway-v13`;
+const BUCKET = 'aelys-creations';
+const PING_ROUNDS_KEY = 'elunea_pingpong_rounds_v9';
+const STORE = {
+  chats: 'mr_chats', current: 'mr_current', roles: 'mr_roles', projects: 'mr_projects',
+  settings: 'aelys_settings_v2', team: 'aelys_team_v2', creations: 'aelys_creations_local',
+  tasks: 'elunea_v8_tasks', zip: 'elunea_v8_zip_queue'
+};
+const DEFAULT_AGENTS = [
+  {id:'nova', name:'Nova', title:'Recherche & analyse', prompt:'Analyse la demande avec méthode. Distingue faits, hypothèses, incertitudes et points à vérifier.', enabled:true},
+  {id:'plume', name:'Plume', title:'Rédaction & traduction', prompt:'Rédige avec clarté, adapte le ton et vérifie la cohérence linguistique.', enabled:true},
+  {id:'forge', name:'Forge', title:'Programmation & architecture', prompt:'Conçois des solutions techniques, vérifie les dépendances, la sécurité et les cas limites.', enabled:true},
+  {id:'pixel', name:'Pixel', title:'Image & direction artistique', prompt:'Définis le concept visuel, la composition, le style, les variantes et les besoins graphiques.', enabled:true},
+  {id:'vector', name:'Vector', title:'3D & conception', prompt:'Décompose la conception 3D : formes, géométrie, matériaux, maillage, formats et validation.', enabled:true},
+  {id:'motion', name:'Motion', title:'Vidéo & montage', prompt:'Prépare les plans, le storyboard, les transitions, le rythme et le plan de montage.', enabled:false},
+  {id:'sonar', name:'Sonar', title:'Audio & voix', prompt:'Prépare la conception sonore, la narration, les bruitages, le mixage et les sous-titres.', enabled:false},
+  {id:'critic', name:'Sentinel', title:'Critique & contrôle qualité', prompt:'Recherche les erreurs, contradictions, risques, oublis et moyens de tester le résultat.', enabled:false}
+];
+const CATALOG_FALLBACK = [
+  {id:'openrouter',name:'OpenRouter',type:'Texte / multi-modèles',status:'pending',detail:'Route openrouter/free ; plusieurs modèles gratuits selon disponibilité.',note:'Une seule route agrégée, les modèles réellement choisis peuvent varier.'},
+  {id:'groq',name:'Groq',type:'Texte / raisonnement / code / transcription',status:'pending',detail:'GPT-OSS 20B, GPT-OSS 120B et Qwen 3.8 27B comme candidats.',note:'Les limites dépendent du modèle et de l’organisation Groq.'},
+  {id:'cohere',name:'Cohere',type:'Texte / recherche / traduction',status:'pending',detail:'Command R7B avec clé d’essai gratuite facultative.',note:'Essai limité à 1 000 appels par mois ; activation volontaire côté serveur.'},
+  {id:'cloudflare',name:'Cloudflare Workers AI',type:'Texte / vision / image / embeddings',status:'off',detail:'Connecteur présent dans le projet ; génération d’image bloquée par défaut.',note:'10 000 Neurons/jour gratuits, mais certains modèles nécessitent une facturation.'},
+  {id:'huggingface',name:'Hugging Face Spaces',type:'Image / 3D / vidéo / audio',status:'experimental',detail:'Espaces communautaires et ZeroGPU.',note:'Pas de quota uniforme ni de garantie API ; les files et espaces changent.'},
+  {id:'gemini',name:'Google Gemini',type:'Texte / vision / multimodal',status:'off',detail:'Connecteur futur, non appelé tant que le projet Google est suspendu.',note:'Ne pas contourner la suspension ni activer la facturation.'},
+  {id:'elevenlabs',name:'ElevenLabs',type:'Voix / audio',status:'experimental',detail:'Piste à étudier pour une voix de synthèse.',note:'Vérifier limites, conditions et droits d’utilisation avant intégration.'},
+  {id:'cartesia',name:'Cartesia',type:'Voix / audio',status:'experimental',detail:'Piste à étudier pour synthèse vocale.',note:'Clé et disponibilité gratuite non configurées.'},
+  {id:'deepgram',name:'Deepgram',type:'Transcription / audio',status:'experimental',detail:'Piste à étudier pour la transcription.',note:'Crédit d’essai éventuel : pas une réserve permanente.'},
+  {id:'stability',name:'Stability AI',type:'Image / audio',status:'off',detail:'Non connecté.',note:'Aucune clé payante ou facturation automatique autorisée.'},
+  {id:'cerebras',name:'Cerebras',type:'Texte / raisonnement',status:'off',detail:'Non activé dans cette version.',note:'N’activer que si une offre gratuite sans moyen de paiement est confirmée.'},
+  {id:'sambanova',name:'SambaNova Cloud',type:'Texte / raisonnement',status:'experimental',detail:'Free Tier documenté sans moyen de paiement pour certains modèles.',note:'Modèles annoncés comme Preview, réservés à l’évaluation et à l’expérimentation ; pas de connexion à l’application publique.'},
+  {id:'nvidia',name:'NVIDIA NIM API Catalog',type:'Raisonnement / vision / documents / audio',status:'experimental',detail:'Endpoints gratuits de développement et d’évaluation selon le modèle.',note:'Conditions API Trial : usage d’évaluation, pas une route de production gratuite garantie.'}
+];
+
+const $ = id => document.getElementById(id);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `elunea-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+const GUEST_SCOPE_KEY = 'elunea:guest-scope';
+let guestScope = localStorage.getItem(GUEST_SCOPE_KEY) || 'guest';
+let storageScope = guestScope;
+const scopedKey = key => `elunea:${storageScope}:${key}`;
+const read = (key, fallback) => { try { const scoped=localStorage.getItem(scopedKey(key)); const raw=scoped===null && storageScope==='guest' ? localStorage.getItem(key) : scoped; if(scoped===null && raw!==null && storageScope==='guest') localStorage.setItem(scopedKey(key),raw); return raw===null ? fallback : (JSON.parse(raw) ?? fallback); } catch { return fallback; } };
+const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
+let supa = null, user = null, session = null, providersState = {}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
+let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
+function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
+  const normalized = (Array.isArray(source) ? source : []).filter(agent => agent && typeof agent === 'object').map((agent,index)=>({
+    id:agent.id || `legacy-${index}-${String(agent.name||'role').toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
+    name:agent.name || `Spécialiste ${index+1}`,
+    title:agent.title || 'Mission personnalisée',
+    prompt:agent.prompt || 'Apporte une contribution utile et vérifiable.',
+    enabled:agent.enabled !== false
+  }));
+  for (const defaultAgent of DEFAULT_AGENTS) {
+    if (!normalized.some(agent=>agent.id===defaultAgent.id || agent.name.toLowerCase()===defaultAgent.name.toLowerCase())) {
+      normalized.push({...defaultAgent,enabled:disableAddedDefaults ? false : defaultAgent.enabled});
+    }
+  }
+  return normalized;
+}
+function loadScopedState(nextScope) {
+  storageScope = nextScope;
+  chats = read(STORE.chats, []);
+  currentChatId = read(STORE.current, '') || '';
+  const storedRolesRaw = read(STORE.roles, null);
+  roles = normalizeAndExtendRoles(Array.isArray(storedRolesRaw) ? storedRolesRaw : DEFAULT_AGENTS, Array.isArray(storedRolesRaw));
+  projects = read(STORE.projects, []);
+  settings = read(STORE.settings, {provider:'auto'});
+  teamSettings = read(STORE.team, {synthesis:true});
+  tasks = read(STORE.tasks, []);
+  zipQueue = read(STORE.zip, []);
+}
+function switchStorageScope(nextUser) {
+  let nextScope;
+  if (nextUser?.id) nextScope = `user:${nextUser.id}`;
+  else if (storageScope.startsWith('user:')) {
+    guestScope = `guest:${uid()}`;
+    localStorage.setItem(GUEST_SCOPE_KEY, guestScope);
+    nextScope = guestScope;
+  } else nextScope = storageScope;
+  if (storageScope === nextScope) return false;
+  saveLocal();
+  loadScopedState(nextScope);
+  return true;
+}
+loadScopedState(guestScope);
+let attachments = [], currentModelUrl = null;
+let isSending = false;
+
+function toast(message) {
+  const node = $('toast'); if (!node) return;
+  node.textContent = message; node.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => node.classList.remove('show'), 3400);
+}
+function setStatus(id, message, error=false) {
+  const node = $(id); if (!node) return;
+  node.textContent = message; node.style.color = error ? 'var(--red)' : '';
+}
+function currentChat() {
+  let chat = chats.find(item => item.id === currentChatId);
+  if (!chat) { chat = {id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()}; chats.unshift(chat); currentChatId=chat.id; }
+  return chat;
+}
+function saveLocal() {
+  write(STORE.chats,chats); write(STORE.current,currentChatId);
+  renderChats();
+  write(STORE.roles,roles); write(STORE.projects,projects); write(STORE.settings,settings);
+  write(STORE.team,teamSettings); write(STORE.tasks,tasks); write(STORE.zip,zipQueue);
+  updateMetrics();
+}
+function addTask(title, detail, status='Terminé') {
+  tasks.unshift({id:uid(),title,detail,status,at:new Date().toISOString()});
+  tasks = tasks.slice(0,100); write(STORE.tasks,tasks); renderTasks(); updateMetrics();
+}
+function updateMetrics() {
+  const active = Object.values(providersState).filter(value => value === true).length;
+  const models = catalog.reduce((sum,item) => sum + (item.models?.length || 0), 0);
+  if ($('metricProviders')) $('metricProviders').textContent = String(active || '—');
+  if ($('metricModels')) $('metricModels').textContent = String(models || '—');
+  const localCreations = read(STORE.creations,[]).length;
+  if ($('metricCreations')) $('metricCreations').textContent = String(localCreations);
+  if ($('metricTasks')) $('metricTasks').textContent = String(tasks.length);
+}
+function showView(name) {
+  if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
+  document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === `screen-${name}`));
+  document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
+  const labels = {home:"Vue d'ensemble",chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Robotique & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Réglages'};
+  $('pageTitle').textContent = labels[name] || 'Elunea';
+  document.body.classList.remove('sidebar-open');
+  if (name==='library') loadLibrary();
+  if (name==='projects') renderProjects();
+  if (name==='tasks') renderTasks();
+  if (name==='providers') renderProviders();
+  if (name==='team') renderAgents();
+  if (name==='devices') updateV14SerialCapability();
+}
+function showStudioTab(name) {
+  document.querySelectorAll('.studio-tab').forEach(node => node.classList.toggle('active', node.dataset.studio===name));
+  document.querySelectorAll('.studio-pane').forEach(node => node.classList.toggle('active', node.id===`studio-${name}`));
+}
+function markdownToHTML(text) {
+  let safe = escapeHTML(text);
+  safe = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_m, lang, body) => `<pre><code>${body}</code></pre>`);
+  safe = safe.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>');
+  safe = safe.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return safe.split(/\n{2,}/).map(part => part.startsWith('<h') || part.startsWith('<pre>') ? part : `<p>${part.replace(/\n/g,'<br>')}</p>`).join('');
+}
+function renderChats() {
+  const root=$('chatList'); if(!root)return;
+  const sorted=[...chats].sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,30);
+  $('chatCount').textContent=String(sorted.length);
+  root.innerHTML=sorted.length?sorted.map(chat=>`<div class="chat-list-item ${chat.id===currentChatId?'active':''}"><button class="chat-open" data-open-chat="${escapeHTML(chat.id)}" title="${escapeHTML(chat.title||'Conversation')}">✧ ${escapeHTML(chat.title||'Nouvelle conversation')}</button><button class="chat-remove" data-delete-chat="${escapeHTML(chat.id)}" title="Supprimer cette conversation">×</button></div>`).join(''):'<div class="chat-empty">Aucune conversation.</div>';
+}
+async function deleteChat(id) {
+  const chat=chats.find(item=>item.id===id);
+  if(!chat || !confirm(`Supprimer « ${chat.title||'cette conversation'} » ? Cette suppression sera synchronisée dans le compte.`))return;
+  if(supa && user) {
+    const {error:tombError}=await supa.from('conversation_tombstones').upsert({user_id:user.id,conversation_id:id,deleted_at:new Date().toISOString()},{onConflict:'user_id,conversation_id'});
+    if(tombError)return toast(`Suppression cloud non enregistrée : ${tombError.message}`);
+    const {error}=await supa.from('conversations').delete().eq('id',id).eq('user_id',user.id);
+    if(error)return toast(`Suppression cloud à vérifier : ${error.message}`);
+  }
+  chats=chats.filter(item=>item.id!==id);
+  if(currentChatId===id) { currentChatId=chats[0]?.id || ''; if(!currentChatId)currentChat(); }
+  saveLocal();renderMessages();toast('Conversation supprimée.');
+}
+function renderMessages() {
+  const root = $('chatMessages'); if (!root) return;
+  const chat = currentChat();
+  $('chatTitle').textContent = chat.title || 'Nouvelle conversation';
+  if (!chat.messages?.length) {
+    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Posez une question, importez un fichier texte ou demandez à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
+    return;
+  }
+  root.innerHTML = chat.messages.map(message => {
+    if (message.role==='user') return `<article class="message user"><div class="message-head">Vous <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}</article>`;
+    const title = message.agentName || message.providerLabel || 'Elunea';
+    const route = [message.provider,message.model].filter(Boolean).join(' · ');
+    return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div></article>`;
+  }).join('');
+  root.scrollTop = root.scrollHeight;
+}
+function saveCurrentChatToCloud() {
+  if (!supa || !user) return Promise.resolve();
+  const chat = currentChat(); chat.updatedAt = Date.now();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id)) {
+    const oldId=chat.id; chat.id=uid(); if(currentChatId===oldId)currentChatId=chat.id;
+  }
+  const row = {id:chat.id,user_id:user.id,title:chat.title || 'Conversation',messages:chat.messages || [],project_id:chat.projectId || null,created_at:new Date(chat.createdAt || Date.now()).toISOString(),updated_at:new Date(chat.updatedAt).toISOString()};
+  return supa.from('conversations').upsert(row,{onConflict:'id'});
+}
+async function loadCloudWorkspace() {
+  if (!supa || !user) return;
+  try {
+    const [{data:remote,error},{data:workspace,error:workspaceError},{data:tombstones,error:tombstoneError}] = await Promise.all([
+      supa.from('conversations').select('id,title,messages,project_id,created_at,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false}),
+      supa.from('user_workspaces').select('roles,projects,settings,team_settings,updated_at').eq('user_id',user.id).maybeSingle(),
+      supa.from('conversation_tombstones').select('conversation_id').eq('user_id',user.id)
+    ]);
+    if (error) throw error; if (workspaceError) throw workspaceError; if (tombstoneError) throw tombstoneError;
+    const deletedIds = new Set((tombstones || []).map(item=>item.conversation_id));
+    chats = chats.filter(chat=>!deletedIds.has(chat.id));
+    const map = new Map(chats.map(chat => [chat.id,chat]));
+    for (const row of (remote || []).filter(item=>!deletedIds.has(item.id))) {
+      const local = map.get(row.id);
+      if (!local || Date.parse(row.updated_at || 0) > Number(local.updatedAt || 0)) {
+        map.set(row.id,{id:row.id,title:row.title,messages:row.messages||[],projectId:row.project_id,createdAt:Date.parse(row.created_at),updatedAt:Date.parse(row.updated_at)});
+      }
+    }
+    chats = [...map.values()].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    if (workspace) {
+      if (Array.isArray(workspace.roles) && workspace.roles.length) roles=normalizeAndExtendRoles(workspace.roles, true);
+      if (Array.isArray(workspace.projects)) projects=workspace.projects;
+      if (workspace.settings && typeof workspace.settings==='object') settings={...settings,...workspace.settings};
+      if (workspace.team_settings && typeof workspace.team_settings==='object') teamSettings={...teamSettings,...workspace.team_settings};
+    }
+    if (!chats.some(chat=>chat.id===currentChatId)) currentChatId=chats[0]?.id || '';
+    saveLocal(); renderMessages(); renderAgents(); renderProjects(); renderSettingsAgents();
+    setStatus('workspaceStatus','Espace synchronisé avec Supabase.');
+    $('lastSync').textContent = `Synchronisé · ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+  } catch (error) { console.warn('Workspace sync:',error); toast(`Synchronisation partielle : ${error.message}`); }
+}
+async function saveWorkspace() {
+  saveLocal();
+  if (!supa || !user) { setStatus('workspaceStatus','Enregistré sur cet appareil. Connectez-vous pour synchroniser.'); return; }
+  const {error} = await supa.from('user_workspaces').upsert({user_id:user.id,roles,projects,settings,team_settings:teamSettings,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if (error) setStatus('workspaceStatus',error.message,true); else setStatus('workspaceStatus','Préférences synchronisées.');
+}
+async function initSupabase() {
+  if (!window.supabase?.createClient) { setStatus('authStatus','La bibliothèque Supabase ne s’est pas chargée.',true); return; }
+  supa = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data,error} = await supa.auth.getSession();
+  if (error) setStatus('authStatus',error.message,true);
+  session = data?.session || null; user = session?.user || null; switchStorageScope(user); updateAccount();
+  if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); }
+  supa.auth.onAuthStateChange((_event,next) => {
+    session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
+    if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
+    if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
+  });
+}
+function updateAccount() {
+  const logged = !!user;
+  $('userLabel').textContent = logged ? (user.email || 'Compte Elunea') : 'Mode local';
+  $('userSub').textContent = logged ? 'Synchronisation active' : 'Connexion non établie';
+  $('userAvatar').textContent = logged ? (user.email?.[0] || 'E').toUpperCase() : 'E';
+  $('authDot').classList.toggle('ok',logged);
+  $('signOut').classList.toggle('hidden',!logged);
+  setStatus('authStatus',logged ? `Connecté : ${user.email}` : 'Non connecté. Données locales uniquement.');
+}
+async function authenticate(mode) {
+  if (!supa) return setStatus('authStatus','Supabase n’est pas chargé.',true);
+  const email=$('authEmail').value.trim(), password=$('authPassword').value;
+  if (!email || password.length<6) return setStatus('authStatus','Saisissez un e-mail et un mot de passe de 6 caractères minimum.',true);
+  setStatus('authStatus',mode==='signup'?'Création du compte…':'Connexion…');
+  const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
+  if (result.error) return setStatus('authStatus',result.error.message,true);
+  session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
+  if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
+  if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
+}
+async function gateway(payload) {
+  if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
+  const {data:{session:currentSession},error} = await supa.auth.getSession();
+  if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
+  const v14Payload = {...payload, providerPreference: payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'};
+  const response = await fetch(EDGE_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${currentSession.access_token}`,'apikey':SUPABASE_PUBLIC_KEY},body:JSON.stringify(v14Payload)});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || `Erreur passerelle HTTP ${response.status}`);
+  return data;
+}
+async function refreshProviders() {
+  if (!user) { renderProviders(); return; }
+  try {
+    const data = await gateway({action:'providers'});
+    providersState=data.providers || {};
+    providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
+    quotaTracking=data.quotaTracking===true;
+    catalog = Array.isArray(data.catalog) ? data.catalog : CATALOG_FALLBACK;
+    renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
+    $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
+  } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
+}
+function providerStatus(provider) { return providersState[provider]===true; }
+function renderHomeProviders() {
+  const root=$('homeProviderList'); if(!root)return;
+  const main=['openrouter','groq','cohere'];
+  root.innerHTML=main.map(id=>{
+    const item=catalog.find(provider=>provider.id===id) || {name:id};
+    const active=providerStatus(id);
+    return `<div class="provider-mini"><i class="state-dot ${active?'active':'pending'}"></i><span class="provider-mini-name">${escapeHTML(item.name)}</span><small>${active?'Configuré':'Non actif'}</small></div>`;
+  }).join('');
+}
+function renderProviders() {
+  const root=$('providerGrid'); if(!root)return;
+  if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connectez-vous pour vérifier le compteur global.');
+  root.innerHTML=catalog.map(item=>{
+    const connected=providersState[item.id]===true;
+    let state=connected?'active':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending');
+    const label=connected?'Configuré':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
+    const usage=providerUsage[item.id];
+    const usageLine=usage?`<br><br><b>Quota global aujourd’hui :</b> ${usage.used_requests}/${usage.daily_limit} appels · ${usage.remaining} restants` : '';
+    return `<article class="provider-card"><div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.slice(0,1))}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div><p>${escapeHTML(item.detail || item.description || '')}</p><div class="provider-meta">${escapeHTML(item.type || item.category || 'Connecteur')}<br>${escapeHTML(item.note || '')}${item.limit?`<br><br><b>Réserve Elunea :</b> ${escapeHTML(item.limit)}`:''}${usageLine}</div></article>`;
+  }).join('');
+  renderHomeProviders(); updateMetrics();
+}
+function renderAgents() {
+  const root=$('agentGrid'); if(!root)return;
+  root.innerHTML=roles.map(agent=>`<article class="agent-card ${agent.enabled!==false?'selected':''}"><div class="agent-card-head"><span class="agent-avatar">${escapeHTML(agent.name.slice(0,1))}</span><span class="agent-name">${escapeHTML(agent.name)}</span></div><p><b>${escapeHTML(agent.title || 'Spécialiste')}</b></p><p>${escapeHTML(agent.prompt || '')}</p><label><input type="checkbox" data-agent="${escapeHTML(agent.id)}" ${agent.enabled!==false?'checked':''}> Participer aux équipes</label></article>`).join('');
+}
+function renderSettingsAgents() {
+  const root=$('settingsAgents'); if(!root)return;
+  root.innerHTML=roles.map(agent=>`<label class="settings-agent"><input type="checkbox" data-setting-agent="${escapeHTML(agent.id)}" ${agent.enabled!==false?'checked':''}><span><b>${escapeHTML(agent.name)}</b> — ${escapeHTML(agent.title)}</span></label>`).join('');
+}
+function getSelectedAgents() { return roles.filter(agent=>agent.enabled!==false); }
+function addMessage(role, content, meta={}) { const chat=currentChat(); chat.messages.push({role,content,at:new Date().toISOString(),...meta}); chat.updatedAt=Date.now(); if(chat.title==='Nouvelle conversation' && role==='user')chat.title=content.slice(0,54); saveLocal(); renderMessages(); }
+async function sendChat() {
+  if(isSending)return;
+  const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
+  if(!user){showView('settings');toast('Connectez-vous avant d’utiliser les IA.');return;}
+  const mode=$('chatMode').value;
+  const attached=attachments.splice(0); $('attachedFiles').textContent='';
+  const fileContext=attached.map(file=>`FICHIER ${file.name}\n${file.content}`).join('\n\n');
+  const fullPrompt=prompt || 'Analyse les fichiers joints.';
+  addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)});
+  input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
+  setStatus('chatStatus',mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
+  const started=Date.now();
+  try {
+    const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
+    if(mode==='chat') {
+      const result=await gateway({action:'chat',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.',messages:history,taskType:'chat'});
+      addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel});
+    } else if(mode==='analysis') {
+      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.',messages:history});
+      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
+      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
+      if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+    } else if(mode==='team') {
+      const selected=getSelectedAgents().slice(0,5); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
+      const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.',team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
+      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model});
+      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
+      if(!result.outputs?.length && !result.synthesis)throw new Error('Aucun spécialiste n’a pu répondre.');
+    } else if(mode==='pingpong') {
+      const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
+      const result=await gateway({action:'pingpong',messages:history,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.',participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
+      for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model});
+      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel});
+      if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
+    }
+    addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
+    setStatus('chatStatus','Réponse reçue. Les informations de routage sont affichées sous chaque contribution.');
+  } catch(error) {
+    addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
+    setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
+  } finally {isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
+}
+async function runTeamPage() {
+  const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décrivez la mission de l’équipe.');
+  if(!user){showView('settings');return toast('Connectez-vous pour lancer les moteurs.');}
+  const selected=getSelectedAgents().slice(0,5); if(!selected.length)return toast('Activez au moins un spécialiste.');
+  const mode=$('teamMode').value, started=Date.now(); $('runTeam').disabled=true; $('teamResults').innerHTML='<div class="empty-state">Elunea distribue les missions aux fournisseurs gratuits…</div>';
+  try {
+    let result;
+    if(mode==='pingpong') {
+      result=await gateway({action:'pingpong',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, modératrice d’un débat entre spécialistes. Tout en français.',participants:selected.slice(0,4).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('pingRounds').value),synthesize:$('teamSynthesis').checked});
+      const cards=(result.turns||[]).map(turn=>({title:`${turn.roleName} · tour ${turn.round} · ${turn.provider} / ${turn.model}`,text:turn.text||turn.error||''}));
+      if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis});
+      $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
+    } else {
+      result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.',team:selected.slice(0,5).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
+      const cards=(result.outputs||[]).map(out=>({title:`${out.roleName} · ${out.provider} / ${out.model}`,text:out.text||out.error||''}));
+      if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis});
+      $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
+    }
+    addTask(mode==='pingpong'?'Débat ping-pong':'Conception en équipe',`${selected.length} rôles · ${Math.round((Date.now()-started)/1000)} s`,'Réussie');
+    const chat=currentChat(); chat.messages.push({role:'user',content:`[${mode==='pingpong'?'Débat ping-pong':'Conception en équipe'}] ${prompt}`,at:new Date().toISOString()});
+    for(const entry of (mode==='pingpong'?(result.turns||[]):(result.outputs||[]))) if(entry.text)chat.messages.push({role:'assistant',content:entry.text,provider:entry.provider,model:entry.model,providerLabel:entry.roleName,at:new Date().toISOString()});
+    if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',at:new Date().toISOString()});
+    saveLocal(); saveCurrentChatToCloud().catch(console.warn);
+  } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
+  finally {$('runTeam').disabled=false;}
+}
+async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
+  const id=uid(); const localItem={id,title,kind,content:content||'',fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',created_at:new Date().toISOString()};
+  if(user && supa) {
+    let storagePath=null;
+    try {
+      const payload=blob || new Blob([content||''],{type:mimeType||'text/plain;charset=utf-8'});
+      const ext=(fileName||title||'file').split('.').pop().replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
+      storagePath=`${user.id}/${id}/${id}.${ext}`;
+      const {error:uploadError}=await supa.storage.from(BUCKET).upload(storagePath,payload,{contentType:mimeType||payload.type||'application/octet-stream',upsert:false});
+      if(uploadError)throw uploadError;
+      const {error:insertError}=await supa.from('aelys_creations').insert({id,user_id:user.id,title,kind,storage_path:storagePath,content:null,metadata:{fileName:fileName||'',mimeType:mimeType||payload.type||''}});
+      if(insertError)throw insertError;
+      toast('Création enregistrée dans la bibliothèque cloud.');
+      return id;
+    } catch(error) { toast(`Archivage cloud impossible : ${error.message}`); return null; }
+  }
+  if(blob) {
+    if(blob.size>2500000) { toast('Fichier trop volumineux pour le stockage local ; connectez-vous pour l’archiver.'); return null; }
+    localItem.content=await blobToDataURL(blob);
+  }
+  const items=read(STORE.creations,[]); items.unshift(localItem); write(STORE.creations,items); updateMetrics(); toast('Création enregistrée sur cet appareil.'); return id;
+}
+function blobToDataURL(blob) { return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsDataURL(blob);}); }
+async function loadLibrary() {
+  const root=$('libraryGrid'); if(!root)return; root.innerHTML=''; let items=[];
+  if(user && supa) {
+    const {data,error}=await supa.from('aelys_creations').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+    if(error){root.innerHTML=`<div class="empty-state">Impossible de charger la bibliothèque : ${escapeHTML(error.message)}</div>`;return;} items=data||[];
+  } else items=read(STORE.creations,[]);
+  const query=($('librarySearch')?.value||'').toLowerCase(); items=items.filter(item=>(item.title||'').toLowerCase().includes(query));
+  if(!items.length){root.innerHTML='<div class="empty-state">Aucune création correspondante.</div>';updateMetrics();return;}
+  for(const item of items) {
+    let url=null;
+    if(user&&supa&&item.storage_path){const {data}=await supa.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);url=data?.signedUrl||null;}
+    else if(typeof item.content==='string' && (item.content.startsWith('data:')||item.content.startsWith('http')))url=item.content;
+    else if(item.content)url=URL.createObjectURL(new Blob([item.content],{type:item.mimeType||'text/plain'}));
+    const card=document.createElement('article');card.className='library-card';const preview=document.createElement('div');preview.className='library-preview';
+    const mime=item.metadata?.mimeType||item.mimeType||'';
+    if(url&&mime.startsWith('image/')){const img=document.createElement('img');img.src=url;img.alt=item.title||'Image';preview.append(img);}
+    else if(url&&mime.startsWith('video/')){const video=document.createElement('video');video.src=url;video.controls=true;preview.append(video);}
+    else if(url&&mime.startsWith('audio/')){const audio=document.createElement('audio');audio.src=url;audio.controls=true;preview.append(audio);}
+    else preview.textContent=({pdf:'PDF',html:'HTML',code:'</>',image:'▧',video:'▶',audio:'♫',model:'3D'})[item.kind]||'FICHIER';
+    const info=document.createElement('div');info.className='library-info';const title=document.createElement('b');title.textContent=item.title||'Sans titre';const date=document.createElement('small');date.textContent=`${item.kind||'fichier'} · ${new Date(item.created_at||Date.now()).toLocaleDateString('fr-FR')}`;const actions=document.createElement('div');actions.className='button-row';
+    if(url){const open=document.createElement('button');open.className='btn secondary';open.textContent='Ouvrir';open.onclick=()=>window.open(url,'_blank','noopener');actions.append(open);}
+    if(!item.storage_path && item.content){const download=document.createElement('button');download.className='btn secondary';download.textContent='Télécharger';download.onclick=()=>downloadData(item.fileName||item.title||'creation.txt',item.content,mime||'text/plain');actions.append(download);}
+    info.append(title,date,actions);card.append(preview,info);root.append(card);
+  }
+  updateMetrics();
+}
+function renderProjects() {
+  const root=$('projectGrid'); if(!root)return;
+  if(!projects.length){root.innerHTML='<div class="empty-state">Aucun projet. Créez votre premier espace de travail.</div>';return;}
+  root.innerHTML=projects.map((project,index)=>`<article class="panel"><span class="eyebrow">PROJET ${String(index+1).padStart(2,'0')}</span><h3>${escapeHTML(project.name||'Projet sans titre')}</h3><p>${escapeHTML(project.description||'Espace de travail Elunea.')}</p><div class="button-row"><button class="btn secondary" data-project-rename="${escapeHTML(project.id)}">Renommer</button><button class="btn danger" data-project-delete="${escapeHTML(project.id)}">Supprimer</button></div></article>`).join('');
+}
+function renderTasks() {
+  const root=$('taskList'); if(!root)return;
+  root.innerHTML=tasks.length?tasks.map(task=>`<article class="task-row"><span class="task-mark">✓</span><div class="task-info"><b>${escapeHTML(task.title)}</b><p>${escapeHTML(task.detail)} · ${new Date(task.at).toLocaleString('fr-FR')}</p></div><span class="state-tag ${task.status==='Réussie'?'active':'pending'}">${escapeHTML(task.status)}</span></article>`).join(''):'<div class="empty-state">Aucune tâche enregistrée.</div>';
+}
+function downloadData(filename, data, mime='text/plain;charset=utf-8') {
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=safeFilename(filename);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+function currentArtifact() {
+  const ext=$('artifactType').value; const title=safeFilename($('artifactTitle').value || 'creation');
+  const content=$('artifactEditor').value; const mime={md:'text/markdown',html:'text/html',css:'text/css',js:'text/javascript',ts:'text/plain',py:'text/x-python',json:'application/json',csv:'text/csv',sql:'text/plain',svg:'image/svg+xml'}[ext]||'text/plain';
+  return {title,ext,content,mime,filename:`${title}.${ext}`};
+}
+function previewArtifact() {
+  const artifact=currentArtifact(), frame=$('artifactPreview');
+  if(artifact.ext==='html') frame.srcdoc=artifact.content;
+  else if(artifact.ext==='svg') frame.srcdoc=artifact.content;
+  else frame.srcdoc=`<!doctype html><meta charset="utf-8"><style>body{font:14px/1.6 system-ui;padding:20px;color:#182033;white-space:pre-wrap}pre{white-space:pre-wrap}</style><pre>${escapeHTML(artifact.content)}</pre>`;
+}
+async function saveCurrentArtifact() {
+  const file=currentArtifact(); if(!file.content.trim())return toast('L’éditeur est vide.');
+  await saveCreation({title:file.title,kind:file.ext==='html'?'html':file.ext==='svg'?'image':'code',content:file.content,fileName:file.filename,mimeType:file.mime});
+  setStatus('studioStatus','Fichier sauvegardé ou enregistré en local.');
+}
+function addCurrentToZip() {
+  const file=currentArtifact(); if(!file.content.trim())return toast('Ajoutez du contenu avant de l’ajouter au ZIP.');
+  zipQueue.push({name:file.filename,content:file.content}); write(STORE.zip,zipQueue); renderZipQueue(); toast(`${file.filename} ajouté au paquet.`);
+}
+function renderZipQueue() { $('zipQueue').textContent=zipQueue.length?zipQueue.map(file=>file.name).join(' · '):'Aucun fichier ajouté au paquet.'; }
+async function downloadProjectZip() {
+  if(!zipQueue.length)return toast('Ajoutez au moins un fichier au paquet.');
+  if(!window.JSZip)return toast('Le module ZIP n’a pas chargé. Vérifiez la connexion Internet puis rechargez la page.');
+  const zip=new JSZip(); zipQueue.forEach(file=>zip.file(file.name,file.content));
+  const blob=await zip.generateAsync({type:'blob'}); downloadData(`${safeFilename($('zipFileName').value||'elunea-projet')}.zip`,blob);
+  addTask('Archive de projet créée',`${zipQueue.length} fichier(s)`,'Réussie');
+}
+async function handleMediaUpload(files) {
+  const root=$('mediaPreview'); root.innerHTML='';
+  for(const file of files) {
+    const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':file.name.toLowerCase().endsWith('.pdf')?'pdf':file.name.toLowerCase().endsWith('.glb')||file.name.toLowerCase().endsWith('.gltf')?'model':'file';
+    const id=await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:file.type||'application/octet-stream'});
+    if(kind==='image'||kind==='video'||kind==='audio') {
+      const url=URL.createObjectURL(file); const node=document.createElement(kind);node.src=url;if(kind!=='image')node.controls=true;else node.alt=file.name;root.append(node);
+    } else {const node=document.createElement('div');node.className='media-file';node.textContent=`${file.name} · ${(file.size/1024).toFixed(0)} Ko · ${id?'archivé':'non archivé'}`;root.append(node);}
+    if(kind==='model' && file.name.toLowerCase().endsWith('.glb')) loadModelFile(file);
+  }
+  loadLibrary();
+}
+function loadModelFile(file) {
+  if(currentModelUrl)URL.revokeObjectURL(currentModelUrl);currentModelUrl=URL.createObjectURL(file);
+  $('modelViewer').src=currentModelUrl;$('modelStatus').textContent=`Modèle chargé : ${file.name}. Faites glisser pour tourner et utilisez la molette pour zoomer.`;
+  showStudioTab('three');
+}
+function renderConversationExport() {
+  const chat=currentChat(); const body=[`# ${chat.title||'Conversation Elunea'}`,'',...(chat.messages||[]).map(message=>`## ${message.role==='user'?'Vous':message.agentName||message.providerLabel||'Elunea'}\n\n${message.content||''}`)].join('\n\n');
+  downloadData(`${safeFilename(chat.title||'conversation')}.md`,body,'text/markdown;charset=utf-8');
+}
+function exportBackup() {
+  const payload={app:'Elunea',version:9,exportedAt:new Date().toISOString(),chats,roles,projects,settings,teamSettings,tasks};
+  downloadData('elunea-v9-sauvegarde.json',JSON.stringify(payload,null,2),'application/json');
+}
+async function importBackup(file) {
+  try {const data=JSON.parse(await file.text());if(!Array.isArray(data.chats)||!Array.isArray(data.roles)||!Array.isArray(data.projects))throw new Error('Format de sauvegarde Elunea invalide.');
+    if(!confirm('Fusionner la sauvegarde avec les données locales de cet appareil ?'))return;
+    const map=new Map(chats.map(chat=>[chat.id,chat]));data.chats.forEach(chat=>map.set(chat.id,chat));chats=[...map.values()];roles=data.roles;projects=data.projects;settings={...settings,...(data.settings||{})};teamSettings={...teamSettings,...(data.teamSettings||{})};tasks=[...(data.tasks||[]),...tasks].slice(0,100);currentChatId=data.currentChatId||chats[0]?.id||'';saveLocal();renderMessages();renderAgents();renderProjects();renderSettingsAgents();toast('Sauvegarde importée.');
+  } catch(error) {toast(`Import impossible : ${error.message}`);}
+}
+function bindEvents() {
+  document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
+  document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
+  $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
+  $('chatList').addEventListener('click',event=>{const open=event.target.closest('[data-open-chat]');const remove=event.target.closest('[data-delete-chat]');if(open){currentChatId=open.dataset.openChat;renderMessages();renderChats();showView('chat');}if(remove)deleteChat(remove.dataset.deleteChat);});
+  $('renameConversation').onclick=()=>{const chat=currentChat();const name=prompt('Nom de la conversation :',chat.title||'');if(name?.trim()){chat.title=name.trim().slice(0,90);chat.updatedAt=Date.now();saveLocal();renderMessages();saveCurrentChatToCloud().catch(console.warn);}};
+  $('sidebarToggle').onclick=()=>document.body.classList.toggle('sidebar-open');$('topSettings').onclick=()=>showView('settings');
+  const initialPingRounds=String(Math.max(2,Math.min(5,Number(localStorage.getItem(PING_ROUNDS_KEY))||4)));
+  $('chatPingRounds').value=initialPingRounds;$('pingRounds').value=initialPingRounds;
+  $('chatPingRoundsWrap').classList.toggle('hidden',$('chatMode').value!=='pingpong');
+  const syncPingRounds=value=>{const normalized=String(Math.max(2,Math.min(5,Number(value)||4)));localStorage.setItem(PING_ROUNDS_KEY,normalized);$('chatPingRounds').value=normalized;$('pingRounds').value=normalized;};
+  $('chatPingRounds').onchange=()=>syncPingRounds($('chatPingRounds').value);
+  $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
+  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisissez le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Une réponse structurée est demandée au moteur disponible.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
+  $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
+  $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
+  $('attachTextBtn').onclick=()=>$('chatFileInput').click();$('chatFileInput').onchange=async event=>{for(const file of [...event.target.files]){if(file.size>500000){toast(`${file.name} dépasse 500 Ko et n’est pas joint au contexte.`);continue;}attachments.push({name:file.name,content:await file.text()});} $('attachedFiles').textContent=attachments.length?attachments.map(file=>file.name).join(' · '):'';event.target.value='';};
+  $('exportConversation').onclick=renderConversationExport;
+  $('agentGrid').addEventListener('change',event=>{const id=event.target.dataset.agent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderSettingsAgents();saveWorkspace().catch(console.warn);});
+  $('settingsAgents').addEventListener('change',event=>{const id=event.target.dataset.settingAgent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderAgents();saveWorkspace().catch(console.warn);});
+  $('teamMode').onchange=()=>{const ping=$('teamMode').value==='pingpong';$('pingRounds').disabled=!ping;};$('runTeam').onclick=runTeamPage;
+  document.querySelectorAll('.studio-tab').forEach(button=>button.onclick=()=>showStudioTab(button.dataset.studio));
+  $('previewArtifact').onclick=previewArtifact;$('saveArtifact').onclick=saveCurrentArtifact;$('downloadArtifact').onclick=()=>{const file=currentArtifact();downloadData(file.filename,file.content,file.mime+';charset=utf-8');};
+  $('printPreview').onclick=()=>{const frame=$('artifactPreview');if(!frame.srcdoc)previewArtifact();frame.contentWindow?.focus();frame.contentWindow?.print();};
+  $('addToZip').onclick=addCurrentToZip;$('downloadZip').onclick=downloadProjectZip;
+  $('mediaUpload').onchange=async event=>{await handleMediaUpload([...event.target.files]);event.target.value='';};$('modelUpload').onchange=event=>{const file=event.target.files[0];if(file)loadModelFile(file);event.target.value='';};
+  $('refreshLibrary').onclick=loadLibrary;$('librarySearch').oninput=loadLibrary;
+  $('createProject').onclick=()=>{const name=$('newProjectName').value.trim();if(!name)return toast('Saisissez un nom de projet.');projects.unshift({id:uid(),name,description:'Espace de travail Elunea',createdAt:new Date().toISOString()});$('newProjectName').value='';saveLocal();renderProjects();saveWorkspace();};
+  $('projectGrid').addEventListener('click',event=>{const rename=event.target.closest('[data-project-rename]');const remove=event.target.closest('[data-project-delete]');if(rename){const item=projects.find(project=>project.id===rename.dataset.projectRename);const name=prompt('Nouveau nom du projet :',item?.name||'');if(name?.trim()){item.name=name.trim();saveLocal();renderProjects();saveWorkspace();}}if(remove){const item=projects.find(project=>project.id===remove.dataset.projectDelete);if(item&&confirm(`Supprimer le projet « ${item.name} » ?`)){projects=projects.filter(project=>project.id!==item.id);saveLocal();renderProjects();saveWorkspace();}}});
+  $('refreshProviders').onclick=refreshProviders;$('signIn').onclick=()=>authenticate('signin');$('signUp').onclick=()=>authenticate('signup');$('signOut').onclick=async()=>{if(supa){const {error}=await supa.auth.signOut();if(error)toast(error.message);session=null;user=null;switchStorageScope(null);updateAccount();providersState={};renderProviders();renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadLibrary();}};
+  $('saveWorkspace').onclick=saveWorkspace;$('exportBackup').onclick=exportBackup;$('importBackup').onclick=()=>$('importBackupFile').click();$('importBackupFile').onchange=async event=>{if(event.target.files[0])await importBackup(event.target.files[0]);event.target.value='';};
+  $('clearTasks').onclick=()=>{if(confirm('Effacer l’historique local des tâches ?')){tasks=[];saveLocal();renderTasks();}};
+}
+function registerServiceWorker() {
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Service worker:',error));
+}
+function initialise() {
+  if(!chats.length)currentChat();if(!roles.length)roles=DEFAULT_AGENTS;
+  bindEvents();saveLocal();renderMessages();renderAgents();renderSettingsAgents();renderProjects();renderTasks();renderZipQueue();renderProviders();
+  $('chatMode').dispatchEvent(new Event('change'));$('teamMode').dispatchEvent(new Event('change'));
+  initSupabase();registerServiceWorker();
+}
+document.addEventListener('DOMContentLoaded',initialise);

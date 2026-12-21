@@ -1,0 +1,114 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+if (!SUPABASE_URL || !SERVICE_KEY) throw new Error("Supabase server secrets missing.");
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json"}});
+const META:Record<string,{name:string;daily:number;global:number}> = {
+ nvidia:{name:"NVIDIA NIM",daily:60,global:60},
+ cloudflare:{name:"Cloudflare Workers AI",daily:30,global:30},
+ openrouter:{name:"OpenRouter Free",daily:40,global:40},
+ groq:{name:"Groq",daily:30,global:30},
+ sambanova:{name:"SambaNova",daily:20,global:20},
+ gemini:{name:"Gemini",daily:30,global:30},
+ cohere:{name:"Cohere",daily:20,global:20},
+ aihorde:{name:"AI Horde",daily:5,global:5}
+};
+function config(){
+ const e=Deno.env, c:Record<string,any>={};
+ const nk=e.get("NVIDIA_API_KEY");
+ // NVIDIA is enabled only after the account owner confirms this key is on a no-billing/free route.
+ if(nk&&e.get("NVIDIA_FREE_CONFIRMED")==="true")c.nvidia={key:nk,url:"https://integrate.api.nvidia.com/v1/chat/completions",fast:e.get("NVIDIA_FAST_MODEL")||"nvidia/nemotron-3.5-lightning-30b-a3b",analysis:e.get("NVIDIA_ANALYSIS_MODEL")||"nvidia/nemotron-3.5-super-vl-120b-a12b",vision:true};
+ const cf=e.get("CLOUDFLARE_API_TOKEN");
+ if(cf&&e.get("CLOUDFLARE_ACCOUNT_ID")&&e.get("CLOUDFLARE_MODEL")&&e.get("CLOUDFLARE_FREE_CONFIRMED")==="true")c.cloudflare={key:cf,url:"https://api.cloudflare.com/client/v4/accounts/"+e.get("CLOUDFLARE_ACCOUNT_ID")+"/ai/v1/chat/completions",model:e.get("CLOUDFLARE_MODEL")};
+ const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
+ const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
+ const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
+ const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:e.get("GEMINI_MODEL")};
+ const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
+ return c;
+}
+async function auth(req:Request){
+ const header=req.headers.get("Authorization")||"";
+ if(!header.startsWith("Bearer "))throw new Error("Session utilisateur requise.");
+ const {data,error}=await admin.auth.getUser(header.slice(7));
+ if(error||!data.user)throw new Error("Session utilisateur invalide.");
+ return data.user;
+}
+async function reserve(userId:string,id:string){
+ const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
+ const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
+ if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
+}
+function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||"").join("\n");return "";}
+function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"));}
+function clean(messages:any[]){if(!Array.isArray(messages))throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,6):""}));}
+function classify(messages:any[]){const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
+function candidates(c:Record<string,any>,task:string,preference:string,all=false){
+ if(preference&&preference!=="auto"){if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou gratuité non confirmée.");if(task==="vision"&&preference!=="nvidia")throw new Error("Seul NVIDIA est activé pour la vision dans cette configuration.");return [preference];}
+ const order=task==="vision"?["nvidia"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere"];
+ return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?1:3));
+}
+async function call(id:string,userId:string,messages:any[],system:string,task:string){
+ const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
+ await reserve(userId,id);
+ const model=id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model;
+ const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
+ const response=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:msgs,temperature:.6,max_tokens:1800}),signal:AbortSignal.timeout(60000)});
+ const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
+ const data=JSON.parse(raw),text=data?.choices?.[0]?.message?.content||"";
+ if(!text)throw new Error("Réponse vide de "+id+".");
+ return {provider:id,providerLabel:META[id].name,model,text};
+}
+async function chat(userId:string,body:any){
+ const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=candidates(c,task,body.providerPreference||"auto",true),errors:string[]=[];
+ for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast");}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
+ throw new Error("Aucun moteur disponible. "+errors.join(" | "));
+}
+async function analysis(userId:string,body:any){
+ const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=candidates(c,task,body.providerPreference||"auto",false);
+ if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
+ const outputs=await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.", "analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
+ const ok=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
+ let synthesis="",synthesisProvider="",synthesisModel="";
+ const chosen=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":ok[0].provider);
+ try{const r=await call(chosen,userId,[{role:"user",content:ok.map((x:any)=>x.providerLabel+" :\n"+x.text).join("\n\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
+ return {outputs,synthesis,synthesisProvider,synthesisModel};
+}
+async function team(userId:string,body:any){
+ const messages=clean(body.messages||[]),c=config(),ids=candidates(c,classify(messages),body.providerPreference||"auto",false),agents=(body.team||[]).slice(0,5);
+ if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
+ const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const id=ids[i%ids.length];try{return {...await call(id,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:id,roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
+ let synthesis="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){try{const id=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider);synthesis=(await call(id,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast")).text;}catch{}}}
+ return {outputs,synthesis};
+}
+async function pingpong(userId:string,body:any){
+ const agents=(body.participants||[]).slice(0,4);if(agents.length<2)throw new Error("Le débat nécessite deux rôles.");
+ const c=config(),ids=candidates(c,classify(clean(body.messages||[])),body.providerPreference||"auto",false),messages=clean(body.messages||[]);if(!ids.length)throw new Error("Aucun moteur IA disponible.");
+ const turns:any[]=[];let prior="";
+ for(let round=1;round<=Math.min(5,Math.max(2,Number(body.rounds)||2));round++){for(let i=0;i<agents.length;i++){const id=ids[(round+i)%ids.length];try{const r=await call(id,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:id,roleName:agents[i].roleName,round,error:(e as Error).message});}}}
+ let synthesis="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){try{const id=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider);synthesis=(await call(id,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast")).text;}catch{}}
+ return {turns,synthesis};
+}
+async function status(userId:string){
+ const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id];
+ const today=new Date().toISOString().slice(0,10);
+ const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
+ const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
+ const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
+ const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending"}));
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length};
+}
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
+ if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
+ try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
+  if(action==="providers")return json(await status(user.id));
+  if(action==="chat")return json(await chat(user.id,body));
+  if(action==="analysis")return json(await analysis(user.id,body));
+  if(action==="team")return json(await team(user.id,body));
+  if(action==="pingpong")return json(await pingpong(user.id,body));
+  return json({error:"Action inconnue."},400);
+ }catch(e){const message=(e as Error).message||"Erreur serveur.";const statusCode=/Session|connecte/i.test(message)?401:/quota|configuré|gratuit|aucun moteur/i.test(message)?429:500;return json({error:message},statusCode);}
+});

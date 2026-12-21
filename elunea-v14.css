@@ -1,0 +1,14 @@
+@import url("./elunea-v9.css");
+.device-warning{margin:0 0 16px;padding:13px;border:1px solid rgba(243,190,117,.3);border-radius:13px;background:rgba(243,190,117,.08);color:#f4d6a5;font-size:11px;line-height:1.55}
+.device-grid,.v14-workbench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}
+.device-panel,.v14-workbench{min-width:0}.device-panel label,.v14-workbench label{display:grid;gap:6px;margin:8px 0;font-size:10px;color:var(--muted)}
+.device-panel hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.device-video{display:block;width:100%;max-height:250px;object-fit:contain;background:#05070d;border:1px solid var(--line);border-radius:10px;margin:9px 0}
+.device-vision-result,.device-console,.v14-results{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;border:1px solid var(--line);border-radius:10px;background:#080e1b;color:#dce5ff;font:10px/1.6 ui-monospace,monospace}
+.v14-module-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:15px 0}
+.v14-module{font-size:11px}.v14-module p{font-size:10px;line-height:1.5;color:var(--muted)}
+.v14-dimensions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#v14ProviderPreference{max-width:180px}
+@media(max-width:1000px){.v14-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.device-grid,.v14-workbench-grid{grid-template-columns:1fr}.v14-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#v14ProviderPreference{max-width:100%}}
+@media(max-width:420px){.v14-module-grid,.v14-dimensions{grid-template-columns:1fr}}

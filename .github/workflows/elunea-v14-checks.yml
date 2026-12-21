@@ -1,0 +1,95 @@
+name: Elunea V14 static checks
+on:
+  push:
+    branches: [elunea-v14-installation]
+  pull_request:
+    branches: [main]
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JavaScript syntax
+        run: |
+          node --check elunea-v14.js
+          node --check elunea-v14-serial.js
+          node --check elunea-v14-voice-camera.js
+          node --check elunea-v14-research.js
+          node --check elunea-v14-scad-sim.js
+          node --check elunea-v14-bindings.js
+          node --check sw.js
+      - name: Check local Python bridge syntax
+        run: python -m py_compile device-bridge/bridge.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/ai-gateway-v13/index.ts
+          deno check supabase/functions/elunea-device-gateway/index.ts
+      - name: Check V14 serial and camera contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          serial = Path("elunea-v14-serial.js").read_text()
+          voice = Path("elunea-v14-voice-camera.js").read_text()
+          bindings = Path("elunea-v14-bindings.js").read_text()
+          html = Path("index.html").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          assert "line+'\\n'" in serial, "Serial writes must terminate with a real newline escape."
+          assert "line+'\\\\n'" not in serial, "Serial writes must not send a literal backslash-n."
+          assert "buffer.split(/\\r?\\n/)" in serial, "Serial reader must split real line endings."
+          assert "buffer.split(/\\\\r?\\\\n/)" not in serial, "Serial reader must not split on literal backslashes."
+          assert "Number.isInteger(p)" in serial, "Sensor pin parsing must reject NaN and fractional values."
+          assert r"m=s.match(/^(?:D)?(\d+)$/)" in serial, "Digital sensor parser must accept D2-D13 and numeric pins."
+          assert r"m=s.match(/^(?:D)?(\\d+)$/)" not in serial, "Digital sensor parser must not match a literal backslash-d."
+          assert 'id="v14CameraStop"' in html and "function v14StopCamera()" in voice, "Camera stop control is required."
+          assert "bind('v14CameraStop',v14StopCamera)" in bindings, "Camera stop button is not bound."
+          assert "name!=='devices' && typeof v14StopCamera==='function'" in Path("elunea-v14.js").read_text(), "Camera must close when leaving the devices screen."
+          assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
+          app = Path("elunea-v14.js").read_text()
+          assert "elunea:${storageScope}:${key}" in app, "Local storage must be namespaced by scope."
+          assert "function loadScopedState(nextScope)" in app and "user:${nextUser.id}" in app, "Account-specific workspace switching is required."
+          assert "switchStorageScope(null)" in app, "Sign-out must return to the guest workspace."
+          assert "localStorage.setItem(GUEST_SCOPE_KEY, guestScope)" in app and "guest:${uid()}" in app, "Sign-out must rotate the guest storage scope."
+          assert "loadScopedState(guestScope)" in app, "Startup must restore the current guest scope."
+          assert "user=session?.user || null" in app, "An unverified sign-up without a session must not activate a signed-in workspace."
+          print("V14 serial, camera lifecycle, and rounds checks passed.")
+          PY
+      - name: Check manifest JSON and HTML ids/assets
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          json.loads(Path("manifest.webmanifest").read_text())
+          html = Path("index.html").read_text()
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.assets = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  for key in ("src", "href"):
+                      value = attrs.get(key, "")
+                      if value.startswith("./"):
+                          self.assets.append(value[2:].split("#")[0].split("?")[0])
+          parser = IdParser()
+          parser.feed(html)
+          duplicates = sorted({x for x in parser.ids if parser.ids.count(x) > 1})
+          missing = sorted({x for x in parser.assets if x and not Path(x).exists()})
+          if duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
+          if missing:
+              raise SystemExit("Missing local assets: " + ", ".join(missing))
+          print(f"HTML ids: {len(parser.ids)}; local assets: {len(parser.assets)}")
+          PY
