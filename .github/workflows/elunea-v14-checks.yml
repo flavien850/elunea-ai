@@ -1,7 +1,7 @@
-name: Elunea V14 static checks
+name: Elunea V15 responsive and voice checks
 on:
   push:
-    branches: [elunea-v14-installation]
+    branches: [elunea-v15-quick-voice-ui]
   pull_request:
     branches: [main]
 jobs:
@@ -23,6 +23,7 @@ jobs:
           node --check elunea-v14-research.js
           node --check elunea-v14-scad-sim.js
           node --check elunea-v14-bindings.js
+          node --check elunea-v15.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -92,4 +93,24 @@ jobs:
           if missing:
               raise SystemExit("Missing local assets: " + ", ".join(missing))
           print(f"HTML ids: {len(parser.ids)}; local assets: {len(parser.assets)}")
+          PY
+
+      - name: Check V15 quick voice and mobile layout contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          css = Path("elunea-v15.css").read_text()
+          js = Path("elunea-v15.js").read_text()
+          sw = Path("sw.js").read_text()
+          assert 'id="screen-quick"' in html, "Quick chat screen is missing."
+          assert 'id="quickMic"' in html and 'id="quickStop"' in html, "Voice controls are missing."
+          assert 'id="quickVoiceReply"' in html and 'id="quickTranscript"' in html, "Voice reply/transcript controls are missing."
+          assert './elunea-v15.js' in html and './elunea-v15.css' in html, "V15 assets are not linked."
+          assert 'window.SpeechRecognition || window.webkitSpeechRecognition' in js, "Browser speech recognition fallback is missing."
+          assert 'speechSynthesis' in js and 'SpeechSynthesisUtterance' in js, "Browser speech output is missing."
+          assert "navigator.mediaDevices" not in js, "Quick chat must not open a second microphone stream."
+          assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
+          assert "'./elunea-v15.js'" in sw and "'./elunea-v15.css'" in sw, "Service worker cache omits V15 assets."
+          print("V15 quick chat, browser voice, and mobile layout checks passed.")
           PY

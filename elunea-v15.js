@@ -1,0 +1,294 @@
+'use strict';
+
+/* Elunea V15 — chat rapide vocal, réutilise la passerelle Elunea existante. */
+(() => {
+  let recognition = null;
+  let shouldSendAfterVoice = false;
+  let quickSending = false;
+  let quickFinalText = '';
+  let lastQuickReply = '';
+
+  const setVoiceState = (state, message) => {
+    const card = document.getElementById('quickVoiceCard');
+    if (card) card.dataset.state = state;
+    const status = document.getElementById('quickStatus');
+    if (status && message) status.textContent = message;
+  };
+
+  function renderQuickHistory() {
+    const root = document.getElementById('quickMessages');
+    if (!root || typeof currentChat !== 'function') return;
+    const messages = (currentChat()?.messages || []).filter(item => item.role === 'user' || item.role === 'assistant').slice(-14);
+    lastQuickReply = [...messages].reverse().find(item => item.role === 'assistant')?.content || '';
+    const replayButton = document.getElementById('quickReplay');
+    if (replayButton) replayButton.disabled = !lastQuickReply;
+    root.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement('div');
+      empty.className = 'quick-empty';
+      empty.innerHTML = '<span>✧</span><b>Votre espace est prêt.</b><small>Votre échange apparaîtra ici et restera accessible dans le Chat intelligent.</small>';
+      root.appendChild(empty);
+      return;
+    }
+    for (const message of messages) {
+      const line = document.createElement('article');
+      line.className = 'quick-line ' + (message.role === 'user' ? 'user' : 'assistant');
+      const label = document.createElement('span');
+      label.className = 'quick-line-label';
+      label.textContent = message.role === 'user' ? 'Vous' : (message.agentName || message.providerLabel || 'Elunea');
+      const content = document.createElement('div');
+      content.className = 'quick-line-content';
+      content.textContent = String(message.content || '');
+      line.append(label, content);
+      root.appendChild(line);
+    }
+    root.scrollTop = root.scrollHeight;
+  }
+
+  function showTranscript(text) {
+    const target = document.getElementById('quickTranscript');
+    const input = document.getElementById('quickInput');
+    if (target) target.textContent = text || 'Je vous écoute…';
+    if (input) {
+      input.value = text || '';
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 130) + 'px';
+    }
+  }
+
+  function stopQuickVoice(sendTranscript = true) {
+    if (!recognition) {
+      shouldSendAfterVoice = false;
+      setVoiceState('idle', 'Prête à vous écouter');
+      const mic = document.getElementById('quickMic');
+      const stop = document.getElementById('quickStop');
+      if (mic) { mic.disabled = false; mic.setAttribute('aria-pressed', 'false'); }
+      if (stop) stop.disabled = true;
+      return;
+    }
+    shouldSendAfterVoice = sendTranscript;
+    const stop = document.getElementById('quickStop');
+    if (stop) stop.disabled = true;
+    setVoiceState('thinking', 'Finalisation de votre message…');
+    try { recognition.stop(); }
+    catch {
+      recognition = null;
+      shouldSendAfterVoice = false;
+      setVoiceState('idle', 'Micro arrêté');
+    }
+  }
+
+  async function sendQuickMessage(rawText) {
+    const prompt = String(rawText || '').trim();
+    if (!prompt || quickSending) return;
+    if (!user) {
+      const input = document.getElementById('quickInput');
+      if (input) input.value = prompt;
+      showView('settings');
+      toast('Connectez-vous avant d’utiliser les IA.');
+      return;
+    }
+    quickSending = true;
+    const started = Date.now();
+    const send = document.getElementById('quickSend');
+    if (send) send.disabled = true;
+    setVoiceState('thinking', 'Elunea prépare votre réponse…');
+    const input = document.getElementById('quickInput');
+    if (input) { input.value = ''; input.style.height = 'auto'; }
+    try {
+      addMessage('user', prompt);
+      renderQuickHistory();
+      const history = currentChat().messages
+        .filter(message => message.role === 'user' || message.role === 'assistant')
+        .slice(-24)
+        .map(message => ({ role: message.role, content: message.content || '' }));
+      const result = await gateway({
+        action: 'chat',
+        providerPreference: 'auto',
+        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant et facile à écouter à voix haute. Évite les tableaux et les formulations inutilement longues.',
+        messages: history,
+        taskType: 'chat'
+      });
+      const reply = result.text || 'Aucune réponse retournée.';
+      addMessage('assistant', reply, { provider: result.provider, model: result.model, providerLabel: result.providerLabel });
+      lastQuickReply = reply;
+      const replayButton = document.getElementById('quickReplay');
+      if (replayButton) replayButton.disabled = false;
+      renderQuickHistory();
+      const transcript = document.getElementById('quickTranscript');
+      if (transcript) transcript.textContent = 'Réponse prête. Vous pouvez continuer la conversation.';
+      addTask('Conversation · chat rapide', 'Temps : ' + Math.round((Date.now() - started) / 1000) + ' s · mode vocal / texte', 'Réussie');
+      if (document.getElementById('quickVoiceReply')?.checked) speakQuickReply(reply);
+      else setVoiceState('idle', 'Réponse prête · à vous de jouer');
+    } catch (error) {
+      addMessage('assistant', 'La demande n’a pas pu être terminée.\\n\\n' + (error?.message || 'Erreur inconnue.'), { agentName: 'Elunea · indisponibilité' });
+      addTask('Échec · chat rapide', error?.message || 'Erreur inconnue.', 'En attente / échec');
+      renderQuickHistory();
+      setVoiceState('idle', 'La réponse n’a pas abouti');
+      toast('Chat rapide : ' + (error?.message || 'Erreur inconnue.'));
+    } finally {
+      quickSending = false;
+      if (send) send.disabled = false;
+      saveLocal();
+      saveCurrentChatToCloud().catch(error => console.warn('Chat rapide sync', error));
+    }
+  }
+
+  function speakQuickReply(text) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setVoiceState('idle', 'Voix de lecture indisponible sur ce navigateur');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const spoken = String(text || '').slice(0, 3200);
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    utterance.lang = 'fr-FR';
+    utterance.rate = 1;
+    utterance.pitch = 1.04;
+    const voices = window.speechSynthesis.getVoices();
+    const frenchVoice = voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /français|french|google|thomas|audrey|hortense|marie/i.test(voice.name))
+      || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    utterance.onstart = () => setVoiceState('speaking', 'Elunea vous répond à voix haute');
+    utterance.onend = () => setVoiceState('idle', 'Réponse terminée · je suis là');
+    utterance.onerror = () => setVoiceState('idle', 'Lecture vocale interrompue');
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function startQuickVoice() {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (quickSending) return;
+    if (!SpeechRecognitionAPI) {
+      setVoiceState('idle', 'Dictée non disponible · utilisez le clavier');
+      toast('La dictée vocale n’est pas prise en charge par ce navigateur. Essayez Chrome ou Safari à jour.');
+      return;
+    }
+    if (!window.isSecureContext) {
+      toast('Le micro nécessite une connexion HTTPS.');
+      return;
+    }
+    if (!window.confirm('Activer le micro ? La reconnaissance vocale peut être traitée par le service vocal de votre navigateur.')) return;
+    if (recognition) stopQuickVoice(false);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    quickFinalText = '';
+    shouldSendAfterVoice = true;
+    showTranscript('');
+    const transcript = document.getElementById('quickTranscript');
+    if (transcript) transcript.textContent = 'Je vous écoute… votre texte apparaîtra ici.';
+    try {
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'fr-FR';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = event => {
+        const finalParts = [];
+        const interimParts = [];
+        for (let index = 0; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          const value = result[0]?.transcript || '';
+          if (result.isFinal) finalParts.push(value);
+          else interimParts.push(value);
+        }
+        quickFinalText = finalParts.join(' ').trim();
+        const combined = [quickFinalText, interimParts.join(' ').trim()].filter(Boolean).join(' ');
+        showTranscript(combined);
+      };
+      recognition.onerror = event => {
+        shouldSendAfterVoice = false;
+        const message = event.error === 'not-allowed' ? 'Autorisation micro refusée'
+          : event.error === 'no-speech' ? 'Aucune voix détectée'
+          : 'Reconnaissance vocale interrompue';
+        setVoiceState('idle', message);
+        if (event.error !== 'no-speech') toast(message + '. Vérifiez les autorisations du navigateur.');
+      };
+      recognition.onend = () => {
+        const finalText = quickFinalText.trim();
+        recognition = null;
+        const mic = document.getElementById('quickMic');
+        const stop = document.getElementById('quickStop');
+        if (mic) { mic.disabled = false; mic.setAttribute('aria-pressed', 'false'); }
+        if (stop) stop.disabled = true;
+        const submit = shouldSendAfterVoice && finalText.length > 0;
+        shouldSendAfterVoice = false;
+        if (submit) {
+          showTranscript(finalText);
+          sendQuickMessage(finalText);
+        } else {
+          if (!finalText) {
+            const target = document.getElementById('quickTranscript');
+            if (target) target.textContent = 'Je n’ai rien entendu. Vous pouvez réessayer ou écrire votre message.';
+          }
+          setVoiceState('idle', finalText ? 'Message vocal prêt' : 'Prête à vous écouter');
+        }
+      };
+      recognition.start();
+      const mic = document.getElementById('quickMic');
+      const stop = document.getElementById('quickStop');
+      if (mic) { mic.disabled = true; mic.setAttribute('aria-pressed', 'true'); }
+      if (stop) stop.disabled = false;
+      setVoiceState('listening', 'Je vous écoute · parlez naturellement');
+    } catch (error) {
+      recognition = null;
+      shouldSendAfterVoice = false;
+      setVoiceState('idle', 'Micro indisponible');
+      toast('Impossible de démarrer la dictée : ' + (error?.message || 'vérifiez les autorisations.'));
+    }
+  }
+
+  const originalShowView = showView;
+  showView = function(name) {
+    if (name !== 'quick') {
+      if (recognition) stopQuickVoice(false);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+    originalShowView(name);
+    if (name === 'quick') {
+      document.getElementById('pageTitle').textContent = 'Chat rapide';
+      renderQuickHistory();
+      const input = document.getElementById('quickInput');
+      if (input) setTimeout(() => input.focus({ preventScroll: true }), 40);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const mic = document.getElementById('quickMic');
+    const stop = document.getElementById('quickStop');
+    const send = document.getElementById('quickSend');
+    const input = document.getElementById('quickInput');
+    const replay = document.getElementById('quickReplay');
+    if (mic) mic.addEventListener('click', startQuickVoice);
+    if (stop) stop.addEventListener('click', () => stopQuickVoice(true));
+    if (send) send.addEventListener('click', () => sendQuickMessage(input?.value || ''));
+    if (input) {
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          sendQuickMessage(input.value);
+        }
+      });
+      input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 130) + 'px';
+      });
+    }
+    document.querySelectorAll('[data-quick-prompt]').forEach(button => button.addEventListener('click', () => {
+      if (input) { input.value = button.dataset.quickPrompt || ''; input.focus(); }
+    }));
+    const overlay = document.getElementById('sidebarOverlay');
+    if (overlay) overlay.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+    const newChat = document.getElementById('newChatBtn');
+    if (newChat) newChat.addEventListener('click', () => setTimeout(renderQuickHistory, 0));
+    const list = document.getElementById('chatList');
+    if (list) list.addEventListener('click', () => setTimeout(renderQuickHistory, 0));
+    const fullChat = document.querySelector('.quick-full-chat');
+    if (fullChat) fullChat.addEventListener('click', () => showView('chat'));
+    if (replay) replay.addEventListener('click', () => speakQuickReply(lastQuickReply));
+    renderQuickHistory();
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (recognition) stopQuickVoice(false);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+})();
