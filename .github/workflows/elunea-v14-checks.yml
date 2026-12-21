@@ -1,4 +1,4 @@
-name: Elunea V14 static checks
+name: Elunea V14/V15 static checks
 on:
   push:
     branches: [elunea-v14-installation, elunea-v15-ux-guardrails]
