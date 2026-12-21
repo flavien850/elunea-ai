@@ -39,7 +39,9 @@ const CATALOG_FALLBACK = [
 
 const $ = id => document.getElementById(id);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `elunea-${Date.now()}-${Math.random().toString(16).slice(2)}`);
-let storageScope = 'guest';
+const GUEST_SCOPE_KEY = 'elunea:guest-scope';
+let guestScope = localStorage.getItem(GUEST_SCOPE_KEY) || 'guest';
+let storageScope = guestScope;
 const scopedKey = key => `elunea:${storageScope}:${key}`;
 const read = (key, fallback) => { try { const scoped=localStorage.getItem(scopedKey(key)); const raw=scoped===null && storageScope==='guest' ? localStorage.getItem(key) : scoped; if(scoped===null && raw!==null && storageScope==='guest') localStorage.setItem(scopedKey(key),raw); return raw===null ? fallback : (JSON.parse(raw) ?? fallback); } catch { return fallback; } };
 const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
@@ -75,13 +77,19 @@ function loadScopedState(nextScope) {
   zipQueue = read(STORE.zip, []);
 }
 function switchStorageScope(nextUser) {
-  const nextScope = nextUser?.id ? `user:${nextUser.id}` : 'guest';
+  let nextScope;
+  if (nextUser?.id) nextScope = `user:${nextUser.id}`;
+  else if (storageScope.startsWith('user:')) {
+    guestScope = `guest:${uid()}`;
+    localStorage.setItem(GUEST_SCOPE_KEY, guestScope);
+    nextScope = guestScope;
+  } else nextScope = storageScope;
   if (storageScope === nextScope) return false;
   saveLocal();
   loadScopedState(nextScope);
   return true;
 }
-loadScopedState('guest');
+loadScopedState(guestScope);
 let attachments = [], currentModelUrl = null;
 let isSending = false;
 
