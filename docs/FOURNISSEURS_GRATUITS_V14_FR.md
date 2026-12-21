@@ -3,7 +3,7 @@
 Le chat peut choisir automatiquement parmi les fournisseurs configurés ou utiliser un fournisseur imposé manuellement.
 
 Connecteurs câblés dans la passerelle :
-- NVIDIA NIM, via NVIDIA_API_KEY.
+- NVIDIA NIM, via NVIDIA_API_KEY et NVIDIA_FREE_CONFIRMED=true. Il reste désactivé sans confirmation explicite de l'absence de paiement ; l'API key seule ne suffit pas.
 - Cloudflare Workers AI, via jeton, Account ID, modèle et confirmation de gratuité.
 - OpenRouter, fixé au routeur openrouter/free.
 - Groq, SambaNova, Gemini et Cohere, uniquement avec leurs secrets, modèle et confirmation manuelle de l'offre sans paiement.
