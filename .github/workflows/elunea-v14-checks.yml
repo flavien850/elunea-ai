@@ -26,6 +26,13 @@ jobs:
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/ai-gateway-v13/index.ts
+          deno check supabase/functions/elunea-device-gateway/index.ts
       - name: Check V14 serial and camera contracts
         run: |
           python - <<'PY'
