@@ -108,6 +108,8 @@
       const reply = result.text || 'Aucune réponse retournée.';
       addMessage('assistant', reply, { provider: result.provider, model: result.model, providerLabel: result.providerLabel });
       lastQuickReply = reply;
+      const replayButton = document.getElementById('quickReplay');
+      if (replayButton) replayButton.disabled = false;
       renderQuickHistory();
       const transcript = document.getElementById('quickTranscript');
       if (transcript) transcript.textContent = 'Réponse prête. Vous pouvez continuer la conversation.';
@@ -259,12 +261,6 @@
     }));
     const overlay = document.getElementById('sidebarOverlay');
     if (overlay) overlay.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
-    const toggle = document.getElementById('sidebarToggle');
-    if (toggle) toggle.addEventListener('click', () => {
-      if (window.matchMedia('(min-width:761px) and (max-width:1024px)').matches) {
-        document.body.classList.toggle('sidebar-open');
-      }
-    });
     const newChat = document.getElementById('newChatBtn');
     if (newChat) newChat.addEventListener('click', () => setTimeout(renderQuickHistory, 0));
     const list = document.getElementById('chatList');
