@@ -13,7 +13,7 @@ Contrôles prévus avant fusion :
 
 ## Tests non exécutés par cette publication
 
-Aucun déploiement GitHub Pages ou Supabase n'est effectué par la création de cette branche. Aucun appel IA live, test de navigateur sur le Chromebook administré, test micro/caméra, test USB, compilation ESP32 réelle ni test physique moteur/capteur n'est certifié.
+Vérifications effectuées lors de cette reprise : workflow GitHub Actions de contrôles statiques réussi sur la branche avant les dernières retouches documentaires ; syntaxe JavaScript et Python, manifeste JSON, identifiants HTML et références locales contrôlés. Les trois migrations ont été appliquées au projet Supabase connecté et les Edge Functions ai-gateway-v13 et elunea-device-gateway sont actives. GitHub Pages n'a pas encore été publié. Aucun appel IA live, test de navigateur sur le Chromebook administré, test micro/caméra, test USB, compilation ESP32 réelle ni test physique moteur/capteur n'est certifié.
 
 ## Limites techniques
 
