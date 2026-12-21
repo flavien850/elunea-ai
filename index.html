@@ -7,13 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
-  <meta name="elunea-build" content="v14-multi-ia-voix-atelier-robotique">
+  <meta name="elunea-build" content="v15-chat-rapide-voix-mobile">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="./elunea-mark.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./elunea-v14.css">
+  <link rel="stylesheet" href="./elunea-v15.css">
   <title>Elunea — Studio multi-IA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
@@ -24,6 +24,7 @@
   <script defer src="./elunea-v14-research.js"></script>
   <script defer src="./elunea-v14-scad-sim.js"></script>
   <script defer src="./elunea-v14-bindings.js"></script>
+  <script defer src="./elunea-v15.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -35,6 +36,7 @@
     <nav class="main-nav" aria-label="Navigation principale">
       <button class="nav-item active" data-view="home"><span>⌂</span> Vue d'ensemble</button>
       <button class="nav-item" data-view="chat"><span>✧</span> Chat intelligent</button>
+      <button class="nav-item" data-view="quick"><span aria-hidden="true">◉</span> Chat rapide · voix</button>
       <button class="nav-item" data-view="team"><span>◈</span> Équipe & débats</button>
       <button class="nav-item" data-view="studio"><span>▧</span> Studio de création</button>
       <button class="nav-item" data-view="library"><span>▤</span> Bibliothèque</button>
@@ -71,7 +73,7 @@
         <article class="metric-card"><span class="metric-icon amber">◷</span><div><small>Tâches suivies</small><strong id="metricTasks">0</strong><span>Sur cet appareil</span></div></article>
       </div>
       <div class="home-columns">
-        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ACCÈS RAPIDE</span><h3>Que souhaitez-vous faire ?</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="chat"><b>✧</b><span>Discuter avec Elunea</span><small>Une IA choisie automatiquement</small></button><button class="quick-action" data-go="team"><b>◈</b><span>Concevoir en équipe</span><small>Plusieurs rôles et modèles</small></button><button class="quick-action" data-go="studio"><b>▧</b><span>Créer un fichier</span><small>Texte, code, HTML, données</small></button><button class="quick-action" data-go="providers"><b>◉</b><span>Voir les IA disponibles</span><small>État réel des connecteurs</small></button></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ACCÈS RAPIDE</span><h3>Que souhaitez-vous faire ?</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="chat"><b>✧</b><span>Discuter avec Elunea</span><small>Une IA choisie automatiquement</small></button><button class="quick-action quick-action-featured" data-go="quick"><b>◉</b><span>Chat rapide vocal</span><small>Parlez et écoutez les réponses</small></button><button class="quick-action" data-go="team"><b>◈</b><span>Concevoir en équipe</span><small>Plusieurs rôles et modèles</small></button><button class="quick-action" data-go="studio"><b>▧</b><span>Créer un fichier</span><small>Texte, code, HTML, données</small></button><button class="quick-action" data-go="providers"><b>◉</b><span>Voir les IA disponibles</span><small>État réel des connecteurs</small></button></div></article>
         <article class="panel"><div class="panel-head"><div><span class="eyebrow">ÉTAT DU RÉSEAU</span><h3>Disponibilité des moteurs</h3></div><button class="text-btn" data-go="providers">Tout voir →</button></div><div id="homeProviderList" class="provider-mini-list"><div class="empty-state">Connectez-vous pour vérifier les fournisseurs.</div></div></article>
       </div>
       <div class="notice-line"><span>ⓘ</span><p>Les quotas des fournisseurs sont indépendants. Le remplacement automatique utilise uniquement les connecteurs activés comme gratuits ; si toutes les réserves sont épuisées, Elunea suspend la requête.</p></div>
@@ -83,6 +85,53 @@
         <div id="chatModeInfo" class="mode-hint">Elunea sélectionne un fournisseur gratuit disponible.</div>
         <div id="chatMessages" class="chat-messages"><div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Posez une question, importez un fichier texte ou demandez à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div></div>
         <div class="composer-wrap"><div id="attachedFiles" class="attached-files"></div><div class="composer"><textarea id="chatInput" rows="1" placeholder="Écrivez à Elunea… (Entrée pour envoyer, Maj+Entrée pour une ligne)" aria-label="Message"></textarea><div class="composer-tools"><div><button class="tool-btn" id="attachTextBtn">＋ Joindre un fichier texte</button><button class="tool-btn" id="v14VoiceStart" type="button">🎙 Parler</button><button class="tool-btn" id="v14VoiceStop" type="button" disabled>■ Stop micro</button><button class="tool-btn" id="v14SpeakToggle" type="button" aria-pressed="false">🔊 Lire la réponse</button><span class="composer-note" id="chatStatus">Les clés API restent dans Supabase.</span></div><button class="send-btn" id="sendMessage">↑</button></div></div><input id="chatFileInput" type="file" multiple hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.svg,.sql"></div>
+      </div>
+    </section>
+
+
+    <section class="screen quick-screen" id="screen-quick">
+      <div class="quick-layout">
+        <header class="quick-heading">
+          <div><span class="eyebrow">ELUNEA · CONVERSATION INSTANTANÉE</span><h1>Parlons simplement.</h1><p>Votre voix ou votre clavier. Une réponse, avec la possibilité de l’écouter.</p></div>
+          <button class="btn secondary quick-full-chat" type="button" data-go="chat">Chat complet <span aria-hidden="true">↗</span></button>
+        </header>
+        <section class="quick-voice-card" id="quickVoiceCard" data-state="idle" aria-label="Assistant vocal Elunea">
+          <div class="quick-visual">
+            <div class="quick-orbit orbit-one"></div><div class="quick-orbit orbit-two"></div><div class="quick-orbit orbit-three"></div>
+            <div class="quick-orb"><span class="quick-orb-core"><img src="./elunea-icon-192.png" alt=""></span></div>
+            <div class="quick-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span class="quick-orb-caption">ELUNEA</span>
+          </div>
+          <div class="quick-voice-info">
+            <span class="quick-state-pill"><i></i><span id="quickStatus" role="status" aria-live="polite">Prête à vous écouter</span></span>
+            <p class="quick-live-label">TRANSCRIPTION EN DIRECT</p>
+            <p class="quick-transcript" id="quickTranscript" aria-live="polite">Appuyez sur le micro et dites simplement ce que vous avez en tête.</p>
+            <div class="quick-suggestions">
+              <button type="button" data-quick-prompt="Donne-moi trois idées originales pour un projet.">Trouver des idées</button>
+              <button type="button" data-quick-prompt="Explique-moi ce sujet simplement, avec un exemple.">M’expliquer un sujet</button>
+              <button type="button" data-quick-prompt="Aide-moi à organiser ma journée en étapes simples.">M’organiser</button>
+            </div>
+          </div>
+        </section>
+        <section class="quick-conversation-panel">
+          <div class="quick-conversation-title"><div><span class="eyebrow">NOTRE ÉCHANGE</span><h2>Conversation récente</h2></div><span class="quick-private-note">Historique enregistré dans Elunea</span></div>
+          <div class="quick-messages" id="quickMessages" aria-live="polite">
+            <div class="quick-empty"><span>✧</span><b>Votre espace est prêt.</b><small>Votre échange apparaîtra ici et restera accessible dans le Chat intelligent.</small></div>
+          </div>
+        </section>
+        <div class="quick-composer-wrap">
+          <label class="sr-only" for="quickInput">Votre message à Elunea</label>
+          <textarea id="quickInput" rows="1" placeholder="Écrivez ou utilisez le micro…" aria-label="Votre message à Elunea"></textarea>
+          <div class="quick-composer-actions">
+            <div class="quick-composer-left">
+              <button class="quick-mic-button" type="button" id="quickMic" aria-pressed="false"><span aria-hidden="true">●</span> Parler</button>
+              <button class="quick-stop-button" type="button" id="quickStop" disabled>Terminer</button>
+              <label class="quick-voice-toggle"><input id="quickVoiceReply" type="checkbox" checked><span>Réponse vocale</span></label>
+            </div>
+            <button class="quick-send-button" id="quickSend" type="button"><span>Envoyer</span><b aria-hidden="true">↑</b></button>
+          </div>
+          <p class="quick-privacy">La reconnaissance et la voix utilisent les fonctions disponibles dans votre navigateur. L’autorisation du micro est demandée par celui-ci.</p>
+        </div>
       </div>
     </section>
 
@@ -148,6 +197,7 @@
     <section class="screen" id="screen-settings"><div class="screen-intro"><span class="eyebrow">CONFIGURATION</span><h1>Réglages</h1><p>Compte, synchronisation et politique de fonctionnement sans paiement.</p></div><div class="settings-grid"><article class="panel"><h3>Compte Elunea</h3><p>La connexion permet de synchroniser les conversations, l'espace de travail et les créations.</p><input id="authEmail" class="text-control" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="authPassword" class="text-control" type="password" autocomplete="current-password" placeholder="Mot de passe"><div class="button-row"><button class="btn primary" id="signIn">Se connecter</button><button class="btn secondary" id="signUp">Créer un compte</button><button class="btn danger hidden" id="signOut">Déconnexion</button></div><p class="tiny-note" id="authStatus">Non connecté. Données locales uniquement.</p></article><article class="panel"><h3>Politique de dépenses</h3><div class="policy-row"><span>Fournisseurs payants</span><b class="state-tag off">Bloqués</b></div><div class="policy-row"><span>Images Cloudflare</span><b class="state-tag pending">Désactivées</b></div><div class="policy-row"><span>Fallback gratuit</span><b class="state-tag active">Activé</b></div><div class="policy-row"><span>Clés API</span><b class="state-tag active">Serveur uniquement</b></div><p class="tiny-note">Ne placez jamais de clé secrète dans cette page ou dans le dépôt GitHub. Les secrets sont ajoutés exclusivement dans Supabase Edge Function Secrets.</p></article><article class="panel"><h3>Equipe de spécialistes</h3><p>Les profils définissent des missions. Plusieurs profils peuvent s'appuyer sur un même modèle si le nombre de fournisseurs disponibles est limité.</p><div id="settingsAgents" class="settings-agents"></div><button class="btn secondary" id="saveWorkspace">Enregistrer l'espace de travail</button><p class="tiny-note" id="workspaceStatus"></p></article><article class="panel"><h3>Sauvegarde locale</h3><p>Exporter les paramètres, rôles, projets et conversations de cet appareil.</p><div class="button-row"><button class="btn secondary" id="exportBackup">Télécharger une sauvegarde</button><button class="btn secondary" id="importBackup">Restaurer une sauvegarde</button></div><input type="file" id="importBackupFile" accept="application/json,.json" hidden></article></div></section>
   </main>
 </div>
+<button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="Fermer le menu"></button>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
