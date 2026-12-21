@@ -18,7 +18,8 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
 function config(){
  const e=Deno.env, c:Record<string,any>={};
  const nk=e.get("NVIDIA_API_KEY");
- if(nk)c.nvidia={key:nk,url:"https://integrate.api.nvidia.com/v1/chat/completions",fast:e.get("NVIDIA_FAST_MODEL")||"nvidia/nemotron-3.5-lightning-30b-a3b",analysis:e.get("NVIDIA_ANALYSIS_MODEL")||"nvidia/nemotron-3.5-super-vl-120b-a12b",vision:true};
+ // NVIDIA is enabled only after the account owner confirms this key is on a no-billing/free route.
+ if(nk&&e.get("NVIDIA_FREE_CONFIRMED")==="true")c.nvidia={key:nk,url:"https://integrate.api.nvidia.com/v1/chat/completions",fast:e.get("NVIDIA_FAST_MODEL")||"nvidia/nemotron-3.5-lightning-30b-a3b",analysis:e.get("NVIDIA_ANALYSIS_MODEL")||"nvidia/nemotron-3.5-super-vl-120b-a12b",vision:true};
  const cf=e.get("CLOUDFLARE_API_TOKEN");
  if(cf&&e.get("CLOUDFLARE_ACCOUNT_ID")&&e.get("CLOUDFLARE_MODEL")&&e.get("CLOUDFLARE_FREE_CONFIRMED")==="true")c.cloudflare={key:cf,url:"https://api.cloudflare.com/client/v4/accounts/"+e.get("CLOUDFLARE_ACCOUNT_ID")+"/ai/v1/chat/completions",model:e.get("CLOUDFLARE_MODEL")};
  const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
