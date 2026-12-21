@@ -130,7 +130,11 @@
       quickSending = false;
       if (send) send.disabled = false;
       saveLocal();
-      saveCurrentChatToCloud().catch(error => console.warn('Chat rapide sync', error));
+      saveCurrentChatToCloud().catch(error => {
+      console.warn('Chat rapide sync:', error);
+      setVoiceState('idle', 'Réponse locale · synchronisation cloud indisponible');
+      toast('Réponse conservée sur cet appareil, mais synchronisation cloud impossible.');
+    });
     }
   }
 
