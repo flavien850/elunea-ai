@@ -375,7 +375,7 @@ async function sendChat() {
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
-  } finally {isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
+  } finally {isSending=false;updateActionAvailability();renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
 }
 async function runTeamPage() {
   const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décrivez la mission de l’équipe.');
@@ -402,7 +402,7 @@ async function runTeamPage() {
     if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',at:new Date().toISOString()});
     saveLocal(); saveCurrentChatToCloud().catch(console.warn);
   } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
-  finally {$('runTeam').disabled=false;}
+  finally {updateActionAvailability();}
 }
 async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
   const id=uid(); const localItem={id,title,kind,content:content||'',fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',created_at:new Date().toISOString()};
