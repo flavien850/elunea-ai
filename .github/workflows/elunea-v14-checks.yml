@@ -1,0 +1,59 @@
+name: Elunea V14 static checks
+on:
+  push:
+    branches: [elunea-v14-installation]
+  pull_request:
+    branches: [main]
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JavaScript syntax
+        run: |
+          node --check elunea-v14.js
+          node --check elunea-v14-serial.js
+          node --check elunea-v14-voice-camera.js
+          node --check elunea-v14-research.js
+          node --check elunea-v14-scad-sim.js
+          node --check elunea-v14-bindings.js
+          node --check sw.js
+      - name: Check local Python bridge syntax
+        run: python -m py_compile device-bridge/bridge.py
+      - name: Check manifest JSON and HTML ids/assets
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          json.loads(Path("manifest.webmanifest").read_text())
+          html = Path("index.html").read_text()
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.assets = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  for key in ("src", "href"):
+                      value = attrs.get(key, "")
+                      if value.startswith("./"):
+                          self.assets.append(value[2:].split("#")[0].split("?")[0])
+          parser = IdParser()
+          parser.feed(html)
+          duplicates = sorted({x for x in parser.ids if parser.ids.count(x) > 1})
+          missing = sorted({x for x in parser.assets if x and not Path(x).exists()})
+          if duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
+          if missing:
+              raise SystemExit("Missing local assets: " + ", ".join(missing))
+          print(f"HTML ids: {len(parser.ids)}; local assets: {len(parser.assets)}")
+          PY
