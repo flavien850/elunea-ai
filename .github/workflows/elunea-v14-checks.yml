@@ -57,6 +57,8 @@ jobs:
           assert "elunea:${storageScope}:${key}" in app, "Local storage must be namespaced by scope."
           assert "function loadScopedState(nextScope)" in app and "user:${nextUser.id}" in app, "Account-specific workspace switching is required."
           assert "switchStorageScope(null)" in app, "Sign-out must return to the guest workspace."
+          assert "localStorage.setItem(GUEST_SCOPE_KEY, guestScope)" in app and "guest:${uid()}" in app, "Sign-out must rotate the guest storage scope."
+          assert "loadScopedState(guestScope)" in app, "Startup must restore the current guest scope."
           assert "user=session?.user || null" in app, "An unverified sign-up without a session must not activate a signed-in workspace."
           print("V14 serial, camera lifecycle, and rounds checks passed.")
           PY
