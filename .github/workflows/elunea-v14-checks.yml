@@ -1,7 +1,7 @@
-name: Elunea V15 responsive and voice checks
+name: Elunea V16 runtime and V15 voice checks
 on:
   push:
-    branches: [elunea-v15-quick-voice-ui]
+    branches: [elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
   pull_request:
     branches: [main]
 jobs:
@@ -113,4 +113,25 @@ jobs:
           assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
           assert "'./elunea-v15.js'" in sw and "'./elunea-v15.css'" in sw, "Service worker cache omits V15 assets."
           print("V15 quick chat, browser voice, and mobile layout checks passed.")
+          PY
+
+      - name: Check V16 runtime, sync and resource safeguards
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          app = Path("elunea-v14.js").read_text()
+          quick = Path("elunea-v15.js").read_text()
+          assert "const GATEWAY_TIMEOUT_MS = 155000;" in app, "Gateway timeout contract is missing."
+          assert "new AbortController()" in app and "controller.abort()" in app, "Gateway requests must be abortable."
+          assert "clearTimeout(timeoutId)" in app, "Gateway timeout must always be cleared."
+          assert "if (error) throw error;" in app and "upsert(row,{onConflict:'id'})" in app, "Cloud conversation upsert errors must propagate."
+          assert "MAX_CHAT_PROMPT_CHARS = 7000" in app, "Chat prompt size guard is missing."
+          assert "MAX_CHAT_ATTACHMENT_FILES = 5" in app and "MAX_CHAT_ATTACHMENT_BYTES = 250000" in app, "Attachment file/byte limits are missing."
+          assert "MAX_CHAT_ATTACHMENT_CHARS = 9000" in app, "Attachment context limit is missing."
+          assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
+          assert "Réponse conservée sur cet appareil" in quick and "synchronisation cloud impossible" in quick, "Quick chat cloud sync errors must be visible."
+          assert "libraryPreviewUrls" in app and "mediaPreviewUrls" in app, "Preview object URL tracking is missing."
+          assert "URL.revokeObjectURL(url)" in app and "pagehide" in app, "Preview object URLs must be released."
+          assert "Connexion impossible :" in app and "$('authPassword').value=''" in app, "Authentication network errors must be handled and password cleared after success."
+          print("V16 runtime safeguards passed.")
           PY
