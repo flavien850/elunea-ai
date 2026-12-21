@@ -1,2 +1,44 @@
-# aelys-ai
-Mon assistant IA personnel Aelys AI
+# Elunea V14
+
+Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
+
+## Ce que contient cette branche
+
+- Interface basée sur le front-end Elunea V9 existant, conservant ses écrans de conversation, projets, bibliothèque, réglages et Studio.
+- Passerelle IA V13 : choix automatique ou manuel des fournisseurs qui sont réellement configurés côté serveur.
+- Passerelle d'appareils : jetons uniques, commandes temporaires et stockage privé des images ESP32-CAM.
+- Microphone avec demande de confirmation Elunea à chaque utilisation ; reconnaissance vocale et synthèse vocale du navigateur.
+- Web Serial pour Arduino compatible, lectures simples de capteurs et commandes STEP/DIR limitées.
+- Recherche Wikipédia, revue de code par IA, simulation numérique et générateur OpenSCAD.
+- Firmwares d'exemple Arduino, ESP32 et ESP32-CAM.
+- Pont local Python facultatif pour Arduino CLI.
+
+## Politique sans dépense
+
+Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter est fixé à OpenRouter Free. Les fournisseurs facultatifs ne sont activés que si leurs secrets et le drapeau de confirmation gratuite sont présents dans Supabase. Vérifiez le plan et les paramètres de facturation dans le compte du fournisseur avant d'ajouter un secret. Ne liez pas de carte bancaire et n'activez pas de recharge automatique. Elunea ne peut pas garantir la gratuité permanente des services externes.
+
+## Publication et déploiement
+
+Cette branche n'est pas encore publiée sur GitHub Pages et les Edge Functions ne sont pas déployées par le seul fait de téléverser les fichiers. Suivez docs/INSTALLATION_V14_FR.md dans l'ordre.
+
+## Limites importantes
+
+- Web Serial, microphone et caméra nécessitent HTTPS, l'autorisation du navigateur et une compatibilité non bloquée par l'administrateur du Chromebook.
+- La reconnaissance Web Speech peut être traitée par le service vocal du navigateur ; elle n'est pas garantie hors ligne.
+- Le mode caméra utilise une capture ponctuelle, pas une surveillance vidéo continue.
+- Le navigateur ne compile pas lui-même les sketches Arduino. Le pont local exige Python, Arduino CLI et l'accès USB.
+- Les cartes autres que celles documentées nécessitent un adaptateur firmware spécifique.
+- Les commandes STEP/DIR sont bornées et bloquantes, sans fin de course, accélération ni retour de position. Utiliser un driver, une alimentation moteur séparée et un arrêt d'urgence physique indépendant.
+
+## Sécurité des secrets
+
+Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil, un mot de passe Wi-Fi ou la clé Supabase service role. Les fichiers d'exemple sont des modèles à copier localement. Le fichier .gitignore exclut les secrets locaux.
+
+## Arborescence
+
+- index.html, elunea-v14.js, elunea-v14.css, scripts d'extension et sw.js : application web.
+- supabase/functions : passerelles IA et appareils.
+- supabase/migrations : schéma et quotas V13/V14.
+- firmware : exemples pour cartes physiques.
+- device-bridge : serveur local Arduino CLI.
+- docs : guides d'installation, fournisseurs et validation.

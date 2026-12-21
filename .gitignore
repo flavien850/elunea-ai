@@ -1,0 +1,8 @@
+# Local-only secrets and generated files
+.env
+.env.*
+!.env.example
+firmware/**/elunea_secrets.h
+firmware/**/*.private.ino
+device-bridge/__pycache__/
+*.pyc
