@@ -104,6 +104,7 @@ function updateMetrics() {
   if ($('metricTasks')) $('metricTasks').textContent = String(tasks.length);
 }
 function showView(name) {
+  if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === `screen-${name}`));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
   const labels = {home:"Vue d'ensemble",chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Robotique & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Réglages'};
