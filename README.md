@@ -15,11 +15,11 @@ Elunea est une application web statique avec conversations, équipe multi-IA, St
 
 ## Politique sans dépense
 
-Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter est fixé à OpenRouter Free. Les fournisseurs facultatifs ne sont activés que si leurs secrets et le drapeau de confirmation gratuite sont présents dans Supabase. Vérifiez le plan et les paramètres de facturation dans le compte du fournisseur avant d'ajouter un secret. Ne liez pas de carte bancaire et n'activez pas de recharge automatique. Elunea ne peut pas garantir la gratuité permanente des services externes.
+Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter est fixé à OpenRouter Free. Les fournisseurs facultatifs ne sont activés que si leurs secrets et le drapeau de confirmation gratuite sont présents dans Supabase. NVIDIA exige également NVIDIA_FREE_CONFIRMED=true ; sans cette confirmation, sa clé seule ne suffit pas à activer le connecteur. Vérifiez le plan et les paramètres de facturation dans le compte du fournisseur avant d'ajouter un secret. Ne liez pas de carte bancaire et n'activez pas de recharge automatique. Elunea ne peut pas garantir la gratuité permanente des services externes.
 
 ## Publication et déploiement
 
-Cette branche n'est pas encore publiée sur GitHub Pages et les Edge Functions ne sont pas déployées par le seul fait de téléverser les fichiers. Suivez docs/INSTALLATION_V14_FR.md dans l'ordre.
+État de cette reprise : les trois migrations V13/V14 sont appliquées au projet Supabase relié et les deux Edge Functions V14 sont actives. La branche est toujours une proposition en brouillon ; GitHub Pages n'a pas encore été publié depuis cette branche. Suivez docs/INSTALLATION_V14_FR.md pour la suite.
 
 ## Limites importantes
 
