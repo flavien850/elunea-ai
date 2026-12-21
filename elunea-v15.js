@@ -19,6 +19,9 @@
     const root = document.getElementById('quickMessages');
     if (!root || typeof currentChat !== 'function') return;
     const messages = (currentChat()?.messages || []).filter(item => item.role === 'user' || item.role === 'assistant').slice(-14);
+    lastQuickReply = [...messages].reverse().find(item => item.role === 'assistant')?.content || '';
+    const replayButton = document.getElementById('quickReplay');
+    if (replayButton) replayButton.disabled = !lastQuickReply;
     root.replaceChildren();
     if (!messages.length) {
       const empty = document.createElement('div');
@@ -86,6 +89,7 @@
       return;
     }
     quickSending = true;
+    const started = Date.now();
     const send = document.getElementById('quickSend');
     if (send) send.disabled = true;
     setVoiceState('thinking', 'Elunea prépare votre réponse…');
@@ -113,14 +117,20 @@
       renderQuickHistory();
       const transcript = document.getElementById('quickTranscript');
       if (transcript) transcript.textContent = 'Réponse prête. Vous pouvez continuer la conversation.';
+      addTask('Conversation · chat rapide', 'Temps : ' + Math.round((Date.now() - started) / 1000) + ' s · mode vocal / texte', 'Réussie');
       if (document.getElementById('quickVoiceReply')?.checked) speakQuickReply(reply);
       else setVoiceState('idle', 'Réponse prête · à vous de jouer');
     } catch (error) {
+      addMessage('assistant', 'La demande n’a pas pu être terminée.\\n\\n' + (error?.message || 'Erreur inconnue.'), { agentName: 'Elunea · indisponibilité' });
+      addTask('Échec · chat rapide', error?.message || 'Erreur inconnue.', 'En attente / échec');
+      renderQuickHistory();
       setVoiceState('idle', 'La réponse n’a pas abouti');
       toast('Chat rapide : ' + (error?.message || 'Erreur inconnue.'));
     } finally {
       quickSending = false;
       if (send) send.disabled = false;
+      saveLocal();
+      saveCurrentChatToCloud().catch(error => console.warn('Chat rapide sync', error));
     }
   }
 
@@ -147,6 +157,7 @@
 
   function startQuickVoice() {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (quickSending) return;
     if (!SpeechRecognitionAPI) {
       setVoiceState('idle', 'Dictée non disponible · utilisez le clavier');
       toast('La dictée vocale n’est pas prise en charge par ce navigateur. Essayez Chrome ou Safari à jour.');
@@ -158,6 +169,7 @@
     }
     if (!window.confirm('Activer le micro ? La reconnaissance vocale peut être traitée par le service vocal de votre navigateur.')) return;
     if (recognition) stopQuickVoice(false);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     quickFinalText = '';
     shouldSendAfterVoice = true;
     showTranscript('');
@@ -203,6 +215,10 @@
           showTranscript(finalText);
           sendQuickMessage(finalText);
         } else {
+          if (!finalText) {
+            const target = document.getElementById('quickTranscript');
+            if (target) target.textContent = 'Je n’ai rien entendu. Vous pouvez réessayer ou écrire votre message.';
+          }
           setVoiceState('idle', finalText ? 'Message vocal prêt' : 'Prête à vous écouter');
         }
       };
