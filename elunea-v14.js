@@ -47,7 +47,7 @@ const read = (key, fallback) => { try { const scoped=localStorage.getItem(scoped
 const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
-let supa = null, user = null, session = null, providersState = {}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
+let supa = null, user = null, session = null, providersState = {}, providerUsage = {}, quotaTracking = false, providersStatusLoaded = false, catalog = CATALOG_FALLBACK;
 let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
 function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
   const normalized = (Array.isArray(source) ? source : []).filter(agent => agent && typeof agent === 'object').map((agent,index)=>({
@@ -121,13 +121,16 @@ function addTask(title, detail, status='Terminé') {
 function updateMetrics() {
   const active = Object.values(providersState).filter(value => value === true).length;
   const models = catalog.reduce((sum,item) => sum + (item.models?.length || 0), 0);
-  if ($('metricProviders')) $('metricProviders').textContent = String(active || '—');
-  if ($('metricModels')) $('metricModels').textContent = String(models || '—');
+  if ($('metricProviders')) $('metricProviders').textContent = providersStatusLoaded ? String(active) : '—';
+  if ($('metricModels')) $('metricModels').textContent = providersStatusLoaded ? String(models) : '—';
   const localCreations = read(STORE.creations,[]).length;
   if ($('metricCreations')) $('metricCreations').textContent = String(localCreations);
   if ($('metricTasks')) $('metricTasks').textContent = String(tasks.length);
 }
-function showView(name) {
+function showView(name, syncUrl=true) {
+  const validViews = new Set(['home','chat','team','studio','library','projects','providers','devices','atelier','tasks','settings']);
+  if (!validViews.has(name)) name='home';
+  if (syncUrl && location.hash !== `#${name}`) window.history.pushState({view:name}, '', `#${name}`);
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === `screen-${name}`));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
@@ -244,8 +247,15 @@ async function initSupabase() {
   supa.auth.onAuthStateChange((_event,next) => {
     session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
     if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
-    if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
+    if (!user) { providersState={}; providersStatusLoaded=false; updateActionAvailability(); renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
+}
+function updateActionAvailability() {
+  const ready = !!user && providersStatusLoaded && Object.values(providersState).some(value=>value===true);
+  const send=$('sendMessage'); if(send){send.disabled=isSending || !ready;send.title=ready?'Envoyer le message':'Connectez-vous et configurez un fournisseur IA gratuit pour envoyer.';}
+  const team=$('runTeam'); if(team){team.disabled=!ready;team.title=ready?'Lancer la collaboration':'Connectez-vous et configurez un fournisseur IA gratuit pour collaborer.';}
+  if(!isSending && $('chatStatus')) $('chatStatus').textContent=!user?'Connectez-vous pour utiliser les moteurs IA.':!providersStatusLoaded?'Vérification des fournisseurs IA…':ready?'Prêt · fournisseurs gratuits disponibles.':'Aucun fournisseur gratuit configuré.';
+  if($('teamAvailability')) $('teamAvailability').textContent=!user?'Connectez-vous pour lancer une équipe.':!providersStatusLoaded?'Vérification des fournisseurs IA…':ready?'Fournisseurs gratuits disponibles.':'Aucun fournisseur gratuit configuré.';
 }
 function updateAccount() {
   const logged = !!user;
@@ -255,6 +265,7 @@ function updateAccount() {
   $('authDot').classList.toggle('ok',logged);
   $('signOut').classList.toggle('hidden',!logged);
   setStatus('authStatus',logged ? `Connecté : ${user.email}` : 'Non connecté. Données locales uniquement.');
+  updateActionAvailability();
 }
 async function authenticate(mode) {
   if (!supa) return setStatus('authStatus','Supabase n’est pas chargé.',true);
@@ -282,12 +293,13 @@ async function refreshProviders() {
   try {
     const data = await gateway({action:'providers'});
     providersState=data.providers || {};
+    providersStatusLoaded=true;
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     catalog = Array.isArray(data.catalog) ? data.catalog : CATALOG_FALLBACK;
-    renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
+    renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics(); updateActionAvailability();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
-  } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
+  } catch (error) { providersStatusLoaded=false; updateActionAvailability(); toast(`Statut des fournisseurs : ${error.message}`); }
 }
 function providerStatus(provider) { return providersState[provider]===true; }
 function renderHomeProviders() {
@@ -326,6 +338,7 @@ async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
   if(!user){showView('settings');toast('Connectez-vous avant d’utiliser les IA.');return;}
+  if(!providersStatusLoaded || !Object.values(providersState).some(value=>value===true)){showView('providers');toast('Aucun fournisseur IA gratuit n’est actuellement configuré.');return;}
   const mode=$('chatMode').value;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   const fileContext=attached.map(file=>`FICHIER ${file.name}\n${file.content}`).join('\n\n');
@@ -362,11 +375,12 @@ async function sendChat() {
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
-  } finally {isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
+  } finally {isSending=false;updateActionAvailability();renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
 }
 async function runTeamPage() {
   const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décrivez la mission de l’équipe.');
   if(!user){showView('settings');return toast('Connectez-vous pour lancer les moteurs.');}
+  if(!providersStatusLoaded || !Object.values(providersState).some(value=>value===true)){showView('providers');return toast('Aucun fournisseur IA gratuit n’est actuellement configuré.');}
   const selected=getSelectedAgents().slice(0,5); if(!selected.length)return toast('Activez au moins un spécialiste.');
   const mode=$('teamMode').value, started=Date.now(); $('runTeam').disabled=true; $('teamResults').innerHTML='<div class="empty-state">Elunea distribue les missions aux fournisseurs gratuits…</div>';
   try {
@@ -388,7 +402,7 @@ async function runTeamPage() {
     if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',at:new Date().toISOString()});
     saveLocal(); saveCurrentChatToCloud().catch(console.warn);
   } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
-  finally {$('runTeam').disabled=false;}
+  finally {updateActionAvailability();}
 }
 async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
   const id=uid(); const localItem={id,title,kind,content:content||'',fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',created_at:new Date().toISOString()};
@@ -420,7 +434,7 @@ async function loadLibrary() {
     if(error){root.innerHTML=`<div class="empty-state">Impossible de charger la bibliothèque : ${escapeHTML(error.message)}</div>`;return;} items=data||[];
   } else items=read(STORE.creations,[]);
   const query=($('librarySearch')?.value||'').toLowerCase(); items=items.filter(item=>(item.title||'').toLowerCase().includes(query));
-  if(!items.length){root.innerHTML='<div class="empty-state">Aucune création correspondante.</div>';updateMetrics();return;}
+  if(!items.length){const empty=query?'Aucun résultat pour cette recherche.':'Aucune création pour le moment.';root.innerHTML=`<div class="empty-state">${empty}</div>`;updateMetrics();return;}
   for(const item of items) {
     let url=null;
     if(user&&supa&&item.storage_path){const {data}=await supa.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);url=data?.signedUrl||null;}
@@ -549,6 +563,9 @@ function registerServiceWorker() {
 function initialise() {
   if(!chats.length)currentChat();if(!roles.length)roles=DEFAULT_AGENTS;
   bindEvents();saveLocal();renderMessages();renderAgents();renderSettingsAgents();renderProjects();renderTasks();renderZipQueue();renderProviders();
+  showView(location.hash.slice(1)||'home',false);
+  window.addEventListener('popstate',()=>showView(location.hash.slice(1)||'home',false));
+  window.addEventListener('hashchange',()=>showView(location.hash.slice(1)||'home',false));
   $('chatMode').dispatchEvent(new Event('change'));$('teamMode').dispatchEvent(new Event('change'));
   initSupabase();registerServiceWorker();
 }

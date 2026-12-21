@@ -1,7 +1,7 @@
-name: Elunea V14 static checks
+name: Elunea V14/V15 static checks
 on:
   push:
-    branches: [elunea-v14-installation]
+    branches: [elunea-v14-installation, elunea-v15-ux-guardrails]
   pull_request:
     branches: [main]
 jobs:
@@ -92,4 +92,23 @@ jobs:
           if missing:
               raise SystemExit("Missing local assets: " + ", ".join(missing))
           print(f"HTML ids: {len(parser.ids)}; local assets: {len(parser.assets)}")
+          PY
+
+      - name: Check V15 UX guardrails
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          app = Path("elunea-v14.js").read_text()
+          serial = Path("elunea-v14-serial.js").read_text()
+          html = Path("index.html").read_text()
+          css = Path("elunea-v14.css").read_text()
+          assert "providersStatusLoaded" in app, "Provider status must be known before enabling AI actions."
+          assert "send.disabled=isSending || !ready" in app, "Chat send must be disabled until an authenticated provider is available."
+          assert "team.disabled=!ready" in app, "Team launch must be disabled until an authenticated provider is available."
+          assert "Aucun fournisseur IA gratuit n’est actuellement configuré." in app, "Chat and team handlers must guard unavailable providers."
+          assert "window.history.pushState" in app and "popstate" in app, "View navigation must support deep links and browser history."
+          assert "Aucun résultat pour cette recherche." in app and "Aucune création pour le moment." in app, "Library empty states must distinguish empty data from no search results."
+          assert "v14PinSend','v14StepperSend','v14Stop','v14ReadDigital','v14ReadAnalog" in serial, "Physical controls must be disabled until USB connects."
+          assert "build-pill" in html and ".build-pill" in css, "Visible build label and styling are required."
+          print("V15 UX guardrail checks passed.")
           PY

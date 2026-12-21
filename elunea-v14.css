@@ -12,3 +12,6 @@
 @media(max-width:1000px){.v14-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.device-grid,.v14-workbench-grid{grid-template-columns:1fr}.v14-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#v14ProviderPreference{max-width:100%}}
 @media(max-width:420px){.v14-module-grid,.v14-dimensions{grid-template-columns:1fr}}
+
+.build-pill{display:inline-flex;align-items:center;margin-left:8px;padding:3px 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:9px;letter-spacing:.04em;vertical-align:middle}
+button:disabled,.send-btn:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.45)}
