@@ -53,6 +53,11 @@ jobs:
           assert "bind('v14CameraStop',v14StopCamera)" in bindings, "Camera stop button is not bound."
           assert "name!=='devices' && typeof v14StopCamera==='function'" in Path("elunea-v14.js").read_text(), "Camera must close when leaving the devices screen."
           assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
+          app = Path("elunea-v14.js").read_text()
+          assert "elunea:${storageScope}:${key}" in app, "Local storage must be namespaced by scope."
+          assert "function loadScopedState(nextScope)" in app and "user:${nextUser.id}" in app, "Account-specific workspace switching is required."
+          assert "switchStorageScope(null)" in app, "Sign-out must return to the guest workspace."
+          assert "user=session?.user || null" in app, "An unverified sign-up without a session must not activate a signed-in workspace."
           print("V14 serial, camera lifecycle, and rounds checks passed.")
           PY
       - name: Check manifest JSON and HTML ids/assets
