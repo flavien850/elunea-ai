@@ -269,11 +269,16 @@ async function authenticate(mode) {
   const email=$('authEmail').value.trim(), password=$('authPassword').value;
   if (!email || password.length<6) return setStatus('authStatus','Saisissez un e-mail et un mot de passe de 6 caractères minimum.',true);
   setStatus('authStatus',mode==='signup'?'Création du compte…':'Connexion…');
-  const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
-  if (result.error) return setStatus('authStatus',result.error.message,true);
-  session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
-  if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
-  if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
+  try {
+    const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
+    if (result.error) return setStatus('authStatus',result.error.message,true);
+    $('authPassword').value='';
+    session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
+    if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
+    if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
+  } catch(error) {
+    setStatus('authStatus',`Connexion impossible : ${error?.message || 'erreur réseau inconnue'}`,true);
+  }
 }
 async function gateway(payload) {
   if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
