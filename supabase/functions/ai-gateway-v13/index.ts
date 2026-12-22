@@ -21,7 +21,7 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
  groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : limites variables selon le modèle et l'organisation.",integrated:true},
  sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
- gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Choisir exclusivement un modèle marqué Free Tier dans AI Studio ; certains modèles et outils sont facturés.",integrated:true},
+ gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Texte et vision selon modèle Free Tier. Pour analyser PDF/audio/vidéo, ajouter aussi GEMINI_MULTIMODAL_CONFIRMED=true après vérification du modèle et du quota.",integrated:true},
  cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
  aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true}
 };
@@ -150,7 +150,29 @@ async function status(userId:string){
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length};
+ const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+}
+function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
+function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
+async function tripoCreate(userId:string,body:any){
+ const key=tripoAuth(userId),model=String(body.model||"v3.1-20260211");
+ if(!["v3.1-20260211","v3.5-20261108"].includes(model))throw new Error("Version Tripo non autorisée.");
+ const prompt=String(body.prompt||"").trim();if(prompt.length<8||prompt.length>1024)throw new Error("La description 3D doit contenir entre 8 et 1 024 caractères.");
+ const texture=body.texture===true,price=tripoPrice(model,texture);
+ if(body.confirmCost!==true||Number(body.confirmedCostUsd)!==price)throw new Error("Confirmation du coût manquante ou incorrecte.");
+ const response=await fetch("https://openapi.tripo3d.ai/v3/generation/text-to-model",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({prompt,model,texture,pbr:texture}),signal:AbortSignal.timeout(30000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Tripo HTTP "+response.status+": "+raw.slice(0,280));
+ const data=JSON.parse(raw);if(data?.code!==0||!data?.data?.task_id)throw new Error("Tripo n'a pas créé de tâche : "+String(data?.message||data?.msg||"réponse invalide").slice(0,240));
+ return {ok:true,taskId:String(data.data.task_id),model,costUsd:price,texture};
+}
+async function tripoTask(userId:string,body:any){
+ const key=tripoAuth(userId),taskId=String(body.taskId||"");
+ if(!/^[A-Za-z0-9-]{10,64}$/.test(taskId))throw new Error("Identifiant de tâche Tripo invalide.");
+ const response=await fetch("https://openapi.tripo3d.ai/v3/tasks/"+encodeURIComponent(taskId),{headers:{"Authorization":"Bearer "+key},signal:AbortSignal.timeout(20000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Tripo tâche HTTP "+response.status+": "+raw.slice(0,260));
+ const payload=JSON.parse(raw),d=payload?.data||{};
+ return {taskId,status:String(d.status||"unknown"),progress:Number(d.progress||0),modelUrl:d.output?.model_url||null,renderedImageUrl:d.output?.rendered_image_url||null,error:d.status==="failed"?String(d.message||d.error||"Échec du rendu Tripo.").slice(0,240):null};
 }
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
@@ -164,6 +186,8 @@ Deno.serve(async(req:Request)=>{
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
   if(action==="providers")return json(await status(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
+  if(action==="tripo_create")return json(await tripoCreate(user.id,body));
+  if(action==="tripo_task")return json(await tripoTask(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
   if(action==="analysis")return json(await analysis(user.id,body));
   if(action==="team")return json(await team(user.id,body));
