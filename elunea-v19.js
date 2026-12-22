@@ -1,6 +1,6 @@
 /* Elunea V19 — expérience responsive, logo circulaire, Parler au maintien et schéma depuis le chat. */
 (() => {
-  const V19_BUILD_ID = '19.0';
+  const V19_BUILD_ID = '19.1';
   if (window.__eluneaV19Build === V19_BUILD_ID) return;
   window.__eluneaV19Build = V19_BUILD_ID;
   window.__eluneaV19Initialized = true;
@@ -237,6 +237,28 @@
     }
   }
 
+
+  function resetPlanPanel() {
+    activePlan=null;
+    panelSafeStopAnimation();
+    const schematic=$('arduinoSchematic');if(schematic)schematic.replaceChildren();
+    const meta=$('arduinoPlanMeta');if(meta)meta.textContent='Aucun montage dans cette conversation. Décris le projet dans le Chat pour afficher le schéma.';
+    const goal=$('arduinoPlanGoal');if(goal)goal.textContent='Aucune consigne robotique reçue dans la conversation actuelle.';
+    const actions=$('arduinoPlanActions');
+    if(actions){actions.replaceChildren();const li=document.createElement('li');li.textContent='Les composants et mouvements de cette conversation apparaîtront ici.';actions.append(li);}
+    const warnings=$('arduinoPlanWarnings');
+    if(warnings){warnings.replaceChildren();const li=document.createElement('li');li.textContent='Aucune détection automatique : seules les informations écrites dans le Chat sont utilisées.';warnings.append(li);}
+    enforceAnimationDisabled($('arduinoPlanPlay'));
+  }
+
+  function rebuildPlanFromCurrentChat() {
+    resetPlanPanel();
+    const messages=typeof currentChat==='function'?(currentChat()?.messages||[]):[];
+    for(const message of messages) readChatMessage(message.role,message.content||'');
+    if(!activePlan) resetPlanPanel();
+  }
+
+
   function installArduinoPanel() {
     const root=$('screen-devices');
     if(!root)return;
@@ -257,7 +279,7 @@
 
     const play=$('arduinoPlanPlay');
     if(play && play.dataset.v19Bound!=='true'){
-      play.dataset.v183Bound='true';
+      play.dataset.v19Bound='true';
       play.addEventListener('click',()=>{
         if(!activePlan || !canAnimatePlan(activePlan) || play.disabled)return;
         const running=panel.classList.toggle('is-animating');
@@ -291,6 +313,7 @@
   }
 
   window.eluneaReceiveChatMessage=readChatMessage;
+  window.eluneaGetRobotPlan=()=>activePlan?JSON.parse(JSON.stringify(activePlan)):null;
 
   document.addEventListener('DOMContentLoaded',()=>{
     document.documentElement.classList.add('elunea-v19');
@@ -307,11 +330,21 @@
     }
     buildToolbar();
     installArduinoPanel();
-    if(typeof currentChat==='function'){
-      const chat=currentChat();
-      for(const message of (chat.messages||[]).slice(-24)) readChatMessage(message.role,message.content||'');
+    const chatTitle=$('chatTitle');
+    if(chatTitle && typeof MutationObserver!=='undefined'){
+      let planSyncPending=false;
+      const planObserver=new MutationObserver(()=>{
+        if(planSyncPending)return;
+        planSyncPending=true;
+        Promise.resolve().then(()=>{
+          planSyncPending=false;
+          rebuildPlanFromCurrentChat();
+        });
+      });
+      planObserver.observe(chatTitle,{childList:true,characterData:true,subtree:true});
+      window.addEventListener('pagehide',()=>planObserver.disconnect(),{once:true});
     }
-    if(activePlan)renderPlan(activePlan);
+    rebuildPlanFromCurrentChat();
   });
 
   window.addEventListener('pagehide',()=>{
