@@ -591,7 +591,7 @@ function bindEvents() {
   document.querySelectorAll('[data-settings-tab]').forEach(button => {
     button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
   });
-  activateSettingsTab('account');
+  activateSettingsTab('ai');
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
