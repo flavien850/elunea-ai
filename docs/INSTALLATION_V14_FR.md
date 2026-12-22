@@ -55,6 +55,22 @@ Pour Arduino USB, le navigateur doit autoriser Web Serial. Pour le pont local, i
 
 Pour ESP32 Wi-Fi, créer une paire dans la passerelle, copier le fichier elunea_secrets.example.h vers elunea_secrets.h sur l'ordinateur local, renseigner Wi-Fi/Supabase/jeton d'appareil puis téléverser le sketch. Ne jamais ajouter le fichier elunea_secrets.h au dépôt.
 
-## 7. Ne jamais commencer avec un moteur en charge
+## 7. Robotique universelle et téléversement
+
+Dans l'écran « Robotique & appareils », Elunea propose la liaison USB/UART, BLE avec profil NUS ou UUID GATT personnalisés, et le téléversement via le pont local Arduino CLI.
+
+Sur l'ordinateur qui est physiquement relié à la carte :
+1. Installer Python 3 et Arduino CLI.
+2. Exécuter `arduino-cli core update-index`.
+3. Installer le core de la carte, par exemple `arduino-cli core install vendor:architecture` (remplacer par le fabricant et l'architecture corrects).
+4. Définir `ELUNEA_ALLOWED_ORIGIN=https://flavien850.github.io`, puis lancer `python device-bridge/bridge.py`.
+5. Copier le jeton temporaire affiché dans le terminal dans le panneau Arduino d'Elunea.
+6. Actualiser les cartes et les ports, saisir le FQBN et le port si nécessaire, puis confirmer le téléversement.
+
+Le pont local écoute seulement sur 127.0.0.1:8765. Ne change pas cette adresse d'écoute pour l'exposer à Internet et ne partage pas son jeton. L'interface charge le fichier firmware du dépôt et le transmet au pont local pour compilation/téléversement. Les bibliothèques facultatives BLE ne sont pas activées par défaut ; le transport série USB/UART est le profil de base.
+
+Les capacités réellement utilisables dépendent du core et du matériel. La détection d'un port ne garantit pas que son modèle exact soit connu, notamment pour certains adaptateurs USB-série génériques. Dans ce cas, renseigner le FQBN exact trouvé dans la documentation de la carte.
+
+## 8. Ne jamais commencer avec un moteur en charge
 
 Tester d'abord les sorties avec une LED ou sans charge. Les moteurs nécessitent un driver adapté, une alimentation séparée, un câblage vérifié et un arrêt d'urgence matériel indépendant. Le STOP logiciel ne remplace jamais un interrupteur de sécurité.

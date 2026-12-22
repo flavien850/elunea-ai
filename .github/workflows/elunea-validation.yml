@@ -1,0 +1,83 @@
+name: Elunea validation
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  web-and-bridge:
+    name: Frontend and local bridge checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JavaScript syntax
+        run: |
+          node --check elunea-v14-serial.js
+          node --check elunea-v15.js
+          node --check elunea-v25.js
+      - name: Check Python bridge syntax
+        run: python -m py_compile device-bridge/bridge.py
+      - name: Check integration assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          ids = re.findall(r'\\bid="([^"]+)"', html)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
+
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css"):
+              if asset not in html:
+                  raise SystemExit(f"index.html does not load {asset}")
+
+          sw = Path("sw.js").read_text(encoding="utf-8")
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
+                        "firmware/universal_robot/universal_robot.ino"):
+              if asset not in sw:
+                  raise SystemExit(f"Service worker does not cache {asset}")
+
+          required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload",
+                      "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
+                      "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid")
+          for element_id in required:
+              if f'id="{element_id}"' not in html:
+                  raise SystemExit(f"Missing integration element: {element_id}")
+
+          bridge = Path("device-bridge/bridge.py").read_text(encoding="utf-8")
+          if "DEFAULT_FQBNS" in bridge or "ALLOWED =" in bridge:
+              raise SystemExit("A hard-coded FQBN allowlist was reintroduced")
+          PY
+
+  firmware-smoke-test:
+    name: Compile universal firmware for Arduino Uno
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install Arduino AVR core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+      - name: Compile universal firmware
+        run: arduino-cli compile --fqbn arduino:avr:uno firmware/universal_robot

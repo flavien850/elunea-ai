@@ -1,0 +1,92 @@
+# Compatibilité des cartes Arduino pour Elunea
+
+## Objectif
+
+Elunea utilise un protocole de commandes commun : une ligne texte terminée par un retour à la ligne, à 115200 bauds par défaut. L'application n'a donc pas besoin de connaître les détails électriques de chaque carte pour envoyer PING, STOP, PIN, PWM, READ, ADC, SERVO, MOTOR ou STEPPER.
+
+Le firmware adapte les broches et les transports au microcontrôleur. Le firmware universel est firmware/universal_robot/universal_robot.ino. L'ancien firmware V14 reste disponible pour les anciens montages Uno/Nano/Mega.
+
+## Compatibilité sans liste prédéfinie
+
+Elunea ne doit pas imposer une liste fixe de modèles. Le pont local interroge Arduino CLI pour découvrir les cartes connues des index et cores installés. Lorsqu'un utilisateur branche une carte inconnue d'Elunea, son FQBN peut être transmis au compilateur : Arduino CLI vérifie alors si le core sait la reconnaître. Aucun nom de carte n'a besoin d'être ajouté au code Elunea.
+
+Cela ne signifie pas qu'un microcontrôleur quelconque peut exécuter le même binaire. Pour compiler, il faut un core Arduino ou un environnement compatible avec l'API Arduino (setup/loop, GPIO, Serial) et les bibliothèques nécessaires. Les cartes non-Arduino ou utilisant une API différente nécessitent un adaptateur de plateforme ou un firmware adapté.
+
+La détection du port USB et l'identification du modèle sont deux opérations distinctes. Si le système ou le bootloader ne fournit pas d'identifiant exploitable, Elunea demande le FQBN ou laisse Arduino CLI diagnostiquer la cible. Le modèle n'est jamais deviné à partir du seul nom du port.
+
+Le protocole de communication reste commun, mais les capacités physiques (PWM, ADC, servo, BLE, UART disponibles) et le brochage sont propres à chaque carte. Elunea doit lire les capacités déclarées par le firmware et ne doit pas supposer que toutes les broches ou tous les transports existent.
+
+## Découverte et téléversement par Arduino CLI
+
+Le panneau « Détecter et programmer une carte » utilise device-bridge/bridge.py sur le même ordinateur que le navigateur. Installe Python 3 et Arduino CLI, puis initialise les index et cores nécessaires :
+
+```sh
+arduino-cli core update-index
+arduino-cli board listall --json
+```
+
+Installe ensuite le core du fabricant pour la carte à utiliser. Le format FQBN est `vendor:architecture:board`, avec des options de menu facultatives. La liste affichée par Elunea provient des plateformes/cores disponibles dans l'installation locale d'Arduino CLI ; elle n'est pas une liste figée d'Elunea.
+
+Avant de lancer le pont, définis l'origine exacte du site. Exemple sous macOS/Linux :
+
+```sh
+export ELUNEA_ALLOWED_ORIGIN="https://flavien850.github.io"
+python device-bridge/bridge.py
+```
+
+Sous PowerShell :
+
+```powershell
+$env:ELUNEA_ALLOWED_ORIGIN = "https://flavien850.github.io"
+python device-bridge/bridge.py
+```
+
+Le pont écoute uniquement sur `127.0.0.1:8765` et affiche un jeton temporaire dans le terminal. Colle ce jeton dans Elunea, puis actualise la détection. Le jeton reste en mémoire dans la page et n'est pas enregistré dans le navigateur. Renseigne le FQBN et le port série exacts ; Elunea demande confirmation avant la compilation et le téléversement du firmware universel. Le core doit être installé localement. Un port non détecté automatiquement peut être renseigné manuellement.
+
+Le pont local ne doit jamais être exposé sur le réseau public ou sur une interface réseau ouverte. Ne publie pas le jeton et ne le commite jamais dans Git.
+
+## Transport USB/UART
+
+USB/UART est le transport universel par défaut. La carte doit présenter un port série au système (USB natif ou convertisseur USB-série). Utiliser un câble USB de données. Le navigateur doit prendre en charge Web Serial ; une origine HTTPS et une autorisation du port sont nécessaires.
+
+## Bluetooth LE (BLE)
+
+Le bouton BLE d'Elunea utilise le Nordic UART Service (NUS) par défaut. Il accepte aussi un profil GATT personnalisé lorsque l'utilisateur fournit l'UUID du service, une caractéristique RX inscriptible et une caractéristique TX avec notifications ou indications. L'utilisateur peut choisir de rechercher tous les appareils, même ceux qui n'annoncent pas le service demandé. Le profil NUS standard expose :
+- Service : 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+- RX (écriture depuis l'application) : 6e400002-b5a3-f393-e0a9-e50e24dcca9e
+- TX (notifications vers l'application) : 6e400003-b5a3-f393-e0a9-e50e24dcca9e
+
+Pour activer le BLE natif sur un ESP32 compatible, installer NimBLE-Arduino 2.x et décommenter ELUNEA_ENABLE_BLE_NUS dans universal_robot.ino.
+
+Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), installer ArduinoBLE et activer ELUNEA_ENABLE_ARDUINO_BLE_NUS. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch.
+
+L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
+
+Pour une carte sans BLE, relier un module BLE-UART compatible NUS à un UART. Copier firmware/universal_robot/elunea_external_uart_config.example.h en elunea_external_uart_config.h, adapter le type de port et les broches RX/TX, puis activer ELUNEA_ENABLE_EXTERNAL_UART. Si un module utilise des UUID propriétaires au lieu de NUS, renseigner ses UUID dans « Bluetooth LE · profil personnalisé ». Le protocole série Elunea reste une ligne texte terminée par LF. Un appareil BLE dont le service ou les propriétés de caractéristiques sont incompatibles ne peut pas être piloté sans adaptateur.
+
+## Bluetooth classique SPP
+
+Le Bluetooth Classic SPP natif est destiné à l'ESP32 d'origine lorsque le core est compilé avec SPP et que ELUNEA_ENABLE_BT_CLASSIC est activé. Ne pas supposer sa présence sur les autres variantes ESP32.
+
+Un module SPP externe (HC-05/HC-06 selon la version) peut communiquer avec la carte via l'UART externe du firmware. Il faut d'abord associer le module avec le système d'exploitation. Le système crée généralement un port COM ou tty ; utiliser ce port avec le transport série lorsqu'il est proposé. Web Bluetooth est une API BLE et ne se connecte pas directement au SPP classique.
+
+## Analogique et brochage
+
+Les alias analogiques A0, A1, etc. ne correspondent pas aux mêmes numéros GPIO selon les cartes. Le firmware accepte les alias analogiques A0 à A15 lorsqu'ils sont définis par le core Arduino et les résout en numéros de broches de la variante active. Il expose aussi le nombre de broches/canaux lorsque le core fournit les constantes correspondantes. Vérifier le schéma officiel avant toute utilisation d'ADC, PWM ou MOTOR. Certains pins sont réservés au flash, au boot, à l'USB/JTAG, à la mémoire ou au convertisseur série.
+
+Le firmware utilise NUM_DIGITAL_PINS, NUM_ANALOG_INPUTS, les alias A0…A15 et, sur ESP32, les macros de validité GPIO du SoC. Il refuse les broches dont la validité ne peut pas être déterminée. Ces contrôles ne remplacent pas le schéma de la carte : des broches peuvent être réservées au boot, à la mémoire, au bus USB ou à d'autres périphériques. Ne jamais déduire le brochage du seul nom commercial d'une famille.
+
+## Limites fonctionnelles
+
+READ et ADC effectuent actuellement une lecture ponctuelle. Le protocole commun n'implémente pas encore une télémétrie continue de tous les capteurs. Le message hello décrit les capacités du firmware mais ne détecte pas automatiquement les composants physiquement branchés. Le schéma d'Elunea doit rester présenté comme un plan basé sur la description utilisateur jusqu'à vérification du câblage.
+
+Le déplacement précis d'un robot à roues nécessite des encodeurs et une calibration ; une durée moteur ne garantit pas une distance exacte. Une IMU peut aider à mesurer le cap et la rotation.
+
+## Sécurité
+
+- Ne jamais alimenter un moteur depuis un GPIO.
+- Utiliser un driver moteur dimensionné pour le courant de blocage et une alimentation adaptée.
+- Installer un arrêt d'urgence physique indépendant qui coupe l'alimentation des moteurs.
+- Tester d'abord sans moteur, puis roues levées et à vitesse réduite.
+- Respecter les niveaux logiques 3,3 V / 5 V et utiliser un convertisseur de niveau lorsque nécessaire.
+- Le STOP logiciel et l'arrêt par perte Bluetooth ne remplacent jamais l'arrêt d'urgence matériel.

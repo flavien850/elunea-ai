@@ -1,13 +1,425 @@
+/* Elunea Robotics: USB serial + BLE UART (Nordic UART Service). */
+let v14SerialPort = null;
+let v14SerialWriter = null;
+let v14SerialReader = null;
+let v14BleDevice = null;
+let v14BleServer = null;
+let v14BleRx = null;
+let v14BleTx = null;
 
-/* Elunea V14 extension: serial robot commands */
-let v14SerialPort=null,v14SerialWriter=null,v14SerialReader=null;
-function updateV14SerialCapability(){const b=document.getElementById('v14SerialConnect');if(b)b.disabled=!navigator.serial;const s=document.getElementById('v14SerialStatus');if(s)s.textContent=navigator.serial?'Web Serial disponible.':'Web Serial indisponible ou bloqué par le navigateur.';}
-function v14Log(message){const root=document.getElementById('v14SerialConsole');if(root){root.textContent+='\n'+message;root.scrollTop=root.scrollHeight;}}
-async function v14Write(line){if(!v14SerialWriter)throw new Error('Connecte une carte USB.');await v14SerialWriter.write(new TextEncoder().encode(line+'\n'));v14Log('Envoyé : '+line);}
-async function v14Connect(){if(!navigator.serial)throw new Error('Web Serial indisponible.');v14SerialPort=await navigator.serial.requestPort();await v14SerialPort.open({baudRate:Number(document.getElementById('v14Baud').value)||115200});v14SerialWriter=v14SerialPort.writable.getWriter();document.getElementById('v14SerialConnect').disabled=true;document.getElementById('v14SerialDisconnect').disabled=false;v14Log('Carte USB connectée.');await v14Write('PING');const reader=v14SerialPort.readable.getReader();v14SerialReader=reader;(async()=>{const decoder=new TextDecoder();let buffer='';try{while(true){const x=await reader.read();if(x.done)break;buffer+=decoder.decode(x.value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';lines.filter(x=>x.trim()).forEach(v14Log);}}catch(e){v14Log(e.message);}finally{try{reader.releaseLock();}catch{}v14SerialReader=null;}})();}
-async function v14Disconnect(){try{if(v14SerialReader)await v14SerialReader.cancel();}catch{}try{if(v14SerialWriter){await v14SerialWriter.close();v14SerialWriter.releaseLock();}}catch{}try{if(v14SerialPort)await v14SerialPort.close();}catch{}v14SerialPort=null;v14SerialWriter=null;document.getElementById('v14SerialConnect').disabled=!navigator.serial;document.getElementById('v14SerialDisconnect').disabled=true;v14Log('USB déconnecté.');}
-function v14Confirm(line){return confirm('Envoyer cette commande ?\n'+line+'\nVérifie les connexions et la zone de mouvement.');}
-async function v14PinSend(){const p=Number(document.getElementById('v14Pin').value),v=Number(document.getElementById('v14PinValue').value);if(!Number.isInteger(p)||p<2||p>48||![0,1].includes(v))throw new Error('Broche ou valeur HIGH/LOW invalide.');const line='PIN:'+p+':'+v;if(v14Confirm(line))await v14Write(line);}
-async function v14StepperSend(){const a=Number(document.getElementById('v14StepPin').value),b=Number(document.getElementById('v14DirPin').value),n=Number(document.getElementById('v14Steps').value),d=Number(document.getElementById('v14Delay').value);if(![a,b,n,d].every(Number.isInteger)||a===b||a<2||b<2||a>48||b>48||n<1||n>400||d<800||d>3000)throw new Error('Paramètres STEP/DIR hors limites.');const line='STEPPER:'+a+':'+b+':'+n+':1:'+d;if(v14Confirm(line))await v14Write(line);}
-async function v14Sensor(analog){const s=document.getElementById('v14SensorPin').value.trim().toUpperCase();let p;if(analog){const m=s.match(/^A([0-5])$/);p=m?14+Number(m[1]):Number(s);if(!Number.isInteger(p)||p<14||p>19)throw new Error('Entrée analogique : A0 à A5 ou broches 14 à 19 sur Uno/Nano.');}else{const m=s.match(/^(?:D)?(\d+)$/);if(!m)throw new Error('Entrée numérique : D2 à D13.');p=Number(m[1]);if(!Number.isInteger(p)||p<2||p>13)throw new Error('Entrée numérique : D2 à D13.');}await v14Write((analog?'ADC':'READ')+':'+p);document.getElementById('v14SensorStatus').textContent='Lecture demandée pour '+s+'. Voir la console série.';}
-window.addEventListener('DOMContentLoaded',()=>{const bind=(id,fn)=>{const e=document.getElementById(id);if(e)e.addEventListener('click',()=>Promise.resolve(fn()).catch(err=>toast(err.message)));};bind('v14SerialConnect',v14Connect);bind('v14SerialDisconnect',v14Disconnect);bind('v14PinSend',v14PinSend);bind('v14StepperSend',v14StepperSend);bind('v14Stop',()=>v14Write('STOP'));bind('v14ReadDigital',()=>v14Sensor(false));bind('v14ReadAnalog',()=>v14Sensor(true));updateV14SerialCapability();});
+const V14_NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const V14_NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const V14_NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+let v14BoardCaps = null;
+
+function v14Log(message) {
+  const root = document.getElementById("v14SerialConsole");
+  if (root) {
+    root.textContent += "\n" + message;
+    root.scrollTop = root.scrollHeight;
+  }
+}
+
+function v14HandleIncomingLine(line) {
+  try {
+    const packet = JSON.parse(line);
+    if (packet && packet.type === "hello" && packet.protocol === "ELUNEA/2") {
+      v14BoardCaps = packet;
+      const pins = Number.isFinite(packet.digitalPinCount) ? packet.digitalPinCount + " broches numériques" : "brochage fourni par le core";
+      const analog = Number.isFinite(packet.analogChannels) ? " · " + packet.analogChannels + " canaux analogiques" : "";
+      const info = document.getElementById("v14BoardInfo");
+      if (info) info.textContent = (packet.board || "Carte Arduino compatible") +
+        " · Architecture " + (packet.architecture || "Arduino API") +
+        " · " + pins + analog + " · " + ((packet.transports || []).join(", ") || "USB/UART");
+      v14Log("Carte détectée : " + (packet.board || "Arduino compatible") +
+        " · architecture : " + (packet.architecture || "non annoncée") +
+        " · transports : " + ((packet.transports || []).join(", ") || "non annoncés"));
+      v14UpdateStatus();
+      return;
+    }
+    if (packet && packet.type === "sensor") {
+      const mode = packet.mode === "analog" ? "Analogique" : "Numérique";
+      const target = document.getElementById("v14SensorStatus");
+      if (target) target.textContent = mode + " · broche " + packet.pin + " · valeur " + packet.value;
+    }
+    if (packet && packet.type === "error") {
+      v14Log("Erreur carte : " + (packet.detail || "commande refusée"));
+      return;
+    }
+  } catch (_) {}
+  v14Log(line);
+}
+
+function v14UpdateStatus() {
+  const status = document.getElementById("v14SerialStatus");
+  if (!status) return;
+  const active = v14SerialWriter ? "USB/UART connecté." :
+    (v14BleRx ? "Bluetooth LE connecté (UART/NUS)." : "Aucune carte connectée.");
+  const usb = navigator.serial ? "USB série disponible" : "USB série indisponible dans ce navigateur";
+  const ble = navigator.bluetooth ? "BLE disponible" : "BLE indisponible dans ce navigateur";
+  const board = v14BoardCaps && v14BoardCaps.board ? " Carte : " + v14BoardCaps.board + "." : "";
+  status.textContent = active + " " + usb + " · " + ble + "." + board;
+}
+
+function v14InstallBleControls() {
+  const connectUsb = document.getElementById("v14SerialConnect");
+  const row = connectUsb && connectUsb.parentElement;
+  if (!row || document.getElementById("v14BleConnect")) return;
+
+  const connect = document.createElement("button");
+  connect.type = "button";
+  connect.id = "v14BleConnect";
+  connect.className = "btn secondary";
+  connect.textContent = "Connecter Bluetooth LE";
+  connect.disabled = !navigator.bluetooth;
+  connect.title = "Nécessite un périphérique BLE qui expose le service UART NUS.";
+
+  const disconnect = document.createElement("button");
+  disconnect.type = "button";
+  disconnect.id = "v14BleDisconnect";
+  disconnect.className = "btn secondary";
+  disconnect.textContent = "Déconnecter BLE";
+  disconnect.disabled = true;
+
+  connect.addEventListener("click", () => v14ConnectBLE().catch(e => toast(e.message)));
+  disconnect.addEventListener("click", () => v14DisconnectBLE());
+  row.appendChild(connect);
+  row.appendChild(disconnect);
+}
+
+async function v14Write(line) {
+  const bytes = new TextEncoder().encode(line + "\n");
+
+  if (v14SerialWriter) {
+    await v14SerialWriter.write(bytes);
+  } else if (v14BleRx) {
+    // Default ATT payload is 20 bytes (MTU 23); chunk commands for broad BLE support.
+    for (let offset = 0; offset < bytes.length; offset += 20) {
+      const chunk = bytes.slice(offset, offset + 20);
+      if (typeof v14BleRx.writeValueWithResponse === "function") {
+        await v14BleRx.writeValueWithResponse(chunk);
+      } else if (typeof v14BleRx.writeValueWithoutResponse === "function") {
+        await v14BleRx.writeValueWithoutResponse(chunk);
+      } else {
+        await v14BleRx.writeValue(chunk);
+      }
+    }
+  } else {
+    throw new Error("Connecte une carte en USB/UART ou en Bluetooth LE.");
+  }
+
+  v14Log("Envoyé : " + line);
+}
+
+async function v14Connect() {
+  v14BoardCaps = null;
+  v14UpdateStatus();
+  if (!navigator.serial) throw new Error("Web Serial indisponible. Essaie Chrome ou Edge sur HTTPS.");
+  if (v14BleRx) throw new Error("Déconnecte d'abord le Bluetooth LE.");
+  v14SerialPort = await navigator.serial.requestPort();
+  await v14SerialPort.open({
+    baudRate: Number(document.getElementById("v14Baud").value) || 115200
+  });
+  v14SerialWriter = v14SerialPort.writable.getWriter();
+  document.getElementById("v14SerialConnect").disabled = true;
+  document.getElementById("v14SerialDisconnect").disabled = false;
+  v14Log("Port USB/UART connecté.");
+  v14UpdateStatus();
+  await v14Write("PING");
+
+  const reader = v14SerialPort.readable.getReader();
+  v14SerialReader = reader;
+  (async () => {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      while (true) {
+        const item = await reader.read();
+        if (item.done) break;
+        buffer += decoder.decode(item.value, {stream: true});
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || "";
+        lines.filter(line => line.trim()).forEach(v14HandleIncomingLine);
+      }
+    } catch (e) {
+      v14Log("USB/UART : " + e.message);
+    } finally {
+      try { reader.releaseLock(); } catch (_) {}
+      v14SerialReader = null;
+    }
+  })();
+}
+
+function v14ReadBleProfile() {
+  const values = {
+    service: document.getElementById("v14BleServiceUuid")?.value.trim().toLowerCase() || V14_NUS_SERVICE,
+    rx: document.getElementById("v14BleRxUuid")?.value.trim().toLowerCase() || V14_NUS_RX,
+    tx: document.getElementById("v14BleTxUuid")?.value.trim().toLowerCase() || V14_NUS_TX
+  };
+  const validUuid = value => /^(?:[0-9a-f]{4}|[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value);
+  if (!validUuid(values.service) || !validUuid(values.rx) || !validUuid(values.tx)) {
+    throw new Error("Un UUID Bluetooth invalide. Utilise un UUID 16 bits, 32 bits ou 128 bits.");
+  }
+  if (values.rx === values.tx) throw new Error("Les caractéristiques RX et TX doivent être différentes.");
+  return values;
+}
+
+async function v14ConnectBLE() {
+  v14BoardCaps = null;
+  v14UpdateStatus();
+  if (!navigator.bluetooth) throw new Error("Web Bluetooth indisponible. Essaie un navigateur compatible sur HTTPS.");
+  if (v14SerialWriter) throw new Error("Déconnecte d'abord l'USB/UART.");
+  const profile = v14ReadBleProfile();
+  const acceptAll = !!document.getElementById("v14BleAcceptAll")?.checked;
+  const request = acceptAll
+    ? {acceptAllDevices: true, optionalServices: [profile.service]}
+    : {filters: [{services: [profile.service]}], optionalServices: [profile.service]};
+  const device = await navigator.bluetooth.requestDevice(request);
+  v14BleDevice = device;
+  device.addEventListener("gattserverdisconnected", v14OnBleDisconnected);
+
+  try {
+    v14BleServer = await device.gatt.connect();
+    const service = await v14BleServer.getPrimaryService(profile.service);
+    v14BleRx = await service.getCharacteristic(profile.rx);
+    v14BleTx = await service.getCharacteristic(profile.tx);
+    const rxProperties = v14BleRx.properties || {};
+    const txProperties = v14BleTx.properties || {};
+    if (!rxProperties.write && !rxProperties.writeWithoutResponse) {
+      throw new Error("La caractéristique RX n’autorise pas l’écriture.");
+    }
+    if (!txProperties.notify && !txProperties.indicate) {
+      throw new Error("La caractéristique TX n’autorise ni notifications ni indications.");
+    }
+    await v14BleTx.startNotifications();
+    v14BleTx.addEventListener("characteristicvaluechanged", v14OnBleData);
+
+    const connect = document.getElementById("v14BleConnect");
+    const disconnect = document.getElementById("v14BleDisconnect");
+    if (connect) connect.disabled = true;
+    if (disconnect) disconnect.disabled = false;
+    v14Log("Bluetooth LE connecté : " + (device.name || "Appareil BLE") + ".");
+    v14Log("Profil GATT : " + profile.service + " · RX " + profile.rx + " · TX " + profile.tx);
+    v14UpdateStatus();
+    await v14Write("PING");
+  } catch (error) {
+    try { if (device.gatt && device.gatt.connected) device.gatt.disconnect(); } catch (_) {}
+    v14BleDevice = null;
+    v14BleServer = null;
+    v14BleRx = null;
+    v14BleTx = null;
+    v14UpdateStatus();
+    throw new Error("Connexion BLE UART impossible : " + error.message);
+  }
+}
+
+function v14OnBleData(event) {
+  const value = event.target.value;
+  const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  const text = new TextDecoder().decode(bytes);
+  if (!v14OnBleData.buffer) v14OnBleData.buffer = "";
+  v14OnBleData.buffer += text;
+  const lines = v14OnBleData.buffer.split(/\r?\n/);
+  v14OnBleData.buffer = lines.pop() || "";
+  lines.filter(line => line.trim()).forEach(v14HandleIncomingLine);
+}
+
+function v14OnBleDisconnected() {
+  v14BoardCaps = null;
+  v14BleDevice = null;
+  v14BleServer = null;
+  v14BleRx = null;
+  v14BleTx = null;
+  const connect = document.getElementById("v14BleConnect");
+  const disconnect = document.getElementById("v14BleDisconnect");
+  if (connect) connect.disabled = !navigator.bluetooth;
+  if (disconnect) disconnect.disabled = true;
+  const boardInfo = document.getElementById("v14BoardInfo");
+  if (boardInfo) boardInfo.textContent = "Les capacités seront lues directement dans le firmware connecté.";
+  v14Log("Bluetooth LE déconnecté.");
+  v14UpdateStatus();
+}
+
+function v14DisconnectBLE() {
+  try {
+    if (v14BleTx) v14BleTx.removeEventListener("characteristicvaluechanged", v14OnBleData);
+    if (v14BleDevice && v14BleDevice.gatt && v14BleDevice.gatt.connected) {
+      v14BleDevice.gatt.disconnect();
+    } else {
+      v14OnBleDisconnected();
+    }
+  } catch (e) {
+    v14Log("Déconnexion BLE : " + e.message);
+  }
+}
+
+async function v14Disconnect() {
+  try { if (v14SerialReader) await v14SerialReader.cancel(); } catch (_) {}
+  try {
+    if (v14SerialWriter) {
+      await v14SerialWriter.close();
+      v14SerialWriter.releaseLock();
+    }
+  } catch (_) {}
+  try { if (v14SerialPort) await v14SerialPort.close(); } catch (_) {}
+  v14SerialPort = null;
+  v14SerialWriter = null;
+  v14BoardCaps = null;
+  const connect = document.getElementById("v14SerialConnect");
+  const disconnect = document.getElementById("v14SerialDisconnect");
+  if (connect) connect.disabled = !navigator.serial;
+  if (disconnect) disconnect.disabled = true;
+  const boardInfo = document.getElementById("v14BoardInfo");
+  if (boardInfo) boardInfo.textContent = "Les capacités seront lues directement dans le firmware connecté.";
+  v14Log("USB/UART déconnecté.");
+  v14UpdateStatus();
+}
+
+function v14Confirm(line) {
+  return confirm("Envoyer cette commande ?\n" + line + "\nVérifie les connexions et la zone de mouvement.");
+}
+
+function v14RequireCommand(command) {
+  if (v14BoardCaps && Array.isArray(v14BoardCaps.commands) &&
+      !v14BoardCaps.commands.includes(command)) {
+    throw new Error("Cette carte n’annonce pas la commande " + command + ".");
+  }
+}
+
+function v14ValidateOutputPin(pin, label) {
+  if (!Number.isInteger(pin) || pin < 2 || pin > 255) {
+    throw new Error(label + " invalide. Saisis une broche entre 2 et 255.");
+  }
+  const count = v14BoardCaps && Number(v14BoardCaps.digitalPinCount);
+  if (Number.isFinite(count) && count > 0 && pin >= count) {
+    throw new Error(label + " hors plage : cette carte annonce " + count + " broches numériques.");
+  }
+}
+
+async function v14PinSend() {
+  const p = Number(document.getElementById("v14Pin").value);
+  const v = Number(document.getElementById("v14PinValue").value);
+  v14ValidateOutputPin(p, "Broche");
+  if (![0, 1].includes(v)) throw new Error("Valeur HIGH/LOW invalide.");
+  v14RequireCommand("PIN");
+  const line = "PIN:" + p + ":" + v;
+  if (v14Confirm(line)) await v14Write(line);
+}
+
+async function v14PwmSend() {
+  const pin = Number(document.getElementById("v14PwmPin").value);
+  const value = Number(document.getElementById("v14PwmValue").value);
+  v14ValidateOutputPin(pin, "Broche PWM");
+  if (!Number.isInteger(value) || value < 0 || value > 255) {
+    throw new Error("La valeur PWM doit être comprise entre 0 et 255.");
+  }
+  v14RequireCommand("PWM");
+  const line = "PWM:" + pin + ":" + value;
+  if (v14Confirm(line + " (la carte refusera une broche sans PWM)")) await v14Write(line);
+}
+
+async function v14ServoSend() {
+  const pin = Number(document.getElementById("v14ServoPin").value);
+  const angle = Number(document.getElementById("v14ServoAngle").value);
+  v14ValidateOutputPin(pin, "Broche servo");
+  if (!Number.isInteger(angle) || angle < 0 || angle > 180) {
+    throw new Error("L’angle du servo doit être compris entre 0 et 180 degrés.");
+  }
+  v14RequireCommand("SERVO");
+  if (v14BoardCaps && v14BoardCaps.servo === false) {
+    throw new Error("Le firmware n’a pas trouvé de bibliothèque Servo compatible pour ce core.");
+  }
+  const line = "SERVO:" + pin + ":" + angle;
+  if (v14Confirm(line + " (alimente le servo avec une source adaptée)")) await v14Write(line);
+}
+
+async function v14MotorSend() {
+  const pwm = Number(document.getElementById("v14MotorPwm").value);
+  const dir = Number(document.getElementById("v14MotorDir").value);
+  const speed = Number(document.getElementById("v14MotorSpeed").value);
+  v14ValidateOutputPin(pwm, "Broche PWM moteur");
+  v14ValidateOutputPin(dir, "Broche DIR moteur");
+  if (pwm === dir) throw new Error("Les broches PWM et DIR doivent être différentes.");
+  if (!Number.isInteger(speed) || speed < -100 || speed > 100) {
+    throw new Error("La vitesse doit être comprise entre −100 et 100.");
+  }
+  v14RequireCommand("MOTOR");
+  const line = "MOTOR:" + pwm + ":" + dir + ":" + speed;
+  if (v14Confirm(line + " · arrêt automatique après 2,5 s maximum. Driver externe et arrêt d’urgence requis.")) {
+    await v14Write(line);
+  }
+}
+
+async function v14StepperSend() {
+  const a = Number(document.getElementById("v14StepPin").value);
+  const b = Number(document.getElementById("v14DirPin").value);
+  const n = Number(document.getElementById("v14Steps").value);
+  const d = Number(document.getElementById("v14Delay").value);
+  v14ValidateOutputPin(a, "Broche STEP");
+  v14ValidateOutputPin(b, "Broche DIR");
+  if (a === b || !Number.isInteger(n) || n < 1 || n > 400 ||
+      !Number.isInteger(d) || d < 800 || d > 3000) {
+    throw new Error("Paramètres STEP/DIR hors limites.");
+  }
+  v14RequireCommand("STEPPER");
+  const line = "STEPPER:" + a + ":" + b + ":" + n + ":1:" + d;
+  if (v14Confirm(line)) await v14Write(line);
+}
+
+async function v14Sensor(analog) {
+  const input = document.getElementById("v14SensorPin").value.trim().toUpperCase();
+  let pin;
+  let command;
+  if (analog) {
+    const alias = input.match(/^A(\\d+)$/);
+    const universal = v14BoardCaps && v14BoardCaps.protocol === "ELUNEA/2";
+    if (alias && universal) {
+      // The firmware resolves A0..A15 using the active board core's pin variant.
+      command = "ADC:" + input;
+    } else {
+      if (alias) {
+        const board = v14BoardCaps && v14BoardCaps.board ? v14BoardCaps.board : "";
+        const channel = Number(alias[1]);
+        if (/Arduino (Uno|Nano)/i.test(board) && channel <= 5) pin = 14 + channel;
+        else if (/Mega 2560/i.test(board) && channel <= 15) pin = 54 + channel;
+        else throw new Error("L’alias " + input + " n’est pas annoncé par l’ancien firmware. Saisis le numéro réel de broche selon le schéma de la carte.");
+      } else {
+        pin = Number(input);
+      }
+      if (!Number.isInteger(pin) || pin < 0 || pin > 255) {
+        throw new Error("Entre A0, A1… ou un numéro de broche analogique valide.");
+      }
+      command = "ADC:" + pin;
+    }
+  } else {
+    const digitalMatch = input.match(/^(?:D)?(\\d+)$/);
+    if (!digitalMatch) throw new Error("Entre une broche numérique, par exemple D2.");
+    pin = Number(digitalMatch[1]);
+    if (!Number.isInteger(pin) || pin < 2 || pin > 255) {
+      throw new Error("Broche numérique invalide pour cette carte.");
+    }
+    command = "READ:" + pin;
+  }
+  await v14Write(command);
+  document.getElementById("v14SensorStatus").textContent =
+    "Lecture demandée pour " + input + ". Résultat attendu dans la console.";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const bind = (id, fn) => {
+    const element = document.getElementById(id);
+    if (element) element.addEventListener("click", () => Promise.resolve(fn()).catch(error => toast(error.message)));
+  };
+  v14InstallBleControls();
+  bind("v14SerialConnect", v14Connect);
+  bind("v14SerialDisconnect", v14Disconnect);
+  bind("v14PinSend", v14PinSend);
+  bind("v14PwmSend", v14PwmSend);
+  bind("v14ServoSend", v14ServoSend);
+  bind("v14MotorSend", v14MotorSend);
+  bind("v14StepperSend", v14StepperSend);
+  bind("v14Stop", () => v14Write("STOP"));
+  bind("v14ReadDigital", () => v14Sensor(false));
+  bind("v14ReadAnalog", () => v14Sensor(true));
+  v14UpdateStatus();
+});

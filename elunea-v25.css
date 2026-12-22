@@ -1,0 +1,95 @@
+/* Elunea V25 — réglages vocaux et programmation Arduino locale. */
+.quick-voice-type {
+  display: grid;
+  gap: 7px;
+}
+.quick-voice-type input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent, #8b7cff);
+}
+.quick-voice-type output {
+  color: var(--muted, #a5a9bd);
+  font-variant-numeric: tabular-nums;
+}
+.quick-voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick-voice-actions button {
+  min-height: 38px;
+}
+.device-board-info {
+  border-left: 2px solid var(--accent, #8b7cff);
+  padding: 8px 10px;
+  color: var(--muted, #a5a9bd);
+  background: color-mix(in srgb, var(--accent, #8b7cff) 7%, transparent);
+  border-radius: 0 8px 8px 0;
+  overflow-wrap: anywhere;
+}
+#v25BridgePanel {
+  min-width: 0;
+}
+#v25BridgePanel label {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+#v25BridgePanel .text-control {
+  width: 100%;
+  min-width: 0;
+}
+#v25BridgeStatus[data-tone="success"] {
+  color: #75d6a5;
+}
+#v25BridgeStatus[data-tone="error"] {
+  color: #ff9a9a;
+}
+#v25BridgeDetected {
+  max-height: 230px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#v25BridgePanel button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+#v25BridgePanel details summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+@media (max-width: 640px) {
+  .quick-voice-actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+.v25-ble-settings {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, rgba(255,255,255,.12));
+}
+.v25-ble-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.v25-ble-settings label {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.v25-ble-settings .text-control {
+  width: 100%;
+  min-width: 0;
+}
+.v25-ble-scan {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px !important;
+}
+.v25-ble-scan input {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
