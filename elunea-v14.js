@@ -162,7 +162,7 @@ function showStudioTab(name) {
   document.querySelectorAll('.studio-pane').forEach(node => node.classList.toggle('active', node.id===`studio-${name}`));
 }
 function markdownToHTML(text) {
-  const visibleText = String(text ?? '').replace(/```elunea-robot-plan[\\s\\S]*?```/gi, '');
+  const visibleText = String(text ?? '').replace(/```elunea-robot-plan[\s\S]*?```/gi, '');
   let safe = escapeHTML(visibleText);
   safe = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_m, lang, body) => `<pre><code>${body}</code></pre>`);
   safe = safe.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>');
@@ -383,7 +383,7 @@ async function sendChat() {
   const started=Date.now();
   try {
     const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
-    const robotContext = currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\\b/i.test(message.content||''));
+    const robotContext = currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
     const robotPlanSystem = robotContext ? `
 Pour cette demande de robotique/électronique, aide à concevoir un plan visuel basé uniquement sur ce que l'utilisateur a dit et sur tes déductions clairement signalées. À la fin de ta réponse, ajoute exactement un bloc de données (sans le montrer comme une commande à exécuter) :
 \`\`\`elunea-robot-plan
