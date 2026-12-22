@@ -329,7 +329,7 @@ async function status(userId:string){
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
- const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity"].some(id=>!!c[id]);
+ const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs"].some(id=>!!c[id]);
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
