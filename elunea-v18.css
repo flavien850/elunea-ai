@@ -38,7 +38,7 @@
 .parler-composer-actions{display:flex;justify-content:flex-end;gap:8px}
 .parler-composer .quick-stop-button:disabled{display:none}
 .parler-composer .quick-send-button{border:0;border-radius:12px;padding:9px 15px;background:#8871dc;color:white}
-.quick-extra-options[hidden]{display:none!important}
+.quick-extra-options{display:none!important}
 .arduino-visual-panel{margin-bottom:20px;overflow:hidden}
 .arduino-plan-goal{padding:10px 13px;border-left:3px solid #9a84ed;background:rgba(151,130,255,.07);border-radius:0 10px 10px 0;line-height:1.5}
 .arduino-schematic-wrap{width:100%;overflow-x:auto;border:1px solid rgba(153,177,214,.15);border-radius:16px;background:linear-gradient(145deg,rgba(8,19,30,.72),rgba(17,26,45,.8))}
