@@ -1,16 +1,25 @@
-/* Elunea V18 — navigation sans sous-rubriques et interface Parler minimaliste */
+@import url("./elunea-v15.css");
+/* Elunea V18 — navigation à quatre entrées et présentation minimale. */
 .main-nav{gap:9px}
 .nav-group{border:0;background:transparent;padding:0}
 .nav-group-toggle{width:100%;min-height:54px;border-radius:15px;justify-content:flex-start;padding:0 15px}
 .nav-group-toggle .nav-group-chevron,.nav-group-items,.history-section{display:none!important}
 .nav-group.is-current>.nav-group-toggle{background:rgba(151,130,255,.13);box-shadow:inset 3px 0 0 #aa92ff}
-.section-toolbar{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.section-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin-left:auto}
 .section-toolbar:empty{display:none}
-.section-toolbar select{max-width:230px;min-height:38px}
-.parler-minimal{min-height:calc(100dvh - 155px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center}
-.parler-orb{position:relative;width:min(42vw,310px);height:min(42vw,310px);min-width:190px;min-height:190px;max-width:310px;max-height:310px;border:0;background:transparent;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.section-toolbar select{max-width:220px;min-height:38px}
+.section-toolbar .new-chat,.section-toolbar .v18-toolbar-button{min-height:38px;padding:8px 12px;border:1px solid var(--v15-edge);border-radius:11px;background:rgba(151,130,255,.09);color:var(--text);font-size:12px}
+.section-toolbar .v18-history-disclosure{position:relative}
+.v18-history-disclosure>summary{cursor:pointer;list-style:none;padding:9px 12px;border:1px solid var(--v15-edge);border-radius:11px;color:var(--text);font-size:12px}
+.v18-history-disclosure .history-section{display:block!important;position:absolute;z-index:25;top:calc(100% + 8px);right:0;width:min(330px,80vw);max-height:55vh;overflow:auto;padding:12px;border:1px solid var(--v15-edge);border-radius:14px;background:#151b31;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.v18-history-disclosure .history-header{display:flex}
+.v18-history-disclosure .chat-list{display:block}
+.v18-provider-note{margin:0 0 8px}
+.parler-minimal{min-height:calc(100dvh - 150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;padding:18px;text-align:center}
+.parler-orb{position:relative;width:min(43vw,320px);height:min(43vw,320px);min-width:190px;min-height:190px;max-width:320px;max-height:320px;border:0;background:transparent;border-radius:50%;cursor:pointer;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.parler-orb:focus-visible{outline:2px solid rgba(173,151,255,.9);outline-offset:8px}
 .parler-orb-core{position:relative;z-index:2;width:72%;height:72%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#c6b8ff,#8164dc 42%,#1c3157 76%);box-shadow:0 0 55px rgba(151,123,255,.34),inset 0 0 30px rgba(255,255,255,.18)}
-.parler-orb-core img{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.24))}
+.parler-orb-core img{width:76%;height:76%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 22px rgba(0,0,0,.24))}
 .parler-orb-halo{position:absolute;inset:2%;border:1px solid rgba(174,157,255,.38);border-radius:50%;box-shadow:0 0 35px rgba(151,123,255,.16);animation:parlerHalo 5s ease-in-out infinite}
 .parler-orb-wave{position:absolute;z-index:3;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:none;opacity:0}
 .parler-orb-wave i{width:4px;height:20px;border-radius:8px;background:#fff;transform:scaleY(.35)}
@@ -29,17 +38,45 @@
 .parler-composer-actions{display:flex;justify-content:flex-end;gap:8px}
 .parler-composer .quick-stop-button:disabled{display:none}
 .parler-composer .quick-send-button{border:0;border-radius:12px;padding:9px 15px;background:#8871dc;color:white}
+.quick-extra-options[hidden]{display:none!important}
+.arduino-visual-panel{margin-bottom:20px;overflow:hidden}
+.arduino-plan-goal{padding:10px 13px;border-left:3px solid #9a84ed;background:rgba(151,130,255,.07);border-radius:0 10px 10px 0;line-height:1.5}
+.arduino-schematic-wrap{width:100%;overflow-x:auto;border:1px solid rgba(153,177,214,.15);border-radius:16px;background:linear-gradient(145deg,rgba(8,19,30,.72),rgba(17,26,45,.8))}
+.arduino-schematic{min-width:620px}
+.arduino-schematic svg{display:block;width:100%;height:auto;max-height:480px}
+.v18-board{fill:#123c39;stroke:#4db89d;stroke-width:3}
+.v18-usb{fill:#7e8d9f;stroke:#c5d2df;stroke-width:1}
+.v18-board-title{fill:#e2fff4;font:700 15px system-ui}
+.v18-chip{fill:#142b36;stroke:#6f94aa;stroke-width:2}
+.v18-chip-label{fill:#e2eef7;font:700 12px system-ui}
+.v18-small{fill:#b8c9d3;font:10px system-ui}
+.v18-pad{fill:#e7c77b;stroke:#fff1bd;stroke-width:1}
+.v18-wire{fill:none;stroke:#c49b58;stroke-width:3;stroke-linecap:round;opacity:.84}
+.v18-component{fill:#1d2942;stroke:#8a79d6;stroke-width:2}
+.v18-component-title{fill:#f1edff;font:700 14px system-ui}
+.v18-pin-label{fill:#b9cee8;font:10px system-ui}
+.v18-wheel-ring{fill:#101827;stroke:#b9a2ff;stroke-width:3}
+.v18-wheel-cross{stroke:#d9ceff;stroke-width:3;stroke-linecap:round}
+.v18-status-dot{fill:#57c7a6;stroke:#d5fff2;stroke-width:2}
+.v18-motor-wheel{transform-box:fill-box;transform-origin:center}
+.arduino-visual-panel.is-animating .v18-motor-wheel.has-action{filter:drop-shadow(0 0 6px rgba(173,151,255,.8))}
+.arduino-plan-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:12px}
+.arduino-plan-foot>div{padding:13px;border:1px solid rgba(153,177,214,.14);border-radius:12px;background:rgba(255,255,255,.018)}
+.arduino-plan-foot ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.6}
 @keyframes parlerHalo{50%{transform:scale(1.05);opacity:.55}}
 @keyframes parlerListen{50%{transform:scale(1.13);box-shadow:0 0 60px rgba(93,173,235,.35)}}
 @keyframes parlerThink{50%{filter:brightness(1.22);transform:scale(.97)}}
 @keyframes parlerWave{to{transform:scaleY(1.5)}}
-@media(max-width:760px){.section-toolbar{margin-left:0;order:3;width:100%}.section-toolbar select{max-width:100%;flex:1}.parler-minimal{min-height:calc(100dvh - 140px);padding:8px}.parler-orb{width:68vw;height:68vw}.parler-answer{font-size:17px}}
-@media(prefers-reduced-motion:reduce){.parler-orb-halo,.parler-orb-core,.parler-orb-wave i{animation:none!important}}
-
-.v18-toolbar-button{min-height:38px;padding:8px 12px;border:1px solid var(--v15-edge);border-radius:11px;background:rgba(151,130,255,.09);color:var(--text);font-size:12px}
-.v18-history-disclosure{position:relative}
-.v18-history-disclosure>summary{cursor:pointer;list-style:none;padding:9px 12px;border:1px solid var(--v15-edge);border-radius:11px;color:var(--text);font-size:12px}
-.v18-history-disclosure[open]{position:relative}
-.v18-history-disclosure .history-section{display:block!important;position:absolute;z-index:15;top:calc(100% + 8px);right:0;width:min(330px,80vw);max-height:55vh;overflow:auto;padding:12px;border:1px solid var(--v15-edge);border-radius:14px;background:#151b31;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.v18-history-disclosure .history-header{display:flex}
-.v18-history-disclosure .chat-list{display:block}
+@media(max-width:900px){
+  .section-toolbar{margin-left:0;justify-content:flex-start;order:3;width:100%;flex-wrap:wrap}
+  .section-toolbar select{max-width:100%;flex:1}
+  .parler-minimal{min-height:calc(100dvh - 140px);padding:8px}
+  .parler-orb{width:68vw;height:68vw}
+}
+@media(max-width:600px){
+  .arduino-plan-foot{grid-template-columns:1fr}
+  .topbar{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+  .parler-orb-halo,.parler-orb-core,.parler-orb-wave i{animation:none!important}
+}
