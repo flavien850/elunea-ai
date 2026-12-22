@@ -234,7 +234,7 @@ jobs:
           assert "V19_BUILD_ID = '19.1'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
-          assert "elunea-v20-provider-lab-design" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw, "Service worker cache must include V20 assets."
+          assert "elunea-v25-universal-hardware-voice" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
           assert "async function testProvider(id)" in app and "action:'test_provider'" in app, "Provider test action is not wired from the UI."
           assert "integrated:false" in app and "Connecteur non intégré à la passerelle" in app, "Unintegrated providers must not be shown as configurable/testable."
           assert "catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}))" in app, "The full provider catalogue must remain visible after refresh."
