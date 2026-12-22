@@ -15,7 +15,7 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  cohere:{name:"Cohere",daily:20,global:20},
  aihorde:{name:"AI Horde",daily:5,global:5}
 };
-const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string}> = {
+const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
  cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants.",integrated:true},
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
