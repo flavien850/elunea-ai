@@ -245,6 +245,10 @@
     }
     buildToolbar();
     installArduinoPanel();
+    if(typeof currentChat==='function'){
+      const chat=currentChat();
+      for(const message of (chat.messages||[]).slice(-24)) readChatMessage(message.role,message.content||'');
+    }
     if(activePlan)renderPlan(activePlan);
   });
 
