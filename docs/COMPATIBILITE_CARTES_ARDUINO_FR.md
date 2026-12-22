@@ -6,21 +6,15 @@ Elunea utilise un protocole de commandes commun : une ligne texte terminée par 
 
 Le firmware adapte les broches et les transports au microcontrôleur. Le firmware universel est firmware/universal_robot/universal_robot.ino. L'ancien firmware V14 reste disponible pour les anciens montages Uno/Nano/Mega.
 
-## Familles de cartes visées
+## Compatibilité sans liste prédéfinie
 
-Le pont Arduino CLI propose ces FQBN courants, sous réserve d'avoir installé le core correspondant :
+Elunea ne doit pas imposer une liste fixe de modèles. Le pont local interroge Arduino CLI pour découvrir les cartes connues des index et cores installés. Lorsqu'un utilisateur branche une carte inconnue d'Elunea, son FQBN peut être transmis au compilateur : Arduino CLI vérifie alors si le core sait la reconnaître. Aucun nom de carte n'a besoin d'être ajouté au code Elunea.
 
-| Famille | Exemples de profils |
-| --- | --- |
-| AVR | Uno, Mega 2560, Nano classique, Leonardo, Micro, Pro Mini |
-| megaAVR | Uno WiFi Rev2, Nano Every |
-| SAMD / SAM | MKR WiFi 1010, MKR Zero, MKR1000, Nano 33 IoT, Arduino Due |
-| Renesas | UNO R4 WiFi, UNO R4 Minima |
-| Arduino mbed | Nano 33 BLE, Nano RP2040 Connect, GIGA R1 WiFi |
-| ESP32 | ESP32 classique, C3, S2, S3, C6, Nano ESP32, ESP32-CAM |
-| Cores tiers | RP2040 Pico, ESP8266 NodeMCU, Seeed XIAO M0, STM32 Nucleo 64 |
+Cela ne signifie pas qu'un microcontrôleur quelconque peut exécuter le même binaire. Pour compiler, il faut un core Arduino ou un environnement compatible avec l'API Arduino (setup/loop, GPIO, Serial) et les bibliothèques nécessaires. Les cartes non-Arduino ou utilisant une API différente nécessitent un adaptateur de plateforme ou un firmware adapté.
 
-Pour les autres cartes, ajouter le FQBN exact à la variable ELUNEA_EXTRA_FQBNS du pont local. Le core doit être installé dans Arduino CLI avant compilation. Un FQBN dans la liste n'est pas une validation physique de la carte.
+La détection du port USB et l'identification du modèle sont deux opérations distinctes. Si le système ou le bootloader ne fournit pas d'identifiant exploitable, Elunea demande le FQBN ou laisse Arduino CLI diagnostiquer la cible. Le modèle n'est jamais deviné à partir du seul nom du port.
+
+Le protocole de communication reste commun, mais les capacités physiques (PWM, ADC, servo, BLE, UART disponibles) et le brochage sont propres à chaque carte. Elunea doit lire les capacités déclarées par le firmware et ne doit pas supposer que toutes les broches ou tous les transports existent.
 
 ## Transport USB/UART
 
@@ -51,7 +45,7 @@ Un module SPP externe (HC-05/HC-06 selon la version) peut communiquer avec la ca
 
 Les alias analogiques A0, A1, etc. ne correspondent pas aux mêmes numéros GPIO selon les cartes. Le firmware universel attend le numéro de broche réel correspondant au profil de la carte. Vérifier le schéma officiel de la carte avant d'utiliser ADC, PWM ou MOTOR. Certains pins sont réservés au flash, au boot, à l'USB/JTAG, à la mémoire ou au convertisseur série.
 
-Le firmware refuse certaines sorties si la famille ESP32 n'est pas reconnue. Ajouter un profil de brochage explicite avant d'autoriser ces sorties. Ne jamais deviner le brochage à partir du seul nom commercial « ESP32 ».
+Le firmware doit utiliser les informations de brochage fournies par le core et les capacités déclarées par la carte. Quand il ne peut pas déterminer si une broche est sûre, il doit demander une confirmation ou refuser cette sortie plutôt que deviner. Ne jamais déduire le brochage du seul nom commercial d'une famille.
 
 ## Limites fonctionnelles
 
