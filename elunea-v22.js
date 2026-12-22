@@ -3,8 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const objectUrls = new Set();
-  const nativeMedia = [];
-  let geminiMediaReady = false;
+    let geminiMediaReady = false;
   let tripoReady = false;
   let tripoBusy = false;
   const MAX_FILES = 5, MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
@@ -22,15 +21,19 @@
   const makeUrl = blob => { const url=URL.createObjectURL(blob); objectUrls.add(url); return url; };
   const dataUrl = blob => new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsDataURL(blob);});
   const base64 = value => String(value).split(',')[1] || '';
+  const queuedBytes = () => (window.__eluneaV22PendingMedia||[]).reduce((sum,part)=>sum+(part.type==='image_url'?Math.ceil(String(part.image_url?.url||'').length*.75):Math.ceil(String(part.data||'').length*.75)),0);
   const isTextLike = ext => ['txt','md','markdown','csv','json','html','htm','css','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','xml','yaml','yml','log','ini','toml','sh','bash','c','h','cpp','hpp','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf'].includes(ext);
   const decodeXml = value => {const doc=new DOMParser().parseFromString(value,'application/xml');return [...doc.getElementsByTagName('*')].filter(n=>n.localName==='t').map(n=>n.textContent||'').join(' ');};
   async function extractOffice(file,ext) {
     if(!window.JSZip)throw new Error('Le lecteur Office ne s’est pas chargé.');
     const zip=await JSZip.loadAsync(file), paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
+    const unpacked=paths.reduce((sum,path)=>sum+Number(zip.files[path]?._data?.uncompressedSize||0),0);
+    if(unpacked>4*1024*1024)throw new Error('Document Office trop volumineux après décompression (limite 4 Mo).');
     let targets=[];
     if(ext==='docx')targets=paths.filter(p=>p==='word/document.xml'||/^word\/(header|footer)\d*\.xml$/.test(p));
     if(ext==='pptx')targets=paths.filter(p=>/^ppt\/slides\/slide\d+\.xml$/.test(p)).sort();
     if(ext==='xlsx')targets=paths.filter(p=>p==='xl/sharedStrings.xml'||/^xl\/worksheets\/sheet\d+\.xml$/.test(p)).sort();
+    if(['odt','ods','odp'].includes(ext))targets=paths.filter(p=>p==='content.xml');
     if(!targets.length)throw new Error('Aucun texte Office standard détecté dans ce fichier.');
     let output='';
     for(const path of targets.slice(0,40)){
@@ -58,6 +61,8 @@
   async function extractZip(file) {
     if(!window.JSZip)throw new Error('Le lecteur ZIP ne s’est pas chargé.');
     const zip=await JSZip.loadAsync(file), paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
+    const unpacked=paths.reduce((sum,path)=>sum+Number(zip.files[path]?._data?.uncompressedSize||0),0);
+    if(unpacked>8*1024*1024)throw new Error('Archive ZIP trop volumineuse après décompression (limite 8 Mo).');
     const allowed=paths.filter(p=>isTextLike(extOf(p))).slice(0,12);
     let output='';
     for(const path of allowed){
@@ -71,6 +76,7 @@
   }
   async function compressImage(file) {
     const bitmap=await createImageBitmap(file);
+    if(bitmap.width*bitmap.height>40000000){bitmap.close?.();throw new Error('Image de trop grande résolution : réduis-la avant de la joindre.');}
     const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
@@ -122,12 +128,13 @@
           previewText=await extractOffice(file,ext);content='DOCUMENT '+file.name+'\n'+previewText;
         }else if(ext==='pdf'){
           try{previewText=await extractPdf(file);content='DOCUMENT PDF '+file.name+'\n'+previewText;}catch(error){previewText='Extraction de texte impossible : '+error.message;}
-          if(geminiMediaReady&&file.size<=MAX_NATIVE_BYTES){window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});}
+          if(geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});}
         }else if(mime.startsWith('image/')){
           const imageData=await compressImage(file);
-          if(imageData.length<=5000000)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
-          else content+=' [Image trop volumineuse pour le transfert direct.]';
-        }else if((mime.startsWith('audio/')||mime.startsWith('video/'))&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES){
+          const imageBytes=Math.ceil(imageData.length*.75);
+          if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
+          else content+=' [Image archivée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
+        }else if((mime.startsWith('audio/')||mime.startsWith('video/'))&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
           window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
           content='FICHIER MULTIMÉDIA '+file.name+' : transmis à Gemini pour analyse.';
         }else if(ext==='zip'){
@@ -148,7 +155,7 @@
     }
     if(processed.length){showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];}
     const skippedNative=processed.filter(item=>['audio','video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
-    if(skippedNative.length&&skippedNative.some(item=>item.kind==='audio'||item.kind==='video'))toastV22('Certains sons/vidéos sont joints mais ne seront pas analysés par l’IA tant que Gemini multimodal n’est pas activé ou si le fichier dépasse 6 Mo.');
+    if(skippedNative.length&&skippedNative.some(item=>item.kind==='audio'||item.kind==='video'))toastV22('Certains sons/vidéos sont joints mais ne seront pas analysés par l’IA tant que Gemini multimodal n’est pas activé ou si le lot dépasse 3 Mo.');
     if(user&&typeof loadLibrary==='function')loadLibrary();
   }
   function openAsset(name,mime,url,previewText='') {
