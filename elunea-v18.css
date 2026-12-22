@@ -35,3 +35,11 @@
 @keyframes parlerWave{to{transform:scaleY(1.5)}}
 @media(max-width:760px){.section-toolbar{margin-left:0;order:3;width:100%}.section-toolbar select{max-width:100%;flex:1}.parler-minimal{min-height:calc(100dvh - 140px);padding:8px}.parler-orb{width:68vw;height:68vw}.parler-answer{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.parler-orb-halo,.parler-orb-core,.parler-orb-wave i{animation:none!important}}
+
+.v18-toolbar-button{min-height:38px;padding:8px 12px;border:1px solid var(--v15-edge);border-radius:11px;background:rgba(151,130,255,.09);color:var(--text);font-size:12px}
+.v18-history-disclosure{position:relative}
+.v18-history-disclosure>summary{cursor:pointer;list-style:none;padding:9px 12px;border:1px solid var(--v15-edge);border-radius:11px;color:var(--text);font-size:12px}
+.v18-history-disclosure[open]{position:relative}
+.v18-history-disclosure .history-section{display:block!important;position:absolute;z-index:15;top:calc(100% + 8px);right:0;width:min(330px,80vw);max-height:55vh;overflow:auto;padding:12px;border:1px solid var(--v15-edge);border-radius:14px;background:#151b31;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.v18-history-disclosure .history-header{display:flex}
+.v18-history-disclosure .chat-list{display:block}
