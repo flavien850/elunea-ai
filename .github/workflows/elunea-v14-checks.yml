@@ -201,6 +201,7 @@ jobs:
           css = Path("elunea-v19.css").read_text()
           js = Path("elunea-v19.js").read_text()
           sw = Path("sw.js").read_text()
+          app = Path("elunea-v14.js").read_text()
 
           assert 'content="v19.1-chat-synced-arduino"' in html, "V19 build marker missing."
           assert './elunea-v19.css' in html and './elunea-v19.js?v=19.1' in html, "V19 styles/script are not loaded."
