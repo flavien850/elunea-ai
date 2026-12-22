@@ -29,7 +29,9 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  novita:{name:"Novita AI",daily:10,global:20},
  runway:{name:"Runway Dev · image / vidéo / 3D",daily:3,global:20},
  meshy:{name:"Meshy · génération 3D",daily:3,global:20},
- elevenlabs:{name:"ElevenLabs · voix / transcription",daily:10,global:30}
+ elevenlabs:{name:"ElevenLabs · voix / transcription",daily:10,global:30},
+ falai:{name:"fal.ai · catalogue multimodal",daily:3,global:20},
+ replicate:{name:"Replicate · catalogue multimodal",daily:3,global:20}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
@@ -55,7 +57,9 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  novita:{category:"text",requiredSecrets:["NOVITA_API_KEY","NOVITA_MODEL","NOVITA_BILLING_CONFIRMED"],note:"Catalogue de modèles de chat et de code via API compatible OpenAI. Facturation et modèles variables selon le compte.",integrated:true},
  runway:{category:"multimodal",requiredSecrets:["RUNWAY_API_KEY","RUNWAY_ALLOWED_USER_ID","RUNWAY_BILLING_CONFIRMED"],note:"Runway Dev : une passerelle pour image, vidéo, audio et maillages 3D. Générations asynchrones facturées en crédits ; compte propriétaire uniquement.",integrated:true},
  meshy:{category:"multimodal",requiredSecrets:["MESHY_API_KEY","MESHY_ALLOWED_USER_ID","MESHY_BILLING_CONFIRMED"],note:"Meshy API v2 : texte/image vers modèle 3D, textures et exports GLB. Tâches facturées en crédits ; compte propriétaire uniquement.",integrated:true},
- elevenlabs:{category:"voice",requiredSecrets:["ELEVENLABS_API_KEY","ELEVENLABS_ALLOWED_USER_ID","ELEVENLABS_BILLING_CONFIRMED","ELEVENLABS_VOICE_ID"],note:"ElevenLabs : synthèse vocale multilingue et transcription Scribe. Facturation selon le plan, le modèle et les caractères/minutes ; compte propriétaire uniquement.",integrated:true}
+ elevenlabs:{category:"voice",requiredSecrets:["ELEVENLABS_API_KEY","ELEVENLABS_ALLOWED_USER_ID","ELEVENLABS_BILLING_CONFIRMED","ELEVENLABS_VOICE_ID"],note:"ElevenLabs : synthèse vocale multilingue et transcription Scribe. Facturation selon le plan, le modèle et les caractères/minutes ; compte propriétaire uniquement.",integrated:true},
+ falai:{category:"multimodal",requiredSecrets:["FAL_API_KEY","FAL_ALLOWED_USER_ID","FAL_BILLING_CONFIRMED"],note:"fal.ai : passerelle de tâches asynchrones vers un catalogue de modèles image, vidéo, audio et 3D. Configurer un identifiant par capacité et vérifier le schéma d'entrée du modèle choisi ; compte propriétaire uniquement.",integrated:true},
+ replicate:{category:"multimodal",requiredSecrets:["REPLICATE_API_TOKEN","REPLICATE_ALLOWED_USER_ID","REPLICATE_BILLING_CONFIRMED"],note:"Replicate : prédictions asynchrones vers un catalogue de modèles communautaires et officiels image, vidéo, audio et 3D. Configurer un identifiant owner/model par capacité ; compte propriétaire uniquement.",integrated:true}
 };
 function config(){
  const e=Deno.env, c:Record<string,any>={};
@@ -71,6 +75,8 @@ function config(){
  const rk=e.get("RUNWAY_API_KEY");if(rk&&e.get("RUNWAY_BILLING_CONFIRMED")==="true")c.runway={key:rk,imageModel:e.get("RUNWAY_IMAGE_MODEL")||"gen4_image",videoModel:e.get("RUNWAY_VIDEO_MODEL")||"gen4.5",meshModel:e.get("RUNWAY_3D_MODEL")||"hunyuan_3d_3_1_pro"};
  const mk=e.get("MESHY_API_KEY");if(mk&&e.get("MESHY_BILLING_CONFIRMED")==="true")c.meshy={key:mk,model:e.get("MESHY_AI_MODEL")||"latest",textureModel:e.get("MESHY_TEXTURE_MODEL")||"meshy-7"};
  const ek=e.get("ELEVENLABS_API_KEY");if(ek&&e.get("ELEVENLABS_BILLING_CONFIRMED")==="true"&&e.get("ELEVENLABS_VOICE_ID"))c.elevenlabs={key:ek,voiceId:e.get("ELEVENLABS_VOICE_ID"),ttsModel:e.get("ELEVENLABS_TTS_MODEL")||"eleven_multilingual_v2",sttModel:e.get("ELEVENLABS_STT_MODEL")||"scribe_v2"};
+ const fk=e.get("FAL_API_KEY");if(fk&&e.get("FAL_BILLING_CONFIRMED")==="true")c.falai={key:fk,models:{image:e.get("FAL_IMAGE_MODEL")||"",video:e.get("FAL_VIDEO_MODEL")||"",audio:e.get("FAL_AUDIO_MODEL")||"",mesh:e.get("FAL_3D_MODEL")||""},inputs:{image:e.get("FAL_IMAGE_INPUT_JSON")||"",video:e.get("FAL_VIDEO_INPUT_JSON")||"",audio:e.get("FAL_AUDIO_INPUT_JSON")||"",mesh:e.get("FAL_3D_INPUT_JSON")||""},promptFields:{image:e.get("FAL_IMAGE_PROMPT_FIELD")||"prompt",video:e.get("FAL_VIDEO_PROMPT_FIELD")||"prompt",audio:e.get("FAL_AUDIO_PROMPT_FIELD")||"prompt",mesh:e.get("FAL_3D_PROMPT_FIELD")||"prompt"}};
+ const rk2=e.get("REPLICATE_API_TOKEN");if(rk2&&e.get("REPLICATE_BILLING_CONFIRMED")==="true")c.replicate={key:rk2,models:{image:e.get("REPLICATE_IMAGE_MODEL")||"",video:e.get("REPLICATE_VIDEO_MODEL")||"",audio:e.get("REPLICATE_AUDIO_MODEL")||"",mesh:e.get("REPLICATE_3D_MODEL")||""},inputs:{image:e.get("REPLICATE_IMAGE_INPUT_JSON")||"",video:e.get("REPLICATE_VIDEO_INPUT_JSON")||"",audio:e.get("REPLICATE_AUDIO_INPUT_JSON")||"",mesh:e.get("REPLICATE_3D_INPUT_JSON")||""},promptFields:{image:e.get("REPLICATE_IMAGE_PROMPT_FIELD")||"prompt",video:e.get("REPLICATE_VIDEO_PROMPT_FIELD")||"prompt",audio:e.get("REPLICATE_AUDIO_PROMPT_FIELD")||"prompt",mesh:e.get("REPLICATE_3D_PROMPT_FIELD")||"prompt"}};
  const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
  const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
