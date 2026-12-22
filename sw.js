@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='elunea-v15-shell-1';
+const CACHE='elunea-v16-navigation-shell-1';
 const FILES=['./','./index.html','./elunea-v14.css','./elunea-v14.js','./elunea-v14-serial.js','./elunea-v14-voice-camera.js','./elunea-v14-research.js','./elunea-v14-scad-sim.js','./elunea-v14-bindings.js','./elunea-v15.css','./elunea-v15.js','./manifest.webmanifest','./favicon.ico','./favicon-32.png','./apple-touch-icon.png','./elunea-icon-192.png','./elunea-icon-512.png','./elunea-mark.svg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('elunea-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
