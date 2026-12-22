@@ -220,7 +220,10 @@
       return;
     }
     window.speechSynthesis.cancel();
-    const spoken = String(text || '').slice(0, 3200);
+    const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
+    const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
+    const rawSpoken = String(text || '');
+    const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\\s+\\S*$/, '') + '…' : rawSpoken;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'fr-FR';
     utterance.rate = 1;
