@@ -435,3 +435,72 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 
 .settings-grid .settings-panel:not([hidden]){grid-column:1/-1}
+
+
+/* V17.1 — progressive disclosure: keep everyday actions visible, reveal advanced controls on demand. */
+.quick-extra-options{
+  margin-top:8px;
+  padding-top:7px;
+  border-top:1px solid rgba(151,164,215,.12);
+}
+.quick-extra-options>summary,
+.chat-advanced-disclosure>summary{
+  width:max-content;
+  max-width:100%;
+  min-height:34px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 10px;
+  border:1px solid rgba(151,164,215,.18);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+  color:#aeb9d6;
+  cursor:pointer;
+  list-style:none;
+  font-size:10px;
+  font-weight:650;
+}
+.quick-extra-options>summary::-webkit-details-marker,
+.chat-advanced-disclosure>summary::-webkit-details-marker{display:none}
+.quick-extra-options>summary::after,
+.chat-advanced-disclosure>summary::after{
+  content:"⌄";
+  color:#8f9bbc;
+  transition:transform .18s ease;
+}
+.quick-extra-options[open]>summary::after,
+.chat-advanced-disclosure[open]>summary::after{transform:rotate(180deg)}
+.quick-extra-options>summary:hover,
+.chat-advanced-disclosure>summary:hover{border-color:rgba(173,157,255,.4);color:#fff}
+.quick-extra-grid{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:10px 2px 3px;
+}
+.quick-extra-grid .quick-suggestions{flex-basis:100%;margin:0}
+.quick-extra-grid .quick-voice-toggle{min-height:34px}
+.quick-replay-button:disabled{display:none}
+.chat-head-actions{display:flex;align-items:center;justify-content:flex-end}
+.chat-advanced-disclosure{position:relative}
+.chat-advanced-panel{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  padding:10px 0 2px;
+}
+.chat-advanced-panel>.select-control{min-width:145px;max-width:210px}
+.chat-advanced-panel>.icon-btn{flex:0 0 auto}
+@media(max-width:760px){
+  .quick-extra-grid{gap:7px}
+  .quick-extra-grid .quick-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick-extra-grid .quick-suggestions button{min-width:0}
+  .chat-head{align-items:flex-start;gap:8px}
+  .chat-head-actions{max-width:100%}
+  .chat-advanced-panel{justify-content:flex-start}
+  .chat-advanced-panel>.select-control{width:100%;max-width:none}
+}
