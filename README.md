@@ -15,7 +15,7 @@ La V25 intègre l’amélioration de la voix, la découverte dynamique des carte
 - Pièces jointes du chat bornées à cinq fichiers, 250 Ko cumulés et 9 000 caractères de contexte.
 - Libération des URL temporaires à la fermeture ou au rechargement des aperçus média et bibliothèque.
 - Contrôles vocaux avec préférences locales, sélection de voix, débit ajustable et arrêt de lecture ; aucune clé vocale ni fournisseur payant n’est nécessaire pour le moteur du navigateur.
-- Robotique multi-cartes : firmware fondé sur l’API Arduino et les informations du core, USB/UART, Web Bluetooth LE NUS ou profil GATT personnalisé, Bluetooth Classic via port série système ou module externe ; SPP natif sur ESP32 classique compatible.
+- Robotique multi-cartes : firmware fondé sur l’API Arduino et les informations du core, USB/UART, Web Bluetooth LE NUS ou profil GATT personnalisé ; choix du transport (USB/UART, NimBLE BLE, ArduinoBLE ou Bluetooth Classic ESP32) directement avant téléversement, avec installation contrôlée des bibliothèques BLE facultatives.
 - Recherche Wikipédia, revue de code par IA, simulation numérique et générateur OpenSCAD.
 - Firmwares d'exemple Arduino, ESP32 et ESP32-CAM.
 - Pont local Python pour Arduino CLI : découverte dynamique des FQBN et ports, compilation et téléversement du firmware universel depuis l’écran Robotique.
