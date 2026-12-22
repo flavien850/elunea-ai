@@ -279,14 +279,75 @@ function v14Confirm(line) {
   return confirm("Envoyer cette commande ?\n" + line + "\nVérifie les connexions et la zone de mouvement.");
 }
 
+function v14RequireCommand(command) {
+  if (v14BoardCaps && Array.isArray(v14BoardCaps.commands) &&
+      !v14BoardCaps.commands.includes(command)) {
+    throw new Error("Cette carte n’annonce pas la commande " + command + ".");
+  }
+}
+
+function v14ValidateOutputPin(pin, label) {
+  if (!Number.isInteger(pin) || pin < 2 || pin > 255) {
+    throw new Error(label + " invalide. Saisis une broche entre 2 et 255.");
+  }
+  const count = v14BoardCaps && Number(v14BoardCaps.digitalPinCount);
+  if (Number.isFinite(count) && count > 0 && pin >= count) {
+    throw new Error(label + " hors plage : cette carte annonce " + count + " broches numériques.");
+  }
+}
+
 async function v14PinSend() {
   const p = Number(document.getElementById("v14Pin").value);
   const v = Number(document.getElementById("v14PinValue").value);
-  if (!Number.isInteger(p) || p < 2 || p > 69 || ![0, 1].includes(v)) {
-    throw new Error("Broche ou valeur HIGH/LOW invalide.");
-  }
+  v14ValidateOutputPin(p, "Broche");
+  if (![0, 1].includes(v)) throw new Error("Valeur HIGH/LOW invalide.");
+  v14RequireCommand("PIN");
   const line = "PIN:" + p + ":" + v;
   if (v14Confirm(line)) await v14Write(line);
+}
+
+async function v14PwmSend() {
+  const pin = Number(document.getElementById("v14PwmPin").value);
+  const value = Number(document.getElementById("v14PwmValue").value);
+  v14ValidateOutputPin(pin, "Broche PWM");
+  if (!Number.isInteger(value) || value < 0 || value > 255) {
+    throw new Error("La valeur PWM doit être comprise entre 0 et 255.");
+  }
+  v14RequireCommand("PWM");
+  const line = "PWM:" + pin + ":" + value;
+  if (v14Confirm(line + " (la carte refusera une broche sans PWM)")) await v14Write(line);
+}
+
+async function v14ServoSend() {
+  const pin = Number(document.getElementById("v14ServoPin").value);
+  const angle = Number(document.getElementById("v14ServoAngle").value);
+  v14ValidateOutputPin(pin, "Broche servo");
+  if (!Number.isInteger(angle) || angle < 0 || angle > 180) {
+    throw new Error("L’angle du servo doit être compris entre 0 et 180 degrés.");
+  }
+  v14RequireCommand("SERVO");
+  if (v14BoardCaps && v14BoardCaps.servo === false) {
+    throw new Error("Le firmware n’a pas trouvé de bibliothèque Servo compatible pour ce core.");
+  }
+  const line = "SERVO:" + pin + ":" + angle;
+  if (v14Confirm(line + " (alimente le servo avec une source adaptée)")) await v14Write(line);
+}
+
+async function v14MotorSend() {
+  const pwm = Number(document.getElementById("v14MotorPwm").value);
+  const dir = Number(document.getElementById("v14MotorDir").value);
+  const speed = Number(document.getElementById("v14MotorSpeed").value);
+  v14ValidateOutputPin(pwm, "Broche PWM moteur");
+  v14ValidateOutputPin(dir, "Broche DIR moteur");
+  if (pwm === dir) throw new Error("Les broches PWM et DIR doivent être différentes.");
+  if (!Number.isInteger(speed) || speed < -100 || speed > 100) {
+    throw new Error("La vitesse doit être comprise entre −100 et 100.");
+  }
+  v14RequireCommand("MOTOR");
+  const line = "MOTOR:" + pwm + ":" + dir + ":" + speed;
+  if (v14Confirm(line + " · arrêt automatique après 2,5 s maximum. Driver externe et arrêt d’urgence requis.")) {
+    await v14Write(line);
+  }
 }
 
 async function v14StepperSend() {
@@ -294,11 +355,13 @@ async function v14StepperSend() {
   const b = Number(document.getElementById("v14DirPin").value);
   const n = Number(document.getElementById("v14Steps").value);
   const d = Number(document.getElementById("v14Delay").value);
-  if (![a, b, n, d].every(Number.isInteger) || a === b ||
-      a < 2 || b < 2 || a > 69 || b > 69 || n < 1 || n > 400 ||
-      d < 800 || d > 3000) {
+  v14ValidateOutputPin(a, "Broche STEP");
+  v14ValidateOutputPin(b, "Broche DIR");
+  if (a === b || !Number.isInteger(n) || n < 1 || n > 400 ||
+      !Number.isInteger(d) || d < 800 || d > 3000) {
     throw new Error("Paramètres STEP/DIR hors limites.");
   }
+  v14RequireCommand("STEPPER");
   const line = "STEPPER:" + a + ":" + b + ":" + n + ":1:" + d;
   if (v14Confirm(line)) await v14Write(line);
 }
@@ -351,6 +414,9 @@ window.addEventListener("DOMContentLoaded", () => {
   bind("v14SerialConnect", v14Connect);
   bind("v14SerialDisconnect", v14Disconnect);
   bind("v14PinSend", v14PinSend);
+  bind("v14PwmSend", v14PwmSend);
+  bind("v14ServoSend", v14ServoSend);
+  bind("v14MotorSend", v14MotorSend);
   bind("v14StepperSend", v14StepperSend);
   bind("v14Stop", () => v14Write("STOP"));
   bind("v14ReadDigital", () => v14Sensor(false));
