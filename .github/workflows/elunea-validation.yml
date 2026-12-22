@@ -48,6 +48,12 @@ jobs:
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
+          if "Firmware V14 requis" in html or "OUTILS V14" in html:
+              raise SystemExit("Obsolete V14-only labels remain in the universal robotics interface")
+
+          app_bridge = Path("elunea-v25.js").read_text(encoding="utf-8")
+          if "value?.detected_ports" not in app_bridge:
+              raise SystemExit("Arduino CLI detected_ports response is not handled")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
