@@ -19,7 +19,9 @@
     sound: 'elunea.quick.send-sound',
     provider: 'elunea.settings.default-provider',
     chatMode: 'elunea.settings.default-chat-mode',
-    voiceType: 'elunea.quick.voice-type'
+    voiceType: 'elunea.quick.voice-type',
+    voiceName: 'elunea.quick.voice-name',
+    voiceRate: 'elunea.quick.voice-rate'
   };
 
   function readQuickPreference(key, fallback) {
@@ -32,6 +34,101 @@
   function saveQuickPreference(key, value) {
     try { localStorage.setItem(key, String(value)); }
     catch { /* Les préférences restent utilisables pour la session courante. */ }
+  }
+
+  function refreshFrenchVoiceOptions() {
+    const select = document.getElementById('quickVoiceName');
+    if (!select || !('speechSynthesis' in window)) return;
+    const preferred = select.value || readQuickPreference(QUICK_PREFS.voiceName, '');
+    const voices = window.speechSynthesis.getVoices()
+      .filter(voice => /^fr(?:-|_)/i.test(voice.lang))
+      .sort((a, b) => {
+        const aRank = (/^fr-FR$/i.test(a.lang) ? 0 : 1) +
+          (/premium|enhanced|natural|neural|google|microsoft/i.test(a.name) ? 0 : 2) +
+          (a.localService ? 0 : 1);
+        const bRank = (/^fr-FR$/i.test(b.lang) ? 0 : 1) +
+          (/premium|enhanced|natural|neural|google|microsoft/i.test(b.name) ? 0 : 2) +
+          (b.localService ? 0 : 1);
+        return aRank - bRank || a.name.localeCompare(b.name);
+      });
+    const options = [new Option('Sélection automatique', '')];
+    for (const voice of voices) {
+      const key = voice.voiceURI || (voice.name + '|' + voice.lang);
+      options.push(new Option(voice.name + ' · ' + voice.lang, key));
+    }
+    select.replaceChildren(...options);
+    select.value = options.some(option => option.value === preferred) ? preferred : '';
+    const status = document.getElementById('quickVoiceStatus');
+    if (status) status.textContent = voices.length
+      ? voices.length + ' voix françaises disponibles sur cet appareil.'
+      : 'Aucune voix française listée : Elunea utilisera la voix par défaut du navigateur.';
+  }
+
+  function selectedFrenchVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    const select = document.getElementById('quickVoiceName');
+    const chosen = select?.value || readQuickPreference(QUICK_PREFS.voiceName, '');
+    if (chosen) {
+      const match = voices.find(voice =>
+        (voice.voiceURI || (voice.name + '|' + voice.lang)) === chosen);
+      if (match) return match;
+    }
+    return voices.find(voice => /^fr-FR$/i.test(voice.lang) &&
+      /premium|enhanced|natural|neural|google|microsoft|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
+      || voices.find(voice => /^fr-FR$/i.test(voice.lang) && !voice.localService)
+      || voices.find(voice => /^fr-FR$/i.test(voice.lang))
+      || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
+  }
+
+  function splitSpeechText(text, limit = 850) {
+    const sentences = String(text || '').match(/[^.!?…]+[.!?…]*/g) || [String(text || '')];
+    const chunks = [];
+    let current = '';
+    for (const sentence of sentences) {
+      const part = sentence.trim();
+      if (!part) continue;
+      if ((current + ' ' + part).trim().length <= limit) {
+        current = (current ? current + ' ' : '') + part;
+      } else {
+        if (current) chunks.push(current);
+        if (part.length <= limit) {
+          current = part;
+        } else {
+          const words = part.split(/\s+/);
+          current = '';
+          for (const word of words) {
+            if ((current + ' ' + word).trim().length > limit && current) {
+              chunks.push(current);
+              current = word;
+            } else {
+              current = (current ? current + ' ' : '') + word;
+            }
+          }
+        }
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.length ? chunks : [String(text || '')];
+  }
+
+  function stopQuickSpeech() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (quickAudio) {
+      quickAudio.onended = null;
+      quickAudio.onerror = null;
+      quickAudio.onplay = null;
+      quickAudio.pause();
+      quickAudio.src = '';
+      quickAudio = null;
+    }
+    if (quickAudioUrl) {
+      URL.revokeObjectURL(quickAudioUrl);
+      quickAudioUrl = null;
+    }
+    const stop = document.getElementById('quickVoiceStop');
+    if (stop) stop.disabled = true;
+    setVoiceState('idle', 'Lecture vocale arrêtée.');
   }
 
   function quickResponseInstruction() {
@@ -256,72 +353,106 @@
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
     const rawSpoken = String(text || '')
       .replace(new RegExp("```" + "[\\s\\S]*?" + "```", 'g'), ' bloc de code omis ')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
-      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
-      .replace(new RegExp("`", 'g'), '')
+      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
+      .replace(/^\\s{0,3}#{1,6}\\s+/gm, '')
+      .replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/gm, '')
+      .replace(/`/g, '')
       .replace(/[>*_#]/g, '')
-      .replace(/\s+([,;:!?])/g, '$1')
-      .replace(/\n{3,}/g, '\n\n').trim();
+      .replace(/\\s+([,;:!?])/g, '$1')
+      .replace(/\\n{3,}/g, '\\n\\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
-    const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
+    const spoken = rawSpoken.length > spokenLimit
+      ? rawSpoken.slice(0, spokenLimit).replace(/\\s+\\S*$/, '') + '…'
+      : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
-    const voiceCharacter = document.getElementById('quickVoiceCharacter')?.value || 'ines';
-    if (quickAudio) { quickAudio.onended=null;quickAudio.onerror=null;quickAudio.onplay=null;quickAudio.pause();quickAudio.src='';quickAudio=null; }
-    if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
+
+    if (quickAudio) {
+      quickAudio.onended = null; quickAudio.onerror = null; quickAudio.onplay = null;
+      quickAudio.pause(); quickAudio.src = ''; quickAudio = null;
+    }
+    if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl = null; }
+
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
-          setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
-        const result = await gateway({action:'voice_tts',text:spoken,voice:voiceCharacter});
+        setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
+        const result = await gateway({action:'voice_tts',text:spoken,voice:'ines'});
         if (sessionVersion !== privateSessionVersion) return;
-        if (!result?.audioBase64) throw new Error('Audio Cartesia absent.');
+        if (!result?.audioBase64) throw new Error('Audio absent.');
         const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
         quickAudioUrl = URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
         quickAudio = new Audio(quickAudioUrl);
         quickAudio.preload = 'auto';
         quickAudio.onplay = () => setVoiceState('speaking','Elunea vous répond avec sa voix naturelle');
-        quickAudio.onended = () => setVoiceState('idle','Réponse terminée · conversation privée');
+        quickAudio.onended = () => {
+          if (sessionVersion === privateSessionVersion) setVoiceState('idle','Réponse terminée · conversation privée');
+          const stop = document.getElementById('quickVoiceStop'); if (stop) stop.disabled = true;
+        };
         quickAudio.onerror = () => setVoiceState('idle','Lecture audio interrompue');
+        const stop = document.getElementById('quickVoiceStop'); if (stop) stop.disabled = false;
         await quickAudio.play();
         return;
       } catch (error) {
         if (sessionVersion !== privateSessionVersion) return;
-        console.warn('Cartesia TTS:',error);
-        toast('Voix IA indisponible : ' + (error?.message || 'retour à la voix du téléphone.'));
+        console.warn('TTS distant indisponible :', error);
       }
     }
+
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       setVoiceState('idle', 'Voix indisponible sur ce navigateur');
       return;
     }
     window.speechSynthesis.cancel();
     if (sessionVersion !== privateSessionVersion) return;
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    utterance.lang = 'fr-FR';
-    utterance.rate = 0.97;
-    utterance.pitch = 1.0;
-    utterance.volume = 1;
-    const chooseFrenchVoice = () => {
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(voice => /^fr-FR$/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
-        || voices.find(voice => /^fr-FR$/i.test(voice.lang) && !voice.localService)
-        || voices.find(voice => /^fr-FR$/i.test(voice.lang))
-        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft/i.test(voice.name))
-        || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
-      if (preferred) utterance.voice = preferred;
-    };
-    chooseFrenchVoice();
-    if (!utterance.voice && 'onvoiceschanged' in window.speechSynthesis) {
+
+    if (!window.speechSynthesis.getVoices().length && 'onvoiceschanged' in window.speechSynthesis) {
       await new Promise(resolve => {
-        const timeout = setTimeout(resolve, 700);
-        window.speechSynthesis.addEventListener('voiceschanged', () => { chooseFrenchVoice(); clearTimeout(timeout); resolve(); }, {once:true});
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timeout);
+          window.speechSynthesis.removeEventListener('voiceschanged', done);
+          resolve();
+        };
+        const timeout = setTimeout(done, 900);
+        window.speechSynthesis.addEventListener('voiceschanged', done, {once:true});
       });
     }
-    utterance.onstart = () => setVoiceState('speaking', 'Elunea vous répond à voix haute');
-    utterance.onend = () => setVoiceState('idle', 'Réponse terminée · conversation privée');
-    utterance.onerror = () => setVoiceState('idle', 'Lecture vocale interrompue');
-    window.speechSynthesis.speak(utterance);
+    if (sessionVersion !== privateSessionVersion) return;
+
+    const voice = selectedFrenchVoice();
+    const rateInput = document.getElementById('quickVoiceRate');
+    const rate = Math.min(1.15, Math.max(0.85, Number(rateInput?.value || readQuickPreference(QUICK_PREFS.voiceRate, '0.97')) || 0.97));
+    const chunks = splitSpeechText(spoken);
+    let chunkIndex = 0;
+    const stop = document.getElementById('quickVoiceStop');
+    if (stop) stop.disabled = false;
+
+    const speakNext = () => {
+      if (sessionVersion !== privateSessionVersion) return;
+      if (chunkIndex >= chunks.length) {
+        if (stop) stop.disabled = true;
+        setVoiceState('idle', 'Réponse terminée · conversation privée');
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex++]);
+      utterance.lang = voice?.lang || 'fr-FR';
+      if (voice) utterance.voice = voice;
+      utterance.rate = rate;
+      utterance.pitch = 1.0;
+      utterance.volume = 1;
+      utterance.onstart = () => setVoiceState('speaking', 'Elunea vous répond à voix haute');
+      utterance.onend = speakNext;
+      utterance.onerror = event => {
+        if (sessionVersion !== privateSessionVersion) return;
+        if (event.error === 'canceled' || event.error === 'interrupted') return;
+        if (stop) stop.disabled = true;
+        setVoiceState('idle', 'Lecture vocale interrompue');
+      };
+      window.speechSynthesis.speak(utterance);
+    };
+    speakNext();
   }
 
   function startQuickVoice() {
