@@ -356,15 +356,17 @@ jobs:
           assert "quickFinalText = ''" in voice, "Pending microphone transcript must be cleared with the private session."
           assert "Cartesia" not in html or 'value="cartesia" disabled' in html, "A non-configured Cartesia voice must not appear as selectable."
 
-          for element_id in ("v25BridgeToken","v25BridgeConnect","v25BridgeRefresh","v25BridgeFqbn","v25BridgePort","v25BridgeUpload",
+          for element_id in ("v25BridgeToken","v25BridgeConnect","v25BridgeRefresh","v25BridgeFqbn","v25BridgePort","v25BridgeUpload","v25FirmwareTransport",
                              "v14BleServiceUuid","v14BleRxUuid","v14BleTxUuid","v14BleAcceptAll",
                              "v14PwmSend","v14ServoSend","v14MotorSend"):
               assert f'id="{element_id}"' in html, f"Missing V25 hardware UI control: {element_id}"
           assert "normalizePorts" in v25 and "api/boards" in v25 and "api/ports" in v25, "Dynamic Arduino CLI board/port discovery missing."
           assert "firmware/universal_robot/universal_robot.ino" in v25, "Universal firmware upload source missing."
+          assert "configureFirmwareTransport" in v25 and "libraries: configured.libraries" in v25, "One-click BLE firmware transport configuration missing."
           assert "credentials: 'omit'" in v25 or 'credentials: "omit"' in v25, "Local bridge calls must not send browser credentials."
           assert "FQBN_PATTERN" in bridge and "DEFAULT_FQBNS" not in bridge and "ALLOWED =" not in bridge, "A fixed FQBN allowlist remains."
           assert '"board", "listall", "--json"' in bridge and '"board", "list", "--discovery-timeout", "10s", "--json"' in bridge, "Arduino CLI dynamic discovery commands missing."
+          assert "ALLOWED_BLE_LIBRARIES" in bridge and '[cli, "lib", "install", library]' in bridge, "Optional BLE library install is missing."
           assert "127.0.0.1" in bridge and "ELUNEA_BRIDGE_TOKEN" in bridge, "Local-only authenticated bridge safeguards missing."
           assert "digitalPinCount" in firmware and "architectureName" in firmware and "analogPinFromChannel" in firmware, "Core-reported board capability discovery missing."
           assert "GPIO_IS_VALID_OUTPUT_GPIO" in firmware and "digitalPinHasPWM" in firmware, "Core-level safe GPIO/PWM checks missing."
