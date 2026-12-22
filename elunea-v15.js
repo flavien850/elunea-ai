@@ -255,13 +255,14 @@
 
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
     const rawSpoken = String(text || '')
-      .replace(/```[\\s\\S]*?```/g, ' bloc de code omis ')
-      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
-      .replace(/^\\s{0,3}#{1,6}\\s+/gm, '')
-      .replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/gm, '')
-      .replace(/[>*_`#]/g, '')
-      .replace(/\\s+([,;:!?])/g, '$1')
-      .replace(/\\n{3,}/g, '\\n\\n').trim();
+      .replace(new RegExp("```" + "[\\s\\S]*?" + "```", 'g'), ' bloc de code omis ')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(new RegExp("`", 'g'), '')
+      .replace(/[>*_#]/g, '')
+      .replace(/\s+([,;:!?])/g, '$1')
+      .replace(/\n{3,}/g, '\n\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
@@ -298,13 +299,15 @@
     if (sessionVersion !== privateSessionVersion) return;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'fr-FR';
-    utterance.rate = 0.94;
+    utterance.rate = 0.97;
     utterance.pitch = 1.0;
     utterance.volume = 1;
     const chooseFrenchVoice = () => {
       const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
-        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && !voice.localService)
+      const preferred = voices.find(voice => /^fr-FR$/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
+        || voices.find(voice => /^fr-FR$/i.test(voice.lang) && !voice.localService)
+        || voices.find(voice => /^fr-FR$/i.test(voice.lang))
+        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft/i.test(voice.name))
         || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
       if (preferred) utterance.voice = preferred;
     };
