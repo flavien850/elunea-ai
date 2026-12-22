@@ -95,7 +95,7 @@ jobs:
           for secret in ("RUNWAY_BILLING_CONFIRMED","MESHY_BILLING_CONFIRMED","ELEVENLABS_BILLING_CONFIRMED","FAL_BILLING_CONFIRMED","REPLICATE_BILLING_CONFIRMED","OPENROUTER_PAID_BILLING_CONFIRMED","HF_BILLING_CONFIRMED","NOVITA_BILLING_CONFIRMED"):
               assert secret in gateway, f"Missing opt-in billing guard: {secret}"
           assert "confirmCost!==true" in gateway and "providerOwner(" in gateway, "Media generation must require explicit cost confirmation and owner authorization."
-          assert "runway_task" in v26 and "meshy_task" in v26 and "fal_task" in v26 and "replicate_task" in v26 and "elevenlabs_stt" in v26 and "mediaAudioResult" in v26, "Media task polling, audio result or transcription action missing."
+          assert "createAction=prefix+'_create'" in v26 and "taskAction=prefix+'_task'" in v26 and "elevenlabs_stt" in gateway and "mediaAudioResult" in v26, "Multimodal task polling, audio result or transcription action missing."
           assert ".v26-media-controls" in css and ".v26-media-result" in css, "Responsive V26 media styling missing."
           assert 'target_formats:["glb"]' in gateway, "Meshy should return a GLB suitable for the 3D viewer."
           print("V26: multimodal UI, provider routes, cost acknowledgements, owner gates and quotas verified.")
