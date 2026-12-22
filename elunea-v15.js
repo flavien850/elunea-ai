@@ -233,7 +233,7 @@
       if (replayButton) replayButton.disabled = false;
       renderQuickHistory();
       const transcript = document.getElementById('quickTranscript');
-      if (transcript) transcript.textContent = 'Réponse prête. Vous pouvez continuer la conversation.';
+      if (transcript) transcript.textContent = reply;
       addTask('Conversation · chat rapide', 'Temps : ' + Math.round((Date.now() - started) / 1000) + ' s · mode vocal / texte', 'Réussie');
       if (document.getElementById('quickVoiceReply')?.checked) speakQuickReply(reply);
       else setVoiceState('idle', 'Réponse prête · à vous de jouer');
