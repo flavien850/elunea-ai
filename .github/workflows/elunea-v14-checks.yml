@@ -1,7 +1,7 @@
-name: Elunea V15 responsive and voice checks
+name: Elunea V17 Parler-first and V16 runtime checks
 on:
   push:
-    branches: [elunea-v15-quick-voice-ui]
+    branches: [elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
   pull_request:
     branches: [main]
 jobs:
@@ -103,7 +103,7 @@ jobs:
           css = Path("elunea-v15.css").read_text()
           js = Path("elunea-v15.js").read_text()
           sw = Path("sw.js").read_text()
-          assert 'id="screen-quick"' in html, "Quick chat screen is missing."
+          assert 'id="screen-parler"' in html, "Parler landing screen is missing."
           assert 'id="quickMic"' in html and 'id="quickStop"' in html, "Voice controls are missing."
           assert 'id="quickVoiceReply"' in html and 'id="quickTranscript"' in html, "Voice reply/transcript controls are missing."
           assert './elunea-v15.js' in html and './elunea-v15.css' in html, "V15 assets are not linked."
@@ -113,4 +113,79 @@ jobs:
           assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
           assert "'./elunea-v15.js'" in sw and "'./elunea-v15.css'" in sw, "Service worker cache omits V15 assets."
           print("V15 quick chat, browser voice, and mobile layout checks passed.")
+          PY
+
+      - name: Check V16 runtime, sync and resource safeguards
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          app = Path("elunea-v14.js").read_text()
+          quick = Path("elunea-v15.js").read_text()
+          assert "const GATEWAY_TIMEOUT_MS = 155000;" in app, "Gateway timeout contract is missing."
+          assert "new AbortController()" in app and "controller.abort()" in app, "Gateway requests must be abortable."
+          assert "clearTimeout(timeoutId)" in app, "Gateway timeout must always be cleared."
+          assert "if (error) throw error;" in app and "upsert(row,{onConflict:'id'})" in app, "Cloud conversation upsert errors must propagate."
+          assert "MAX_CHAT_PROMPT_CHARS = 7000" in app, "Chat prompt size guard is missing."
+          assert "MAX_CHAT_ATTACHMENT_FILES = 5" in app and "MAX_CHAT_ATTACHMENT_BYTES = 250000" in app, "Attachment file/byte limits are missing."
+          assert "MAX_CHAT_ATTACHMENT_CHARS = 9000" in app, "Attachment context limit is missing."
+          assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
+          assert "Réponse conservée sur cet appareil" in quick and "synchronisation cloud impossible" in quick, "Quick chat cloud sync errors must be visible."
+          assert "libraryPreviewUrls" in app and "mediaPreviewUrls" in app, "Preview object URL tracking is missing."
+          assert "URL.revokeObjectURL(url)" in app and "pagehide" in app, "Preview object URLs must be released."
+          assert "Connexion impossible :" in app and "$('authPassword').value=''" in app, "Authentication network errors must be handled and password cleared after success."
+          print("V16 runtime safeguards passed.")
+          PY
+
+      - name: Check four-section navigation, Parler-first and preserved features
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          app = Path("elunea-v14.js").read_text()
+          voice = Path("elunea-v15.js").read_text()
+          css = Path("elunea-v15.css").read_text()
+          sw = Path("sw.js").read_text()
+
+          expected = {
+              "parler": {"parler"},
+              "chat": {"chat", "team", "studio", "library", "projects", "tasks"},
+              "arduino": {"devices", "atelier"},
+              "settings": {"overview", "providers", "settings"},
+          }
+          groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
+          assert groups == list(expected), f"Expected exactly four top-level groups in order: {groups}"
+
+          all_views = []
+          for group, views in expected.items():
+              match = re.search(rf'<section class="nav-group[^"]*" data-nav-group="{group}".*?</section>', html, re.S)
+              assert match, f"Navigation group {group} missing."
+              assigned = re.findall(r'data-view="([^"]+)"', match.group(0))
+              assert set(assigned) == views and len(assigned) == len(views), f"Wrong screens in {group}: {assigned}"
+              all_views.extend(assigned)
+              assert f'data-nav-toggle="{group}"' in match.group(0), f"Toggle for {group} missing."
+
+          screens = set(re.findall(r'id="screen-([^"]+)"', html))
+          assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
+          assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
+          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Settings."
+          assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
+          assert 'id="quickMessages"' in html and 'id="quickInput"' in html and 'id="quickMic"' in html, "Parler voice, keyboard and conversation must remain."
+          assert '<details class="quick-extra-options">' in html and 'id="quickVoiceReply"' in html and 'id="quickReplay"' in html, "Optional Parler voice controls must remain available behind a disclosure."
+          assert 'data-quick-prompt=' in html, "Optional prompt suggestions must remain available."
+          assert '<details class="chat-advanced-disclosure">' in html and 'id="v14ProviderPreference"' in html and 'id="chatMode"' in html, "Advanced chat provider/mode controls must remain available behind a disclosure."
+          assert 'id="renameConversation"' in html and 'id="exportConversation"' in html, "Conversation rename/export actions must remain available."
+          assert '>IA & réponses</button>' in html and 'data-settings-tab="data"' in html, "Advanced settings categories must remain discoverable."
+          assert 'id="quickResponseLength"' in html and 'id="quickVoiceReplyDefault"' in html and 'id="quickSendSound"' in html, "Conversation preferences must be configurable."
+          assert 'data-settings-tab="account"' in html and 'data-settings-tab="ai"' in html and 'data-settings-tab="policy"' in html and 'data-settings-tab="agents"' in html and 'data-settings-tab="data"' in html, "Settings categories missing."
+          assert 'id="settingsDefaultProvider"' in html and 'id="settingsDefaultChatMode"' in html, "Default AI provider and chat mode controls missing."
+          assert "QUICK_PREFS.provider" in voice and "QUICK_PREFS.chatMode" in voice, "Settings must synchronize provider and chat mode with the existing chat controls."
+          assert "overview:'settings'" in app and "parler:'parler'" in app, "Main screen routing must map to Parler and Settings."
+          assert "activateSettingsTab" in app, "Settings category navigation must be interactive."
+          assert "quickResponseInstruction()" in voice and "name === 'parler'" in voice, "Short response preferences or Parler routing missing."
+          assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
+          assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
+          assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
+          print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
           PY

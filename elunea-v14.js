@@ -6,6 +6,11 @@ const SUPABASE_PUBLIC_KEY = 'sb_publishable_AZigMzMr9ikP29gkIs--rw_OWWPDxoo';
 const EDGE_URL = `${SUPABASE_URL}/functions/v1/ai-gateway-v13`;
 const BUCKET = 'aelys-creations';
 const PING_ROUNDS_KEY = 'elunea_pingpong_rounds_v9';
+const GATEWAY_TIMEOUT_MS = 155000;
+const MAX_CHAT_PROMPT_CHARS = 7000;
+const MAX_CHAT_ATTACHMENT_FILES = 5;
+const MAX_CHAT_ATTACHMENT_BYTES = 250000;
+const MAX_CHAT_ATTACHMENT_CHARS = 9000;
 const STORE = {
   chats: 'mr_chats', current: 'mr_current', roles: 'mr_roles', projects: 'mr_projects',
   settings: 'aelys_settings_v2', team: 'aelys_team_v2', creations: 'aelys_creations_local',
@@ -90,7 +95,7 @@ function switchStorageScope(nextUser) {
   return true;
 }
 loadScopedState(guestScope);
-let attachments = [], currentModelUrl = null;
+let attachments = [], currentModelUrl = null, mediaPreviewUrls = [], libraryPreviewUrls = [];
 let isSending = false;
 
 function toast(message) {
@@ -129,9 +134,20 @@ function updateMetrics() {
 }
 function showView(name) {
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
-  document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === `screen-${name}`));
+  document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
-  const labels = {home:"Vue d'ensemble",chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Robotique & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Réglages'};
+  const groupByView = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
+  const activeGroup = groupByView[name];
+  document.querySelectorAll('[data-nav-group]').forEach(group => {
+    const current = group.dataset.navGroup === activeGroup;
+    group.classList.toggle('is-current', current);
+    if (current) {
+      group.classList.add('is-open');
+      const toggle = group.querySelector('[data-nav-toggle]');
+      if (toggle) toggle.setAttribute('aria-expanded','true');
+    }
+  });
+  const labels = {parler:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
   $('pageTitle').textContent = labels[name] || 'Elunea';
   document.body.classList.remove('sidebar-open');
   if (name==='library') loadLibrary();
@@ -188,14 +204,17 @@ function renderMessages() {
   }).join('');
   root.scrollTop = root.scrollHeight;
 }
-function saveCurrentChatToCloud() {
-  if (!supa || !user) return Promise.resolve();
+async function saveCurrentChatToCloud() {
+  if (!supa || !user) return false;
+  const ownerId = user.id;
   const chat = currentChat(); chat.updatedAt = Date.now();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id)) {
     const oldId=chat.id; chat.id=uid(); if(currentChatId===oldId)currentChatId=chat.id;
   }
-  const row = {id:chat.id,user_id:user.id,title:chat.title || 'Conversation',messages:chat.messages || [],project_id:chat.projectId || null,created_at:new Date(chat.createdAt || Date.now()).toISOString(),updated_at:new Date(chat.updatedAt).toISOString()};
-  return supa.from('conversations').upsert(row,{onConflict:'id'});
+  const row = {id:chat.id,user_id:ownerId,title:chat.title || 'Conversation',messages:chat.messages || [],project_id:chat.projectId || null,created_at:new Date(chat.createdAt || Date.now()).toISOString(),updated_at:new Date(chat.updatedAt).toISOString()};
+  const {error} = await supa.from('conversations').upsert(row,{onConflict:'id'});
+  if (error) throw error;
+  return true;
 }
 async function loadCloudWorkspace() {
   if (!supa || !user) return;
@@ -261,21 +280,47 @@ async function authenticate(mode) {
   const email=$('authEmail').value.trim(), password=$('authPassword').value;
   if (!email || password.length<6) return setStatus('authStatus','Saisissez un e-mail et un mot de passe de 6 caractères minimum.',true);
   setStatus('authStatus',mode==='signup'?'Création du compte…':'Connexion…');
-  const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
-  if (result.error) return setStatus('authStatus',result.error.message,true);
-  session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
-  if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
-  if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
+  try {
+    const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
+    if (result.error) return setStatus('authStatus',result.error.message,true);
+    $('authPassword').value='';
+    session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
+    if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
+    if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
+  } catch(error) {
+    setStatus('authStatus',`Connexion impossible : ${error?.message || 'erreur réseau inconnue'}`,true);
+  }
 }
 async function gateway(payload) {
   if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
   const {data:{session:currentSession},error} = await supa.auth.getSession();
   if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
   const v14Payload = {...payload, providerPreference: payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'};
-  const response = await fetch(EDGE_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${currentSession.access_token}`,'apikey':SUPABASE_PUBLIC_KEY},body:JSON.stringify(v14Payload)});
-  const data = await response.json().catch(()=>({}));
-  if (!response.ok) throw new Error(data.error || `Erreur passerelle HTTP ${response.status}`);
-  return data;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
+  try {
+    const response = await fetch(EDGE_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${currentSession.access_token}`,'apikey':SUPABASE_PUBLIC_KEY},
+      body:JSON.stringify(v14Payload),
+      signal:controller.signal
+    });
+    const raw = await response.text();
+    let data = {};
+    if (raw) {
+      try { data = JSON.parse(raw); }
+      catch { throw new Error(response.ok ? 'La passerelle a retourné une réponse illisible.' : `Erreur passerelle HTTP ${response.status}`); }
+    }
+    if (!response.ok) throw new Error(data.error || `Erreur passerelle HTTP ${response.status}`);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Format de réponse inattendu de la passerelle.');
+    return data;
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('La requête a dépassé le délai maximal de 155 secondes. Vérifiez la tâche avant de la relancer.');
+    if (error instanceof TypeError) throw new Error('Impossible de joindre la passerelle Elunea. Vérifiez votre connexion puis réessayez.');
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 async function refreshProviders() {
   if (!user) { renderProviders(); return; }
@@ -325,6 +370,7 @@ function addMessage(role, content, meta={}) { const chat=currentChat(); chat.mes
 async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
+  if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Votre message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartissez-le en plusieurs messages.`);input.focus();return;}
   if(!user){showView('settings');toast('Connectez-vous avant d’utiliser les IA.');return;}
   const mode=$('chatMode').value;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
@@ -362,7 +408,14 @@ async function sendChat() {
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
-  } finally {isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();saveCurrentChatToCloud().catch(error=>console.warn('Chat sync',error));}
+  } finally {
+    isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();
+    saveCurrentChatToCloud().catch(error=>{
+      console.warn('Chat sync:',error);
+      setStatus('chatStatus',`Réponse conservée sur cet appareil, mais synchronisation cloud impossible : ${error.message}`,true);
+      toast('Synchronisation de la conversation impossible. Vos données locales sont conservées.');
+    });
+  }
 }
 async function runTeamPage() {
   const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décrivez la mission de l’équipe.');
@@ -414,7 +467,10 @@ async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
 }
 function blobToDataURL(blob) { return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsDataURL(blob);}); }
 async function loadLibrary() {
-  const root=$('libraryGrid'); if(!root)return; root.innerHTML=''; let items=[];
+  const root=$('libraryGrid'); if(!root)return;
+  for(const url of libraryPreviewUrls)URL.revokeObjectURL(url);
+  libraryPreviewUrls=[];
+  root.innerHTML=''; let items=[];
   if(user && supa) {
     const {data,error}=await supa.from('aelys_creations').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
     if(error){root.innerHTML=`<div class="empty-state">Impossible de charger la bibliothèque : ${escapeHTML(error.message)}</div>`;return;} items=data||[];
@@ -425,7 +481,7 @@ async function loadLibrary() {
     let url=null;
     if(user&&supa&&item.storage_path){const {data}=await supa.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);url=data?.signedUrl||null;}
     else if(typeof item.content==='string' && (item.content.startsWith('data:')||item.content.startsWith('http')))url=item.content;
-    else if(item.content)url=URL.createObjectURL(new Blob([item.content],{type:item.mimeType||'text/plain'}));
+    else if(item.content){url=URL.createObjectURL(new Blob([item.content],{type:item.mimeType||'text/plain'}));libraryPreviewUrls.push(url);}
     const card=document.createElement('article');card.className='library-card';const preview=document.createElement('div');preview.className='library-preview';
     const mime=item.metadata?.mimeType||item.mimeType||'';
     if(url&&mime.startsWith('image/')){const img=document.createElement('img');img.src=url;img.alt=item.title||'Image';preview.append(img);}
@@ -480,12 +536,16 @@ async function downloadProjectZip() {
   addTask('Archive de projet créée',`${zipQueue.length} fichier(s)`,'Réussie');
 }
 async function handleMediaUpload(files) {
-  const root=$('mediaPreview'); root.innerHTML='';
+  const root=$('mediaPreview');
+  for(const url of mediaPreviewUrls)URL.revokeObjectURL(url);
+  mediaPreviewUrls=[];
+  root.innerHTML='';
   for(const file of files) {
     const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':file.name.toLowerCase().endsWith('.pdf')?'pdf':file.name.toLowerCase().endsWith('.glb')||file.name.toLowerCase().endsWith('.gltf')?'model':'file';
     const id=await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:file.type||'application/octet-stream'});
     if(kind==='image'||kind==='video'||kind==='audio') {
-      const url=URL.createObjectURL(file); const node=document.createElement(kind);node.src=url;if(kind!=='image')node.controls=true;else node.alt=file.name;root.append(node);
+      const url=URL.createObjectURL(file);mediaPreviewUrls.push(url);
+      const node=document.createElement(kind);node.src=url;if(kind!=='image')node.controls=true;else node.alt=file.name;root.append(node);
     } else {const node=document.createElement('div');node.className='media-file';node.textContent=`${file.name} · ${(file.size/1024).toFixed(0)} Ko · ${id?'archivé':'non archivé'}`;root.append(node);}
     if(kind==='model' && file.name.toLowerCase().endsWith('.glb')) loadModelFile(file);
   }
@@ -511,11 +571,32 @@ async function importBackup(file) {
   } catch(error) {toast(`Import impossible : ${error.message}`);}
 }
 function bindEvents() {
+  document.querySelectorAll('[data-nav-toggle]').forEach(button=>button.addEventListener('click',()=>{
+    const group=button.closest('[data-nav-group]');
+    if(!group)return;
+    const open=!group.classList.contains('is-open');
+    group.classList.toggle('is-open',open);
+    button.setAttribute('aria-expanded',String(open));
+  }));
+  const activateSettingsTab = name => {
+    document.querySelectorAll('[data-settings-tab]').forEach(button => {
+      const active = button.dataset.settingsTab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('[data-settings-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.settingsPanel !== name;
+    });
+  };
+  document.querySelectorAll('[data-settings-tab]').forEach(button => {
+    button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
+  });
+  activateSettingsTab('ai');
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
   $('chatList').addEventListener('click',event=>{const open=event.target.closest('[data-open-chat]');const remove=event.target.closest('[data-delete-chat]');if(open){currentChatId=open.dataset.openChat;renderMessages();renderChats();showView('chat');}if(remove)deleteChat(remove.dataset.deleteChat);});
-  $('renameConversation').onclick=()=>{const chat=currentChat();const name=prompt('Nom de la conversation :',chat.title||'');if(name?.trim()){chat.title=name.trim().slice(0,90);chat.updatedAt=Date.now();saveLocal();renderMessages();saveCurrentChatToCloud().catch(console.warn);}};
+  $('renameConversation').onclick=()=>{const chat=currentChat();const name=prompt('Nom de la conversation :',chat.title||'');if(name?.trim()){chat.title=name.trim().slice(0,90);chat.updatedAt=Date.now();saveLocal();renderMessages();saveCurrentChatToCloud().catch(error=>{console.warn('Rename sync:',error);toast('Nom modifié localement, mais synchronisation cloud impossible.');});}};
   $('sidebarToggle').onclick=()=>document.body.classList.toggle('sidebar-open');$('topSettings').onclick=()=>showView('settings');
   const initialPingRounds=String(Math.max(2,Math.min(5,Number(localStorage.getItem(PING_ROUNDS_KEY))||4)));
   $('chatPingRounds').value=initialPingRounds;$('pingRounds').value=initialPingRounds;
@@ -526,7 +607,28 @@ function bindEvents() {
   $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisissez le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Une réponse structurée est demandée au moteur disponible.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
-  $('attachTextBtn').onclick=()=>$('chatFileInput').click();$('chatFileInput').onchange=async event=>{for(const file of [...event.target.files]){if(file.size>500000){toast(`${file.name} dépasse 500 Ko et n’est pas joint au contexte.`);continue;}attachments.push({name:file.name,content:await file.text()});} $('attachedFiles').textContent=attachments.length?attachments.map(file=>file.name).join(' · '):'';event.target.value='';};
+  $('attachTextBtn').onclick=()=>$('chatFileInput').click();
+  $('chatFileInput').onchange=async event=>{
+    const skipped=[];
+    for(const file of [...event.target.files]){
+      if(attachments.length>=MAX_CHAT_ATTACHMENT_FILES){skipped.push(`${file.name} : limite de ${MAX_CHAT_ATTACHMENT_FILES} fichiers`);continue;}
+      if(file.size>500000){skipped.push(`${file.name} : dépasse 500 Ko`);continue;}
+      const usedBytes=attachments.reduce((sum,item)=>sum+(item.size||0),0);
+      if(usedBytes+file.size>MAX_CHAT_ATTACHMENT_BYTES){skipped.push(`${file.name} : limite cumulée de 250 Ko`);continue;}
+      try{
+        const content=await file.text();
+        const usedChars=attachments.reduce((sum,item)=>sum+item.content.length,0);
+        const remaining=Math.max(0,MAX_CHAT_ATTACHMENT_CHARS-usedChars);
+        if(!remaining){skipped.push(`${file.name} : limite de contexte texte atteinte`);continue;}
+        const truncated=content.length>remaining;
+        attachments.push({name:file.name,content:truncated?content.slice(0,remaining):content,size:file.size,truncated});
+        if(truncated)skipped.push(`${file.name} : extrait limité au contexte restant`);
+      }catch(error){skipped.push(`${file.name} : lecture impossible`);console.warn('Attachment read:',error);}
+    }
+    $('attachedFiles').textContent=attachments.length?attachments.map(file=>file.name+(file.truncated?' (extrait)':'')).join(' · '):'';
+    if(skipped.length)toast('Pièces jointes ignorées ou limitées : '+skipped.join(' ; '));
+    event.target.value='';
+  };
   $('exportConversation').onclick=renderConversationExport;
   $('agentGrid').addEventListener('change',event=>{const id=event.target.dataset.agent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderSettingsAgents();saveWorkspace().catch(console.warn);});
   $('settingsAgents').addEventListener('change',event=>{const id=event.target.dataset.settingAgent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderAgents();saveWorkspace().catch(console.warn);});
@@ -546,6 +648,11 @@ function bindEvents() {
 function registerServiceWorker() {
   if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Service worker:',error));
 }
+window.addEventListener('pagehide',()=>{
+  for(const url of [...mediaPreviewUrls,...libraryPreviewUrls])URL.revokeObjectURL(url);
+  mediaPreviewUrls=[];libraryPreviewUrls=[];
+  if(currentModelUrl){URL.revokeObjectURL(currentModelUrl);currentModelUrl=null;}
+});
 function initialise() {
   if(!chats.length)currentChat();if(!roles.length)roles=DEFAULT_AGENTS;
   bindEvents();saveLocal();renderMessages();renderAgents();renderSettingsAgents();renderProjects();renderTasks();renderZipQueue();renderProviders();

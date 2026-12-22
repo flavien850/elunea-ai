@@ -1,15 +1,19 @@
-# Elunea V15 — expérience mobile et chat vocal
+# Elunea V16 — robustesse runtime et chat vocal
 
 Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
 
 ## Ce que contient cette branche
 
-La couche V15 modernise l’interface et ajoute un écran de chat rapide pensé d’abord pour les téléphones. Le chat vocal réutilise la passerelle existante et ne nécessite aucune modification Supabase.
+La couche V15 ajoute le chat rapide vocal et la couche V16 durcit les chemins d’exécution : délais réseau, remontée des erreurs de synchronisation, bornes sur les pièces jointes et libération des URL temporaires. Aucun changement de schéma ni de fonction Supabase n’est requis.
 
 - Interface basée sur le front-end Elunea V9 existant, conservant ses écrans de conversation, projets, bibliothèque, réglages et Studio.
 - Passerelle IA V13 : choix automatique ou manuel des fournisseurs qui sont réellement configurés côté serveur.
 - Passerelle d'appareils : jetons uniques, commandes temporaires et stockage privé des images ESP32-CAM.
 - Chat rapide mobile avec transcription vocale du navigateur, animation d’écoute et lecture vocale des réponses (sans fournisseur audio payant).
+- Passerelle front-end avec délai maximal explicite, gestion des erreurs réseau et validation du format de réponse.
+- Synchronisation de conversations : toute erreur Supabase est maintenant remontée à l’interface au lieu d’être silencieuse.
+- Pièces jointes du chat bornées à cinq fichiers, 250 Ko cumulés et 9 000 caractères de contexte.
+- Libération des URL temporaires à la fermeture ou au rechargement des aperçus média et bibliothèque.
 - Microphone avec demande de confirmation Elunea à chaque utilisation ; reconnaissance vocale et synthèse vocale du navigateur.
 - Web Serial pour Arduino compatible, lectures simples de capteurs et commandes STEP/DIR limitées.
 - Recherche Wikipédia, revue de code par IA, simulation numérique et générateur OpenSCAD.
