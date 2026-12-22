@@ -13,8 +13,14 @@
  * A physical emergency stop must cut motor power independently.
  */
 
-//#define ELUNEA_ENABLE_BLE_NUS 1
-//#define ELUNEA_ENABLE_BT_CLASSIC 1
+//#define ELUNEA_ENABLE_BLE_NUS 1           // ESP32 BLE via NimBLE-Arduino
+//#define ELUNEA_ENABLE_ARDUINO_BLE_NUS 1   // Supported Arduino BLE boards via ArduinoBLE
+//#define ELUNEA_ENABLE_BT_CLASSIC 1        // Original ESP32 only
+//#define ELUNEA_ENABLE_EXTERNAL_UART 1     // Optional HC-05 / BLE-UART module
+
+#if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS && defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  #error "Enable only one native BLE stack: NimBLE or ArduinoBLE."
+#endif
 
 #include <Arduino.h>
 #include <stdio.h>
@@ -46,6 +52,17 @@
   #endif
   #include <BluetoothSerial.h>
   BluetoothSerial EluneaBT;
+#endif
+
+#if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  #include <ArduinoBLE.h>
+  static const char *ARDUINO_NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+  static const char *ARDUINO_NUS_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  static const char *ARDUINO_NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+  BLEService arduinoNusService(ARDUINO_NUS_SERVICE_UUID);
+  BLECharacteristic arduinoNusRx(ARDUINO_NUS_RX_UUID, BLEWrite | BLEWriteWithoutResponse, 128, false);
+  BLECharacteristic arduinoNusTx(ARDUINO_NUS_TX_UUID, BLENotify | BLERead, 128, false);
+  static String arduinoBleBuffer;
 #endif
 
 #if defined(__has_include)
@@ -240,6 +257,16 @@ static void sendLine(const String &message) {
     }
   }
 #endif
+#if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  {
+    String payload = message + "\n";
+    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(payload.c_str());
+    for (size_t offset = 0; offset < payload.length(); offset += 20) {
+      size_t count = min((size_t)20, payload.length() - offset);
+      arduinoNusTx.writeValue(bytes + offset, (int)count);
+    }
+  }
+#endif
 }
 
 static void reply(const char *type, bool ok, const String &detail = String()) {
@@ -263,6 +290,9 @@ static void sendHello() {
 #endif
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
   transports += ",\"ble-nus\"";
+#endif
+#if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  transports += ",\"ble-nus-arduino\"";
 #endif
   String message = "{\"type\":\"hello\",\"ok\":true,\"protocol\":\"ELUNEA/2\",";
   message += "\"board\":\"";
@@ -457,6 +487,21 @@ void setup() {
   ELUNEA_EXTERNAL_UART_STREAM.begin(ELUNEA_EXTERNAL_UART_BAUD);
 #endif
 
+#if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  arduinoBleBuffer.reserve(MAX_LINE);
+  if (BLE.begin()) {
+    BLE.setLocalName("Elunea-Robot");
+    BLE.setDeviceName("Elunea-Robot");
+    BLE.setAdvertisedService(arduinoNusService);
+    arduinoNusService.addCharacteristic(arduinoNusRx);
+    arduinoNusService.addCharacteristic(arduinoNusTx);
+    BLE.addService(arduinoNusService);
+    BLE.advertise();
+  } else {
+    Serial.println("ArduinoBLE init failed; USB/UART remains available.");
+  }
+#endif
+
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
   NimBLEDevice::init("Elunea-Robot");
   NimBLEServer *server = NimBLEDevice::createServer();
@@ -477,6 +522,23 @@ void setup() {
 
 void loop() {
   consumeStream(Serial, serialBuffer);
+
+#if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
+  BLE.poll();
+  if (arduinoNusRx.written()) {
+    uint8_t bytes[128];
+    int length = arduinoNusRx.valueLength();
+    if (length > 0 && length <= (int)sizeof(bytes)) {
+      int received = arduinoNusRx.readValue(bytes, length);
+      for (int i = 0; i < received; ++i) {
+        char ch = (char)bytes[i];
+        if (ch == '\n') { handleLine(arduinoBleBuffer); arduinoBleBuffer = ""; }
+        else if (ch != '\r' && arduinoBleBuffer.length() < MAX_LINE) arduinoBleBuffer += ch;
+        else if (arduinoBleBuffer.length() >= MAX_LINE) arduinoBleBuffer = "";
+      }
+    }
+  }
+#endif
 
 #if defined(ELUNEA_ENABLE_BT_CLASSIC) && ELUNEA_ENABLE_BT_CLASSIC
   consumeStream(EluneaBT, btBuffer);
