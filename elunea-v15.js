@@ -291,7 +291,6 @@
       toast('Le micro nécessite une connexion HTTPS.');
       return;
     }
-    if (!window.confirm('Activer le micro ? La reconnaissance vocale peut être traitée par le service vocal de votre navigateur.')) return;
     if (recognition) stopQuickVoice(false);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     quickFinalText = '';
@@ -381,7 +380,34 @@
     const send = document.getElementById('quickSend');
     const input = document.getElementById('quickInput');
     const replay = document.getElementById('quickReplay');
-    if (mic) mic.addEventListener('click', startQuickVoice);
+    if (mic) {
+      // Appui maintenu = écoute ; relâchement = envoi immédiat de la transcription.
+      const beginPress = event => {
+        if (event.type === 'pointerdown' && event.button !== 0) return;
+        event.preventDefault();
+        if (event.type === 'pointerdown') {
+          try { mic.setPointerCapture(event.pointerId); } catch { /* capture non disponible */ }
+        }
+        startQuickVoice();
+      };
+      const endPress = event => {
+        event.preventDefault();
+        stopQuickVoice(true);
+      };
+      mic.addEventListener('pointerdown', beginPress);
+      mic.addEventListener('pointerup', endPress);
+      mic.addEventListener('pointercancel', endPress);
+      mic.addEventListener('lostpointercapture', () => {
+        if (recognition) stopQuickVoice(true);
+      });
+      mic.addEventListener('keydown', event => {
+        if ((event.code === 'Space' || event.code === 'Enter') && !event.repeat) beginPress(event);
+      });
+      mic.addEventListener('keyup', event => {
+        if (event.code === 'Space' || event.code === 'Enter') endPress(event);
+      });
+      mic.addEventListener('contextmenu', event => event.preventDefault());
+    }
     if (stop) stop.addEventListener('click', () => stopQuickVoice(true));
     if (send) send.addEventListener('click', () => sendQuickMessage(input?.value || ''));
     if (input) {
