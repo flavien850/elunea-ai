@@ -5,6 +5,13 @@
   const titles = {parler:'Parler',chat:'Chat',arduino:'Arduino',settings:'Paramètres'};
   function buildToolbar(){
     const bar=$('sectionToolbar'); if(!bar)return;
+    const chatItems=$('nav-group-chat');
+    const chatGroup=document.querySelector('[data-nav-group="chat"]');
+    const advanced=document.querySelector('.chat-advanced-panel');
+    const mode=$('chatMode'),create=$('newChatBtn'),history=document.querySelector('.history-section');
+    if(mode&&advanced&&!advanced.contains(mode))advanced.append(mode);
+    if(create&&chatItems&&!chatItems.contains(create))chatItems.prepend(create);
+    if(history&&chatGroup&&!chatGroup.contains(history))chatGroup.append(history);
     bar.replaceChildren();
     const active=document.querySelector('[data-nav-group].is-current')?.dataset.navGroup;
     if(active==='chat'){
