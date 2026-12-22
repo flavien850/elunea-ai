@@ -246,6 +246,18 @@ jobs:
           assert "id:'aihorde'" in app and "https://oai.aihorde.net/v1/chat/completions" in app_edge, "AI Horde connector missing from provider catalog/backend."
           assert "async function testProvider(userId:string,body:any)" in app_edge and 'action==="test_provider"' in app_edge, "Authenticated one-provider test endpoint missing."
           assert "https://oai.aihorde.net/v1/models" in app_edge and "body={models," in app_edge, "AI Horde must discover currently online models dynamically."
+          advanced = ("openai", "anthropic", "mistral", "deepseek", "xai", "cerebras", "fireworks", "together", "deepinfra", "perplexity")
+          for provider in advanced:
+              assert f"{provider}:{{name:" in app_edge, f"Missing backend provider metadata: {provider}"
+              assert f"id:'{provider}'" in app, f"Missing frontend provider card: {provider}"
+          assert 'e.get(prefix+"_BILLING_CONFIRMED")==="true"' in app_edge, "Paid providers must remain disabled without explicit billing confirmation."
+          assert 'if(ak&&am&&e.get("ANTHROPIC_BILLING_CONFIRMED")==="true")' in app_edge, "Claude must require an explicit billing confirmation."
+          assert 'if(id==="anthropic")' in app_edge and 'https://api.anthropic.com/v1/messages' in app_edge, "Claude native Messages adapter missing."
+          assert 'freeOnly:!paidActive' in app_edge, "Provider status must distinguish paid providers from free routes."
+          migration = Path("supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql").read_text()
+          for provider in advanced:
+              assert f"'{provider}'" in migration, f"Missing quota allowlist migration for {provider}"
+          assert "OPENAI_API_KEY" not in html and "ANTHROPIC_API_KEY" not in html, "Provider secrets must never be embedded in public HTML."
           assert 'candidates(c,task,body.providerPreference||"auto",true)' in app_edge, "Analysis/team must use all eligible configured providers."
           assert "function rebuildPlanFromCurrentChat()" in js and "new MutationObserver" in js, "Arduino plan must follow the selected conversation."
           assert "window.eluneaGetRobotPlan" in js and "const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;" in app, "The current Arduino plan must carry over between chat turns."
