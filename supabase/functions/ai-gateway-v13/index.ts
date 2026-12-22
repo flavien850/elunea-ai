@@ -169,7 +169,7 @@ async function cartesiaTts(userId:string,body:any){
   etienne:{id:"c6ccfe32-6bee-484a-a8a2-7a51bee93f99",locale:"fr-CA"}
  };
  const selected=voices[voiceKey];if(!selected)throw new Error("Voix Cartesia inconnue. Choisissez Inès ou Étienne.");
- const response=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-3.6",transcript,voice:{mode:"id",id:selected.id},locale:selected.locale,output_format:{container:"mp3",sample_rate:44100,bit_rate:128000},generation_config:{speed:0.98,volume:1.0}}),signal:AbortSignal.timeout(60000)});
+ const response=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-3.6",transcript,voice:selected.id,locale:selected.locale,output_format:{container:"mp3",sample_rate:44100,bit_rate:128000},generation_config:{speed:0.98,volume:1.0}}),signal:AbortSignal.timeout(60000)});
  if(!response.ok){const detail=(await response.text()).slice(0,320);throw new Error("Cartesia HTTP "+response.status+": "+detail);}
  const audio=new Uint8Array(await response.arrayBuffer());
  if(!audio.length||audio.length>2500000)throw new Error("Audio Cartesia vide ou trop volumineux.");
