@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
   <meta name="elunea-build" content="v20-provider-lab-design">
+  <meta name="elunea-build-current" content="v22-universal-files-3d">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -16,10 +17,13 @@
   <link rel="stylesheet" href="./elunea-v15.css">
   <link rel="stylesheet" href="./elunea-v19.css">
   <link rel="stylesheet" href="./elunea-v20.css">
+  <link rel="stylesheet" href="./elunea-v22.css">
   <title>Elunea — Studio multi-IA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"}}</script>
   <script defer src="./elunea-v14.js"></script>
   <script defer src="./elunea-v14-serial.js"></script>
   <script defer src="./elunea-v14-voice-camera.js"></script>
@@ -29,6 +33,8 @@
   <script defer src="./elunea-v15.js"></script>
   <script defer src="./elunea-v19.js?v=19.1"></script>
   <script defer src="./elunea-v20.js?v=20.0"></script>
+  <script defer src="./elunea-v22.js?v=22.0"></script>
+  <script type="module" src="./elunea-v22-3d.js?v=22.0"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -106,7 +112,7 @@
         <div class="chat-head"><div><span class="eyebrow">CONVERSATION</span><h2 id="chatTitle">Nouvelle conversation</h2></div><div class="chat-head-actions"><details class="chat-advanced-disclosure"><summary>Options du chat</summary><div class="chat-advanced-panel"><select id="v14ProviderPreference" class="select-control" aria-label="Fournisseur IA"><option value="auto">IA · choix automatique</option><option value="nvidia">NVIDIA</option><option value="cloudflare">Cloudflare Workers AI</option><option value="openrouter">OpenRouter Free</option><option value="groq">Groq</option><option value="sambanova">SambaNova</option><option value="gemini">Gemini</option><option value="cohere">Cohere</option><option value="aihorde">AI Horde</option></select><select id="chatMode" class="select-control" aria-label="Mode de réponse IA"><option value="chat">Solo intelligent</option><option value="team">Équipe multi-IA</option><option value="pingpong">Ping-pong entre IA</option><option value="analysis">Analyse structurée</option></select><label id="chatPingRoundsWrap" class="chat-round-selector hidden">Tours <select id="chatPingRounds" class="select-control" aria-label="Nombre de tours ping-pong"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label><button class="icon-btn" id="renameConversation" title="Renommer la conversation" aria-label="Renommer la conversation">✎</button><button class="icon-btn" id="exportConversation" title="Exporter la conversation" aria-label="Exporter la conversation">⇩</button></div></details></div></div>
         <div id="chatModeInfo" class="mode-hint">Elunea sélectionne un fournisseur gratuit disponible.</div>
         <div id="chatMessages" class="chat-messages"><div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Posez une question, importez un fichier texte ou demandez à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div></div>
-        <div class="composer-wrap"><div id="attachedFiles" class="attached-files"></div><div class="composer"><textarea id="chatInput" rows="1" placeholder="Écrivez à Elunea… (Entrée pour envoyer, Maj+Entrée pour une ligne)" aria-label="Message"></textarea><div class="composer-tools"><div><button class="tool-btn" id="attachTextBtn">＋ Joindre un fichier texte</button><button class="tool-btn" id="v14VoiceStart" type="button">🎙 Parler</button><button class="tool-btn" id="v14VoiceStop" type="button" disabled hidden>■ Stop micro</button><button class="tool-btn" id="v14SpeakToggle" type="button" aria-pressed="false">🔊 Lire la réponse</button><span class="composer-note" id="chatStatus">Vos réponses apparaîtront dans cette conversation.</span></div><button class="send-btn" id="sendMessage">↑</button></div></div><input id="chatFileInput" type="file" multiple hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.svg,.sql"></div>
+        <div class="composer-wrap"><div id="attachedFiles" class="attached-files"></div><div class="composer"><textarea id="chatInput" rows="1" placeholder="Écrivez à Elunea… (Entrée pour envoyer, Maj+Entrée pour une ligne)" aria-label="Message"></textarea><div class="composer-tools"><div><button class="tool-btn" id="attachTextBtn">＋ Joindre un fichier (documents, images, audio, vidéo, 3D…)</button><button class="tool-btn" id="v14VoiceStart" type="button">🎙 Parler</button><button class="tool-btn" id="v14VoiceStop" type="button" disabled hidden>■ Stop micro</button><button class="tool-btn" id="v14SpeakToggle" type="button" aria-pressed="false">🔊 Lire la réponse</button><span class="composer-note" id="chatStatus">Vos réponses apparaîtront dans cette conversation.</span></div><button class="send-btn" id="sendMessage">↑</button></div></div><input id="chatFileInput" type="file" multiple hidden accept="*"></div>
       </div>
     </section>
 
@@ -147,16 +153,42 @@
 
     <section class="screen" id="screen-studio">
       <div class="screen-intro"><span class="eyebrow">ATELIER DE PRODUCTION</span><h1>Donnez forme à vos idées.</h1><p>Créez des fichiers téléchargeables, préparez des projets et prévisualisez les médias importés. Les moteurs non activés sont explicitement signalés.</p></div>
-      <div class="studio-tabs"><button class="studio-tab active" data-studio="files">Fichiers & code</button><button class="studio-tab" data-studio="media">Image, vidéo & audio</button><button class="studio-tab" data-studio="three">Visualiseur 3D</button></div>
+      <div class="studio-tabs"><button class="studio-tab active" data-studio="files">Fichiers & code</button><button class="studio-tab" data-studio="media">Image, vidéo & audio</button><button class="studio-tab" data-studio="three">Visualiseur 3D</button><button class="studio-tab" data-studio="generate3d">Génération 3D IA</button></div>
       <div class="studio-pane active" id="studio-files"><div class="studio-editor-grid"><article class="panel editor-panel"><div class="panel-head"><h3>Éditeur de création</h3><select id="artifactType" class="select-control"><option value="md">Markdown / texte</option><option value="html">HTML</option><option value="css">CSS</option><option value="js">JavaScript</option><option value="ts">TypeScript</option><option value="py">Python</option><option value="json">JSON</option><option value="csv">CSV</option><option value="sql">SQL</option><option value="svg">SVG</option></select></div><input id="artifactTitle" class="text-control" placeholder="Nom du fichier (ex. mon-projet)"><textarea id="artifactEditor" class="code-editor" spellcheck="false" placeholder="Écrivez votre contenu ici…"></textarea><div class="editor-actions"><button class="btn secondary" id="previewArtifact">Prévisualiser</button><button class="btn secondary" id="saveArtifact">Enregistrer dans la bibliothèque</button><button class="btn primary" id="downloadArtifact">Télécharger le fichier</button></div><p class="tiny-note" id="studioStatus">Les fichiers sont générés localement dans le navigateur.</p></article><article class="panel preview-panel"><div class="panel-head"><h3>Aperçu</h3><button class="text-btn" id="printPreview">Imprimer / PDF</button></div><iframe id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts"></iframe></article></div><article class="panel project-export"><div><h3>Assembler un mini-projet</h3><p>Ajoutez plusieurs fichiers au même paquet puis téléchargez-les ensemble dans une archive ZIP.</p></div><div class="project-file-row"><input id="zipFileName" class="text-control" placeholder="Nom du projet" value="elunea-projet"><button class="btn secondary" id="addToZip">Ajouter le fichier courant</button><button class="btn primary" id="downloadZip">Télécharger le ZIP</button></div><div id="zipQueue" class="zip-queue">Aucun fichier ajouté au paquet.</div></article></div>
-      <div class="studio-pane" id="studio-media"><div class="media-grid"><article class="media-card"><span class="media-icon">▧</span><h3>Génération d'images</h3><p>Connecteur Cloudflare FLUX.1 Schnell préparé, mais désactivé tant que la gratuité exacte n'est pas confirmée dans le compte.</p><span class="state-tag pending">En attente de validation gratuite</span></article><article class="media-card"><span class="media-icon">▶</span><h3>Génération vidéo</h3><p>Connecteurs communautaires Wan / Hugging Face à tester. Pas d'API vidéo permanente confirmée.</p><span class="state-tag experimental">Expérimental</span></article><article class="media-card"><span class="media-icon">♫</span><h3>Audio et voix</h3><p>Transcription, synthèse vocale et génération audio seront activées séparément après vérification des quotas et licences.</p><span class="state-tag pending">Connecteurs à valider</span></article></div><article class="panel upload-panel"><div><h3>Importer et prévisualiser un média</h3><p>Les images, vidéos, fichiers audio et documents peuvent être archivés dans votre bibliothèque.</p></div><input id="mediaUpload" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.glb,.gltf,.obj,.stl"><div id="mediaPreview" class="media-preview">Aucun média sélectionné.</div></article></div>
-      <div class="studio-pane" id="studio-three"><article class="panel"><div class="panel-head"><div><h3>Visualiseur 3D</h3><p>Visualisez un modèle GLB ou GLTF déjà disponible ; ce visualiseur ne génère pas encore de géométrie.</p></div><label class="btn secondary file-label">Importer un modèle<input id="modelUpload" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden></label></div><model-viewer id="modelViewer" camera-controls auto-rotate shadow-intensity="1" exposure="1" alt="Aperçu du modèle 3D"></model-viewer><div class="tiny-note" id="modelStatus">Formats : GLB et GLTF. Pour OBJ/STL, utiliser un convertisseur avant import.</div></article></div>
+      <div class="studio-pane" id="studio-media"><div class="media-grid"><article class="media-card"><span class="media-icon">▧</span><h3>Génération d'images</h3><p>Connecteur Cloudflare FLUX.1 Schnell préparé, mais désactivé tant que la gratuité exacte n'est pas confirmée dans le compte.</p><span class="state-tag pending">En attente de validation gratuite</span></article><article class="media-card"><span class="media-icon">▶</span><h3>Génération vidéo</h3><p>Connecteurs communautaires Wan / Hugging Face à tester. Pas d'API vidéo permanente confirmée.</p><span class="state-tag experimental">Expérimental</span></article><article class="media-card"><span class="media-icon">♫</span><h3>Audio et voix</h3><p>Transcription, synthèse vocale et génération audio seront activées séparément après vérification des quotas et licences.</p><span class="state-tag pending">Connecteurs à valider</span></article></div><article class="panel upload-panel"><div><h3>Importer et prévisualiser un média</h3><p>Les images, vidéos, fichiers audio et documents peuvent être archivés dans votre bibliothèque.</p></div><input id="mediaUpload" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.txt,.md,.csv,.json,.zip,.glb,.gltf,.obj,.stl,.ply,.fbx,.3mf,.step,.stp,.iges,.igs"><div id="mediaPreview" class="media-preview">Aucun média sélectionné.</div></article></div>
+      <div class="studio-pane" id="studio-three"><article class="panel"><div class="panel-head"><div><h3>Visualiseur 3D</h3><p>Tourne le modèle, zoome et explore les formats GLB, GLTF, OBJ, STL, PLY et FBX.</p></div><label class="btn secondary file-label">Importer un modèle<input id="modelUpload" type="file" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.3mf,model/gltf-binary,model/gltf+json" hidden></label></div><model-viewer id="modelViewer" camera-controls auto-rotate shadow-intensity="1" exposure="1" alt="Aperçu du modèle 3D"></model-viewer><div id="eluneaUniversal3DViewer" class="elunea-universal-3d" hidden></div><div class="tiny-note" id="modelStatus">Formats : GLB, GLTF, OBJ, STL, PLY et FBX. Les fichiers CAD natifs peuvent nécessiter une conversion en maillage.</div></article></div>
+      <div class="studio-pane" id="studio-generate3d">
+        <div class="screen-intro"><span class="eyebrow">GÉNÉRATION 3D · TRIPO</span><h2>Décris un objet, crée son modèle 3D.</h2><p>Génère un maillage à partir d'une description, puis visualise-le et télécharge-le en GLB.</p></div>
+        <article class="panel elunea-tripo-panel">
+          <div class="panel-head"><div><h3>Tripo · Texte vers 3D</h3><p class="tiny-note" id="tripo3dStatus" role="status">Vérification de la connexion 3D…</p></div><span class="state-tag pending" id="tripo3dBadge">À configurer</span></div>
+          <label for="tripo3dPrompt">Décris précisément ton modèle</label>
+          <textarea id="tripo3dPrompt" class="large-textarea" rows="4" maxlength="1024" placeholder="Ex. Une petite lampe de bureau articulée, style industriel, métal brossé et base ronde, vue en trois-quarts…"></textarea>
+          <div class="v14-dimensions elunea-tripo-options">
+            <label>Modèle
+              <select id="tripo3dModel" class="select-control"><option value="v3.1-20260211">H3.1 · économique</option><option value="v3.5-20261108">H3.5 · qualité supérieure</option></select>
+            </label>
+            <label>Textures
+              <select id="tripo3dTexture" class="select-control"><option value="false">Sans texture · moins cher</option><option value="true">Texture standard</option></select>
+            </label>
+          </div>
+          <div class="elunea-tripo-cost"><span>Coût estimé par génération</span><strong id="tripo3dCost">$0.10 USD</strong></div>
+          <p class="tiny-note">L'API Tripo Developer est facturée à la tâche sur le solde Tripo. Le forfait gratuit de l'application Tripo Studio n'inclut pas automatiquement l'accès API. Elunea demande une confirmation avant chaque création.</p>
+          <div class="button-row"><button type="button" class="btn primary" id="tripo3dGenerate" disabled>Générer le modèle 3D</button><button type="button" class="btn secondary" id="tripo3dReset">Effacer</button></div>
+          <div id="tripo3dProgress" class="tiny-note" role="status" aria-live="polite"></div>
+          <div id="tripo3dResult" class="elunea-tripo-result" hidden>
+            <div class="panel-head"><div><h3>Ton modèle est prêt</h3><p class="tiny-note" id="tripo3dResultMeta"></p></div><a id="tripo3dDownload" class="btn secondary" target="_blank" rel="noopener">Télécharger le GLB</a></div>
+            <img id="tripo3dRender" alt="Rendu du modèle 3D généré" hidden>
+            <model-viewer id="tripo3dModelViewer" camera-controls auto-rotate shadow-intensity="1" exposure="1" alt="Modèle 3D généré"></model-viewer>
+            <p class="tiny-note">Les liens Tripo sont temporaires. Télécharge ce fichier pour le conserver dans ta bibliothèque.</p>
+          </div>
+        </article>
+      </div>
     </section>
 
 
     <section class="screen" id="screen-devices">
       <div class="screen-intro"><span class="eyebrow">ROBOTIQUE · IOT · VISION</span><h1>Robotique & appareils</h1><p>Commandes USB locales, capteurs, caméra et préparation de mouvements avec validation humaine. La connexion dépend des droits du navigateur et du matériel.</p></div>
-      <div class="device-warning"><b>⚠ Sécurité :</b> nNe branche jamais un moteur directement sur une broche GPIO. Utilise un driver adapté, une alimentation séparée et un arrêt d’urgence matériel indépendant.</div>
+      <div class="device-warning"><b>⚠ Sécurité :</b> Ne branche jamais un moteur directement sur une broche GPIO. Utilise un driver adapté, une alimentation séparée et un arrêt d’urgence matériel indépendant.</div>
       <article class="panel arduino-visual-panel" id="arduinoPlanPanel">
         <div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>
         <p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>
@@ -235,6 +267,7 @@
     </article></div></section>
   </main>
 </div>
+<div id="eluneaAssetViewer" class="elunea-asset-viewer" hidden role="dialog" aria-modal="true" aria-labelledby="eluneaAssetTitle"><div class="elunea-asset-dialog"><header><div><span class="eyebrow">APERÇU DU FICHIER</span><h2 id="eluneaAssetTitle">Fichier</h2></div><div class="button-row"><a id="eluneaAssetDownload" class="btn secondary" target="_blank" rel="noopener">Télécharger</a><button type="button" class="btn secondary" id="eluneaAssetClose">Fermer ✕</button></div></header><div id="eluneaAssetBody" class="elunea-asset-body"></div></div></div>
 <button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="Fermer le menu"></button>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
