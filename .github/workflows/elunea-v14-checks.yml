@@ -26,6 +26,8 @@ jobs:
           node --check elunea-v15.js
           node --check elunea-v19.js
           node --check elunea-v20.js
+          node --check elunea-v22.js
+          node --input-type=module --check < elunea-v22-3d.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -244,4 +246,36 @@ jobs:
           assert "window.eluneaGetRobotPlan" in js and "const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;" in app, "The current Arduino plan must carry over between chat turns."
           assert "état complet et cumulatif" in app and "JSON.stringify(previousRobotPlan)" in app, "Robot plan updates must preserve the cumulative conversation state."
           print("V19: desktop/tablet/mobile layouts, circular voice logo, native Arduino safety gate and cache verified.")
+          PY
+
+      - name: Check V22 universal files, multimodal gateway and 3D viewer
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          app = Path("elunea-v14.js").read_text()
+          v22 = Path("elunea-v22.js").read_text()
+          viewer = Path("elunea-v22-3d.js").read_text()
+          css = Path("elunea-v22.css").read_text()
+          sw = Path("sw.js").read_text()
+          edge = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          assert 'content="v22-universal-files-3d"' in html, "V22 build marker missing."
+          assert './elunea-v22.css' in html and './elunea-v22.js?v=22.0' in html and './elunea-v22-3d.js?v=22.0' in html, "V22 frontend assets are not linked."
+          assert 'id="chatFileInput"' in html and 'accept="*"' in html, "Chat must accept user-selected file types."
+          for control in ('tripo3dPrompt','tripo3dGenerate','tripo3dModelViewer','eluneaAssetViewer','eluneaUniversal3DViewer'):
+              assert f'id="{control}"' in html, f"Missing V22 UI control: {control}"
+          assert 'id="v22' not in html, "Unexpected legacy control namespace."
+          assert 'GEMINI_MULTIMODAL_CONFIRMED' in edge and 'hasNativeMedia' in edge and 'generateContent' in edge, "Gemini multimodal routing missing."
+          assert 'tripoCreate' in edge and 'tripoTask' in edge and 'TRIPO_ALLOWED_USER_ID' in edge, "Tripo owner gate and task status route missing."
+          assert 'confirmCost' in edge and 'confirmedCostUsd' in edge, "Tripo generation must verify an explicit cost confirmation."
+          assert 'TRIPO_API_KEY' not in html, "A provider API key must never be embedded in the public HTML."
+          assert all(x in viewer for x in ('OBJLoader','STLLoader','PLYLoader','FBXLoader','ThreeMFLoader','OrbitControls')), "3D mesh readers or camera controls are missing."
+          assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
+          assert 'previewText' in app and 'data-elunea-preview' in app, "Library previews must persist extracted text metadata."
+          assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
+          assert 'elunea-v20-provider-lab-design-v22' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw, "Service worker cache omits V22 assets."
+          groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
+          assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
+          print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
           PY
