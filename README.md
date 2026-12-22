@@ -15,7 +15,7 @@ La couche V15 ajoute le chat rapide vocal et la couche V16 durcit les chemins d�
 - Pièces jointes du chat bornées à cinq fichiers, 250 Ko cumulés et 9 000 caractères de contexte.
 - Libération des URL temporaires à la fermeture ou au rechargement des aperçus média et bibliothèque.
 - Microphone avec demande de confirmation Elunea à chaque utilisation ; reconnaissance vocale et synthèse vocale du navigateur.
-- Web Serial pour Arduino compatible, lectures simples de capteurs et commandes STEP/DIR limitées.
+- Robotique multi-cartes : firmware Arduino universel, USB/UART, Web Bluetooth LE (NUS) et transports Bluetooth via module série externe ; SPP natif sur ESP32 classique compatible.
 - Recherche Wikipédia, revue de code par IA, simulation numérique et générateur OpenSCAD.
 - Firmwares d'exemple Arduino, ESP32 et ESP32-CAM.
 - Pont local Python facultatif pour Arduino CLI.
@@ -34,7 +34,8 @@ Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter 
 - La reconnaissance Web Speech peut être traitée par le service vocal du navigateur ; elle n'est pas garantie hors ligne.
 - Le mode caméra utilise une capture ponctuelle, pas une surveillance vidéo continue.
 - Le navigateur ne compile pas lui-même les sketches Arduino. Le pont local exige Python, Arduino CLI et l'accès USB.
-- Les cartes autres que celles documentées nécessitent un adaptateur firmware spécifique.
+- La compatibilité réelle dépend du core Arduino installé, du FQBN, du brochage exact et du transport radio disponible. Les profils non vérifiés doivent être ajoutés explicitement et testés sur le matériel.
+- Le Bluetooth LE de l'interface attend le service UART NUS ; Bluetooth Classic SPP passe par un port série/COM fourni par le système ou par un module externe.
 - Les commandes STEP/DIR sont bornées et bloquantes, sans fin de course, accélération ni retour de position. Utiliser un driver, une alimentation moteur séparée et un arrêt d'urgence physique indépendant.
 
 ## Sécurité des secrets
@@ -46,6 +47,6 @@ Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil,
 - index.html, elunea-v14.js, elunea-v14.css, scripts d'extension et sw.js : application web.
 - supabase/functions : passerelles IA et appareils.
 - supabase/migrations : schéma et quotas V13/V14.
-- firmware : exemples pour cartes physiques.
-- device-bridge : serveur local Arduino CLI.
-- docs : guides d'installation, fournisseurs et validation.
+- firmware : exemples pour cartes physiques, dont firmware/universal_robot/universal_robot.ino.
+- device-bridge : serveur local Arduino CLI avec profils FQBN configurables.
+- docs : guides d'installation, fournisseurs, validation et compatibilité cartes/transports (docs/COMPATIBILITE_CARTES_ARDUINO_FR.md).
