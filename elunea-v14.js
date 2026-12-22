@@ -27,20 +27,20 @@ const DEFAULT_AGENTS = [
   {id:'critic', name:'Sentinel', title:'Critique & contrôle qualité', prompt:'Recherche les erreurs, contradictions, risques, oublis et moyens de tester le résultat.', enabled:false}
 ];
 const CATALOG_FALLBACK = [
-  {id:'openrouter',name:'OpenRouter Free',type:'Texte / multi-modèles',category:'text',status:'pending',detail:'Route openrouter/free pour tester plusieurs modèles gratuits.',note:'Les modèles et quotas gratuits varient. Aucun fallback vers un modèle payant.',requiredSecrets:['OPENROUTER_API_KEY']},
-  {id:'groq',name:'Groq',type:'Texte / code / transcription',category:'text',status:'pending',detail:'Modèles rapides avec quota gratuit selon le modèle et le compte.',note:'Limites exactes visibles dans le compte Groq.',requiredSecrets:['GROQ_API_KEY','GROQ_FREE_MODEL','GROQ_FREE_CONFIRMED']},
-  {id:'cohere',name:'Cohere',type:'Texte / recherche / traduction',category:'text',status:'pending',detail:'Clé Trial gratuite, limitée à 1 000 appels par mois.',note:'Clé Trial uniquement ; les clés Production peuvent être facturées.',requiredSecrets:['COHERE_API_KEY','COHERE_MODEL','COHERE_FREE_CONFIRMED']},
-  {id:'cloudflare',name:'Cloudflare Workers AI',type:'Texte / vision / image / embeddings',category:'multimodal',status:'off',detail:'Allocation gratuite de 10 000 Neurons par jour.',note:'Au-delà, la formule Workers Paid facture l’usage ; seuls les modèles éligibles Free sont autorisés.',requiredSecrets:['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_MODEL','CLOUDFLARE_FREE_CONFIRMED']},
-  {id:'gemini',name:'Google Gemini',type:'Texte / vision / multimodal',category:'multimodal',status:'off',detail:'API gratuite sur certains modèles explicitement marqués Free Tier.',note:'Un modèle ou un outil absent du Free Tier peut être facturé ; modèle et confirmation nécessaires.',requiredSecrets:['GEMINI_API_KEY','GEMINI_MODEL','GEMINI_FREE_CONFIRMED']},
-  {id:'sambanova',name:'SambaNova Cloud',type:'Texte / raisonnement',category:'text',status:'experimental',detail:'Free Tier sans moyen de paiement enregistré sur le compte.',note:'Modèles SambaCloud en Preview, destinés à l’évaluation et à l’expérimentation.',requiredSecrets:['SAMBANOVA_API_KEY','SAMBANOVA_MODEL','SAMBANOVA_FREE_CONFIRMED']},
-  {id:'nvidia',name:'NVIDIA NIM',type:'Texte / raisonnement / vision',category:'multimodal',status:'experimental',detail:'Essais gratuits NIM pour évaluation, selon les modèles disponibles.',note:'Essai soumis aux conditions NVIDIA ; ne pas activer de route nécessitant une facturation.',requiredSecrets:['NVIDIA_API_KEY','NVIDIA_FAST_MODEL','NVIDIA_ANALYSIS_MODEL','NVIDIA_FREE_CONFIRMED']},
-  {id:'aihorde',name:'AI Horde',type:'Texte / modèles communautaires',category:'community',status:'configured',detail:'Réseau de calcul communautaire gratuit, modèles et workers détectés en direct.',note:'Fonctionne sans clé en mode anonyme ; priorité et délai varient selon les workers bénévoles.',requiredSecrets:[]},
-  {id:'huggingface',name:'Hugging Face Inference',type:'Images / texte / audio selon provider',category:'multimodal',status:'off',detail:'Les utilisateurs gratuits ne disposent pas de crédits mensuels inclus pour Inference Providers.',note:'Nécessite des crédits achetés ou un abonnement : laissé désactivé pour respecter le gratuit.',requiredSecrets:['HF_TOKEN']},
-  {id:'elevenlabs',name:'ElevenLabs',type:'Voix / audio',category:'voice',status:'experimental',detail:'Service de voix à étudier, pas encore connecté à la passerelle actuelle.',note:'À évaluer séparément ; aucune clé ni quota vérifiés.',requiredSecrets:['ELEVENLABS_API_KEY']},
-  {id:'cartesia',name:'Cartesia',type:'Voix / audio',category:'voice',status:'experimental',detail:'Piste de synthèse vocale non intégrée à la passerelle actuelle.',note:'À évaluer séparément avant activation.',requiredSecrets:['CARTESIA_API_KEY']},
-  {id:'deepgram',name:'Deepgram',type:'Transcription / audio',category:'voice',status:'experimental',detail:'Piste de transcription non intégrée à la passerelle actuelle.',note:'À évaluer séparément ; un crédit d’essai n’est pas une réserve permanente.',requiredSecrets:['DEEPGRAM_API_KEY']},
-  {id:'stability',name:'Stability AI',type:'Image / audio',category:'multimodal',status:'off',detail:'Pas de route active dans la passerelle Elunea.',note:'Désactivé pour éviter toute facturation involontaire.',requiredSecrets:['STABILITY_API_KEY']},
-  {id:'cerebras',name:'Cerebras',type:'Texte / raisonnement',category:'text',status:'off',detail:'Pas de route active dans la passerelle Elunea.',note:'Les conditions Free Trial peuvent s’arrêter à l’épuisement du crédit ; à vérifier avant intégration.',requiredSecrets:['CEREBRAS_API_KEY']}
+  {id:'openrouter',name:'OpenRouter Free',type:'Texte / multi-modèles',category:'text',status:'pending',detail:'Route openrouter/free pour tester plusieurs modèles gratuits.',note:'Les modèles et quotas gratuits varient. Aucun fallback vers un modèle payant.',integrated:true,requiredSecrets:['OPENROUTER_API_KEY']},
+  {id:'groq',name:'Groq',type:'Texte / code / transcription',category:'text',status:'pending',detail:'Modèles rapides avec quota gratuit selon le modèle et le compte.',note:'Limites exactes visibles dans le compte Groq.',integrated:true,requiredSecrets:['GROQ_API_KEY','GROQ_FREE_MODEL','GROQ_FREE_CONFIRMED']},
+  {id:'cohere',name:'Cohere',type:'Texte / recherche / traduction',category:'text',status:'pending',detail:'Clé Trial gratuite, limitée à 1 000 appels par mois.',note:'Clé Trial uniquement ; les clés Production peuvent être facturées.',integrated:true,requiredSecrets:['COHERE_API_KEY','COHERE_MODEL','COHERE_FREE_CONFIRMED']},
+  {id:'cloudflare',name:'Cloudflare Workers AI',type:'Texte / vision sur modèles compatibles',category:'multimodal',status:'off',detail:'Allocation gratuite de 10 000 Neurons par jour ; cette passerelle utilise le chat, pas la génération d’images ou les embeddings.',note:'Au-delà, la formule Workers Paid facture l’usage ; seuls les modèles éligibles Free sont autorisés.',integrated:true,requiredSecrets:['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_MODEL','CLOUDFLARE_FREE_CONFIRMED']},
+  {id:'gemini',name:'Google Gemini',type:'Texte / vision / multimodal',category:'multimodal',status:'off',detail:'API gratuite sur certains modèles explicitement marqués Free Tier.',note:'Un modèle ou un outil absent du Free Tier peut être facturé ; modèle et confirmation nécessaires.',integrated:true,requiredSecrets:['GEMINI_API_KEY','GEMINI_MODEL','GEMINI_FREE_CONFIRMED']},
+  {id:'sambanova',name:'SambaNova Cloud',type:'Texte / raisonnement',category:'text',status:'experimental',detail:'Free Tier sans moyen de paiement enregistré sur le compte.',note:'Modèles SambaCloud en Preview, destinés à l’évaluation et à l’expérimentation.',integrated:true,requiredSecrets:['SAMBANOVA_API_KEY','SAMBANOVA_MODEL','SAMBANOVA_FREE_CONFIRMED']},
+  {id:'nvidia',name:'NVIDIA NIM',type:'Texte / raisonnement / vision',category:'multimodal',status:'experimental',detail:'Essais gratuits NIM pour évaluation, selon les modèles disponibles.',note:'Essai soumis aux conditions NVIDIA ; ne pas activer de route nécessitant une facturation.',integrated:true,requiredSecrets:['NVIDIA_API_KEY','NVIDIA_FAST_MODEL','NVIDIA_ANALYSIS_MODEL','NVIDIA_FREE_CONFIRMED']},
+  {id:'aihorde',name:'AI Horde',type:'Texte / modèles communautaires',category:'community',status:'configured',detail:'Réseau de calcul communautaire gratuit, modèles et workers détectés en direct.',note:'Fonctionne sans clé en mode anonyme ; priorité et délai varient selon les workers bénévoles.',integrated:true,requiredSecrets:[]},
+  {id:'huggingface',name:'Hugging Face Inference',type:'Images / texte / audio selon provider',category:'multimodal',status:'off',detail:'Les utilisateurs gratuits ne disposent pas de crédits mensuels inclus pour Inference Providers.',note:'Nécessite des crédits achetés ou un abonnement : laissé désactivé pour respecter le gratuit.',integrated:false,requiredSecrets:[]},
+  {id:'elevenlabs',name:'ElevenLabs',type:'Voix / audio',category:'voice',status:'experimental',detail:'Service de voix à étudier, pas encore connecté à la passerelle actuelle.',note:'À évaluer séparément ; aucune clé ni quota vérifiés.',integrated:false,requiredSecrets:[]},
+  {id:'cartesia',name:'Cartesia',type:'Voix / audio',category:'voice',status:'experimental',detail:'Piste de synthèse vocale non intégrée à la passerelle actuelle.',note:'À évaluer séparément avant activation.',integrated:false,requiredSecrets:[]},
+  {id:'deepgram',name:'Deepgram',type:'Transcription / audio',category:'voice',status:'experimental',detail:'Piste de transcription non intégrée à la passerelle actuelle.',note:'À évaluer séparément ; un crédit d’essai n’est pas une réserve permanente.',integrated:false,requiredSecrets:[]},
+  {id:'stability',name:'Stability AI',type:'Image / audio',category:'multimodal',status:'off',detail:'Pas de route active dans la passerelle Elunea.',note:'Désactivé pour éviter toute facturation involontaire.',integrated:false,requiredSecrets:[]},
+  {id:'cerebras',name:'Cerebras',type:'Texte / raisonnement',category:'text',status:'off',detail:'Pas de route active dans la passerelle Elunea.',note:'Les conditions Free Trial peuvent s’arrêter à l’épuisement du crédit ; à vérifier avant intégration.',integrated:false,requiredSecrets:[]}
 ];
 
 const $ = id => document.getElementById(id);
@@ -332,7 +332,11 @@ async function refreshProviders() {
     providersState=data.providers || {};
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
-    catalog = Array.isArray(data.catalog) ? data.catalog : CATALOG_FALLBACK;
+    if(Array.isArray(data.catalog)){
+      const remote=new Map(data.catalog.map(item=>[item.id,item]));
+      catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}));
+      for(const item of data.catalog)if(!CATALOG_FALLBACK.some(fallback=>fallback.id===item.id))catalog.push(item);
+    }
     renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
   } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
@@ -351,9 +355,10 @@ function renderProviders() {
   const root=$('providerGrid'); if(!root)return;
   const configured=Object.values(providersState).filter(Boolean).length;
   const tested=Object.values(providerTests).filter(item=>item?.state==='success').length;
-  const pending=catalog.length-configured;
+  const pending=catalog.filter(item=>item.integrated!==false).length-configured;
+  const notIntegrated=catalog.filter(item=>item.integrated===false).length;
   const summary=$('providerSummary');
-  if(summary)summary.innerHTML=`<span><b>${configured}</b> configuré(s)</span><span><b>${pending}</b> à connecter</span><span><b>${tested}</b> testé(s) OK</span>`;
+  if(summary)summary.innerHTML=`<span><b>${configured}</b> configuré(s)</span><span><b>${pending}</b> à connecter</span><span><b>${notIntegrated}</b> à intégrer</span><span><b>${tested}</b> testé(s) OK</span>`;
   if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connectez-vous pour vérifier le compteur global.');
   const visible=catalog.filter(item=>{
     const connected=providersState[item.id]===true;
@@ -371,20 +376,21 @@ function renderProviders() {
   root.innerHTML=visible.map(item=>{
     const connected=providersState[item.id]===true;
     const state=connected?'active':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending');
-    const label=connected?'Connecté':state==='experimental'?'À évaluer':state==='off'?'Désactivé':'À configurer';
+    const integrated=item.integrated!==false;
+    const label=connected?'Configuré':!integrated?'À intégrer':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
     const usage=providerUsage[item.id];
     const usageLine=usage?`<div class="provider-quota"><b>Quota Elunea</b><span>${usage.used_requests}/${usage.daily_limit} aujourd’hui · ${usage.remaining} restant(s)</span></div>`:'';
     const required=Array.isArray(item.requiredSecrets)?item.requiredSecrets:[];
-    const secretLine=required.length?`<div class="provider-secrets"><b>À ajouter dans Supabase Secrets</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
+    const secretLine=!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
     const test=providerTests[item.id]||{state:'idle'};
     const testMessage=test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
-    const canTest=connected&&!!user&&quotaTracking&&test.state!=='loading';
+    const canTest=integrated&&connected&&!!user&&quotaTracking&&test.state!=='loading';
     return `<article class="provider-card v20-provider-card" data-provider-card="${escapeHTML(item.id)}">
-      <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.slice(0,1))}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
+      <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
       <p>${escapeHTML(item.detail||item.description||'')}</p>
       <div class="provider-meta"><span class="provider-kind">${escapeHTML(item.type||item.category||'Connecteur')}</span><p>${escapeHTML(item.note||'')}</p></div>
       ${secretLine}${usageLine}
-      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${test.state==='loading'?'Test en cours…':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
+      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
     </article>`;
   }).join('');
   renderHomeProviders(); updateMetrics();
