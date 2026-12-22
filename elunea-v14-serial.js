@@ -88,7 +88,7 @@ function v14InstallBleControls() {
 }
 
 async function v14Write(line) {
-  const bytes = new TextEncoder().encode(line + "\n");
+  const bytes = new TextEncoder().encode(line+'\n');
 
   if (v14SerialWriter) {
     await v14SerialWriter.write(bytes);
@@ -299,6 +299,7 @@ function v14ValidateOutputPin(pin, label) {
 async function v14PinSend() {
   const p = Number(document.getElementById("v14Pin").value);
   const v = Number(document.getElementById("v14PinValue").value);
+  if (!Number.isInteger(p)) throw new Error("Broche numérique invalide.");
   v14ValidateOutputPin(p, "Broche");
   if (![0, 1].includes(v)) throw new Error("Valeur HIGH/LOW invalide.");
   v14RequireCommand("PIN");
@@ -371,7 +372,7 @@ async function v14Sensor(analog) {
   let pin;
   let command;
   if (analog) {
-    const alias = input.match(/^A(\\d+)$/);
+    const alias = input.match(/^A(\d+)$/);
     const universal = v14BoardCaps && v14BoardCaps.protocol === "ELUNEA/2";
     if (alias && universal) {
       // The firmware resolves A0..A15 using the active board core's pin variant.
@@ -392,9 +393,11 @@ async function v14Sensor(analog) {
       command = "ADC:" + pin;
     }
   } else {
-    const digitalMatch = input.match(/^(?:D)?(\\d+)$/);
-    if (!digitalMatch) throw new Error("Entre une broche numérique, par exemple D2.");
-    pin = Number(digitalMatch[1]);
+    const s = input;
+    let m;
+    m=s.match(/^(?:D)?(\d+)$/);
+    if (!m) throw new Error("Entre une broche numérique, par exemple D2.");
+    pin = Number(m[1]);
     if (!Number.isInteger(pin) || pin < 2 || pin > 255) {
       throw new Error("Broche numérique invalide pour cette carte.");
     }
