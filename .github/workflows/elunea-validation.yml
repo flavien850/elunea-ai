@@ -31,6 +31,7 @@ jobs:
           node --check elunea-v14-serial.js
           node --check elunea-v15.js
           node --check elunea-v25.js
+          node --check elunea-v26.js
       - name: Check Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
       - name: Check integration assets
@@ -45,7 +46,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -59,6 +60,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
+                        "elunea-v26.js?v=26.0", "elunea-v26.css",
                         "firmware/universal_robot/universal_robot.ino"):
               if asset not in sw:
                   raise SystemExit(f"Service worker does not cache {asset}")
