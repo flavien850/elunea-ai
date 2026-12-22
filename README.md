@@ -36,7 +36,7 @@ Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter 
 - Le navigateur ne compile pas lui-même les sketches Arduino. Le pont local exige Python, Arduino CLI, le core correspondant installé et l'accès USB ; le téléversement requiert une confirmation dans l’interface.
 - La compatibilité réelle dépend de la présence d’un core Arduino et des bibliothèques nécessaires. Les cartes non reconnues par le protocole peuvent nécessiter un firmware ou adaptateur spécifique ; le FQBN n’est plus limité à une liste codée en dur.
 - Le Bluetooth LE peut utiliser le service UART NUS par défaut ou des UUID GATT personnalisés ; le périphérique doit fournir une caractéristique RX inscriptible et une TX avec notifications/indications. Bluetooth Classic SPP passe par un port série/COM du système.
-- Les commandes STEP/DIR sont bornées et bloquantes, sans fin de course, accélération ni retour de position. Utiliser un driver, une alimentation moteur séparée et un arrêt d'urgence physique indépendant.
+- Les commandes STEP/DIR sont bornées et exécutées sans bloquer la boucle principale, mais sans fin de course, accélération ni retour de position. Utiliser un driver, une alimentation moteur séparée et un arrêt d'urgence physique indépendant.
 
 ## Sécurité des secrets
 
