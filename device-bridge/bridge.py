@@ -186,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
                     [cli, "lib", "install", library],
                     capture_output=True, text=True, timeout=180
                 )
-                library_output += (install_result.stdout + "\\n" + install_result.stderr)
+                library_output += (install_result.stdout + "\n" + install_result.stderr)
                 if install_result.returncode:
                     return self.send_json(422, {
                         "error": "Impossible d’installer la bibliothèque facultative " + library + ".",
@@ -196,13 +196,15 @@ class Handler(BaseHTTPRequestHandler):
             with tempfile.TemporaryDirectory(prefix="elunea-") as tmp:
                 folder = Path(tmp) / name
                 folder.mkdir()
+                build_dir = folder / "build"
+                build_dir.mkdir()
                 (folder / (name + ".ino")).write_text(sketch, encoding="utf-8")
 
                 compile_result = subprocess.run(
-                    [cli, "compile", "--fqbn", fqbn, str(folder)],
+                    [cli, "compile", "--fqbn", fqbn, "--output-dir", str(build_dir), str(folder)],
                     capture_output=True, text=True, timeout=180
                 )
-                output = (compile_result.stdout + "\n" + compile_result.stderr)[-9000:]
+                output = (library_output + "\n" + compile_result.stdout + "\n" + compile_result.stderr)[-9000:]
                 if compile_result.returncode:
                     return self.send_json(422, {
                         "error": "Compilation échouée. Vérifie que le core et les bibliothèques sont installés.",
@@ -210,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
                     })
 
                 upload_result = subprocess.run(
-                    [cli, "upload", "-p", port, "--fqbn", fqbn, str(folder)],
+                    [cli, "upload", "-p", port, "--fqbn", fqbn, "--input-dir", str(build_dir)],
                     capture_output=True, text=True, timeout=180
                 )
                 output = (
