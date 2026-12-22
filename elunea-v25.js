@@ -58,7 +58,9 @@
   }
 
   function normalizePorts(value) {
-    const list = Array.isArray(value) ? value : (Array.isArray(value?.ports) ? value.ports : []);
+    const list = Array.isArray(value) ? value :
+      (Array.isArray(value?.detected_ports) ? value.detected_ports :
+       (Array.isArray(value?.ports) ? value.ports : []));
     return list.map(item => {
       const port = item?.port || item;
       const address = port?.address || item?.address || item?.port?.address || '';
