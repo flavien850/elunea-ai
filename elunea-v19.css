@@ -1,0 +1,357 @@
+@import url("./elunea-v18.css");
+
+/* ELUNEA V19 — une interface cohérente, réellement adaptative, ordinateur et mobile. */
+:root{
+  --v19-ink:#090d19;
+  --v19-panel:rgba(17,24,43,.82);
+  --v19-line:rgba(169,178,225,.14);
+  --v19-violet:#a38bff;
+  --v19-cyan:#74c9e8;
+  --v19-radius:22px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{min-width:320px;background-color:var(--v19-ink)}
+button,select,input,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:2px solid rgba(163,139,255,.92);outline-offset:3px
+}
+.app-shell{
+  grid-template-columns:clamp(224px,18vw,276px) minmax(0,1fr);
+  min-height:100dvh;
+}
+.sidebar{
+  width:auto;min-width:0;height:100dvh;min-height:0;
+  padding:clamp(18px,2vw,27px) 15px 16px;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  border-right:1px solid rgba(162,171,220,.13);
+  background:linear-gradient(180deg,rgba(13,17,34,.97),rgba(8,13,25,.96));
+}
+.brand{gap:11px;padding:2px 8px 22px}
+.brand-mark{
+  width:44px;height:44px;flex:0 0 44px;border-radius:50%;
+  border:1px solid rgba(180,161,255,.38);
+  background:radial-gradient(circle at 35% 25%,#25264c,#0c1225 74%);
+  box-shadow:0 0 0 4px rgba(151,125,255,.055),0 8px 25px rgba(91,74,173,.22);
+}
+.brand-mark img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.main-nav{gap:8px;margin-top:8px;padding:0 1px 10px}
+.nav-group{
+  border:1px solid transparent;border-radius:16px;
+  background:transparent;overflow:visible;
+}
+.nav-group-toggle{
+  min-height:56px;padding:0 14px;border-radius:15px;gap:12px;
+  color:#b9c5e1;font-size:13px;font-weight:650;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.nav-group-toggle:hover{background:rgba(151,130,255,.075);transform:translateX(1px)}
+.nav-group-icon{
+  width:25px;height:25px;display:grid;place-items:center;flex:0 0 25px;
+  border:1px solid rgba(169,153,242,.18);border-radius:9px;
+  background:rgba(151,130,255,.07);font-size:15px;color:#c2b4ff;
+}
+.nav-group.is-current>.nav-group-toggle{
+  color:#fff;background:linear-gradient(105deg,rgba(142,116,237,.18),rgba(84,163,202,.065));
+  box-shadow:inset 3px 0 0 #ad96ff,0 8px 24px rgba(0,0,0,.12);
+}
+.nav-group.is-current .nav-group-icon{
+  background:rgba(160,139,255,.16);border-color:rgba(173,151,255,.32);color:#e2d9ff;
+}
+.nav-group-toggle .nav-group-chevron,.nav-group-items,.nav-group>.history-section{display:none!important}
+.sidebar-bottom{margin-top:auto;padding-top:12px}
+.user-chip{border-radius:15px;background:rgba(255,255,255,.025);border:1px solid rgba(169,178,225,.09);padding:11px}
+.main-area{min-width:0;padding:0 clamp(16px,2.4vw,36px) 38px}
+.topbar{
+  position:sticky;top:0;z-index:16;
+  min-height:76px;height:auto;gap:14px;
+  margin:0 calc(clamp(16px,2.4vw,36px)*-1) 23px;
+  padding:10px clamp(16px,2.4vw,36px);
+  border-bottom:1px solid rgba(162,171,220,.12);
+  background:rgba(9,13,26,.86);backdrop-filter:blur(20px);
+}
+.topbar>div:first-of-type{min-width:135px}
+.top-eyebrow{font-size:9px;letter-spacing:1.75px}
+.top-title{font-size:clamp(15px,1.25vw,18px);font-weight:650;letter-spacing:-.25px}
+.section-toolbar{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  min-width:0;max-width:100%;margin-left:auto;flex-wrap:nowrap;
+}
+.section-toolbar:empty{display:none}
+.section-toolbar select{
+  min-width:0;max-width:230px;min-height:40px;padding:9px 30px 9px 12px;
+  border-color:rgba(169,178,225,.18);border-radius:12px;
+  background-color:#121a30;font-size:11px;
+}
+.section-toolbar .new-chat,.section-toolbar .v18-toolbar-button{
+  min-height:40px;padding:9px 13px;border-radius:12px;
+  border:1px solid rgba(166,146,255,.24);
+  background:linear-gradient(110deg,rgba(149,123,246,.16),rgba(92,185,219,.07));
+  color:#e7e4ff;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.section-toolbar .new-chat:hover,.section-toolbar .v18-toolbar-button:hover{
+  border-color:rgba(181,163,255,.5);background:rgba(151,130,255,.17)
+}
+.v18-history-disclosure>summary{
+  min-height:40px;display:flex;align-items:center;gap:8px;
+  border-radius:12px;border-color:rgba(169,178,225,.18);
+  background:rgba(255,255,255,.035);padding:8px 12px;white-space:nowrap;
+}
+.v18-history-disclosure .history-section{
+  background:#111a2d;border-color:rgba(169,178,225,.2);border-radius:16px;
+}
+.top-actions{gap:9px}
+.free-pill{font-size:9px;letter-spacing:.1px;padding:8px 11px}
+.icon-btn{width:38px;height:38px;border-radius:12px}
+.screen{max-width:1540px;width:100%}
+.screen-intro{margin:8px 0 22px}
+.screen-intro h1{font-size:clamp(25px,2.5vw,34px);letter-spacing:-.9px}
+.screen-intro p{max-width:760px;font-size:clamp(11px,.95vw,13px)}
+.panel{border-radius:19px;border-color:rgba(169,178,225,.13);background:linear-gradient(148deg,rgba(21,29,51,.93),rgba(12,19,35,.94));}
+.panel-head{gap:15px;align-items:center}
+.select-control,.text-control{min-height:40px;border-radius:11px}
+.device-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:17px 0}
+.device-panel{padding:clamp(15px,1.6vw,22px)}
+.arduino-visual-panel{
+  position:relative;margin:0 0 18px;padding:clamp(17px,2vw,25px);
+  border-color:rgba(151,130,255,.25);
+  background:radial-gradient(circle at 10% 0,rgba(138,116,237,.085),transparent 34%),linear-gradient(145deg,rgba(20,29,50,.96),rgba(11,19,34,.96));
+  box-shadow:0 17px 45px rgba(0,0,0,.16);
+}
+.arduino-visual-panel .panel-head h3{font-size:clamp(15px,1.4vw,19px)}
+.arduino-visual-panel .panel-head .tiny-note{max-width:680px}
+.arduino-visual-panel #arduinoPlanPlay{
+  min-width:150px;min-height:42px;border-radius:12px;
+  border-color:rgba(169,178,225,.16);background:rgba(255,255,255,.045);
+}
+.arduino-visual-panel #arduinoPlanPlay:disabled{
+  opacity:.46;cursor:not-allowed;filter:saturate(.5);
+}
+.arduino-schematic-wrap{border-radius:18px;border-color:rgba(143,174,207,.18);background:linear-gradient(145deg,rgba(7,19,31,.85),rgba(15,26,45,.92));}
+.arduino-schematic{min-width:0;width:100%}
+.arduino-schematic svg{width:100%;max-height:none;min-height:250px}
+.arduino-plan-foot{gap:12px}
+.arduino-plan-foot>div{border-radius:14px;background:rgba(255,255,255,.025);border-color:rgba(153,177,214,.13)}
+.chat-layout{max-width:1180px;width:100%;height:calc(100dvh - 122px);min-height:520px}
+.chat-head{gap:18px}
+.chat-head h2{font-size:clamp(17px,1.5vw,21px)}
+.chat-head-actions{gap:8px}
+.chat-advanced-panel{gap:8px}
+.chat-advanced-panel>.select-control{min-height:39px}
+.mode-hint{border-radius:12px;padding:10px 13px}
+.chat-messages{scrollbar-gutter:stable}
+.composer{border-radius:18px}
+.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.settings-subnav{border-radius:16px;padding:8px}
+.settings-subnav-item{min-height:40px;border-radius:11px}
+.parler-minimal{
+  position:relative;isolation:isolate;
+  min-height:calc(100dvh - 118px);width:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(13px,2vh,22px);padding:clamp(14px,2.5vw,30px);
+  text-align:center;overflow:hidden;
+}
+.parler-minimal:before{
+  content:"";position:absolute;z-index:-1;left:50%;top:47%;
+  width:min(72vw,760px);aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(95,102,190,.12),rgba(65,136,173,.045) 42%,transparent 69%);
+}
+.parler-orb{
+  position:relative;isolation:isolate;
+  width:clamp(245px,29vw,370px);height:clamp(245px,29vw,370px);
+  min-width:0;min-height:0;max-width:none;max-height:none;
+  display:grid;place-items:center;overflow:visible;
+  border:0;border-radius:50%;padding:0;background:transparent;
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;
+  transition:transform .22s ease,filter .22s ease;
+}
+.parler-orb:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.parler-orb:active{transform:scale(.975)}
+.parler-orb:focus-visible{outline:2px solid #c7b9ff;outline-offset:9px}
+.parler-orb-halo{
+  position:absolute;inset:1%;border:1px solid rgba(174,157,255,.36);
+  border-radius:50%;box-shadow:0 0 50px rgba(151,123,255,.18),inset 0 0 44px rgba(103,173,220,.045);
+  animation:v19-halo 5s ease-in-out infinite;
+}
+.parler-orb-halo:before,.parler-orb-halo:after{
+  content:"";position:absolute;inset:7%;border:1px solid rgba(111,191,223,.12);
+  border-radius:50%;transform:rotate(-23deg) scaleX(.94);
+}
+.parler-orb-halo:after{inset:15%;border-color:rgba(182,161,255,.14);transform:rotate(32deg) scaleX(1.08)}
+.parler-orb-core{
+  position:relative;z-index:2;isolation:isolate;
+  width:70%;height:70%;overflow:hidden;border-radius:50%;
+  display:grid;place-items:center;
+  border:1px solid rgba(224,215,255,.34);
+  background:radial-gradient(circle at 32% 22%,#d1c4ff 0,#937be5 27%,#476c9c 61%,#14213e 100%);
+  box-shadow:0 0 0 8px rgba(162,139,255,.055),0 0 75px rgba(145,119,255,.3),0 22px 65px rgba(0,0,0,.36),inset 0 0 35px rgba(255,255,255,.17);
+}
+.parler-orb-core:before{
+  content:"";position:absolute;inset:6%;z-index:-1;border-radius:50%;
+  border:1px solid rgba(255,255,255,.26);
+}
+.parler-orb-core img{
+  display:block;width:79%;height:79%;max-width:100%;max-height:100%;
+  aspect-ratio:1;object-fit:contain;object-position:center;
+  border-radius:50%;padding:5%;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.16),rgba(8,15,34,.28) 72%);
+  border:1px solid rgba(255,255,255,.24);
+  filter:drop-shadow(0 9px 22px rgba(0,0,0,.28));
+  pointer-events:none;
+}
+.parler-orb-wave{
+  position:absolute;z-index:3;inset:0;display:flex;align-items:center;justify-content:center;
+  gap:5px;pointer-events:none;opacity:0;transition:opacity .2s ease;
+}
+.parler-orb-wave i{width:4px;height:22px;border-radius:10px;background:linear-gradient(#fff,#b6e9ff);box-shadow:0 0 9px rgba(171,225,255,.55);transform:scaleY(.3)}
+.parler-status{max-width:min(90%,560px);margin:0;color:#aab8d5;font-size:clamp(11px,.95vw,13px);letter-spacing:.2px}
+.parler-answer{
+  max-width:min(760px,88%);margin:0;padding:0;
+  color:#edf0ff;font-size:clamp(16px,1.55vw,22px);line-height:1.62;
+  white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty;
+}
+.parler-answer:empty{display:none}
+.parler-write-toggle{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:34px;padding:6px 13px;border:1px solid rgba(159,171,216,.14);
+  border-radius:999px;background:rgba(255,255,255,.025);color:#aab8d5;
+  font-size:11px;letter-spacing:.15px;cursor:pointer;transition:all .18s ease;
+}
+.parler-write-toggle:hover{border-color:rgba(173,157,255,.34);background:rgba(151,130,255,.09);color:#f0edff}
+.parler-composer{
+  width:min(680px,100%);padding:13px;border:1px solid rgba(169,178,225,.18);
+  border-radius:18px;background:rgba(13,20,37,.9);box-shadow:0 18px 48px rgba(0,0,0,.28);
+}
+.parler-composer[hidden]{display:none}
+.parler-composer textarea{width:100%;min-height:46px;resize:vertical;border:0;background:transparent;color:var(--text);outline:0;font:14px/1.5 inherit}
+.parler-composer-actions{display:flex;justify-content:flex-end;gap:8px}
+.parler-composer .quick-stop-button:disabled{display:none}
+.parler-composer .quick-send-button{min-height:40px;border:0;border-radius:12px;padding:9px 16px;background:linear-gradient(110deg,#947af0,#57add8);color:white}
+.quick-extra-options{display:none!important}
+#screen-parler .quick-messages:not([hidden]){width:min(720px,94%);max-height:28vh;padding:12px;border:1px solid var(--v19-line);border-radius:16px;background:rgba(13,20,37,.6);overflow:auto}
+.parler-minimal[data-state="listening"] .parler-orb-halo{animation:v19-listening 1.35s ease-in-out infinite}
+.parler-minimal[data-state="thinking"] .parler-orb-core{animation:v19-thinking 1.25s ease-in-out infinite}
+.parler-minimal[data-state="speaking"] .parler-orb-core{animation:v19-speaking .8s ease-in-out infinite}
+.parler-minimal[data-state="listening"] .parler-orb-wave,.parler-minimal[data-state="speaking"] .parler-orb-wave{opacity:.95}
+.parler-minimal[data-state="listening"] .parler-orb-wave i,.parler-minimal[data-state="speaking"] .parler-orb-wave i{animation:v19-wave .62s ease-in-out infinite alternate}
+@keyframes v19-halo{50%{transform:scale(1.035);opacity:.62}}
+@keyframes v19-listening{50%{transform:scale(1.12);box-shadow:0 0 72px rgba(93,173,235,.34)}}
+@keyframes v19-thinking{50%{filter:brightness(1.2);transform:scale(.96)}}
+@keyframes v19-speaking{50%{filter:brightness(1.16);transform:scale(1.045)}}
+@keyframes v19-wave{to{transform:scaleY(1.55)}}
+.v18-history-disclosure .history-section .chat-list{max-height:45vh;overflow:auto}
+
+/* Grand écran : espace respirant, barre stable et orb bien proportionné. */
+@media(min-width:1440px){
+  .app-shell{grid-template-columns:276px minmax(0,1fr)}
+  .main-area{padding-left:42px;padding-right:42px}
+  .topbar{margin-left:-42px;margin-right:-42px;padding-left:42px;padding-right:42px}
+  .parler-orb{width:clamp(330px,25vw,410px);height:clamp(330px,25vw,410px)}
+  .parler-minimal{min-height:calc(100dvh - 120px)}
+  .screen{max-width:1640px}
+}
+/* Tablettes : navigation compacte, commandes respirantes. */
+@media(min-width:761px) and (max-width:1024px){
+  .app-shell{grid-template-columns:82px minmax(0,1fr)}
+  .sidebar{width:82px;padding:18px 9px}
+  .brand{justify-content:center;padding:2px 0 21px}
+  .brand>span:not(.brand-mark),.user-meta,.user-chip>.status-dot{display:none}
+  .nav-group-toggle{justify-content:center;padding:0 8px}
+  .nav-group-label,.nav-group-chevron{display:none}
+  .nav-group-icon{width:31px;height:31px;flex-basis:31px;font-size:17px}
+  .sidebar-bottom .user-chip{justify-content:center;padding:8px 0}
+  .main-area{padding-left:22px;padding-right:22px}
+  .topbar{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px;gap:10px}
+  .section-toolbar{margin-left:auto;max-width:60%;flex-wrap:wrap}
+  .section-toolbar select{max-width:190px}
+  .parler-orb{width:clamp(235px,34vw,310px);height:clamp(235px,34vw,310px)}
+  .device-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Téléphone : un en-tête sur deux lignes, actions accessibles au pouce, panneaux empilés. */
+@media(max-width:760px){
+  .app-shell{display:block;min-height:100dvh}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:min(86vw,305px);height:100dvh;z-index:40;
+    padding:21px 14px 14px;transform:translateX(-105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 20px 70px rgba(0,0,0,.5)}
+  body.sidebar-open .sidebar{transform:translateX(0)}
+  body.sidebar-open:after{content:"";position:fixed;inset:0;z-index:35;background:rgba(2,5,14,.68);backdrop-filter:blur(4px)}
+  .main-area{padding:0 13px calc(22px + env(safe-area-inset-bottom))}
+  .topbar{
+    display:grid;grid-template-columns:40px minmax(0,1fr) auto;
+    grid-template-areas:"menu title actions" "toolbar toolbar toolbar";
+    gap:8px 10px;min-height:64px;height:auto;
+    margin:0 -13px 15px;padding:9px 13px 10px;
+  }
+  #sidebarToggle{grid-area:menu;display:grid;place-items:center;width:39px;height:39px;border-radius:12px}
+  .topbar>div:first-of-type{grid-area:title;min-width:0}
+  .top-eyebrow{font-size:8px;letter-spacing:1.3px}
+  .top-title{margin-top:2px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .section-toolbar{
+    grid-area:toolbar;display:flex;justify-content:flex-start;align-items:center;
+    width:100%;max-width:100%;margin:0;gap:7px;overflow-x:auto;overflow-y:hidden;
+    padding:1px 0 2px;scrollbar-width:none;overscroll-behavior-x:contain;
+  }
+  .section-toolbar::-webkit-scrollbar{display:none}
+  .section-toolbar select{max-width:none;min-width:0;flex:1 0 auto;min-height:39px;font-size:11px}
+  .section-toolbar .new-chat,.section-toolbar .v18-toolbar-button{min-height:39px;flex:0 0 auto}
+  .section-toolbar .v18-history-disclosure{flex:0 0 auto}
+  .top-actions{grid-area:actions;gap:5px;margin:0}
+  .free-pill{display:none}
+  .top-actions .icon-btn{width:37px;height:37px}
+  .screen{width:100%;max-width:100%}
+  .screen-intro{margin:7px 0 17px}
+  .screen-intro h1{font-size:clamp(23px,6.6vw,29px);line-height:1.13}
+  .screen-intro p{font-size:12px;line-height:1.6}
+  .parler-minimal{
+    min-height:calc(100dvh - 136px);gap:14px;
+    justify-content:center;padding:12px 4px calc(18px + env(safe-area-inset-bottom));
+  }
+  .parler-minimal:before{width:min(105vw,540px);top:45%}
+  .parler-orb{width:clamp(215px,68vw,292px);height:clamp(215px,68vw,292px)}
+  .parler-orb-core{width:72%;height:72%}
+  .parler-orb-core img{width:81%;height:81%;padding:5%}
+  .parler-status{font-size:11px;max-width:94%;line-height:1.5}
+  .parler-answer{max-width:94%;font-size:clamp(15px,4.2vw,18px);line-height:1.55}
+  .parler-write-toggle{min-height:36px;font-size:11px}
+  .parler-composer{padding:11px;border-radius:16px}
+  .parler-composer textarea{min-height:50px;font-size:16px}
+  .parler-composer-actions button{min-height:42px}
+  .chat-layout{height:calc(100dvh - 132px);min-height:470px}
+  .chat-head{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding-bottom:10px}
+  .chat-head h2{font-size:18px}
+  .chat-head-actions{justify-content:flex-start;max-width:100%}
+  .chat-advanced-disclosure{width:100%}
+  .chat-advanced-disclosure>summary{min-height:38px}
+  .chat-advanced-panel{display:grid;grid-template-columns:1fr;gap:8px;padding-top:9px}
+  .chat-advanced-panel>.select-control{width:100%;max-width:none}
+  .mode-hint{margin:8px 0;padding:9px 11px;line-height:1.5}
+  .chat-messages{padding:10px 1px 15px}
+  .composer-wrap{padding-bottom:env(safe-area-inset-bottom)}
+  .composer textarea{font-size:16px}
+  .device-grid,.v14-workbench-grid{grid-template-columns:1fr;gap:12px}
+  .device-panel{padding:15px}
+  .arduino-visual-panel{padding:14px;margin-bottom:13px}
+  .arduino-visual-panel .panel-head{align-items:flex-start;flex-direction:column}
+  .arduino-visual-panel #arduinoPlanPlay{width:100%}
+  .arduino-schematic svg{min-height:190px}
+  .arduino-plan-foot{grid-template-columns:1fr;gap:9px}
+  .arduino-plan-foot>div{padding:11px}
+  .arduino-plan-goal{font-size:12px}
+  .settings-grid{grid-template-columns:1fr;gap:12px}
+  .settings-subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .settings-subnav-item{min-height:42px;padding:8px 7px;font-size:10px}
+  .panel{padding:15px;border-radius:16px}
+  .section-toolbar .v18-history-disclosure .history-section{width:min(330px,88vw);right:auto;left:0}
+}
+@media(max-width:390px){
+  .top-title{font-size:14px}
+  .parler-orb{width:clamp(205px,65vw,250px);height:clamp(205px,65vw,250px)}
+  .main-area{padding-left:11px;padding-right:11px}
+  .topbar{margin-left:-11px;margin-right:-11px;padding-left:11px;padding-right:11px}
+  .section-toolbar select{font-size:10px;padding-left:9px;padding-right:25px}
+  .arduino-plan-foot ul{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
