@@ -124,8 +124,12 @@
           </div>
         </div>
         <div class="quick-messages" id="quickMessages" hidden aria-live="polite"></div>
-        <input id="quickVoiceReply" type="checkbox" checked hidden>
-        <button id="quickReplay" type="button" hidden disabled>Réécouter</button>
+        <details class="quick-extra-options" hidden>
+          <summary>Options vocales</summary>
+          <label><input id="quickVoiceReply" type="checkbox" checked> Réponse vocale automatique</label>
+          <button id="quickReplay" type="button" disabled>Réécouter la dernière réponse</button>
+          <div class="quick-suggestions"><button type="button" data-quick-prompt="Donne-moi trois idées originales pour un projet.">Trouver des idées</button></div>
+        </details>
       </div>
     </section>
 
