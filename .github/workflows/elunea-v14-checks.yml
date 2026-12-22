@@ -311,7 +311,7 @@ jobs:
           assert 'Cartesia-Version":"2026-08-14"' in gateway and "locale:selected.locale" in gateway and "fr-FR" in gateway and "fr-CA" in gateway, "Cartesia API version or French locale missing."
           assert "cartesiaTts" in gateway and "freeTierConfirmed" in gateway and "freeTierConfirmed" in v23, "TTS readiness must check explicit free-tier confirmation without exposing credentials."
           assert "audioBase64" in voice and "eluneaCartesiaTtsReady" in voice, "Client audio playback/fallback wiring missing."
-          assert "elunea-v23-private-natural-voice" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw, "Service worker cache omits V23 assets."
+          assert "elunea-v20-provider-lab-design-v22-elunea-v24-natural-voice-private" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw and "'./elunea-v24.js?v=24.0'" in sw, "Service worker cache omits V23/V24 assets."
           assert "quick-private-note" in css and "quick-clear-session" in css, "Privacy control styling missing."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
