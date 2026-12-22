@@ -16,13 +16,42 @@ La détection du port USB et l'identification du modèle sont deux opérations d
 
 Le protocole de communication reste commun, mais les capacités physiques (PWM, ADC, servo, BLE, UART disponibles) et le brochage sont propres à chaque carte. Elunea doit lire les capacités déclarées par le firmware et ne doit pas supposer que toutes les broches ou tous les transports existent.
 
+## Découverte et téléversement par Arduino CLI
+
+Le panneau « Détecter et programmer une carte » utilise device-bridge/bridge.py sur le même ordinateur que le navigateur. Installe Python 3 et Arduino CLI, puis initialise les index et cores nécessaires :
+
+```sh
+arduino-cli core update-index
+arduino-cli board listall --json
+```
+
+Installe ensuite le core du fabricant pour la carte à utiliser. Le format FQBN est `vendor:architecture:board`, avec des options de menu facultatives. La liste affichée par Elunea provient des plateformes/cores disponibles dans l'installation locale d'Arduino CLI ; elle n'est pas une liste figée d'Elunea.
+
+Avant de lancer le pont, définis l'origine exacte du site. Exemple sous macOS/Linux :
+
+```sh
+export ELUNEA_ALLOWED_ORIGIN="https://flavien850.github.io"
+python device-bridge/bridge.py
+```
+
+Sous PowerShell :
+
+```powershell
+$env:ELUNEA_ALLOWED_ORIGIN = "https://flavien850.github.io"
+python device-bridge/bridge.py
+```
+
+Le pont écoute uniquement sur `127.0.0.1:8765` et affiche un jeton temporaire dans le terminal. Colle ce jeton dans Elunea, puis actualise la détection. Le jeton reste en mémoire dans la page et n'est pas enregistré dans le navigateur. Renseigne le FQBN et le port série exacts ; Elunea demande confirmation avant la compilation et le téléversement du firmware universel. Le core doit être installé localement. Un port non détecté automatiquement peut être renseigné manuellement.
+
+Le pont local ne doit jamais être exposé sur le réseau public ou sur une interface réseau ouverte. Ne publie pas le jeton et ne le commite jamais dans Git.
+
 ## Transport USB/UART
 
 USB/UART est le transport universel par défaut. La carte doit présenter un port série au système (USB natif ou convertisseur USB-série). Utiliser un câble USB de données. Le navigateur doit prendre en charge Web Serial ; une origine HTTPS et une autorisation du port sont nécessaires.
 
 ## Bluetooth LE (BLE)
 
-Le bouton BLE d'Elunea cherche le Nordic UART Service (NUS) et non n'importe quel périphérique Bluetooth. Le périphérique doit exposer :
+Le bouton BLE d'Elunea utilise le Nordic UART Service (NUS) par défaut. Il accepte aussi un profil GATT personnalisé lorsque l'utilisateur fournit l'UUID du service, une caractéristique RX inscriptible et une caractéristique TX avec notifications ou indications. L'utilisateur peut choisir de rechercher tous les appareils, même ceux qui n'annoncent pas le service demandé. Le profil NUS standard expose :
 - Service : 6e400001-b5a3-f393-e0a9-e50e24dcca9e
 - RX (écriture depuis l'application) : 6e400002-b5a3-f393-e0a9-e50e24dcca9e
 - TX (notifications vers l'application) : 6e400003-b5a3-f393-e0a9-e50e24dcca9e
@@ -33,7 +62,7 @@ Pour les cartes Arduino prises en charge par la bibliothèque officielle Arduino
 
 L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
 
-Pour une carte sans BLE, relier un module BLE-UART compatible NUS à un UART. Copier firmware/universal_robot/elunea_external_uart_config.example.h en elunea_external_uart_config.h, adapter le type de port et les broches RX/TX, puis activer ELUNEA_ENABLE_EXTERNAL_UART. Si un module utilise des UUID propriétaires au lieu de NUS, son profil GATT devra être ajouté dans l'interface.
+Pour une carte sans BLE, relier un module BLE-UART compatible NUS à un UART. Copier firmware/universal_robot/elunea_external_uart_config.example.h en elunea_external_uart_config.h, adapter le type de port et les broches RX/TX, puis activer ELUNEA_ENABLE_EXTERNAL_UART. Si un module utilise des UUID propriétaires au lieu de NUS, renseigner ses UUID dans « Bluetooth LE · profil personnalisé ». Le protocole série Elunea reste une ligne texte terminée par LF. Un appareil BLE dont le service ou les propriétés de caractéristiques sont incompatibles ne peut pas être piloté sans adaptateur.
 
 ## Bluetooth classique SPP
 
@@ -43,9 +72,9 @@ Un module SPP externe (HC-05/HC-06 selon la version) peut communiquer avec la ca
 
 ## Analogique et brochage
 
-Les alias analogiques A0, A1, etc. ne correspondent pas aux mêmes numéros GPIO selon les cartes. Le firmware universel attend le numéro de broche réel correspondant au profil de la carte. Vérifier le schéma officiel de la carte avant d'utiliser ADC, PWM ou MOTOR. Certains pins sont réservés au flash, au boot, à l'USB/JTAG, à la mémoire ou au convertisseur série.
+Les alias analogiques A0, A1, etc. ne correspondent pas aux mêmes numéros GPIO selon les cartes. Le firmware accepte les alias analogiques A0 à A15 lorsqu'ils sont définis par le core Arduino et les résout en numéros de broches de la variante active. Il expose aussi le nombre de broches/canaux lorsque le core fournit les constantes correspondantes. Vérifier le schéma officiel avant toute utilisation d'ADC, PWM ou MOTOR. Certains pins sont réservés au flash, au boot, à l'USB/JTAG, à la mémoire ou au convertisseur série.
 
-Le firmware doit utiliser les informations de brochage fournies par le core et les capacités déclarées par la carte. Quand il ne peut pas déterminer si une broche est sûre, il doit demander une confirmation ou refuser cette sortie plutôt que deviner. Ne jamais déduire le brochage du seul nom commercial d'une famille.
+Le firmware utilise NUM_DIGITAL_PINS, NUM_ANALOG_INPUTS, les alias A0…A15 et, sur ESP32, les macros de validité GPIO du SoC. Il refuse les broches dont la validité ne peut pas être déterminée. Ces contrôles ne remplacent pas le schéma de la carte : des broches peuvent être réservées au boot, à la mémoire, au bus USB ou à d'autres périphériques. Ne jamais déduire le brochage du seul nom commercial d'une famille.
 
 ## Limites fonctionnelles
 
