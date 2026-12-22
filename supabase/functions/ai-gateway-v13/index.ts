@@ -21,7 +21,7 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
  groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : limites variables selon le modèle et l'organisation.",integrated:true},
  sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
- gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Choisir exclusivement un modèle marqué Free Tier dans AI Studio ; certains modèles et outils sont facturés.",integrated:true},
+ gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Texte et vision selon modèle Free Tier. Pour analyser PDF/audio/vidéo, ajouter aussi GEMINI_MULTIMODAL_CONFIRMED=true après vérification du modèle et du quota.",integrated:true},
  cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
  aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true}
 };
@@ -35,7 +35,7 @@ function config(){
  const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
  const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
- const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:e.get("GEMINI_MODEL")};
+ const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
  const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
  c.aihorde={key:e.get("AIHORDE_API_KEY")||"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
  return c;
@@ -52,18 +52,22 @@ async function reserve(userId:string,id:string){
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
 }
-function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||"").join("\n");return "";}
-function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"));}
-function clean(messages:any[]){if(!Array.isArray(messages))throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,6):""}));}
-function classify(messages:any[]){const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
+function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||p?.name||"").join("\n");return "";}
+function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"||(x.type==="input_file"&&String(x.mimeType||"").startsWith("image/"))));}
+function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="input_file"&&/^(application\/pdf|audio\/|video\/)/i.test(String(x.mimeType||""))));}
+function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
+function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
   if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
-  if(task==="vision"&&!["nvidia","aihorde"].includes(preference))throw new Error("La vision est disponible uniquement sur les routes NVIDIA ou les modèles AI Horde compatibles.");
+  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
+  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
+  if(task==="vision"&& !["nvidia","aihorde","gemini"].includes(preference))throw new Error("La vision est indisponible sur ce fournisseur.");
   return [preference];
  }
- const order=task==="vision"?["nvidia","aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere","aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"];
- return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?2:3));
+ if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere","aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"];
+ return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
@@ -90,6 +94,19 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   headers["X-Title"]="Elunea";
  }
  await reserve(userId,id);
+ if(id==="gemini"&&(hasImage(messages)||hasNativeMedia(messages))){
+  if(!p.multimodal)throw new Error("Vision et fichiers Gemini désactivés tant que GEMINI_MULTIMODAL_CONFIRMED=true n'est pas configuré.");
+  const contents=messages.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
+   if(part.type==="input_file")return {inlineData:{mimeType:part.mimeType,data:part.data}};
+   if(part.type==="image_url"){const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new Error("Image base64 non valide.");return {inlineData:{mimeType:match[1],data:match[2]}};}
+   return {text:String(part.text||"")};
+  })}));
+  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:system?{parts:[{text:system}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
+  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini multimodal HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
+  const nativeData=JSON.parse(nativeRaw),nativeText=(nativeData?.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").filter(Boolean).join("\n");
+  if(!nativeText)throw new Error("Réponse vide de Gemini multimodal.");
+  return {provider:id,providerLabel:META[id].name,model:p.model,text:nativeText};
+ }
  const response=await fetch(p.url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
  const data=JSON.parse(raw),text=data?.choices?.[0]?.message?.content||"";
@@ -133,7 +150,29 @@ async function status(userId:string){
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length};
+ const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+}
+function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
+function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
+async function tripoCreate(userId:string,body:any){
+ const key=tripoAuth(userId),model=String(body.model||"v3.1-20260211");
+ if(!["v3.1-20260211","v3.5-20261108"].includes(model))throw new Error("Version Tripo non autorisée.");
+ const prompt=String(body.prompt||"").trim();if(prompt.length<8||prompt.length>1024)throw new Error("La description 3D doit contenir entre 8 et 1 024 caractères.");
+ const texture=body.texture===true,price=tripoPrice(model,texture);
+ if(body.confirmCost!==true||Number(body.confirmedCostUsd)!==price)throw new Error("Confirmation du coût manquante ou incorrecte.");
+ const response=await fetch("https://openapi.tripo3d.ai/v3/generation/text-to-model",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({prompt,model,texture,pbr:texture}),signal:AbortSignal.timeout(30000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Tripo HTTP "+response.status+": "+raw.slice(0,280));
+ const data=JSON.parse(raw);if(data?.code!==0||!data?.data?.task_id)throw new Error("Tripo n'a pas créé de tâche : "+String(data?.message||data?.msg||"réponse invalide").slice(0,240));
+ return {ok:true,taskId:String(data.data.task_id),model,costUsd:price,texture};
+}
+async function tripoTask(userId:string,body:any){
+ const key=tripoAuth(userId),taskId=String(body.taskId||"");
+ if(!/^[A-Za-z0-9-]{10,64}$/.test(taskId))throw new Error("Identifiant de tâche Tripo invalide.");
+ const response=await fetch("https://openapi.tripo3d.ai/v3/tasks/"+encodeURIComponent(taskId),{headers:{"Authorization":"Bearer "+key},signal:AbortSignal.timeout(20000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Tripo tâche HTTP "+response.status+": "+raw.slice(0,260));
+ const payload=JSON.parse(raw),d=payload?.data||{};
+ return {taskId,status:String(d.status||"unknown"),progress:Number(d.progress||0),modelUrl:d.output?.model_url||null,renderedImageUrl:d.output?.rendered_image_url||null,error:d.status==="failed"?String(d.message||d.error||"Échec du rendu Tripo.").slice(0,240):null};
 }
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
@@ -147,6 +186,8 @@ Deno.serve(async(req:Request)=>{
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
   if(action==="providers")return json(await status(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
+  if(action==="tripo_create")return json(await tripoCreate(user.id,body));
+  if(action==="tripo_task")return json(await tripoTask(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
   if(action==="analysis")return json(await analysis(user.id,body));
   if(action==="team")return json(await team(user.id,body));

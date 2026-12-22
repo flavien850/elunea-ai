@@ -508,8 +508,8 @@ async function runTeamPage() {
   } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
   finally {$('runTeam').disabled=false;}
 }
-async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
-  const id=uid(); const localItem={id,title,kind,content:content||'',fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',created_at:new Date().toISOString()};
+async function saveCreation({title,kind,blob,content,fileName,mimeType,previewText}) {
+  const id=uid(); const metadata={fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',previewText:String(previewText||'').slice(0,24000)}; const localItem={id,title,kind,content:content||'',fileName:fileName||'',mimeType:mimeType||blob?.type||'text/plain',metadata,created_at:new Date().toISOString()};
   if(user && supa) {
     let storagePath=null;
     try {
@@ -518,7 +518,7 @@ async function saveCreation({title,kind,blob,content,fileName,mimeType}) {
       storagePath=`${user.id}/${id}/${id}.${ext}`;
       const {error:uploadError}=await supa.storage.from(BUCKET).upload(storagePath,payload,{contentType:mimeType||payload.type||'application/octet-stream',upsert:false});
       if(uploadError)throw uploadError;
-      const {error:insertError}=await supa.from('aelys_creations').insert({id,user_id:user.id,title,kind,storage_path:storagePath,content:null,metadata:{fileName:fileName||'',mimeType:mimeType||payload.type||''}});
+      const {error:insertError}=await supa.from('aelys_creations').insert({id,user_id:user.id,title,kind,storage_path:storagePath,content:null,metadata:{...metadata,mimeType:mimeType||payload.type||''}});
       if(insertError)throw insertError;
       toast('Création enregistrée dans la bibliothèque cloud.');
       return id;
@@ -547,13 +547,14 @@ async function loadLibrary() {
     if(user&&supa&&item.storage_path){const {data}=await supa.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);url=data?.signedUrl||null;}
     else if(typeof item.content==='string' && (item.content.startsWith('data:')||item.content.startsWith('http')))url=item.content;
     else if(item.content){url=URL.createObjectURL(new Blob([item.content],{type:item.mimeType||'text/plain'}));libraryPreviewUrls.push(url);}
-    const card=document.createElement('article');card.className='library-card';const preview=document.createElement('div');preview.className='library-preview';
+    const card=document.createElement('article');card.className='library-card';card.dataset.previewUrl=url||'';card.dataset.mime=mime;card.dataset.fileName=item.metadata?.fileName||item.fileName||item.title||'fichier';card.dataset.previewText=String(item.metadata?.previewText||'').slice(0,24000);const preview=document.createElement('div');preview.className='library-preview';
     const mime=item.metadata?.mimeType||item.mimeType||'';
     if(url&&mime.startsWith('image/')){const img=document.createElement('img');img.src=url;img.alt=item.title||'Image';preview.append(img);}
     else if(url&&mime.startsWith('video/')){const video=document.createElement('video');video.src=url;video.controls=true;preview.append(video);}
     else if(url&&mime.startsWith('audio/')){const audio=document.createElement('audio');audio.src=url;audio.controls=true;preview.append(audio);}
     else preview.textContent=({pdf:'PDF',html:'HTML',code:'</>',image:'▧',video:'▶',audio:'♫',model:'3D'})[item.kind]||'FICHIER';
     const info=document.createElement('div');info.className='library-info';const title=document.createElement('b');title.textContent=item.title||'Sans titre';const date=document.createElement('small');date.textContent=`${item.kind||'fichier'} · ${new Date(item.created_at||Date.now()).toLocaleDateString('fr-FR')}`;const actions=document.createElement('div');actions.className='button-row';
+    if(url||item.metadata?.previewText){const view=document.createElement('button');view.className='btn secondary';view.type='button';view.textContent='Visualiser';view.dataset.eluneaPreview='true';actions.append(view);}
     if(url){const open=document.createElement('button');open.className='btn secondary';open.textContent='Ouvrir';open.onclick=()=>window.open(url,'_blank','noopener');actions.append(open);}
     if(!item.storage_path && item.content){const download=document.createElement('button');download.className='btn secondary';download.textContent='Télécharger';download.onclick=()=>downloadData(item.fileName||item.title||'creation.txt',item.content,mime||'text/plain');actions.append(download);}
     info.append(title,date,actions);card.append(preview,info);root.append(card);

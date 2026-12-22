@@ -1,0 +1,352 @@
+/* Elunea V22 — multimodal files, previews and pay-per-generation 3D. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const objectUrls = new Set();
+    let geminiMediaReady = false;
+  let tripoReady = false;
+  let tripoBusy = false;
+  const MAX_FILES = 5, MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
+  const TEXT_LIMIT = 24000;
+  window.__eluneaV22PendingMedia = [];
+
+  const extOf = name => String(name || '').split('.').pop().toLowerCase();
+  const safeMime = file => file.type || ({
+    pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    glb:'model/gltf-binary',gltf:'model/gltf+json',obj:'model/obj',stl:'model/stl',ply:'application/octet-stream',
+    fbx:'application/octet-stream',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm'
+  })[extOf(file.name)] || 'application/octet-stream';
+  const toastV22 = message => { if(typeof toast==='function')toast(message); else console.info(message); };
+  const makeUrl = blob => { const url=URL.createObjectURL(blob); objectUrls.add(url); return url; };
+  const dataUrl = blob => new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsDataURL(blob);});
+  const base64 = value => String(value).split(',')[1] || '';
+  const queuedBytes = () => (window.__eluneaV22PendingMedia||[]).reduce((sum,part)=>sum+(part.type==='image_url'?Math.ceil(String(part.image_url?.url||'').length*.75):Math.ceil(String(part.data||'').length*.75)),0);
+  const isTextLike = ext => ['txt','md','markdown','csv','json','html','htm','css','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','xml','yaml','yml','log','ini','toml','sh','bash','c','h','cpp','hpp','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf'].includes(ext);
+  const decodeXml = value => {const doc=new DOMParser().parseFromString(value,'application/xml');return [...doc.getElementsByTagName('*')].filter(n=>n.localName==='t').map(n=>n.textContent||'').join(' ');};
+  async function extractOffice(file,ext) {
+    if(!window.JSZip)throw new Error('Le lecteur Office ne s’est pas chargé.');
+    const zip=await JSZip.loadAsync(file), paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
+    const unpacked=paths.reduce((sum,path)=>sum+Number(zip.files[path]?._data?.uncompressedSize||0),0);
+    if(unpacked>4*1024*1024)throw new Error('Document Office trop volumineux après décompression (limite 4 Mo).');
+    let targets=[];
+    if(ext==='docx')targets=paths.filter(p=>p==='word/document.xml'||/^word\/(header|footer)\d*\.xml$/.test(p));
+    if(ext==='pptx')targets=paths.filter(p=>/^ppt\/slides\/slide\d+\.xml$/.test(p)).sort();
+    if(ext==='xlsx')targets=paths.filter(p=>p==='xl/sharedStrings.xml'||/^xl\/worksheets\/sheet\d+\.xml$/.test(p)).sort();
+    if(['odt','ods','odp'].includes(ext))targets=paths.filter(p=>p==='content.xml');
+    if(!targets.length)throw new Error('Aucun texte Office standard détecté dans ce fichier.');
+    let output='';
+    for(const path of targets.slice(0,40)){
+      const xml=await zip.file(path).async('text');
+      const text=decodeXml(xml) || xml.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+      output+='\n'+path+':\n'+text;
+      if(output.length>=TEXT_LIMIT)break;
+    }
+    return output.slice(0,TEXT_LIMIT);
+  }
+  async function extractPdf(file) {
+    if(!window.pdfjsLib)throw new Error('Le lecteur PDF ne s’est pas chargé.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    const pages=Math.min(pdf.numPages,30);let text='';
+    for(let i=1;i<=pages;i++){
+      const page=await pdf.getPage(i),content=await page.getTextContent();
+      text+='\n[Page '+i+'] '+content.items.map(item=>item.str||'').join(' ');
+      if(text.length>=TEXT_LIMIT)break;
+    }
+    if(pdf.numPages>pages)text+='\n[Document tronqué : '+pages+' pages extraites sur '+pdf.numPages+'.]';
+    if(!text.trim())throw new Error('Aucun texte PDF extractible (document probablement numérisé). Une analyse multimodale est requise.');
+    return text.slice(0,TEXT_LIMIT);
+  }
+  async function extractZip(file) {
+    if(!window.JSZip)throw new Error('Le lecteur ZIP ne s’est pas chargé.');
+    const zip=await JSZip.loadAsync(file), paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
+    const unpacked=paths.reduce((sum,path)=>sum+Number(zip.files[path]?._data?.uncompressedSize||0),0);
+    if(unpacked>8*1024*1024)throw new Error('Archive ZIP trop volumineuse après décompression (limite 8 Mo).');
+    const allowed=paths.filter(p=>isTextLike(extOf(p))).slice(0,12);
+    let output='';
+    for(const path of allowed){
+      const entry=zip.file(path);if(!entry)continue;
+      const text=await entry.async('text');
+      output+='\n--- '+path+' ---\n'+text.slice(0,Math.max(0,TEXT_LIMIT-output.length));
+      if(output.length>=TEXT_LIMIT)break;
+    }
+    if(!output.trim())throw new Error('Aucun fichier texte reconnu dans cette archive ZIP.');
+    return output.slice(0,TEXT_LIMIT);
+  }
+  async function compressImage(file) {
+    const bitmap=await createImageBitmap(file);
+    if(bitmap.width*bitmap.height>40000000){bitmap.close?.();throw new Error('Image de trop grande résolution : réduis-la avant de la joindre.');}
+    const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+    return canvas.toDataURL('image/jpeg',.82);
+  }
+  function kindFor(file,ext,mime) {
+    if(mime.startsWith('image/'))return 'image';
+    if(mime.startsWith('video/'))return 'video';
+    if(mime.startsWith('audio/'))return 'audio';
+    if(ext==='pdf')return 'pdf';
+    if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext))return 'model';
+    if(['docx','xlsx','pptx','odt','ods','odp','rtf'].includes(ext))return 'document';
+    if(ext==='zip')return 'archive';
+    if(isTextLike(ext))return 'code';
+    return 'file';
+  }
+  function showAttached(files) {
+    const root=$('attachedFiles');if(!root)return;
+    root.replaceChildren();
+    for(const item of files){
+      const chip=document.createElement('span');chip.className='v22-attachment-chip';
+      chip.textContent=item.name+' · '+item.kind;
+      if(item.url){
+        const view=document.createElement('button');view.type='button';view.textContent='Voir';
+        view.addEventListener('click',()=>openAsset(item.name,item.mime,item.url,item.previewText||''));
+        chip.append(' ',view);
+      }
+      root.append(chip);
+    }
+  }
+  async function processChatFiles(files) {
+    if(!Array.isArray(files)||!files.length)return;
+    if(!Array.isArray(window.__eluneaV22PendingMedia))window.__eluneaV22PendingMedia=[];
+    const existing=Array.isArray(attachments)?attachments.length:0;
+    let used=0;const processed=[];
+    for(const file of files.slice(0,MAX_FILES)){
+      if(existing+processed.length>=MAX_FILES){toastV22('Limite de cinq fichiers joints par message.');break;}
+      if(file.size>MAX_FILE_BYTES){toastV22(file.name+' dépasse 10 Mo : non joint au message.');continue;}
+      used+=file.size;if(used>20*1024*1024){toastV22('Limite totale de 20 Mo par sélection atteinte.');break;}
+      const ext=extOf(file.name),mime=safeMime(file),kind=kindFor(file,ext,mime);
+      let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',url=makeUrl(file);
+      try{
+        if(isTextLike(ext)){
+          previewText=await file.text();
+          if(ext==='rtf')previewText=previewText.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
+          previewText=previewText.slice(0,TEXT_LIMIT);content='FICHIER '+file.name+'\n'+previewText;
+        }else if(ext==='docx'||ext==='xlsx'||ext==='pptx'){
+          previewText=await extractOffice(file,ext);content='DOCUMENT '+file.name+'\n'+previewText;
+        }else if(ext==='pdf'){
+          try{previewText=await extractPdf(file);content='DOCUMENT PDF '+file.name+'\n'+previewText;}catch(error){previewText='Extraction de texte impossible : '+error.message;}
+          if(geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});}
+        }else if(mime.startsWith('image/')){
+          const imageData=await compressImage(file);
+          const imageBytes=Math.ceil(imageData.length*.75);
+          if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
+          else content+=' [Image archivée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
+        }else if((mime.startsWith('audio/')||mime.startsWith('video/'))&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
+          window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
+          content='FICHIER MULTIMÉDIA '+file.name+' : transmis à Gemini pour analyse.';
+        }else if(ext==='zip'){
+          try{previewText=await extractZip(file);content='ARCHIVE '+file.name+'\n'+previewText;}catch(error){content+=' '+error.message;}
+        }else if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext)){
+          content='MODÈLE 3D '+file.name+' : fichier joint et visualisable dans Elunea. Le modèle de langage reçoit son nom et son format, pas le maillage brut.';
+        }else{
+          content+=' Le contenu binaire de ce format n’est pas encore interprété par le modèle.';
+        }
+      }catch(error){content+=' Analyse du fichier impossible : '+(error?.message||'erreur de lecture');}
+      const record={name:file.name,kind,mime,url,previewText};
+      processed.push(record);
+      if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText});
+      try{
+        if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        else if(file.size<=2500000&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+      }catch(error){console.warn('V22 library save:',error);}
+    }
+    if(processed.length){showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];}
+    const skippedNative=processed.filter(item=>['audio','video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
+    if(skippedNative.length&&skippedNative.some(item=>item.kind==='audio'||item.kind==='video'))toastV22('Certains sons/vidéos sont joints mais ne seront pas analysés par l’IA tant que Gemini multimodal n’est pas activé ou si le lot dépasse 3 Mo.');
+    if(user&&typeof loadLibrary==='function')loadLibrary();
+  }
+  function openAsset(name,mime,url,previewText='') {
+    const root=$('eluneaAssetViewer'),body=$('eluneaAssetBody'),title=$('eluneaAssetTitle'),download=$('eluneaAssetDownload');
+    if(!root||!body)return;
+    title.textContent=name;download.href=url||'#';download.download=name;body.replaceChildren();
+    const ext=extOf(name);
+    if(mime.startsWith('image/')){const node=document.createElement('img');node.src=url;node.alt=name;body.append(node);}
+    else if(mime.startsWith('video/')){const node=document.createElement('video');node.src=url;node.controls=true;node.playsInline=true;body.append(node);}
+    else if(mime.startsWith('audio/')){const node=document.createElement('audio');node.src=url;node.controls=true;body.append(node);}
+    else if(mime==='application/pdf'||ext==='pdf'){const node=document.createElement('iframe');node.src=url;node.title=name;body.append(node);}
+    else if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext)){
+      const host=document.createElement('div');host.className='v22-modal-3d';body.append(host);
+      if(window.EluneaV22Viewer?.loadUrl)window.EluneaV22Viewer.loadUrl(url,name,host).catch(error=>{host.textContent='Aperçu 3D impossible : '+error.message;});
+      else host.textContent='Le visualiseur 3D est en cours de chargement.';
+    }else if(previewText){
+      const pre=document.createElement('pre');pre.textContent=previewText;body.append(pre);
+    }else{
+      const info=document.createElement('p');info.textContent='Aperçu intégré indisponible pour ce type de fichier. Utilise le bouton Télécharger pour l’ouvrir dans une application compatible.';body.append(info);
+    }
+    root.hidden=false;document.body.classList.add('v22-viewer-open');
+    $('eluneaAssetClose')?.focus();
+  }
+  function closeAsset(){const root=$('eluneaAssetViewer');if(root)root.hidden=true;document.body.classList.remove('v22-viewer-open');$('eluneaAssetBody')?.replaceChildren();}
+  function tripoPrice(model,texture){return model==='v3.5-20261108'?(texture?0.40:0.30):(texture?0.20:0.10);}
+  function updateTripoUi(){
+    const status=$('tripo3dStatus'),badge=$('tripo3dBadge'),button=$('tripo3dGenerate');
+    if(button)button.disabled=!tripoReady||tripoBusy;
+    if(status)status.textContent=tripoReady?'Connecteur 3D prêt · une confirmation est requise avant chaque génération.':'Connecteur non configuré · renseigne TRIPO_API_KEY et TRIPO_ALLOWED_USER_ID dans Supabase.';
+    if(badge){badge.textContent=tripoReady?'Prêt · paiement à la tâche':'À configurer';badge.className='state-tag '+(tripoReady?'active':'pending');}
+  }
+  function refreshTripoCost(){
+    const model=$('tripo3dModel')?.value||'v3.1-20260211',texture=$('tripo3dTexture')?.value==='true';
+    const price=tripoPrice(model,texture);
+    if($('tripo3dCost'))$('tripo3dCost').textContent='$'+price.toFixed(2)+' USD';
+    return price;
+  }
+  async function generateTripo(){
+    if(tripoBusy||!tripoReady||!user)return;
+    const prompt=$('tripo3dPrompt')?.value.trim()||'';
+    if(prompt.length<8)return toastV22('Décris ton modèle en au moins huit caractères.');
+    const model=$('tripo3dModel').value,texture=$('tripo3dTexture').value==='true',price=refreshTripoCost();
+    const modelName=model==='v3.5-20261108'?'H3.5 (Preview)':'H3.1';
+    const message='Confirmer la génération 3D avec Tripo ?\n\nModèle : '+modelName+'\nTextures : '+(texture?'oui':'non')+'\nCoût estimé : $'+price.toFixed(2)+' USD\n\nCette somme sera débitée du solde API Tripo, pas du quota IA gratuit d’Elunea.';
+    if(!window.confirm(message))return;
+    tripoBusy=true;updateTripoUi();
+    $('tripo3dResult').hidden=true;$('tripo3dProgress').textContent='Envoi de la demande…';
+    try{
+      const created=await gateway({action:'tripo_create',prompt,model,texture,confirmCost:true,confirmedCostUsd:price});
+      $('tripo3dProgress').textContent='Tâche Tripo créée · suivi en cours…';
+      let result=null;
+      for(let attempt=0;attempt<90;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,3000));
+        result=await gateway({action:'tripo_task',taskId:created.taskId});
+        $('tripo3dProgress').textContent='Tripo · '+result.status+' · '+Math.min(100,Math.max(0,result.progress||0))+' %';
+        if(result.status==='success')break;
+        if(['failed','cancelled','canceled'].includes(result.status))throw new Error(result.error||'La génération 3D a échoué.');
+      }
+      if(!result?.modelUrl)throw new Error('Le rendu Tripo n’est pas arrivé dans le délai de suivi. Consulte la tâche Tripo et réessaie sans recréer de génération.');
+      $('tripo3dDownload').href=result.modelUrl;
+      $('tripo3dResultMeta').textContent=modelName+' · '+(texture?'avec texture':'sans texture')+' · tâche '+created.taskId;
+      $('tripo3dModelViewer').src=result.modelUrl;
+      if(result.renderedImageUrl){$('tripo3dRender').src=result.renderedImageUrl;$('tripo3dRender').hidden=false;}
+      $('tripo3dResult').hidden=false;$('tripo3dProgress').textContent='Modèle généré. Télécharge le GLB pour le conserver : le lien du fournisseur est temporaire.';
+      try{
+        const response=await fetch(result.modelUrl);if(response.ok){const blob=await response.blob();await saveCreation({title:'Modele-3D-Elunea-'+Date.now()+'.glb',kind:'model',blob,fileName:'modele-elunea.glb',mimeType:'model/gltf-binary'});if(typeof loadLibrary==='function')loadLibrary();}
+      }catch(error){console.warn('Tripo archive:',error);}
+      addTask?.('Modèle 3D généré',modelName+' · $'+price.toFixed(2)+' USD','Réussie');
+    }catch(error){$('tripo3dProgress').textContent='Génération non terminée : '+(error?.message||'erreur inconnue');toastV22('Tripo : '+(error?.message||'erreur inconnue'));}
+    finally{tripoBusy=false;updateTripoUi();}
+  }
+
+  const CODE_EXTENSIONS={html:'html',htm:'html',css:'css',scss:'scss',js:'js',javascript:'js',ts:'ts',typescript:'ts',jsx:'jsx',tsx:'tsx',py:'py',python:'py',json:'json',csv:'csv',sql:'sql',xml:'xml',svg:'svg',scad:'scad',yaml:'yaml',yml:'yaml',toml:'toml',bash:'sh',sh:'sh',md:'md',markdown:'md',text:'txt',txt:'txt'};
+  async function saveAssistantOutput(message,extension='md',name='reponse-elunea'){
+    const ext=CODE_EXTENSIONS[String(extension||'').toLowerCase()]||'md';
+    const filename=(typeof safeFilename==='function'?safeFilename(name):'reponse-elunea')+'.'+ext;
+    const mime=({html:'text/html',css:'text/css',js:'text/javascript',ts:'text/plain',py:'text/x-python',json:'application/json',csv:'text/csv',sql:'text/plain',xml:'application/xml',svg:'image/svg+xml',md:'text/markdown',yaml:'text/yaml',toml:'text/plain',sh:'text/plain',txt:'text/plain',scad:'text/plain'})[ext]||'text/plain';
+    const blob=new Blob([message],{type:mime+';charset=utf-8'});
+    await saveCreation({title:filename,kind:ext==='svg'?'image':'document',blob,fileName:filename,mimeType:mime,previewText:String(message).slice(0,TEXT_LIMIT)});
+    if(typeof loadLibrary==='function')await loadLibrary();
+    toastV22(filename+' enregistré dans la Bibliothèque.');
+  }
+  function installAssistantExport(){
+    if(typeof window.renderMessages!=='function'||window.renderMessages.__v22)return false;
+    const base=window.renderMessages;
+    const wrapped=function(){
+      base();
+      const chat=typeof currentChat==='function'?currentChat():null;
+      const root=$('chatMessages');
+      if(!root||!chat)return;
+      const assistant=chat.messages.map((message,index)=>({message,index})).filter(entry=>entry.message.role==='assistant');
+      const nodes=root.querySelectorAll('.message:not(.user)');
+      nodes.forEach((node,position)=>{
+        const entry=assistant[position];if(!entry||node.querySelector('.v22-output-actions'))return;
+        const actions=document.createElement('div');actions.className='v22-output-actions';
+        const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='Enregistrer la réponse (.md)';
+        save.addEventListener('click',()=>saveAssistantOutput(entry.message.content||'','md','elunea-reponse-'+(position+1)).catch(error=>toastV22('Enregistrement impossible : '+error.message)));
+        actions.append(save);
+        const blocks=[...String(entry.message.content||'').matchAll(/[\u0060]{3}([a-zA-Z0-9_+#.-]*)[^\S\r\n]*\r?\n([\s\S]*?)[\u0060]{3}/g)];
+        blocks.slice(0,8).forEach((match,index)=>{
+          const ext=CODE_EXTENSIONS[String(match[1]||'txt').toLowerCase()]||'txt';
+          const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Sauver '+ext.toUpperCase();
+          button.addEventListener('click',()=>saveAssistantOutput(match[2],ext,'elunea-fichier-'+(index+1)).catch(error=>toastV22('Enregistrement impossible : '+error.message)));
+          actions.append(button);
+        });
+        node.append(actions);
+      });
+    };
+    wrapped.__v22=true;window.renderMessages=wrapped;return true;
+  }
+  function attachGateway(){
+    if(typeof window.gateway!=='function'||window.gateway.__v22)return false;
+    const base=window.gateway;
+    const wrapped=async payload=>{
+      const action=payload?.action;
+      let next=payload;
+      if(['chat','analysis','team','pingpong'].includes(action)&&window.__eluneaV22PendingMedia.length){
+        const messages=(payload.messages||[]).map(message=>({...message}));
+        let index=-1;for(let i=messages.length-1;i>=0;i--)if(messages[i].role==='user'){index=i;break;}
+        if(index>=0){
+          const current=messages[index].content;
+          const parts=typeof current==='string'?[{type:'text',text:current}]:Array.isArray(current)?[...current]:[{type:'text',text:''}];
+          messages[index]={...messages[index],content:[...parts,...window.__eluneaV22PendingMedia]};
+          next={...payload,messages};
+        }
+        window.__eluneaV22PendingMedia=[];
+      }
+      const result=await base(next);
+      if(action==='providers'){
+        geminiMediaReady=result.geminiMultimodal===true;
+        tripoReady=result.tripo3d?.ready===true;
+        updateTripoUi();
+        const note=$('studioStatus');
+        if(note&&geminiMediaReady)note.textContent='Analyse multimodale Gemini activée : PDF, images, audio et vidéo compatibles.';
+      }
+      return result;
+    };
+    wrapped.__v22=true;window.gateway=wrapped;return true;
+  }
+  function init() {
+    installAssistantExport();
+    attachGateway();
+    const chatInput=$('chatFileInput');
+    if(chatInput)chatInput.onchange=async event=>{
+      await processChatFiles([...event.target.files]);event.target.value='';
+      const box=$('chatInput');if(box)box.focus();
+    };
+    $('eluneaAssetClose')?.addEventListener('click',closeAsset);
+    $('eluneaAssetViewer')?.addEventListener('click',event=>{if(event.target.id==='eluneaAssetViewer')closeAsset();});
+    window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eluneaAssetViewer')?.hidden)closeAsset();});
+    $('libraryGrid')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-elunea-preview]');if(!button)return;
+      const card=button.closest('.library-card');if(!card)return;
+      openAsset(card.dataset.fileName||'Fichier',card.dataset.mime||'',card.dataset.previewUrl||'',card.dataset.previewText||'');
+    });
+    const mediaUpload=$('mediaUpload');
+    if(mediaUpload)mediaUpload.onchange=async event=>{
+      for(const file of [...event.target.files]){
+        const mime=safeMime(file),ext=extOf(file.name),kind=kindFor(file,ext,mime),url=makeUrl(file);
+        let previewText='';
+        try{
+          if(isTextLike(ext))previewText=(await file.text()).slice(0,TEXT_LIMIT);
+          else if(['docx','xlsx','pptx'].includes(ext))previewText=await extractOffice(file,ext);
+          else if(ext==='pdf')previewText=await extractPdf(file);
+        }catch(error){previewText='Aperçu du texte indisponible : '+error.message;}
+        if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        const card=document.createElement('div');card.className='media-file v22-media-file';
+        const label=document.createElement('span');label.textContent=file.name+' · '+kind;
+        const view=document.createElement('button');view.type='button';view.className='btn secondary';view.textContent='Visualiser';view.addEventListener('click',()=>openAsset(file.name,mime,url,previewText));
+        card.append(label,view);$('mediaPreview')?.append(card);
+      }
+      if(user&&typeof loadLibrary==='function')loadLibrary();
+      event.target.value='';
+    };
+    const modelUpload=$('modelUpload');
+    if(modelUpload)modelUpload.onchange=event=>{
+      const file=event.target.files[0];if(file){showStudioTab('three');if(['glb','gltf'].includes(extOf(file.name))&&$('modelViewer')){$('modelViewer').hidden=false;$('eluneaUniversal3DViewer').hidden=true;const url=makeUrl(file);$('modelViewer').src=url;$('modelStatus').textContent='Modèle chargé : '+file.name+'.';}else if(window.EluneaV22Viewer?.loadFile){$('modelViewer').hidden=true;$('eluneaUniversal3DViewer').hidden=false;window.EluneaV22Viewer.loadFile(file,$('eluneaUniversal3DViewer')).then(()=>{$('modelStatus').textContent='Modèle chargé : '+file.name+'. Rotation, zoom et déplacement activés.';}).catch(error=>{$('modelStatus').textContent='Aperçu impossible : '+error.message;});}}
+      event.target.value='';
+    };
+    $('tripo3dGenerate')?.addEventListener('click',generateTripo);
+    $('tripo3dModel')?.addEventListener('change',refreshTripoCost);
+    $('tripo3dTexture')?.addEventListener('change',refreshTripoCost);
+    $('tripo3dReset')?.addEventListener('click',()=>{$('tripo3dPrompt').value='';$('tripo3dProgress').textContent='';$('tripo3dResult').hidden=true;});
+    refreshTripoCost();updateTripoUi();
+    const settingsNote=$('studioStatus');
+    if(settingsNote)settingsNote.textContent='Chat : texte, bureautique, PDF, images et médias compatibles. Les fichiers non pris en charge restent téléchargeables depuis la bibliothèque.';
+    if(window.gateway?.__v22!==true){
+      let attempts=0;const timer=setInterval(()=>{attempts++;if(attachGateway()||attempts>30)clearInterval(timer);},100);
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  window.addEventListener('pagehide',()=>{for(const url of objectUrls)URL.revokeObjectURL(url);objectUrls.clear();});
+  window.EluneaV22={openAsset,closeAsset,processChatFiles};
+})();
