@@ -372,3 +372,64 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   body.sidebar-open .nav-group .new-chat{justify-content:flex-start;padding:9px 11px;font-size:12px}
   body.sidebar-open .nav-group[data-nav-group="chat"].is-open>.history-section{display:flex}
 }
+
+ 
+/* V17 — la rubrique Parler devient l'écran d'entrée de l'application. */
+#screen-parler .quick-layout{min-height:calc(100dvh - 112px)}
+#screen-parler .quick-heading h1{font-size:clamp(28px,3.8vw,42px)}
+#screen-parler .quick-voice-card{min-height:255px}
+#screen-parler .quick-transcript{font-size:clamp(13px,1.35vw,16px)}
+#screen-parler .quick-composer-wrap{margin-top:auto}
+#screen-parler .quick-composer-wrap textarea{min-height:52px;font-size:16px}
+#screen-parler .quick-send-button{min-width:112px}
+.settings-subnav{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+  margin:16px 0 14px;
+  padding:7px;
+  border:1px solid rgba(151,164,215,.15);
+  border-radius:14px;
+  background:rgba(13,19,36,.48);
+}
+.settings-subnav-item{
+  min-height:38px;
+  padding:8px 13px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:#aab4d0;
+  font-size:11px;
+  font-weight:650;
+}
+.settings-subnav-item:hover{background:rgba(151,164,215,.08);color:#fff}
+.settings-subnav-item.active{
+  color:#fff;
+  border-color:rgba(164,140,255,.25);
+  background:linear-gradient(100deg,rgba(147,119,255,.19),rgba(78,182,225,.09));
+}
+.settings-panel[hidden]{display:none!important}
+.settings-grid .settings-panel{min-width:0}
+.settings-option{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:12px 0;
+  border-top:1px solid rgba(151,164,215,.13);
+  color:var(--text);
+  font-size:12px;
+}
+.settings-option>span{display:flex;flex-direction:column;gap:4px}
+.settings-option small{max-width:520px;color:var(--muted);font-size:10px;line-height:1.45}
+.settings-option select{min-width:132px}
+.settings-option input[type="checkbox"]{width:19px;height:19px;flex:0 0 auto;accent-color:#9b80f3}
+@media(max-width:600px){
+  #screen-parler .quick-layout{min-height:calc(100dvh - 92px)}
+  #screen-parler .quick-voice-card{min-height:0}
+  .settings-subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settings-subnav-item{width:100%}
+  .settings-option{align-items:flex-start}
+  .settings-option select{max-width:45%}
+}
