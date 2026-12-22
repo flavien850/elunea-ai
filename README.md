@@ -7,7 +7,7 @@ Elunea est une application web statique avec conversations, équipe multi-IA, St
 La V25 intègre l’amélioration de la voix, la découverte dynamique des cartes via Arduino CLI, un flux local de compilation/téléversement et une liaison BLE UART configurable. Aucun changement de schéma ni de fonction Supabase n’est requis pour ces fonctions.
 
 - Interface basée sur le front-end Elunea V9 existant, conservant ses écrans de conversation, projets, bibliothèque, réglages et Studio.
-- Passerelle IA V13 : choix automatique ou manuel des fournisseurs qui sont réellement configurés côté serveur.
+- Passerelle IA V13 : choix automatique ou manuel des fournisseurs réellement configurés côté serveur, avec connecteurs additionnels OpenAI, Claude, Mistral, DeepSeek, Grok, Cerebras, Fireworks, Together AI, DeepInfra et Perplexity.
 - Passerelle d'appareils : jetons uniques, commandes temporaires et stockage privé des images ESP32-CAM.
 - Assistant vocal : choix parmi les voix françaises installées, vitesse réglable, lecture en segments des réponses longues, arrêt immédiat de la lecture et dictée du navigateur. Le moteur de l’appareil reste gratuit ; la reconnaissance vocale peut dépendre d’un service navigateur.
 - Passerelle front-end avec délai maximal explicite, gestion des erreurs réseau et validation du format de réponse.
@@ -20,9 +20,16 @@ La V25 intègre l’amélioration de la voix, la découverte dynamique des carte
 - Firmwares d'exemple Arduino, ESP32 et ESP32-CAM.
 - Pont local Python pour Arduino CLI : découverte dynamique des FQBN et ports, compilation et téléversement du firmware universel depuis l’écran Robotique.
 
-## Politique sans dépense
+## Fournisseurs avancés et contrôle des coûts
 
-Aucune route OpenAI ou Anthropic facturée n'est prévue. Le routeur OpenRouter est fixé à OpenRouter Free. Les fournisseurs facultatifs ne sont activés que si leurs secrets et le drapeau de confirmation gratuite sont présents dans Supabase. NVIDIA exige également NVIDIA_FREE_CONFIRMED=true ; sans cette confirmation, sa clé seule ne suffit pas à activer le connecteur. Vérifiez le plan et les paramètres de facturation dans le compte du fournisseur avant d'ajouter un secret. Ne liez pas de carte bancaire et n'activez pas de recharge automatique. Elunea ne peut pas garantir la gratuité permanente des services externes.
+Le catalogue comprend les connecteurs existants NVIDIA NIM, Cloudflare Workers AI, OpenRouter Free, Groq, SambaNova, Gemini, Cohere et AI Horde, auxquels s'ajoutent OpenAI, Anthropic Claude, Mistral AI, DeepSeek, xAI Grok, Cerebras Inference, Fireworks AI, Together AI, DeepInfra et Perplexity.
+
+Les connecteurs avancés sont intégrés côté Edge Function, mais ne sont pas activés par défaut. Pour chacun, il faut définir les trois secrets indiqués dans le Centre des IA : clé API, identifiant exact du modèle et drapeau `*_BILLING_CONFIRMED=true`. Ce drapeau est une confirmation explicite du propriétaire que l'usage peut être facturé. Sans ces trois valeurs, le fournisseur reste inactif. Les clés doivent uniquement être enregistrées dans les secrets Supabase, jamais dans le navigateur ou dans Git.
+
+Les plafonds quotidiens Elunea limitent le nombre d'appels, mais ne constituent pas un plafond monétaire fournisseur. Avant activation, vérifier les tarifs, limites et moyens de paiement sur le compte de chaque fournisseur. Les fournisseurs gratuits restent soumis à leurs propres quotas et conditions, susceptibles de changer. Pour une utilisation strictement gratuite, ne pas configurer les nouveaux fournisseurs payants et laisser tous les drapeaux de facturation absents.
+
+La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les nouveaux identifiants à la liste blanche du compteur atomique. Elle doit être appliquée au projet Supabase avant d'activer les nouveaux fournisseurs. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour la configuration.
+
 
 ## Publication et déploiement
 
