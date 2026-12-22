@@ -71,7 +71,7 @@
   }
 
   function normalizePlan(raw, source='chat') {
-    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,8).map((item,index)=>{
+    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,4).map((item,index)=>{
       const pins={};
       if(item?.pins&&typeof item.pins==='object'&&!Array.isArray(item.pins)){
         Object.entries(item.pins).slice(0,8).forEach(([key,value])=>{pins[safeText(key,18)]=safeText(value,24)||'à définir';});
@@ -208,7 +208,7 @@
       if(meta)meta.textContent=running?'Simulation visuelle des mouvements décrits dans le chat. Aucun signal physique envoyé.':'Animation arrêtée. Le plan du chat reste affiché.';
       if(animationTimer){clearInterval(animationTimer);animationTimer=null;}
       if(running)animationTimer=setInterval(()=>{
-        panel.querySelectorAll('.v18-motor-wheel').forEach((node,index)=>node.style.transform='rotate('+((Date.now()/8+index*43)%360)+'deg)');
+        panel.querySelectorAll('.v18-motor-wheel').forEach((node,index)=>node.style.rotate=((Date.now()/8+index*43)%360)+'deg');
       },35);
     });
     if(activePlan)renderPlan(activePlan);
