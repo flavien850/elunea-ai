@@ -259,7 +259,7 @@
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
-    if (quickAudio) { quickAudio.pause(); quickAudio.src=''; quickAudio=null; }
+    if (quickAudio) { quickAudio.onended=null;quickAudio.onerror=null;quickAudio.onplay=null;quickAudio.pause();quickAudio.src='';quickAudio=null; }
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
@@ -488,7 +488,7 @@
     quickSending = false;
     if (quickAudio) { quickAudio.pause(); quickAudio.src=''; quickAudio=null; }
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
-    const root=document.getElementById('quickMessages'); if(root)root.replaceChildren();
+    const root=document.getElementById('quickMessages'); if(root){root.replaceChildren();root.hidden=true;}
     const transcript=document.getElementById('quickTranscript'); if(transcript)transcript.textContent='';
     const input=document.getElementById('quickInput'); if(input){input.value='';input.style.height='auto';}
     const replay=document.getElementById('quickReplay'); if(replay)replay.disabled=true;
