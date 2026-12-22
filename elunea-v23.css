@@ -1,0 +1,25 @@
+/* Elunea V23 — privacy-first voice controls. */
+.quick-private-note{
+  display:flex;align-items:flex-start;gap:7px;max-width:740px;margin:2px auto 10px;
+  padding:8px 11px;border:1px solid rgba(103,206,182,.18);border-radius:11px;
+  background:rgba(78,180,158,.055);color:#aac9c1;font-size:10px;line-height:1.55;
+}
+.quick-private-note span{flex:0 0 auto;color:#83d9c2;font-size:12px}
+.quick-voice-type{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:100%;padding:8px 2px;color:#c5cde5;font-size:11px}
+.quick-voice-type select{min-width:min(230px,62vw);max-width:100%;min-height:40px;padding:8px 10px;border:1px solid rgba(166,173,226,.18);border-radius:10px;background:rgba(12,18,35,.9);color:#e2e8fa;font-size:11px}
+.quick-voice-type select:disabled{opacity:.55}
+.quick-voice-status{display:block;max-width:650px;color:#8f9bbc;font-size:9px;line-height:1.5}
+.quick-clear-session{
+  min-height:38px;margin-top:8px;padding:8px 11px;border:1px solid rgba(255,142,157,.22);
+  border-radius:10px;background:rgba(255,110,135,.06);color:#e8aeb9;font-size:10px;cursor:pointer
+}
+.quick-clear-session:hover{border-color:rgba(255,142,157,.45);background:rgba(255,110,135,.1)}
+.quick-clear-session:focus-visible,.quick-voice-type select:focus-visible{outline:2px solid #b9a7ff;outline-offset:3px}
+#quickMessages[hidden]{display:none!important}
+#quickMessages:not([hidden]){display:flex}
+@media(max-width:600px){
+  .quick-private-note{font-size:9px;margin:0 auto 8px;padding:7px 9px}
+  .quick-voice-type{align-items:flex-start;flex-direction:column;gap:6px}
+  .quick-voice-type select{width:100%;max-width:none;min-height:44px;font-size:16px}
+  .quick-clear-session{width:100%;min-height:44px}
+}
