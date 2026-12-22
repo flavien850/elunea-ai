@@ -136,7 +136,7 @@ function showView(name) {
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
-  const groupByView = {home:'parler',quick:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',providers:'settings',settings:'settings'};
+  const groupByView = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
   const activeGroup = groupByView[name];
   document.querySelectorAll('[data-nav-group]').forEach(group => {
     const current = group.dataset.navGroup === activeGroup;
@@ -147,7 +147,7 @@ function showView(name) {
       if (toggle) toggle.setAttribute('aria-expanded','true');
     }
   });
-  const labels = {home:'Accueil',quick:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Cartes & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Paramètres'};
+  const labels = {parler:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
   $('pageTitle').textContent = labels[name] || 'Elunea';
   document.body.classList.remove('sidebar-open');
   if (name==='library') loadLibrary();
@@ -578,6 +578,20 @@ function bindEvents() {
     group.classList.toggle('is-open',open);
     button.setAttribute('aria-expanded',String(open));
   }));
+  const activateSettingsTab = name => {
+    document.querySelectorAll('[data-settings-tab]').forEach(button => {
+      const active = button.dataset.settingsTab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('[data-settings-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.settingsPanel !== name;
+    });
+  };
+  document.querySelectorAll('[data-settings-tab]').forEach(button => {
+    button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
+  });
+  activateSettingsTab('account');
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
