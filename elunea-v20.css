@@ -48,3 +48,33 @@
 .elunea-v20 .v20-toolbar-label{align-self:center;color:#8f9dbd;font-size:9px;font-weight:750;letter-spacing:.11em;white-space:nowrap}
 .elunea-v20 .provider-legend .state-dot.experimental{background:#b89cff}
 @media(max-width:760px){.elunea-v20 .v20-toolbar-label{font-size:9px}}
+
+/* Elunea V21 — lisibilité, focus clavier et confort mobile. */
+.elunea-v21 :where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid #b9a7ff;
+  outline-offset:3px;
+  box-shadow:0 0 0 4px rgba(151,130,255,.16);
+}
+.elunea-v21 :where(button,input,select,textarea){touch-action:manipulation}
+.elunea-v21 .provider-card{min-height:100%;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.elunea-v21 .provider-card:focus-within{border-color:rgba(185,167,255,.48)}
+.elunea-v21 .provider-test-status{line-height:1.5}
+.elunea-v21 .provider-summary{min-width:0}
+.elunea-v21 .provider-lab-search input{min-height:44px}
+.elunea-v21 .provider-filter{min-height:38px}
+.elunea-v21 .device-warning{line-height:1.6}
+.elunea-v21 .topbar{gap:12px}
+@media(max-width:760px){
+ .elunea-v21 .topbar{align-items:flex-start}
+ .elunea-v21 .top-actions{flex-wrap:wrap;justify-content:flex-end}
+ .elunea-v21 .free-pill{font-size:10px}
+ .elunea-v21 .provider-lab-tools{gap:12px}
+ .elunea-v21 .provider-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .elunea-v21 .provider-filter{white-space:normal;min-height:40px}
+ .elunea-v21 .provider-card{min-height:0}
+ .elunea-v21 .provider-test-row{display:grid;grid-template-columns:1fr}
+ .elunea-v21 .provider-test-status{min-height:1.5em}
+}
+@media(prefers-reduced-motion:reduce){
+ .elunea-v21 *, .elunea-v21 *::before, .elunea-v21 *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
