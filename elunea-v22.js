@@ -13,7 +13,7 @@
   const extOf = name => String(name || '').split('.').pop().toLowerCase();
   const safeMime = file => file.type || ({
     pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',odt:'application/vnd.oasis.opendocument.text',ods:'application/vnd.oasis.opendocument.spreadsheet',odp:'application/vnd.oasis.opendocument.presentation',
     glb:'model/gltf-binary',gltf:'model/gltf+json',obj:'model/obj',stl:'model/stl',ply:'application/octet-stream',
     fbx:'application/octet-stream',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm'
   })[extOf(file.name)] || 'application/octet-stream';
@@ -124,7 +124,7 @@
           previewText=await file.text();
           if(ext==='rtf')previewText=previewText.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
           previewText=previewText.slice(0,TEXT_LIMIT);content='FICHIER '+file.name+'\n'+previewText;
-        }else if(ext==='docx'||ext==='xlsx'||ext==='pptx'){
+        }else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext)){
           previewText=await extractOffice(file,ext);content='DOCUMENT '+file.name+'\n'+previewText;
         }else if(ext==='pdf'){
           try{previewText=await extractPdf(file);content='DOCUMENT PDF '+file.name+'\n'+previewText;}catch(error){previewText='Extraction de texte impossible : '+error.message;}
@@ -149,7 +149,7 @@
       processed.push(record);
       if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText});
       try{
-        if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        if(typeof saveCreation==='function'&&(user||file.size<=2500000))await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
         else if(file.size<=2500000&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
       }catch(error){console.warn('V22 library save:',error);}
     }
@@ -313,12 +313,13 @@
     });
     const mediaUpload=$('mediaUpload');
     if(mediaUpload)mediaUpload.onchange=async event=>{
+      $('mediaPreview')?.replaceChildren();
       for(const file of [...event.target.files]){
         const mime=safeMime(file),ext=extOf(file.name),kind=kindFor(file,ext,mime),url=makeUrl(file);
         let previewText='';
         try{
           if(isTextLike(ext))previewText=(await file.text()).slice(0,TEXT_LIMIT);
-          else if(['docx','xlsx','pptx'].includes(ext))previewText=await extractOffice(file,ext);
+          else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext))previewText=await extractOffice(file,ext);
           else if(ext==='pdf')previewText=await extractPdf(file);
         }catch(error){previewText='Aperçu du texte indisponible : '+error.message;}
         if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
