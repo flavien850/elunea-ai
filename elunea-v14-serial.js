@@ -96,6 +96,8 @@ async function v14Write(line) {
 }
 
 async function v14Connect() {
+  v14BoardCaps = null;
+  v14UpdateStatus();
   if (!navigator.serial) throw new Error("Web Serial indisponible. Essaie Chrome ou Edge sur HTTPS.");
   if (v14BleRx) throw new Error("Déconnecte d'abord le Bluetooth LE.");
   v14SerialPort = await navigator.serial.requestPort();
@@ -133,6 +135,8 @@ async function v14Connect() {
 }
 
 async function v14ConnectBLE() {
+  v14BoardCaps = null;
+  v14UpdateStatus();
   if (!navigator.bluetooth) throw new Error("Web Bluetooth indisponible. Essaie un navigateur compatible sur HTTPS.");
   if (v14SerialWriter) throw new Error("Déconnecte d'abord l'USB/UART.");
   const device = await navigator.bluetooth.requestDevice({
@@ -180,6 +184,7 @@ function v14OnBleData(event) {
 }
 
 function v14OnBleDisconnected() {
+  v14BoardCaps = null;
   v14BleDevice = null;
   v14BleServer = null;
   v14BleRx = null;
@@ -216,6 +221,7 @@ async function v14Disconnect() {
   try { if (v14SerialPort) await v14SerialPort.close(); } catch (_) {}
   v14SerialPort = null;
   v14SerialWriter = null;
+  v14BoardCaps = null;
   const connect = document.getElementById("v14SerialConnect");
   const disconnect = document.getElementById("v14SerialDisconnect");
   if (connect) connect.disabled = !navigator.serial;
