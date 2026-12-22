@@ -498,6 +498,7 @@
     }
     privateSessionVersion += 1;
     quickSessionMessages.length = 0;
+    quickFinalText = '';
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     lastQuickReply = '';
     shouldSendAfterVoice = false;
