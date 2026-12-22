@@ -1,5 +1,7 @@
 /* Elunea V18 — navigation simple, commande vocale par maintien et schéma issu du chat. */
 (() => {
+  if (window.__eluneaV18Initialized) return;
+  window.__eluneaV18Initialized = true;
   const $ = id => document.getElementById(id);
   const groupViews = {parler:'parler',chat:'chat',arduino:'devices',settings:'settings'};
   const viewGroup = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
@@ -16,6 +18,7 @@
     const bars=document.querySelectorAll('#sectionToolbar');
     for(let index=1;index<bars.length;index++) bars[index].remove();
     const bar=bars[0] || $('sectionToolbar'); if(!bar)return;
+    document.querySelectorAll('select[aria-label="Autres espaces de Chat"],select[aria-label="Espaces Arduino"],select[aria-label="Pages des paramètres"]').forEach(node=>node.remove());
     const chatItems=$('nav-group-chat');
     const chatGroup=document.querySelector('[data-nav-group="chat"]');
     const advanced=document.querySelector('.chat-advanced-panel');
