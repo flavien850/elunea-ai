@@ -502,6 +502,10 @@ Deno.serve(async(req:Request)=>{
   if(action==="runway_task")return json(await runwayTask(user.id,body));
   if(action==="meshy_create")return json(await meshyCreate(user.id,body));
   if(action==="meshy_task")return json(await meshyTask(user.id,body));
+  if(action==="fal_create")return json(await falCreate(user.id,body));
+  if(action==="fal_task")return json(await falTask(user.id,body));
+  if(action==="replicate_create")return json(await replicateCreate(user.id,body));
+  if(action==="replicate_task")return json(await replicateTask(user.id,body));
   if(action==="tripo_create")return json(await tripoCreate(user.id,body));
   if(action==="tripo_task")return json(await tripoTask(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
