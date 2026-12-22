@@ -91,3 +91,42 @@ jobs:
           arduino-cli core install arduino:avr
       - name: Compile universal firmware
         run: arduino-cli compile --fqbn arduino:avr:uno firmware/universal_robot
+
+  firmware-samd-ble-test:
+    name: Compile BLE firmware for Arduino Nano 33 IoT
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install SAMD core and ArduinoBLE
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:samd
+          arduino-cli lib install ArduinoBLE
+      - name: Compile ArduinoBLE firmware
+        run: |
+          arduino-cli compile --fqbn arduino:samd:nano_33_iot \
+            --build-property "compiler.cpp.extra_flags=-DELUNEA_ENABLE_ARDUINO_BLE_NUS=1" \
+            firmware/universal_robot
+
+  firmware-esp32-ble-test:
+    name: Compile BLE firmware for ESP32-C3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Add Espressif board index and install ESP32 core
+        run: |
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install NimBLE-Arduino
+      - name: Compile NimBLE firmware
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32c3 \
+            --build-property "compiler.cpp.extra_flags=-DELUNEA_ENABLE_BLE_NUS=1" \
+            firmware/universal_robot
