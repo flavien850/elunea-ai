@@ -7,7 +7,7 @@
   let geminiMediaReady = false;
   let tripoReady = false;
   let tripoBusy = false;
-  const MAX_FILES = 5, MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_NATIVE_BYTES = 6 * 1024 * 1024;
+  const MAX_FILES = 5, MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
   const TEXT_LIMIT = 24000;
   window.__eluneaV22PendingMedia = [];
 
@@ -173,7 +173,7 @@
     $('eluneaAssetClose')?.focus();
   }
   function closeAsset(){const root=$('eluneaAssetViewer');if(root)root.hidden=true;document.body.classList.remove('v22-viewer-open');$('eluneaAssetBody')?.replaceChildren();}
-  function tripoPrice(model,texture){return model==='v3.5-20261108'?(texture?.40:.30):(texture?.20:.10);}
+  function tripoPrice(model,texture){return model==='v3.5-20261108'?(texture?0.40:0.30):(texture?0.20:0.10);}
   function updateTripoUi(){
     const status=$('tripo3dStatus'),badge=$('tripo3dBadge'),button=$('tripo3dGenerate');
     if(button)button.disabled=!tripoReady||tripoBusy;
@@ -256,7 +256,6 @@
       await processChatFiles([...event.target.files]);event.target.value='';
       const box=$('chatInput');if(box)box.focus();
     };
-    $('attachTextBtn')?.addEventListener('click',()=>chatInput?.click());
     $('eluneaAssetClose')?.addEventListener('click',closeAsset);
     $('eluneaAssetViewer')?.addEventListener('click',event=>{if(event.target.id==='eluneaAssetViewer')closeAsset();});
     window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eluneaAssetViewer')?.hidden)closeAsset();});
