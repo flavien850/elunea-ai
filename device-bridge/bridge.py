@@ -14,57 +14,9 @@ HOST, PORT = "127.0.0.1", 8765
 ORIGIN = os.environ.get("ELUNEA_ALLOWED_ORIGIN", "").rstrip("/")
 TOKEN = os.environ.get("ELUNEA_BRIDGE_TOKEN") or secrets.token_urlsafe(32)
 
-# Common profiles. A board is usable only when its matching Arduino CLI core
-# is installed locally. Add additional exact FQBNs with ELUNEA_EXTRA_FQBNS.
-DEFAULT_FQBNS = {
-    # AVR
-    "arduino:avr:uno",
-    "arduino:avr:mega",
-    "arduino:avr:nano",
-    "arduino:avr:nano:cpu=atmega328old",
-    "arduino:avr:leonardo",
-    "arduino:avr:micro",
-    "arduino:avr:pro",
-    # megaAVR
-    "arduino:megaavr:uno2018",
-    "arduino:megaavr:nona4809",
-    # SAMD
-    "arduino:samd:mkrwifi1010",
-    "arduino:samd:mkrzero",
-    "arduino:samd:mkr1000",
-    "arduino:samd:nano_33_iot",
-    "arduino:samd:arduino_zero_native",
-    # SAM / Cortex-M3
-    "arduino:sam:arduino_due_x",
-    # Official Arduino mbed boards (BLE depends on board and library)
-    "arduino:mbed:nano33ble",
-    "arduino:mbed_nano:nanorp2040connect",
-    "arduino:mbed_giga:giga",
-    # Renesas UNO R4
-    "arduino:renesas_uno:unor4wifi",
-    "arduino:renesas_uno:unor4minima",
-    # ESP32 family (Espressif Arduino core)
-    "esp32:esp32:esp32",
-    "esp32:esp32:esp32s2",
-    "esp32:esp32:esp32s3",
-    "esp32:esp32:esp32c3",
-    "esp32:esp32:esp32c6",
-    "esp32:esp32:esp32cam",
-    "arduino:esp32:nano_nora",
-    # Common third-party Arduino cores; install the relevant package first.
-    "rp2040:rp2040:rpipico",
-    "esp8266:esp8266:nodemcuv2",
-    "esp8266:esp8266:generic",
-    "Seeeduino:samd:seeed_XIAO_m0",
-    "STM32:stm32:Nucleo_64",
-}
+# No model allowlist: Arduino CLI is the source of truth. A board is usable
+# when its core is installed and Arduino CLI can resolve its exact FQBN.
 FQBN_PATTERN = re.compile(r"[A-Za-z0-9._:=+-]{3,160}")
-EXTRA_FQBNS = {
-    item.strip()
-    for item in os.environ.get("ELUNEA_EXTRA_FQBNS", "").split(",")
-    if item.strip() and FQBN_PATTERN.fullmatch(item.strip())
-}
-ALLOWED = DEFAULT_FQBNS | EXTRA_FQBNS
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -107,11 +59,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Origine ou jeton refusé."})
 
         if self.path == "/api/boards":
-            return self.send_json(200, {
-                "boards": sorted(ALLOWED),
-                "extraProfilesConfigured": sorted(EXTRA_FQBNS),
-                "note": "La présence d'un FQBN dans cette liste ne garantit pas que son core est installé."
-            })
+            cli = shutil.which("arduino-cli")
+            if not cli:
+                return self.send_json(503, {"error": "arduino-cli non installé."})
+            try:
+                result = subprocess.run(
+                    [cli, "board", "listall", "--format", "json"],
+                    capture_output=True, text=True, timeout=30
+                )
+                return self.send_json(200 if result.returncode == 0 else 500, {
+                    "output": result.stdout[-200000:],
+                    "error": result.stderr[-4000:],
+                    "source": "arduino-cli-installed-cores",
+                    "note": "Cartes découvertes depuis les index Arduino CLI installés ; le core correspondant doit être installé pour compiler."
+                })
+            except subprocess.TimeoutExpired:
+                return self.send_json(504, {"error": "Délai dépassé pendant l'énumération des cartes."})
 
         if self.path != "/api/ports":
             return self.send_json(404, {"error": "Route inconnue."})
@@ -147,10 +110,8 @@ class Handler(BaseHTTPRequestHandler):
             port = str(body.get("port", ""))
             sketch = str(body.get("sketch", ""))
 
-            if fqbn not in ALLOWED:
-                return self.send_json(400, {
-                    "error": "FQBN non autorisé. Vérifie /api/boards ou ELUNEA_EXTRA_FQBNS."
-                })
+            if not FQBN_PATTERN.fullmatch(fqbn):
+                return self.send_json(400, {"error": "Identifiant FQBN invalide."})
             if not re.fullmatch(r"[A-Za-z0-9_./:-]{2,100}", port):
                 return self.send_json(400, {"error": "Port invalide."})
             if not sketch.strip() or len(sketch) > 250000:
@@ -162,6 +123,17 @@ class Handler(BaseHTTPRequestHandler):
 
             filename = Path(str(body.get("filename", "sketch.ino"))).stem
             name = re.sub(r"[^A-Za-z0-9_]", "_", filename)[:40] or "EluneaSketch"
+
+            # Ask Arduino CLI to resolve the FQBN; no fixed board allowlist.
+            details = subprocess.run(
+                [cli, "board", "details", "--fqbn", fqbn, "--format", "json"],
+                capture_output=True, text=True, timeout=30
+            )
+            if details.returncode:
+                return self.send_json(422, {
+                    "error": "Carte inconnue ou core non installé. Installe le core de cette carte dans Arduino CLI.",
+                    "output": (details.stdout + "\n" + details.stderr)[-6000:]
+                })
 
             with tempfile.TemporaryDirectory(prefix="elunea-") as tmp:
                 folder = Path(tmp) / name
@@ -205,6 +177,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print("Elunea bridge: http://127.0.0.1:8765")
     print("Définir ELUNEA_ALLOWED_ORIGIN avant lancement (origine HTTPS exacte).")
-    print("Profils supplémentaires : ELUNEA_EXTRA_FQBNS=vendor:arch:board,...")
+    print("Cartes : découverte dynamique depuis les cores et index Arduino CLI installés.")
     print("Jeton local privé:", TOKEN)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
