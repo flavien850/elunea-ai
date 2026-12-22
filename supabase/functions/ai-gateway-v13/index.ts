@@ -116,8 +116,8 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
   return [preference];
  }
  if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
- const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere",...advanced,"aihorde"];
+ const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita"];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","novita","sambanova","openrouter","openrouter_paid","huggingface","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","openrouter_paid","huggingface","novita","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
