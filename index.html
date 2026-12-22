@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
-  <meta name="elunea-build" content="v18.2-minimal-navigation-voice-arduino">
+  <meta name="elunea-build" content="v18.3-minimal-navigation-voice-arduino">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -26,7 +26,7 @@
   <script defer src="./elunea-v14-scad-sim.js"></script>
   <script defer src="./elunea-v14-bindings.js"></script>
   <script defer src="./elunea-v15.js"></script>
-  <script defer src="./elunea-v18.js?v=18.2"></script>
+  <script defer src="./elunea-v18.js?v=18.3"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -155,6 +155,13 @@
     <section class="screen" id="screen-devices">
       <div class="screen-intro"><span class="eyebrow">ROBOTIQUE · IOT · VISION</span><h1>Robotique & appareils</h1><p>Commandes USB locales, capteurs, caméra et préparation de mouvements avec validation humaine. La connexion dépend des droits du navigateur et du matériel.</p></div>
       <div class="device-warning"><b>⚠ Sécurité :</b> ne branche jamais un moteur directement sur une broche GPIO. Utilise un driver adapté, une alimentation séparée et un arrêt d’urgence matériel indépendant.</div>
+      <article class="panel arduino-visual-panel" id="arduinoPlanPanel">
+        <div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>
+        <p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>
+        <div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>
+        <div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>
+        <p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>
+      </article>
       <div class="device-grid">
         <article class="panel device-panel"><span class="eyebrow">USB · WEB SERIAL</span><h3>Connecter une carte</h3><p>Web Serial nécessite HTTPS et un navigateur compatible. Les Chromebook administrés peuvent bloquer cette fonction.</p><label>Vitesse série<select id="v14Baud" class="select-control"><option>9600</option><option selected>115200</option></select></label><div class="button-row"><button class="btn primary" id="v14SerialConnect">Connecter USB</button><button class="btn secondary" id="v14SerialDisconnect" disabled>Déconnecter</button></div><p id="v14SerialStatus" class="tiny-note">Aucune carte connectée.</p></article>
         <article class="panel device-panel"><span class="eyebrow">SORTIES · ACTIONNEURS</span><h3>Commander une broche</h3><label>Broche<input id="v14Pin" class="text-control" type="number" min="2" max="48" value="13"></label><label>Sortie<select id="v14PinValue" class="select-control"><option value="1">HIGH</option><option value="0">LOW</option></select></label><button class="btn secondary" id="v14PinSend">Envoyer · confirmation</button><hr><h3>Moteur pas à pas · STEP/DIR</h3><div class="v14-dimensions"><label>STEP<input id="v14StepPin" class="text-control" type="number" min="2" max="48" value="4"></label><label>DIR<input id="v14DirPin" class="text-control" type="number" min="2" max="48" value="5"></label><label>Pas (1–400)<input id="v14Steps" class="text-control" type="number" min="1" max="400" value="100"></label><label>Délai µs<input id="v14Delay" class="text-control" type="number" min="800" max="3000" value="1200"></label></div><button class="btn primary" id="v14StepperSend">Déplacer · confirmation</button><button class="btn danger" id="v14Stop">■ STOP LOGICIEL</button></article>
