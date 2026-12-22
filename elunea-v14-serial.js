@@ -25,9 +25,25 @@ function v14HandleIncomingLine(line) {
     const packet = JSON.parse(line);
     if (packet && packet.type === "hello" && packet.protocol === "ELUNEA/2") {
       v14BoardCaps = packet;
+      const pins = Number.isFinite(packet.digitalPinCount) ? packet.digitalPinCount + " broches numériques" : "brochage fourni par le core";
+      const analog = Number.isFinite(packet.analogChannels) ? " · " + packet.analogChannels + " canaux analogiques" : "";
+      const info = document.getElementById("v14BoardInfo");
+      if (info) info.textContent = (packet.board || "Carte Arduino compatible") +
+        " · Architecture " + (packet.architecture || "Arduino API") +
+        " · " + pins + analog + " · " + ((packet.transports || []).join(", ") || "USB/UART");
       v14Log("Carte détectée : " + (packet.board || "Arduino compatible") +
+        " · architecture : " + (packet.architecture || "non annoncée") +
         " · transports : " + ((packet.transports || []).join(", ") || "non annoncés"));
       v14UpdateStatus();
+      return;
+    }
+    if (packet && packet.type === "sensor") {
+      const mode = packet.mode === "analog" ? "Analogique" : "Numérique";
+      const target = document.getElementById("v14SensorStatus");
+      if (target) target.textContent = mode + " · broche " + packet.pin + " · valeur " + packet.value;
+    }
+    if (packet && packet.type === "error") {
+      v14Log("Erreur carte : " + (packet.detail || "commande refusée"));
       return;
     }
   } catch (_) {}
@@ -261,31 +277,40 @@ async function v14StepperSend() {
 async function v14Sensor(analog) {
   const input = document.getElementById("v14SensorPin").value.trim().toUpperCase();
   let pin;
+  let command;
   if (analog) {
-    const analogMatch = input.match(/^A(\d+)$/);
-    if (analogMatch) {
-      const board = v14BoardCaps && v14BoardCaps.board ? v14BoardCaps.board : "";
-      const channel = Number(analogMatch[1]);
-      if (/Arduino (Uno|Nano)/i.test(board) && channel <= 5) pin = 14 + channel;
-      else if (/Mega 2560/i.test(board) && channel <= 15) pin = 54 + channel;
-      else throw new Error("L’alias " + input + " dépend de la carte. Saisis le numéro réel de la broche analogique selon son schéma, après détection CAPS.");
+    const alias = input.match(/^A(\\d+)$/);
+    const universal = v14BoardCaps && v14BoardCaps.protocol === "ELUNEA/2";
+    if (alias && universal) {
+      // The firmware resolves A0..A15 using the active board core's pin variant.
+      command = "ADC:" + input;
     } else {
-      pin = Number(input);
-    }
-    if (!Number.isInteger(pin) || pin < 0 || pin > 69) {
-      throw new Error("Entre un numéro de broche analogique valide pour cette carte.");
+      if (alias) {
+        const board = v14BoardCaps && v14BoardCaps.board ? v14BoardCaps.board : "";
+        const channel = Number(alias[1]);
+        if (/Arduino (Uno|Nano)/i.test(board) && channel <= 5) pin = 14 + channel;
+        else if (/Mega 2560/i.test(board) && channel <= 15) pin = 54 + channel;
+        else throw new Error("L’alias " + input + " n’est pas annoncé par l’ancien firmware. Saisis le numéro réel de broche selon le schéma de la carte.");
+      } else {
+        pin = Number(input);
+      }
+      if (!Number.isInteger(pin) || pin < 0 || pin > 255) {
+        throw new Error("Entre A0, A1… ou un numéro de broche analogique valide.");
+      }
+      command = "ADC:" + pin;
     }
   } else {
-    const digitalMatch = input.match(/^(?:D)?(\d+)$/);
+    const digitalMatch = input.match(/^(?:D)?(\\d+)$/);
     if (!digitalMatch) throw new Error("Entre une broche numérique, par exemple D2.");
     pin = Number(digitalMatch[1]);
-    if (!Number.isInteger(pin) || pin < 2 || pin > 69) {
-      throw new Error("Broche numérique hors limites.");
+    if (!Number.isInteger(pin) || pin < 2 || pin > 255) {
+      throw new Error("Broche numérique invalide pour cette carte.");
     }
+    command = "READ:" + pin;
   }
-  await v14Write((analog ? "ADC:" : "READ:") + pin);
+  await v14Write(command);
   document.getElementById("v14SensorStatus").textContent =
-    "Lecture demandée pour " + input + ". Résultat dans la console.";
+    "Lecture demandée pour " + input + ". Résultat attendu dans la console.";
 }
 
 window.addEventListener("DOMContentLoaded", () => {
