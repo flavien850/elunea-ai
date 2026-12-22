@@ -151,13 +151,8 @@
     const replayButton = document.getElementById('quickReplay');
     if (replayButton) replayButton.disabled = !lastQuickReply;
     root.replaceChildren();
-    if (!messages.length) {
-      const empty = document.createElement('div');
-      empty.className = 'quick-empty';
-      empty.innerHTML = '<span>✧</span><b>Conversation privée</b><small>Cette discussion reste dans la mémoire de la session et disparaît lorsque vous fermez ou rechargez Elunea.</small>';
-      root.appendChild(empty);
-      return;
-    }
+    if (!messages.length) { root.hidden = true; return; }
+    root.hidden = false;
     for (const message of messages) {
       const line = document.createElement('article');
       line.className = 'quick-line ' + (message.role === 'user' ? 'user' : 'assistant');
@@ -282,6 +277,7 @@
         await quickAudio.play();
         return;
       } catch (error) {
+        if (sessionVersion !== privateSessionVersion) return;
         console.warn('Cartesia TTS:',error);
         toast('Voix IA indisponible : ' + (error?.message || 'retour à la voix du téléphone.'));
       }
