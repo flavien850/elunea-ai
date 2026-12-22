@@ -22,6 +22,10 @@
   #error "Enable only one native BLE stack: NimBLE or ArduinoBLE."
 #endif
 
+#if defined(ELUNEA_ENABLE_BT_CLASSIC) && ELUNEA_ENABLE_BT_CLASSIC && ((defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS) || (defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS))
+  #error "Use one native Bluetooth stack at a time; use an external UART module for a second transport."
+#endif
+
 #include <Arduino.h>
 #include <stdio.h>
 #include <string.h>
