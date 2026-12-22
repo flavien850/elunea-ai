@@ -172,6 +172,11 @@ jobs:
           assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Settings."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
           assert 'id="quickMessages"' in html and 'id="quickInput"' in html and 'id="quickMic"' in html, "Parler voice, keyboard and conversation must remain."
+          assert '<details class="quick-extra-options">' in html and 'id="quickVoiceReply"' in html and 'id="quickReplay"' in html, "Optional Parler voice controls must remain available behind a disclosure."
+          assert 'data-quick-prompt=' in html, "Optional prompt suggestions must remain available."
+          assert '<details class="chat-advanced-disclosure">' in html and 'id="v14ProviderPreference"' in html and 'id="chatMode"' in html, "Advanced chat provider/mode controls must remain available behind a disclosure."
+          assert 'id="renameConversation"' in html and 'id="exportConversation"' in html, "Conversation rename/export actions must remain available."
+          assert '>IA & réponses</button>' in html and 'data-settings-tab="data"' in html, "Advanced settings categories must remain discoverable."
           assert 'id="quickResponseLength"' in html and 'id="quickVoiceReplyDefault"' in html and 'id="quickSendSound"' in html, "Conversation preferences must be configurable."
           assert 'data-settings-tab="account"' in html and 'data-settings-tab="ai"' in html and 'data-settings-tab="policy"' in html and 'data-settings-tab="agents"' in html and 'data-settings-tab="data"' in html, "Settings categories missing."
           assert 'id="settingsDefaultProvider"' in html and 'id="settingsDefaultChatMode"' in html, "Default AI provider and chat mode controls missing."
@@ -181,6 +186,6 @@ jobs:
           assert "quickResponseInstruction()" in voice and "name === 'parler'" in voice, "Short response preferences or Parler routing missing."
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
-          assert "elunea-v17-parler-first-shell-1" in sw, "Service-worker cache must refresh for V17."
-          print("V17: exactly four groups; Parler is the initial screen; dashboard and every existing module stay available.")
+          assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
+          print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
           PY
