@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
-  <meta name="elunea-build" content="v16-navigation-quatre-rubriques">
+  <meta name="elunea-build" content="v17-parler-first-settings-hub">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -33,11 +33,10 @@
       <span class="brand-mark"><img src="./elunea-icon-192.png" alt=""></span><span><b>ELUNEA</b><small>atelier multi-intelligences</small></span>
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
-      <section class="nav-group is-open" data-nav-group="parler">
+      <section class="nav-group is-open is-current" data-nav-group="parler">
         <button class="nav-group-toggle" type="button" data-nav-toggle="parler" aria-expanded="true" aria-controls="nav-group-parler"><span class="nav-group-icon" aria-hidden="true">◉</span><span class="nav-group-label">Parler</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
         <div class="nav-group-items" id="nav-group-parler">
-          <button class="nav-item active" data-view="home"><span>⌂</span> Accueil</button>
-          <button class="nav-item" data-view="quick"><span>◉</span> Parler avec Elunea</button>
+          <button class="nav-item active" data-view="parler"><span>◉</span> Parler avec Elunea</button>
         </div>
       </section>
       <section class="nav-group" data-nav-group="chat">
@@ -63,8 +62,9 @@
       <section class="nav-group" data-nav-group="settings">
         <button class="nav-group-toggle" type="button" data-nav-toggle="settings" aria-expanded="false" aria-controls="nav-group-settings"><span class="nav-group-icon" aria-hidden="true">⚙</span><span class="nav-group-label">Paramètres</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
         <div class="nav-group-items" id="nav-group-settings">
+          <button class="nav-item" data-view="overview"><span>▦</span> Vue d’ensemble</button>
           <button class="nav-item" data-view="providers"><span>◉</span> Centre des IA</button>
-          <button class="nav-item" data-view="settings"><span>⚙</span> Réglages du compte</button>
+          <button class="nav-item" data-view="settings"><span>⚙</span> Réglages d’Elunea</button>
         </div>
       </section>
     </nav>
@@ -74,16 +74,16 @@
   <main class="main-area">
     <header class="topbar">
       <button class="icon-btn mobile-only" id="sidebarToggle" aria-label="Ouvrir le menu">☰</button>
-      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Vue d'ensemble</div></div>
+      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Parler avec Elunea</div></div>
       <div class="top-actions"><span class="free-pill"><i></i> Politique gratuit uniquement</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
     </header>
 
-    <section class="screen active" id="screen-home">
+    <section class="screen" id="screen-overview">
       <div class="hero-panel">
-        <div class="hero-copy"><span class="eyebrow">VOTRE CENTRE DE CRÉATION</span><h1>Les intelligences<br><em>travaillent ensemble.</em></h1><p>Une demande, plusieurs expertises, un résultat coordonné. Elunea choisit les moteurs disponibles et respecte leurs limites gratuites.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Démarrer une conversation <span>→</span></button><button class="btn secondary" data-go="team">Lancer une équipe</button></div></div>
+        <div class="hero-copy"><span class="eyebrow">VUE D’ENSEMBLE · PARAMÈTRES</span><h1>Les intelligences<br><em>travaillent ensemble.</em></h1><p>Une demande, plusieurs expertises, un résultat coordonné. Elunea choisit les moteurs disponibles et respecte leurs limites gratuites.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Démarrer une conversation <span>→</span></button><button class="btn secondary" data-go="team">Lancer une équipe</button></div></div>
         <div class="orbital-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="core"><img src="./elunea-icon-192.png" alt=""></div><span class="orbit-node node-a">N</span><span class="orbit-node node-b">P</span><span class="orbit-node node-c">F</span><span class="orbit-node node-d">M</span></div>
       </div>
-      <div class="section-heading"><div><span class="eyebrow">PANNEAU DE CONTRÔLE</span><h2>Votre espace Elunea</h2></div><span class="subtle" id="lastSync">Données locales en attente de connexion</span></div>
+      <div class="section-heading"><div><span class="eyebrow">PANNEAU DE CONTRÔLE</span><h2>État général d’Elunea</h2></div><span class="subtle" id="lastSync">Données locales en attente de connexion</span></div>
       <div class="metric-grid">
         <article class="metric-card"><span class="metric-icon purple">◉</span><div><small>Fournisseurs configurés</small><strong id="metricProviders">—</strong><span>Détectés par la passerelle</span></div></article>
         <article class="metric-card"><span class="metric-icon blue">✧</span><div><small>Modèles référencés</small><strong id="metricModels">—</strong><span>Modèles et routes de chat</span></div></article>
@@ -91,7 +91,7 @@
         <article class="metric-card"><span class="metric-icon amber">◷</span><div><small>Tâches suivies</small><strong id="metricTasks">0</strong><span>Sur cet appareil</span></div></article>
       </div>
       <div class="home-columns">
-        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ACCÈS RAPIDE</span><h3>Que souhaitez-vous faire ?</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="chat"><b>✧</b><span>Discuter avec Elunea</span><small>Une IA choisie automatiquement</small></button><button class="quick-action quick-action-featured" data-go="quick"><b>◉</b><span>Chat rapide vocal</span><small>Parlez et écoutez les réponses</small></button><button class="quick-action" data-go="team"><b>◈</b><span>Concevoir en équipe</span><small>Plusieurs rôles et modèles</small></button><button class="quick-action" data-go="studio"><b>▧</b><span>Créer un fichier</span><small>Texte, code, HTML, données</small></button><button class="quick-action" data-go="providers"><b>◉</b><span>Voir les IA disponibles</span><small>État réel des connecteurs</small></button></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ACCÈS RAPIDE</span><h3>Que souhaitez-vous faire ?</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="chat"><b>✧</b><span>Discuter avec Elunea</span><small>Une IA choisie automatiquement</small></button><button class="quick-action quick-action-featured" data-go="parler"><b>◉</b><span>Chat rapide vocal</span><small>Parlez et écoutez les réponses</small></button><button class="quick-action" data-go="team"><b>◈</b><span>Concevoir en équipe</span><small>Plusieurs rôles et modèles</small></button><button class="quick-action" data-go="studio"><b>▧</b><span>Créer un fichier</span><small>Texte, code, HTML, données</small></button><button class="quick-action" data-go="providers"><b>◉</b><span>Voir les IA disponibles</span><small>État réel des connecteurs</small></button></div></article>
         <article class="panel"><div class="panel-head"><div><span class="eyebrow">ÉTAT DU RÉSEAU</span><h3>Disponibilité des moteurs</h3></div><button class="text-btn" data-go="providers">Tout voir →</button></div><div id="homeProviderList" class="provider-mini-list"><div class="empty-state">Connectez-vous pour vérifier les fournisseurs.</div></div></article>
       </div>
       <div class="notice-line"><span>ⓘ</span><p>Les quotas des fournisseurs sont indépendants. Le remplacement automatique utilise uniquement les connecteurs activés comme gratuits ; si toutes les réserves sont épuisées, Elunea suspend la requête.</p></div>
@@ -107,10 +107,10 @@
     </section>
 
 
-    <section class="screen quick-screen" id="screen-quick">
+    <section class="screen quick-screen active" id="screen-parler">
       <div class="quick-layout">
         <header class="quick-heading">
-          <div><span class="eyebrow">ELUNEA · CONVERSATION INSTANTANÉE</span><h1>Parlons simplement.</h1><p>Votre voix ou votre clavier. Une réponse, avec la possibilité de l’écouter.</p></div>
+          <div><span class="eyebrow">ELUNEA · VOTRE ASSISTANTE</span><h1>Parler avec Elunea</h1><p>Dites ou écrivez votre demande. Elunea répond brièvement, et peut vous répondre à voix haute.</p></div>
           <button class="btn secondary quick-full-chat" type="button" data-go="chat">Chat complet <span aria-hidden="true">↗</span></button>
         </header>
         <section class="quick-voice-card" id="quickVoiceCard" data-state="idle" aria-label="Assistant vocal Elunea">
@@ -213,7 +213,20 @@
 
     <section class="screen" id="screen-tasks"><div class="screen-intro"><span class="eyebrow">SUIVI DES OPÉRATIONS</span><h1>Tâches & historique</h1><p>Historique local des appels et des collaborations lancés depuis cet appareil.</p></div><div class="task-toolbar"><button class="btn secondary" id="clearTasks">Effacer l'historique local</button></div><div id="taskList" class="task-list"><div class="empty-state">Aucune tâche enregistrée.</div></div></section>
 
-    <section class="screen" id="screen-settings"><div class="screen-intro"><span class="eyebrow">CONFIGURATION</span><h1>Réglages</h1><p>Compte, synchronisation et politique de fonctionnement sans paiement.</p></div><div class="settings-grid"><article class="panel"><h3>Compte Elunea</h3><p>La connexion permet de synchroniser les conversations, l'espace de travail et les créations.</p><input id="authEmail" class="text-control" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="authPassword" class="text-control" type="password" autocomplete="current-password" placeholder="Mot de passe"><div class="button-row"><button class="btn primary" id="signIn">Se connecter</button><button class="btn secondary" id="signUp">Créer un compte</button><button class="btn danger hidden" id="signOut">Déconnexion</button></div><p class="tiny-note" id="authStatus">Non connecté. Données locales uniquement.</p></article><article class="panel"><h3>Politique de dépenses</h3><div class="policy-row"><span>Fournisseurs payants</span><b class="state-tag off">Bloqués</b></div><div class="policy-row"><span>Images Cloudflare</span><b class="state-tag pending">Désactivées</b></div><div class="policy-row"><span>Fallback gratuit</span><b class="state-tag active">Activé</b></div><div class="policy-row"><span>Clés API</span><b class="state-tag active">Serveur uniquement</b></div><p class="tiny-note">Ne placez jamais de clé secrète dans cette page ou dans le dépôt GitHub. Les secrets sont ajoutés exclusivement dans Supabase Edge Function Secrets.</p></article><article class="panel"><h3>Equipe de spécialistes</h3><p>Les profils définissent des missions. Plusieurs profils peuvent s'appuyer sur un même modèle si le nombre de fournisseurs disponibles est limité.</p><div id="settingsAgents" class="settings-agents"></div><button class="btn secondary" id="saveWorkspace">Enregistrer l'espace de travail</button><p class="tiny-note" id="workspaceStatus"></p></article><article class="panel"><h3>Sauvegarde locale</h3><p>Exporter les paramètres, rôles, projets et conversations de cet appareil.</p><div class="button-row"><button class="btn secondary" id="exportBackup">Télécharger une sauvegarde</button><button class="btn secondary" id="importBackup">Restaurer une sauvegarde</button></div><input type="file" id="importBackupFile" accept="application/json,.json" hidden></article></div></section>
+    <section class="screen" id="screen-settings"><div class="screen-intro"><span class="eyebrow">CONFIGURATION</span><h1>Réglages</h1><p>Compte, synchronisation et politique de fonctionnement sans paiement.</p></div><div class="settings-subnav" role="tablist" aria-label="Catégories des paramètres">
+      <button class="settings-subnav-item active" type="button" data-settings-tab="account" role="tab" aria-selected="true">Compte</button>
+      <button class="settings-subnav-item" type="button" data-settings-tab="preferences" role="tab" aria-selected="false">Préférences</button>
+      <button class="settings-subnav-item" type="button" data-settings-tab="policy" role="tab" aria-selected="false">Fonctionnement</button>
+      <button class="settings-subnav-item" type="button" data-settings-tab="agents" role="tab" aria-selected="false">Équipe IA</button>
+      <button class="settings-subnav-item" type="button" data-settings-tab="data" role="tab" aria-selected="false">Données</button>
+    </div><div class="settings-grid"><article class="panel settings-panel" data-settings-panel="account"><h3>Compte Elunea</h3><p>La connexion permet de synchroniser les conversations, l'espace de travail et les créations.</p><input id="authEmail" class="text-control" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="authPassword" class="text-control" type="password" autocomplete="current-password" placeholder="Mot de passe"><div class="button-row"><button class="btn primary" id="signIn">Se connecter</button><button class="btn secondary" id="signUp">Créer un compte</button><button class="btn danger hidden" id="signOut">Déconnexion</button></div><p class="tiny-note" id="authStatus">Non connecté. Données locales uniquement.</p></article><article class="panel settings-panel" data-settings-panel="policy" hidden><h3>Fonctionnement et dépenses</h3><div class="policy-row"><span>Fournisseurs payants</span><b class="state-tag off">Bloqués</b></div><div class="policy-row"><span>Images Cloudflare</span><b class="state-tag pending">Désactivées</b></div><div class="policy-row"><span>Fallback gratuit</span><b class="state-tag active">Activé</b></div><div class="policy-row"><span>Clés API</span><b class="state-tag active">Serveur uniquement</b></div><p class="tiny-note">Ne placez jamais de clé secrète dans cette page ou dans le dépôt GitHub. Les secrets sont ajoutés exclusivement dans Supabase Edge Function Secrets.</p></article><article class="panel settings-panel" data-settings-panel="agents" hidden><h3>Équipe de spécialistes</h3><p>Les profils définissent des missions. Plusieurs profils peuvent s'appuyer sur un même modèle si le nombre de fournisseurs disponibles est limité.</p><div id="settingsAgents" class="settings-agents"></div><button class="btn secondary" id="saveWorkspace">Enregistrer l'espace de travail</button><p class="tiny-note" id="workspaceStatus"></p></article><article class="panel settings-panel" data-settings-panel="data" hidden><h3>Données et sauvegardes</h3><p>Exporter les paramètres, rôles, projets et conversations de cet appareil.</p><div class="button-row"><button class="btn secondary" id="exportBackup">Télécharger une sauvegarde</button><button class="btn secondary" id="importBackup">Restaurer une sauvegarde</button></div><input type="file" id="importBackupFile" accept="application/json,.json" hidden></article><article class="panel settings-panel" data-settings-panel="preferences" hidden>
+      <h3>Préférences de conversation</h3>
+      <p>Choisissez le comportement de la rubrique Parler. Ces préférences sont enregistrées sur cet appareil.</p>
+      <label class="settings-option"><span><b>Longueur des réponses</b><small>Courte par défaut pour une conversation naturelle à l’oral.</small></span><select id="quickResponseLength" class="select-control"><option value="short" selected>Courte</option><option value="normal">Équilibrée</option><option value="detailed">Détaillée</option></select></label>
+      <label class="settings-option"><span><b>Réponse vocale automatique</b><small>Elunea lit sa réponse après l’envoi, lorsque le navigateur le permet.</small></span><input id="quickVoiceReplyDefault" type="checkbox" checked></label>
+      <label class="settings-option"><span><b>Son discret à l’envoi</b><small>Joue un petit signal sonore lorsque le message est envoyé.</small></span><input id="quickSendSound" type="checkbox" checked></label>
+      <p class="tiny-note" id="quickPreferencesStatus" role="status">Les modifications sont enregistrées automatiquement sur cet appareil.</p>
+    </article></div></section>
   </main>
 </div>
 <button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="Fermer le menu"></button>
