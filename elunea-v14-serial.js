@@ -150,23 +150,47 @@ async function v14Connect() {
   })();
 }
 
+function v14ReadBleProfile() {
+  const values = {
+    service: document.getElementById("v14BleServiceUuid")?.value.trim().toLowerCase() || V14_NUS_SERVICE,
+    rx: document.getElementById("v14BleRxUuid")?.value.trim().toLowerCase() || V14_NUS_RX,
+    tx: document.getElementById("v14BleTxUuid")?.value.trim().toLowerCase() || V14_NUS_TX
+  };
+  const validUuid = value => /^(?:[0-9a-f]{4}|[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value);
+  if (!validUuid(values.service) || !validUuid(values.rx) || !validUuid(values.tx)) {
+    throw new Error("Un UUID Bluetooth invalide. Utilise un UUID 16 bits, 32 bits ou 128 bits.");
+  }
+  if (values.rx === values.tx) throw new Error("Les caractéristiques RX et TX doivent être différentes.");
+  return values;
+}
+
 async function v14ConnectBLE() {
   v14BoardCaps = null;
   v14UpdateStatus();
   if (!navigator.bluetooth) throw new Error("Web Bluetooth indisponible. Essaie un navigateur compatible sur HTTPS.");
   if (v14SerialWriter) throw new Error("Déconnecte d'abord l'USB/UART.");
-  const device = await navigator.bluetooth.requestDevice({
-    filters: [{services: [V14_NUS_SERVICE]}],
-    optionalServices: [V14_NUS_SERVICE]
-  });
+  const profile = v14ReadBleProfile();
+  const acceptAll = !!document.getElementById("v14BleAcceptAll")?.checked;
+  const request = acceptAll
+    ? {acceptAllDevices: true, optionalServices: [profile.service]}
+    : {filters: [{services: [profile.service]}], optionalServices: [profile.service]};
+  const device = await navigator.bluetooth.requestDevice(request);
   v14BleDevice = device;
   device.addEventListener("gattserverdisconnected", v14OnBleDisconnected);
 
   try {
     v14BleServer = await device.gatt.connect();
-    const service = await v14BleServer.getPrimaryService(V14_NUS_SERVICE);
-    v14BleRx = await service.getCharacteristic(V14_NUS_RX);
-    v14BleTx = await service.getCharacteristic(V14_NUS_TX);
+    const service = await v14BleServer.getPrimaryService(profile.service);
+    v14BleRx = await service.getCharacteristic(profile.rx);
+    v14BleTx = await service.getCharacteristic(profile.tx);
+    const rxProperties = v14BleRx.properties || {};
+    const txProperties = v14BleTx.properties || {};
+    if (!rxProperties.write && !rxProperties.writeWithoutResponse) {
+      throw new Error("La caractéristique RX n’autorise pas l’écriture.");
+    }
+    if (!txProperties.notify && !txProperties.indicate) {
+      throw new Error("La caractéristique TX n’autorise ni notifications ni indications.");
+    }
     await v14BleTx.startNotifications();
     v14BleTx.addEventListener("characteristicvaluechanged", v14OnBleData);
 
@@ -174,7 +198,8 @@ async function v14ConnectBLE() {
     const disconnect = document.getElementById("v14BleDisconnect");
     if (connect) connect.disabled = true;
     if (disconnect) disconnect.disabled = false;
-    v14Log("Bluetooth LE connecté : " + (device.name || "Elunea-Robot") + ".");
+    v14Log("Bluetooth LE connecté : " + (device.name || "Appareil BLE") + ".");
+    v14Log("Profil GATT : " + profile.service + " · RX " + profile.rx + " · TX " + profile.tx);
     v14UpdateStatus();
     await v14Write("PING");
   } catch (error) {
@@ -209,6 +234,8 @@ function v14OnBleDisconnected() {
   const disconnect = document.getElementById("v14BleDisconnect");
   if (connect) connect.disabled = !navigator.bluetooth;
   if (disconnect) disconnect.disabled = true;
+  const boardInfo = document.getElementById("v14BoardInfo");
+  if (boardInfo) boardInfo.textContent = "Les capacités seront lues directement dans le firmware connecté.";
   v14Log("Bluetooth LE déconnecté.");
   v14UpdateStatus();
 }
@@ -242,6 +269,8 @@ async function v14Disconnect() {
   const disconnect = document.getElementById("v14SerialDisconnect");
   if (connect) connect.disabled = !navigator.serial;
   if (disconnect) disconnect.disabled = true;
+  const boardInfo = document.getElementById("v14BoardInfo");
+  if (boardInfo) boardInfo.textContent = "Les capacités seront lues directement dans le firmware connecté.";
   v14Log("USB/UART déconnecté.");
   v14UpdateStatus();
 }
