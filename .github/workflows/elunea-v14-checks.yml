@@ -135,3 +135,38 @@ jobs:
           assert "Connexion impossible :" in app and "$('authPassword').value=''" in app, "Authentication network errors must be handled and password cleared after success."
           print("V16 runtime safeguards passed.")
           PY
+
+      - name: Check four-section navigation and preserved views
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          js = Path("elunea-v14.js").read_text()
+          css = Path("elunea-v15.css").read_text()
+          expected = {
+              "parler": {"home", "quick"},
+              "chat": {"chat", "team", "studio", "library", "projects", "tasks"},
+              "arduino": {"devices", "atelier"},
+              "settings": {"providers", "settings"},
+          }
+          groups = re.findall(r'<section class="nav-group(?: is-open)?" data-nav-group="([^"]+)"', html)
+          assert groups == list(expected), f"Navigation must have exactly four ordered sections: {groups}"
+          all_views = []
+          for group, views in expected.items():
+              match = re.search(rf'<section class="nav-group(?: is-open)?" data-nav-group="{group}".*?</section>', html, re.S)
+              assert match, f"Navigation group {group} is missing."
+              assigned = re.findall(r'data-view="([^"]+)"', match.group(0))
+              assert set(assigned) == views and len(assigned) == len(views), f"Unexpected or duplicate views in {group}: {assigned}"
+              all_views.extend(assigned)
+              assert f'data-nav-toggle="{group}"' in match.group(0), f"Toggle for {group} is missing."
+              assert f'aria-controls="nav-group-{group}"' in match.group(0), f"Accessible submenu reference for {group} is missing."
+          screens = set(re.findall(r'id="screen-([^"]+)"', html))
+          assert set(all_views) == screens, f"Every existing screen must remain in exactly one group. Nav={set(all_views)} screens={screens}"
+          chat_group = re.search(r'<section class="nav-group(?: is-open)?" data-nav-group="chat".*?</section>', html, re.S).group(0)
+          assert 'id="newChatBtn"' in chat_group and 'id="chatList"' in chat_group, "New conversation and recent history must stay in Chat."
+          assert 'data-nav-toggle' in js and 'groupByView' in js and "quick:'parler'" in js, "Navigation group interactions or view routing are missing."
+          assert '.nav-group.is-open>.nav-group-items' in css and '.nav-group.is-open>.history-section' in css, "Expandable group styles are missing."
+          assert "elunea-v16-navigation-shell-1" in Path("sw.js").read_text(), "Service-worker cache must be refreshed for the new navigation."
+          print("Four navigation groups, all prior screens, and recent chat history are preserved.")
+          PY
