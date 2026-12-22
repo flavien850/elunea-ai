@@ -254,17 +254,25 @@
   }
 
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
-    const rawSpoken = String(text || '').replace(/\*\*/g,'').replace(/\`/g,'').trim();
+    const rawSpoken = String(text || '')
+      .replace(/```[\\s\\S]*?```/g, ' bloc de code omis ')
+      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
+      .replace(/^\\s{0,3}#{1,6}\\s+/gm, '')
+      .replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/gm, '')
+      .replace(/[>*_`#]/g, '')
+      .replace(/\\s+([,;:!?])/g, '$1')
+      .replace(/\\n{3,}/g, '\\n\\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
+    const voiceCharacter = document.getElementById('quickVoiceCharacter')?.value || 'ines';
     if (quickAudio) { quickAudio.onended=null;quickAudio.onerror=null;quickAudio.onplay=null;quickAudio.pause();quickAudio.src='';quickAudio=null; }
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
           setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
-        const result = await gateway({action:'voice_tts',text:spoken});
+        const result = await gateway({action:'voice_tts',text:spoken,voice:voiceCharacter});
         if (sessionVersion !== privateSessionVersion) return;
         if (!result?.audioBase64) throw new Error('Audio Cartesia absent.');
         const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
@@ -503,6 +511,13 @@
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     clearPrivateSession();
   });
+  // Parler is an in-memory session only. Locking the phone/backgrounding the page clears it.
+  window.eluneaClearPrivateSession = clearPrivateSession;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') clearPrivateSession();
+  });
+  window.addEventListener('freeze', clearPrivateSession);
+  window.addEventListener('pagehide', clearPrivateSession);
   window.addEventListener('beforeunload', clearPrivateSession);
 
 })();
