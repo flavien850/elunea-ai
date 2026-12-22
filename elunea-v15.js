@@ -249,7 +249,7 @@
     } finally {
       quickSending = false;
       if (send) send.disabled = false;
-      // Deliberately no addMessage(), saveLocal(), task history, or Supabase conversation sync here.
+      // Keep this transcript volatile; persistent chat storage is handled by the separate Chat screen.
     }
   }
 
