@@ -54,6 +54,8 @@ jobs:
           app_bridge = Path("elunea-v25.js").read_text(encoding="utf-8")
           if "value?.detected_ports" not in app_bridge:
               raise SystemExit("Arduino CLI detected_ports response is not handled")
+          if "configureFirmwareTransport" not in app_bridge:
+              raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
@@ -71,6 +73,8 @@ jobs:
           bridge = Path("device-bridge/bridge.py").read_text(encoding="utf-8")
           if "DEFAULT_FQBNS" in bridge or "ALLOWED =" in bridge:
               raise SystemExit("A hard-coded FQBN allowlist was reintroduced")
+          if "ALLOWED_BLE_LIBRARIES" not in bridge or '[cli, "lib", "install", library]' not in bridge:
+              raise SystemExit("Approved optional BLE library installation is missing")
           PY
 
   firmware-smoke-test:
