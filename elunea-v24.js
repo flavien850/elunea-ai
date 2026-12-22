@@ -19,7 +19,7 @@
     if(choices)choices.hidden=!cartesiaReady||select?.value!=='cartesia';
     if(status){
       status.textContent=cartesiaReady
-        ? 'Cartesia Sonic 3.6 · voix françaises naturelles. Forfait Free : 20 000 crédits/mois (environ 27 minutes de voix). En cas de quota atteint, Elunea repasse à la voix du téléphone.'
+        ? 'Cartesia Sonic 3.6 · voix françaises naturelles. Forfait Free : 20 000 crédits/mois (environ 27 minutes de voix). Usage commercial non inclus. Si le quota est atteint, Elunea repasse à la voix du téléphone.'
         : 'Voix du téléphone active. Pour activer la voix naturelle : CARTESIA_API_KEY, CARTESIA_ALLOWED_USER_ID et CARTESIA_FREE_TIER_CONFIRMED=true dans les secrets Supabase.';
     }
     window.eluneaCartesiaTtsReady=cartesiaReady;
