@@ -29,6 +29,9 @@
 #include <Arduino.h>
 #include <stdio.h>
 #include <string.h>
+#if defined(ARDUINO_ARCH_ESP32)
+  #include <driver/gpio.h>
+#endif
 
 #if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
   #include "elunea_external_uart_config.h"
@@ -165,45 +168,47 @@ static const char *boardName() {
   #elif defined(CONFIG_IDF_TARGET_ESP32)
     return "ESP32";
   #else
-    return "ESP32-family (pin profile required)";
+    return "ESP32-compatible";
   #endif
-#elif defined(ARDUINO_ARCH_SAMD)
-  return "Arduino SAMD";
-#elif defined(ARDUINO_ARCH_RENESAS)
-  return "Arduino Renesas";
-#elif defined(ARDUINO_ARCH_RP2040)
-  return "RP2040";
-#elif defined(ARDUINO_ARCH_STM32)
-  return "STM32";
-#elif defined(ARDUINO_ARCH_NRF52)
-  return "Nordic nRF52";
-#elif defined(ARDUINO_ARCH_MBED)
-  return "Arduino mbed";
+#elif defined(ARDUINO_BOARD)
+  return ARDUINO_BOARD;
+#elif defined(ARDUINO_VARIANT)
+  return ARDUINO_VARIANT;
 #else
   return "Arduino-compatible";
 #endif
 }
 
-static bool safeDigitalPin(int pin) {
-  if (pin < 2) return false;
-#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32C3)
-  return pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 6 ||
-         pin == 7 || pin == 10 || pin == 20 || pin == 21;
-#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
-  // Conservative common GPIOs; confirm the exact S3 module pinout.
-  return pin == 4 || pin == 5 || (pin >= 12 && pin <= 18) || pin == 21;
-#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32)
-  return pin == 2 || pin == 4 || pin == 5 || pin == 13 || pin == 14 ||
-         pin == 16 || pin == 17 || pin == 18 || pin == 19 || pin == 21 ||
-         pin == 22 || pin == 23 || pin == 25 || pin == 26 || pin == 27 ||
-         pin == 32 || pin == 33;
+static const char *architectureName() {
+#if defined(ARDUINO_ARCH_AVR)
+  return "AVR";
+#elif defined(ARDUINO_ARCH_MEGAAVR)
+  return "megaAVR";
+#elif defined(ARDUINO_ARCH_SAMD)
+  return "SAMD";
+#elif defined(ARDUINO_ARCH_SAM)
+  return "SAM";
+#elif defined(ARDUINO_ARCH_RENESAS)
+  return "Renesas";
 #elif defined(ARDUINO_ARCH_ESP32)
-  // Unknown ESP32-family target: no GPIO output until an explicit profile is added.
-  return false;
-#elif defined(ARDUINO_AVR_MEGA2560)
-  return pin <= 53;
-#elif defined(ARDUINO_AVR_UNO) || defined(ARDUINO_AVR_NANO)
-  return pin <= 19;
+  return "ESP32";
+#elif defined(ARDUINO_ARCH_RP2040)
+  return "RP2040";
+#elif defined(ARDUINO_ARCH_STM32)
+  return "STM32";
+#elif defined(ARDUINO_ARCH_NRF52)
+  return "nRF52";
+#elif defined(ARDUINO_ARCH_MBED)
+  return "mbed";
+#else
+  return "Arduino-API";
+#endif
+}
+
+static bool safeInputPin(int pin) {
+  if (pin < 2) return false;
+#if defined(ARDUINO_ARCH_ESP32)
+  return GPIO_IS_VALID_GPIO(pin);
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
 #else
@@ -211,35 +216,91 @@ static bool safeDigitalPin(int pin) {
 #endif
 }
 
-static bool safeAnalogPin(int pin) {
-#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32)
-  return (pin >= 32 && pin <= 39) || pin == 0 || pin == 2 || pin == 4 ||
-         (pin >= 12 && pin <= 15) || (pin >= 25 && pin <= 27);
-#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32C3)
-  return pin >= 0 && pin <= 5;
-#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
-  return pin >= 1 && pin <= 20;
-#elif defined(ARDUINO_AVR_MEGA2560)
-  return pin >= 54 && pin <= 69;
-#elif defined(ARDUINO_AVR_UNO) || defined(ARDUINO_AVR_NANO)
-  return pin >= 14 && pin <= 19;
+static bool safeDigitalPin(int pin) {
+  if (pin < 2) return false;
+#if defined(ARDUINO_ARCH_ESP32)
+  return GPIO_IS_VALID_OUTPUT_GPIO(pin);
+#elif defined(NUM_DIGITAL_PINS)
+  return pin < NUM_DIGITAL_PINS;
 #else
-  // Other architectures need a board-specific analog pin map.
-  return safeDigitalPin(pin);
+  return false;
 #endif
+}
+
+static int analogPinFromChannel(int channel) {
+  switch (channel) {
+#if defined(A0)
+    case 0: return A0;
+#endif
+#if defined(A1)
+    case 1: return A1;
+#endif
+#if defined(A2)
+    case 2: return A2;
+#endif
+#if defined(A3)
+    case 3: return A3;
+#endif
+#if defined(A4)
+    case 4: return A4;
+#endif
+#if defined(A5)
+    case 5: return A5;
+#endif
+#if defined(A6)
+    case 6: return A6;
+#endif
+#if defined(A7)
+    case 7: return A7;
+#endif
+#if defined(A8)
+    case 8: return A8;
+#endif
+#if defined(A9)
+    case 9: return A9;
+#endif
+#if defined(A10)
+    case 10: return A10;
+#endif
+#if defined(A11)
+    case 11: return A11;
+#endif
+#if defined(A12)
+    case 12: return A12;
+#endif
+#if defined(A13)
+    case 13: return A13;
+#endif
+#if defined(A14)
+    case 14: return A14;
+#endif
+#if defined(A15)
+    case 15: return A15;
+#endif
+    default: return -1;
+  }
+}
+
+static bool safeAnalogPin(int pin) {
+  for (int channel = 0; channel < 16; ++channel) {
+    if (analogPinFromChannel(channel) == pin && pin >= 0) return true;
+  }
+#if defined(analogInputToDigitalPin) && defined(NUM_ANALOG_INPUTS)
+  for (int channel = 0; channel < NUM_ANALOG_INPUTS; ++channel) {
+    if (analogInputToDigitalPin(channel) == pin && pin >= 0) return true;
+  }
+#endif
+  return false;
 }
 
 static bool safePwmPin(int pin) {
   if (!safeDigitalPin(pin)) return false;
-#if defined(ARDUINO_AVR_UNO) || defined(ARDUINO_AVR_NANO)
-  return pin == 3 || pin == 5 || pin == 6 || pin == 9 || pin == 10 || pin == 11;
-#elif defined(ARDUINO_AVR_MEGA2560)
-  return pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 6 || pin == 7 ||
-         pin == 8 || pin == 9 || pin == 10 || pin == 11 || pin == 12 || pin == 13 ||
-         pin == 44 || pin == 45 || pin == 46;
+#if defined(digitalPinHasPWM)
+  return digitalPinHasPWM(pin);
+#elif defined(ARDUINO_ARCH_ESP32)
+  return true; // Arduino-ESP32 maps analogWrite to LEDC on valid output GPIOs.
 #else
-  // Other cores rely on their official pin map; check the selected board before wiring.
-  return true;
+  return false; // Fail closed when this core cannot expose PWM capability metadata.
 #endif
 }
 
@@ -299,10 +360,29 @@ static void sendHello() {
 #if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
   transports += ",\"ble-nus-arduino\"";
 #endif
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+  transports += ",\"uart-external\"";
+#endif
   String message = "{\"type\":\"hello\",\"ok\":true,\"protocol\":\"ELUNEA/2\",";
   message += "\"board\":\"";
   message += boardName();
-  message += "\",\"transports\":[";
+  message += "\",\"architecture\":\"";
+  message += architectureName();
+  message += "\",\"pinModel\":\"arduino-core\",\"digitalPinCount\":";
+#if defined(NUM_DIGITAL_PINS)
+  message += NUM_DIGITAL_PINS;
+#else
+  message += "null";
+#endif
+  message += ",\"analogChannels\":";
+#if defined(NUM_ANALOG_INPUTS)
+  message += NUM_ANALOG_INPUTS;
+#else
+  message += "null";
+#endif
+  message += ",\"servo\":";
+  message += ELUNEA_HAS_SERVO ? "true" : "false";
+  message += ",\"transports\":[";
   message += transports;
   message += "],\"commands\":[\"PING\",\"CAPS\",\"STOP\",\"PIN\",\"PWM\",\"READ\",\"ADC\",\"SERVO\",\"MOTOR\",\"STEPPER\"]}";
   sendLine(message);
@@ -376,7 +456,7 @@ static void handleLine(String command) {
   }
 
   if (sscanf(command.c_str(), "READ:%d", &pin) == 1 && command.startsWith("READ:")) {
-    if (!safeDigitalPin(pin)) { reply("error", false, "input_pin_not_supported"); return; }
+    if (!safeInputPin(pin)) { reply("error", false, "input_pin_not_supported"); return; }
     pinMode(pin, INPUT);
     String message = "{\"type\":\"sensor\",\"ok\":true,\"mode\":\"digital\",\"pin\":";
     message += pin; message += ",\"value\":"; message += digitalRead(pin); message += "}";
@@ -384,8 +464,17 @@ static void handleLine(String command) {
     return;
   }
 
-  if (sscanf(command.c_str(), "ADC:%d", &pin) == 1 && command.startsWith("ADC:")) {
-    if (!safeAnalogPin(pin)) { reply("error", false, "analog_pin_not_supported_for_this_board"); return; }
+  int analogChannel = -1;
+  if (sscanf(command.c_str(), "ADC:A%d", &analogChannel) == 1 &&
+      command.startsWith("ADC:A")) {
+    pin = analogPinFromChannel(analogChannel);
+  } else if (sscanf(command.c_str(), "ADC:%d", &pin) != 1) {
+    pin = -1;
+  }
+  if (command.startsWith("ADC:")) {
+    if (pin < 0 || !safeAnalogPin(pin)) {
+      reply("error", false, "analog_pin_not_supported_for_this_board"); return;
+    }
     String message = "{\"type\":\"sensor\",\"ok\":true,\"mode\":\"analog\",\"pin\":";
     message += pin; message += ",\"value\":"; message += analogRead(pin); message += "}";
     sendLine(message);
