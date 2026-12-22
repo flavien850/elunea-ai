@@ -24,6 +24,7 @@ jobs:
           node --check elunea-v14-scad-sim.js
           node --check elunea-v14-bindings.js
           node --check elunea-v15.js
+          node --check elunea-v19.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -188,4 +189,32 @@ jobs:
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
           print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
+          PY
+
+      - name: Check V19 responsive desktop/mobile design and circular Parler logo
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          css = Path("elunea-v19.css").read_text()
+          js = Path("elunea-v19.js").read_text()
+          sw = Path("sw.js").read_text()
+
+          assert 'content="v19-responsive-round-logo"' in html, "V19 build marker missing."
+          assert './elunea-v19.css' in html and './elunea-v19.js?v=19.0' in html, "V19 styles/script are not loaded."
+          assert 'id="quickMic"' in html and 'id="quickTranscript"' in html and 'id="quickWriteToggle"' in html, "Parler core controls missing."
+          assert '.parler-orb-core img' in css and '.parler-orb-core img{' in css and 'border-radius:50%' in css, "Circular central logo styling missing."
+          assert '@media(min-width:1440px)' in css, "Large desktop layout breakpoint missing."
+          assert '@media(min-width:761px) and (max-width:1024px)' in css, "Tablet layout breakpoint missing."
+          assert '@media(max-width:760px)' in css and '@media(max-width:390px)' in css, "Phone layout breakpoints missing."
+          assert 'env(safe-area-inset-bottom)' in css and 'prefers-reduced-motion:reduce' in css, "Phone safe area or reduced motion support missing."
+          assert '.sidebar-overlay' in css and 'body.sidebar-open .sidebar-overlay' in css, "Accessible mobile/tablet drawer overlay missing."
+          assert 'id="arduinoPlanPanel"' in html and 'id="arduinoPlanPlay" disabled="disabled" aria-disabled="true"' in html, "Arduino schematic must start disabled in the initial HTML."
+          assert 'SCHÉMA LIÉ À LA CONVERSATION' in html and 'pas une détection de composants' in html, "Arduino plan disclaimer missing."
+          assert "V19_BUILD_ID = '19.0'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
+          assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
+          assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
+          assert "elunea-v19-responsive-round-logo" in sw and "'./elunea-v19.css'" in sw and "'./elunea-v19.js?v=19.0'" in sw, "Service worker cache must include V19 assets."
+          print("V19: desktop/tablet/mobile layouts, circular voice logo, native Arduino safety gate and cache verified.")
           PY
