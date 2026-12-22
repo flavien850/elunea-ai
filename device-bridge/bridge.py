@@ -196,13 +196,13 @@ class Handler(BaseHTTPRequestHandler):
             with tempfile.TemporaryDirectory(prefix="elunea-") as tmp:
                 folder = Path(tmp) / name
                 folder.mkdir()
-                build_dir = folder / "build"
+                build_dir = Path(tmp) / "compiled"
                 build_dir.mkdir()
                 (folder / (name + ".ino")).write_text(sketch, encoding="utf-8")
 
                 compile_result = subprocess.run(
                     [cli, "compile", "--fqbn", fqbn, "--output-dir", str(build_dir), str(folder)],
-                    capture_output=True, text=True, timeout=180
+                    capture_output=True, text=True, timeout=600
                 )
                 output = (library_output + "\n" + compile_result.stdout + "\n" + compile_result.stderr)[-9000:]
                 if compile_result.returncode:
@@ -213,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 upload_result = subprocess.run(
                     [cli, "upload", "-p", port, "--fqbn", fqbn, "--input-dir", str(build_dir)],
-                    capture_output=True, text=True, timeout=180
+                    capture_output=True, text=True, timeout=240
                 )
                 output = (
                     output + "\n" + upload_result.stdout + "\n" + upload_result.stderr
