@@ -35,7 +35,7 @@ function config(){
  const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
  const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
- const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:e.get("GEMINI_MODEL")};
+ const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
  const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
  c.aihorde={key:e.get("AIHORDE_API_KEY")||"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
  return c;
@@ -52,18 +52,22 @@ async function reserve(userId:string,id:string){
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
 }
-function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||"").join("\n");return "";}
-function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"));}
-function clean(messages:any[]){if(!Array.isArray(messages))throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,6):""}));}
-function classify(messages:any[]){const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
+function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||p?.name||"").join("\n");return "";}
+function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"||(x.type==="input_file"&&String(x.mimeType||"").startsWith("image/"))));}
+function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="input_file"&&/^(application\/pdf|audio\/|video\/)/i.test(String(x.mimeType||""))));}
+function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
+function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
   if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
-  if(task==="vision"&&!["nvidia","aihorde"].includes(preference))throw new Error("La vision est disponible uniquement sur les routes NVIDIA ou les modèles AI Horde compatibles.");
+  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
+  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
+  if(task==="vision"&& !["nvidia","aihorde","gemini"].includes(preference))throw new Error("La vision est indisponible sur ce fournisseur.");
   return [preference];
  }
- const order=task==="vision"?["nvidia","aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere","aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"];
- return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?2:3));
+ if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere","aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"];
+ return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
@@ -90,6 +94,19 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   headers["X-Title"]="Elunea";
  }
  await reserve(userId,id);
+ if(id==="gemini"&&(hasImage(messages)||hasNativeMedia(messages))){
+  if(!p.multimodal)throw new Error("Vision et fichiers Gemini désactivés tant que GEMINI_MULTIMODAL_CONFIRMED=true n'est pas configuré.");
+  const contents=messages.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
+   if(part.type==="input_file")return {inlineData:{mimeType:part.mimeType,data:part.data}};
+   if(part.type==="image_url"){const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new Error("Image base64 non valide.");return {inlineData:{mimeType:match[1],data:match[2]}};}
+   return {text:String(part.text||"")};
+  })}));
+  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:system?{parts:[{text:system}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
+  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini multimodal HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
+  const nativeData=JSON.parse(nativeRaw),nativeText=(nativeData?.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").filter(Boolean).join("\n");
+  if(!nativeText)throw new Error("Réponse vide de Gemini multimodal.");
+  return {provider:id,providerLabel:META[id].name,model:p.model,text:nativeText};
+ }
  const response=await fetch(p.url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
  const data=JSON.parse(raw),text=data?.choices?.[0]?.message?.content||"";
