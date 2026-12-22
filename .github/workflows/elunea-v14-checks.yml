@@ -84,11 +84,13 @@ jobs:
           assert "./elunea-v26.css" in html and "./elunea-v26.js?v=26.0" in html, "V26 assets are not linked."
           for element in ("mediaKind","mediaProvider","mediaPrompt","mediaGenerate","mediaGenerationProgress","mediaImageResult","mediaVideoResult","mediaMeshResult","mediaAudioResult","elevenTtsGenerate","elevenSttRun"):
               assert f'id="{element}"' in html, f"Missing multimodal UI control: {element}"
-          for provider in ("openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"):
+          for provider in ("openrouter_paid","huggingface","novita","runway","meshy","elevenlabs"):
               assert f"id:'{provider}'" in app, f"Provider {provider} missing from the UI catalog."
               assert f"{provider}:{{name:" in gateway, f"Provider {provider} missing from gateway metadata."
               assert f"'{provider}'" in migration, f"Provider {provider} missing from quota allowlist."
           for provider in ("falai","replicate"):
+              assert f"id:'{provider}'" in app, f"Provider {provider} missing from the UI catalog."
+              assert f"{provider}:{{name:" in gateway, f"Provider {provider} missing from gateway metadata."
               assert f"'{provider}'" in media_migration, f"Provider {provider} missing from the incremental media quota migration."
           for secret in ("RUNWAY_BILLING_CONFIRMED","MESHY_BILLING_CONFIRMED","ELEVENLABS_BILLING_CONFIRMED","FAL_BILLING_CONFIRMED","REPLICATE_BILLING_CONFIRMED","OPENROUTER_PAID_BILLING_CONFIRMED","HF_BILLING_CONFIRMED","NOVITA_BILLING_CONFIRMED"):
               assert secret in gateway, f"Missing opt-in billing guard: {secret}"
