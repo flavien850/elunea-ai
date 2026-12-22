@@ -34,14 +34,17 @@
 
     if(group==='chat') {
       if(mode) {
-        mode.setAttribute('aria-label','Mode de conversation');
-        bar.append(mode);
+        mode.setAttribute('aria-label','Mode de réponse IA');
+        const modeLabel=document.createElement('span');modeLabel.className='v20-toolbar-label';modeLabel.textContent='RÉPONSE';
+        bar.append(modeLabel,mode);
       }
       const resource=document.createElement('select');
       resource.className='select-control v19-resource-select';
       resource.id='v19ChatSpaces';
-      resource.setAttribute('aria-label','Autres espaces de Chat');
-      resource.innerHTML='<option value="chat">Conversation</option><option value="team">Équipe & débats</option><option value="studio">Studio</option><option value="library">Bibliothèque</option><option value="projects">Projets</option><option value="tasks">Tâches & historique</option>';
+      resource.setAttribute('aria-label','Espaces et outils du Chat');
+      resource.innerHTML='<option value="chat">Discussion</option><option value="team">Atelier d’équipe</option><option value="studio">Studio</option><option value="library">Bibliothèque</option><option value="projects">Projets</option><option value="tasks">Historique</option>';
+      const spaceLabel=document.createElement('span');spaceLabel.className='v20-toolbar-label';spaceLabel.textContent='ESPACE';
+      bar.append(spaceLabel);
       resource.value=['team','studio','library','projects','tasks'].includes(current)?current:'chat';
       resource.addEventListener('change',()=>window.showView?.(resource.value));
       bar.append(resource);
