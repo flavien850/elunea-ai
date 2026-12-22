@@ -9,6 +9,7 @@
   let lastQuickReply = '';
   // Parler is volatile by design: no conversation object is ever written to local storage or Supabase.
   const quickSessionMessages = [];
+  let privateSessionVersion = 0;
   let quickAudio = null;
   let quickAudioUrl = null;
 
@@ -216,6 +217,7 @@
       return;
     }
     playQuickSendTone();
+    const requestVersion = privateSessionVersion;
     quickSending = true;
     const send = document.getElementById('quickSend');
     if (send) send.disabled = true;
@@ -233,15 +235,17 @@
         messages: history,
         taskType: 'chat'
       });
+      if (requestVersion !== privateSessionVersion) return;
       const reply = result.text || 'Aucune réponse retournée.';
       quickSessionMessages.push({role:'assistant',content:reply});
       lastQuickReply = reply;
       renderQuickHistory();
       const transcript = document.getElementById('quickTranscript');
       if (transcript) transcript.textContent = reply;
-      if (document.getElementById('quickVoiceReply')?.checked) await speakQuickReply(reply);
+      if (document.getElementById('quickVoiceReply')?.checked) await speakQuickReply(reply, requestVersion);
       else setVoiceState('idle', 'Réponse prête · conversation privée');
     } catch (error) {
+      if (requestVersion !== privateSessionVersion) return;
       const message = 'La demande n’a pas pu être terminée. ' + (error?.message || 'Erreur inconnue.');
       quickSessionMessages.push({role:'assistant',content:message});
       renderQuickHistory();
@@ -254,7 +258,7 @@
     }
   }
 
-  async function speakQuickReply(text) {
+  async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
     const rawSpoken = String(text || '').replace(/\*\*/g,'').replace(/\`/g,'').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
@@ -264,8 +268,9 @@
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
-        setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
+          setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
         const result = await gateway({action:'voice_tts',text:spoken});
+        if (sessionVersion !== privateSessionVersion) return;
         if (!result?.audioBase64) throw new Error('Audio Cartesia absent.');
         const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
         quickAudioUrl = URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
@@ -286,6 +291,7 @@
       return;
     }
     window.speechSynthesis.cancel();
+    if (sessionVersion !== privateSessionVersion) return;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'fr-FR';
     utterance.rate = 0.94;
@@ -412,6 +418,7 @@
     const send = document.getElementById('quickSend');
     const input = document.getElementById('quickInput');
     const replay = document.getElementById('quickReplay');
+    const clearSession = document.getElementById('quickClearSession');
     if (mic) {
       // Appui maintenu = écoute ; relâchement = envoi immédiat de la transcription.
       let micPressActive = false;
@@ -471,12 +478,15 @@
     const fullChat = document.querySelector('.quick-full-chat');
     if (fullChat) fullChat.addEventListener('click', () => showView('chat'));
     if (replay) replay.addEventListener('click', () => speakQuickReply(lastQuickReply));
+    if (clearSession) clearSession.addEventListener('click', () => { clearPrivateSession(); setVoiceState('idle','Conversation effacée de cet appareil.'); });
     configureQuickPreferences();
     renderQuickHistory();
   });
 
   function clearPrivateSession() {
+    privateSessionVersion += 1;
     quickSessionMessages.length = 0;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     lastQuickReply = '';
     shouldSendAfterVoice = false;
     quickSending = false;
