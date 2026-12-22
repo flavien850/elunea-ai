@@ -132,7 +132,7 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   if(!conversation.length)throw new Error("Anthropic : aucun message utilisateur.");
   const anthropicResponse=await fetch(p.url,{method:"POST",headers:{"x-api-key":p.key,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:p.model,max_tokens:1800,system:systemMessage?.content||undefined,messages:conversation}),signal:AbortSignal.timeout(60000)});
   const anthropicRaw=await anthropicResponse.text();if(!anthropicResponse.ok)throw new Error("Anthropic HTTP "+anthropicResponse.status+": "+anthropicRaw.slice(0,350));
-  const anthropicData=JSON.parse(anthropicRaw),anthropicText=(anthropicData?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\\n");
+  const anthropicData=JSON.parse(anthropicRaw),anthropicText=(anthropicData?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\n");
   if(!anthropicText)throw new Error("Réponse vide de Claude.");
   return {provider:id,providerLabel:META[id].name,model:anthropicData?.model||p.model,text:anthropicText};
  }
