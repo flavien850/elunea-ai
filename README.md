@@ -1,14 +1,17 @@
-# Elunea V25 — voix améliorée et robotique universelle
+# Elunea V26 — IA multimodale, 3D, voix et robotique universelle
 
 Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
 
 ## Ce que contient cette branche
 
-La V25 intègre l’amélioration de la voix, la découverte dynamique des cartes via Arduino CLI, un flux local de compilation/téléversement et une liaison BLE UART configurable. Aucun changement de schéma ni de fonction Supabase n’est requis pour ces fonctions.
+La V26 ajoute un Studio multimodal pour la création d’images, vidéos et modèles 3D, la voix IA et la transcription, tout en conservant la voix V25, la robotique universelle et les fonctions existantes.
 
 - Interface basée sur le front-end Elunea V9 existant, conservant ses écrans de conversation, projets, bibliothèque, réglages et Studio.
-- Passerelle IA V13 : choix automatique ou manuel des fournisseurs réellement configurés côté serveur, avec connecteurs additionnels OpenAI, Claude, Mistral, DeepSeek, Grok, Cerebras, Fireworks, Together AI, DeepInfra et Perplexity.
+- Passerelle IA V13 : choix automatique ou manuel des fournisseurs réellement configurés côté serveur, avec OpenAI, Claude, Mistral, DeepSeek, Grok, Cerebras, Fireworks, Together AI, DeepInfra, Perplexity, OpenRouter Premium, Hugging Face Inference et Novita AI.
 - Passerelle d'appareils : jetons uniques, commandes temporaires et stockage privé des images ESP32-CAM.
+- Studio multimodal V26 : génération d’image/vidéo/maillage 3D via Runway, génération 3D Meshy (GLB), synthèse vocale MP3 et transcription Scribe via ElevenLabs ; aperçu intégré, suivi de tâches et téléchargement.
+- Contrôles de coûts : activation par secrets de facturation, confirmation explicite avant génération multimédia, connecteurs médias limités au compte propriétaire et quotas Elunea de requêtes (pas des plafonds en euros).
+- fal.ai et Replicate figurent au catalogue comme connecteurs à développer ; ils ne sont pas présentés comme opérationnels.
 - Assistant vocal : choix parmi les voix françaises installées, vitesse réglable, lecture en segments des réponses longues, arrêt immédiat de la lecture et dictée du navigateur. Le moteur de l’appareil reste gratuit ; la reconnaissance vocale peut dépendre d’un service navigateur.
 - Passerelle front-end avec délai maximal explicite, gestion des erreurs réseau et validation du format de réponse.
 - Synchronisation de conversations : toute erreur Supabase est maintenant remontée à l’interface au lieu d’être silencieuse.
@@ -28,12 +31,12 @@ Les connecteurs avancés sont intégrés côté Edge Function, mais ne sont pas 
 
 Les plafonds quotidiens Elunea limitent le nombre d'appels, mais ne constituent pas un plafond monétaire fournisseur. Avant activation, vérifier les tarifs, limites et moyens de paiement sur le compte de chaque fournisseur. Les fournisseurs gratuits restent soumis à leurs propres quotas et conditions, susceptibles de changer. Pour une utilisation strictement gratuite, ne pas configurer les nouveaux fournisseurs payants et laisser tous les drapeaux de facturation absents.
 
-La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les nouveaux identifiants à la liste blanche du compteur atomique. Elle doit être appliquée au projet Supabase avant d'activer les nouveaux fournisseurs. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour la configuration.
+La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les nouveaux identifiants à la liste blanche du compteur atomique. Elle doit être appliquée au projet Supabase avant d'activer les nouveaux fournisseurs. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour la configuration et les actions multimédias. Runway, Meshy et ElevenLabs nécessitent aussi l'UUID du compte propriétaire dans leurs secrets `*_ALLOWED_USER_ID` ; les liens de sortie des rendus sont temporaires, télécharge les fichiers dès qu'ils sont disponibles.
 
 
 ## Publication et déploiement
 
-État de cette reprise : les trois migrations V13/V14 sont appliquées au projet Supabase relié et les deux Edge Functions V14 sont actives. La version V25 est préparée sur une branche de travail. Elle doit être fusionnée dans main pour déclencher le déploiement GitHub Pages. Suivez docs/INSTALLATION_V14_FR.md pour la suite.
+État de cette version : les changements V26 sont publiés sur `main`. La migration des quotas et le remplacement de la passerelle IA de production doivent être terminés avant l'activation des nouveaux connecteurs ; les builds GitHub Actions et GitHub Pages vérifient les assets. Suivez `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour configurer les secrets après déploiement.
 
 ## Limites importantes
 
