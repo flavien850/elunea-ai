@@ -2,6 +2,8 @@
 (() => {
   const activate = () => {
     document.documentElement.classList.add('elunea-v20','elunea-v21');
+    const warning=document.querySelector('.device-warning');
+    if(warning)warning.innerHTML=warning.innerHTML.replace('nNe branche jamais','Ne branche jamais');
     const summary=document.getElementById('providerSummary');
     const grid=document.getElementById('providerGrid');
     const status=document.getElementById('quotaTrackStatus');
