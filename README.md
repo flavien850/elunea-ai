@@ -48,5 +48,5 @@ Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil,
 - supabase/functions : passerelles IA et appareils.
 - supabase/migrations : schéma et quotas V13/V14.
 - firmware : exemples pour cartes physiques, dont firmware/universal_robot/universal_robot.ino.
-- device-bridge : serveur local Arduino CLI avec profils FQBN configurables.
+- device-bridge : serveur local Arduino CLI avec découverte dynamique des cartes par Arduino CLI.
 - docs : guides d'installation, fournisseurs, validation et compatibilité cartes/transports (docs/COMPATIBILITE_CARTES_ARDUINO_FR.md).
