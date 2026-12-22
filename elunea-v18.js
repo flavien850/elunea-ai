@@ -222,6 +222,12 @@
       '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
       '<p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>';
     const grid=root.querySelector('.device-grid');if(grid)root.insertBefore(panel,grid);else root.append(panel);
+    const initialPlay=$('arduinoPlanPlay');
+    if(initialPlay){
+      initialPlay.disabled=true;
+      initialPlay.setAttribute('disabled','');
+      initialPlay.setAttribute('aria-disabled','true');
+    }
     $('arduinoPlanPlay')?.addEventListener('click',()=>{
       if(!activePlan||$('arduinoPlanPlay').disabled)return;
       const play=$('arduinoPlanPlay');
