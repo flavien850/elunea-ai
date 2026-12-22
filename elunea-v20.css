@@ -44,3 +44,7 @@
  .elunea-v20 .provider-test-btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.elunea-v20 .provider-card:hover{transform:none}}
+
+.elunea-v20 .v20-toolbar-label{align-self:center;color:#8f9dbd;font-size:9px;font-weight:750;letter-spacing:.11em;white-space:nowrap}
+.elunea-v20 .provider-legend .state-dot.experimental{background:#b89cff}
+@media(max-width:760px){.elunea-v20 .v20-toolbar-label{font-size:9px}}
