@@ -134,9 +134,20 @@ function updateMetrics() {
 }
 function showView(name) {
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
-  document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === `screen-${name}`));
+  document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
-  const labels = {home:"Vue d'ensemble",chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Robotique & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Réglages'};
+  const groupByView = {home:'parler',quick:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',providers:'settings',settings:'settings'};
+  const activeGroup = groupByView[name];
+  document.querySelectorAll('[data-nav-group]').forEach(group => {
+    const current = group.dataset.navGroup === activeGroup;
+    group.classList.toggle('is-current', current);
+    if (current) {
+      group.classList.add('is-open');
+      const toggle = group.querySelector('[data-nav-toggle]');
+      if (toggle) toggle.setAttribute('aria-expanded','true');
+    }
+  });
+  const labels = {home:'Accueil',quick:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',providers:'Centre des IA',devices:'Cartes & appareils',atelier:'Atelier intelligent',tasks:'Tâches & historique',settings:'Paramètres'};
   $('pageTitle').textContent = labels[name] || 'Elunea';
   document.body.classList.remove('sidebar-open');
   if (name==='library') loadLibrary();
@@ -560,6 +571,13 @@ async function importBackup(file) {
   } catch(error) {toast(`Import impossible : ${error.message}`);}
 }
 function bindEvents() {
+  document.querySelectorAll('[data-nav-toggle]').forEach(button=>button.addEventListener('click',()=>{
+    const group=button.closest('[data-nav-group]');
+    if(!group)return;
+    const open=!group.classList.contains('is-open');
+    group.classList.toggle('is-open',open);
+    button.setAttribute('aria-expanded',String(open));
+  }));
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
