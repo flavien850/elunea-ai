@@ -16,7 +16,7 @@ TOKEN = os.environ.get("ELUNEA_BRIDGE_TOKEN") or secrets.token_urlsafe(32)
 
 # No model allowlist: Arduino CLI is the source of truth. A board is usable
 # when its core is installed and Arduino CLI can resolve its exact FQBN.
-FQBN_PATTERN = re.compile(r"[A-Za-z0-9._:=+-]{3,160}")
+FQBN_PATTERN = re.compile(r"[A-Za-z0-9._:=+,-]{3,160}")
 
 
 class Handler(BaseHTTPRequestHandler):
