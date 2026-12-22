@@ -7,13 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
-  <meta name="elunea-build" content="v17-parler-first-settings-hub">
+  <meta name="elunea-build" content="v18-minimal-navigation-voice-arduino">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="./elunea-mark.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./elunea-v15.css">
+  <link rel="stylesheet" href="./elunea-v15.css">\n  <link rel="stylesheet" href="./elunea-v18.css">
   <title>Elunea — Studio multi-IA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
@@ -24,7 +24,7 @@
   <script defer src="./elunea-v14-research.js"></script>
   <script defer src="./elunea-v14-scad-sim.js"></script>
   <script defer src="./elunea-v14-bindings.js"></script>
-  <script defer src="./elunea-v15.js"></script>
+  <script defer src="./elunea-v15.js"></script>\n  <script defer src="./elunea-v18.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -75,7 +75,7 @@
     <header class="topbar">
       <button class="icon-btn mobile-only" id="sidebarToggle" aria-label="Ouvrir le menu">☰</button>
       <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Parler avec Elunea</div></div>
-      <div class="top-actions"><span class="free-pill"><i></i> Politique gratuit uniquement</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
+      <div class="section-toolbar" id="sectionToolbar" aria-label="Options de la rubrique"></div><div class="top-actions"><span class="free-pill"><i></i> Politique gratuit uniquement</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
     </header>
 
     <section class="screen" id="screen-overview">
@@ -108,54 +108,28 @@
 
 
     <section class="screen quick-screen active" id="screen-parler">
-      <div class="quick-layout">
-        <header class="quick-heading">
-          <div><span class="eyebrow">ELUNEA · VOTRE ASSISTANTE</span><h1>Parler avec Elunea</h1><p>Dites ou écrivez votre demande. Elunea répond brièvement, et peut vous répondre à voix haute.</p></div>
-          <button class="btn secondary quick-full-chat" type="button" data-go="chat">Chat complet <span aria-hidden="true">↗</span></button>
-        </header>
-        <section class="quick-voice-card" id="quickVoiceCard" data-state="idle" aria-label="Assistant vocal Elunea">
-          <div class="quick-visual">
-            <div class="quick-orbit orbit-one"></div><div class="quick-orbit orbit-two"></div><div class="quick-orbit orbit-three"></div>
-            <div class="quick-orb"><span class="quick-orb-core"><img src="./elunea-icon-192.png" alt=""></span></div>
-            <div class="quick-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <span class="quick-orb-caption">ELUNEA</span>
+      <div class="parler-minimal" id="quickVoiceCard" data-state="idle" aria-label="Assistant vocal Elunea">
+        <button class="parler-orb" id="quickMic" type="button" aria-label="Maintenir pour parler et relâcher pour envoyer" aria-pressed="false">
+          <span class="parler-orb-halo"></span><span class="parler-orb-core"><img src="./elunea-icon-192.png" alt="Elunea"></span>
+          <span class="parler-orb-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+        <p class="parler-status" id="quickStatus" role="status" aria-live="polite">Maintiens le logo pour parler · relâche pour envoyer</p>
+        <p class="parler-answer" id="quickTranscript" aria-live="polite"></p>
+        <button class="parler-write-toggle" id="quickWriteToggle" type="button" aria-expanded="false">Écrire</button>
+        <div class="parler-composer" id="quickComposer" hidden>
+          <textarea id="quickInput" rows="1" placeholder="Écrire à Elunea…" aria-label="Votre message à Elunea"></textarea>
+          <div class="parler-composer-actions">
+            <button class="quick-stop-button" id="quickStop" type="button" disabled>Terminer</button>
+            <button class="quick-send-button" id="quickSend" type="button">Envoyer ↑</button>
           </div>
-          <div class="quick-voice-info">
-            <span class="quick-state-pill"><i></i><span id="quickStatus" role="status" aria-live="polite">Prête à vous écouter</span></span>
-            <p class="quick-live-label">TRANSCRIPTION EN DIRECT</p>
-            <p class="quick-transcript" id="quickTranscript" aria-live="polite">Appuyez sur le micro et dites simplement ce que vous avez en tête.</p>
-          </div>
-        </section>
-        <section class="quick-conversation-panel">
-          <div class="quick-conversation-title"><div><span class="eyebrow">NOTRE ÉCHANGE</span><h2>Conversation récente</h2></div><span class="quick-private-note">Historique enregistré dans Elunea</span></div>
-          <div class="quick-messages" id="quickMessages" aria-live="polite">
-            <div class="quick-empty"><span>✧</span><b>Votre espace est prêt.</b><small>Votre échange apparaîtra ici et restera accessible dans le Chat intelligent.</small></div>
-          </div>
-        </section>
-        <div class="quick-composer-wrap">
-          <label class="sr-only" for="quickInput">Votre message à Elunea</label>
-          <textarea id="quickInput" rows="1" placeholder="Écrivez ou utilisez le micro…" aria-label="Votre message à Elunea"></textarea>
-          <div class="quick-composer-actions">
-            <div class="quick-composer-left">
-              <button class="quick-mic-button" type="button" id="quickMic" aria-pressed="false"><span aria-hidden="true">●</span> Parler</button>
-              <button class="quick-stop-button" type="button" id="quickStop" disabled>Terminer</button>
-            </div>
-            <button class="quick-send-button" id="quickSend" type="button"><span>Envoyer</span><b aria-hidden="true">↑</b></button>
-          </div>
-          <details class="quick-extra-options">
-            <summary>Options et exemples</summary>
-            <div class="quick-extra-grid">
-              <label class="quick-voice-toggle"><input id="quickVoiceReply" type="checkbox" checked><span>Réponse vocale automatique</span></label>
-              <button class="quick-replay-button" id="quickReplay" type="button" disabled>↻ Réécouter la dernière réponse</button>
-              <div class="quick-suggestions">
-                <button type="button" data-quick-prompt="Donne-moi trois idées originales pour un projet.">Trouver des idées</button>
-                <button type="button" data-quick-prompt="Explique-moi ce sujet simplement, avec un exemple.">M’expliquer un sujet</button>
-                <button type="button" data-quick-prompt="Aide-moi à organiser ma journée en étapes simples.">M’organiser</button>
-              </div>
-            </div>
-          </details>
-          <p class="quick-privacy">La reconnaissance et la voix utilisent les fonctions disponibles dans votre navigateur. L’autorisation du micro est demandée par celui-ci.</p>
         </div>
+        <div class="quick-messages" id="quickMessages" hidden aria-live="polite"></div>
+        <details class="quick-extra-options">
+          <summary>Options vocales</summary>
+          <label><input id="quickVoiceReply" type="checkbox" checked> Réponse vocale automatique</label>
+          <button id="quickReplay" type="button" disabled>Réécouter la dernière réponse</button>
+          <div class="quick-suggestions"><button type="button" data-quick-prompt="Donne-moi trois idées originales pour un projet.">Trouver des idées</button></div>
+        </details>
       </div>
     </section>
 
