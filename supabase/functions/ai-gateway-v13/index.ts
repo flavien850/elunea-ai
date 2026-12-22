@@ -321,7 +321,7 @@ async function testMediaProvider(userId:string,id:string){
 }
 
 async function status(userId:string){
- const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id];
+ const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId;
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
