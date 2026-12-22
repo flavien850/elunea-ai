@@ -11,13 +11,19 @@
       const source=$('chatMode');
       if(source){source.closest('details')?.removeAttribute('open');bar.append(source);}
       if(source)source.setAttribute('aria-label','Mode de conversation');
+      const create=$('newChatBtn');if(create){create.classList.add('v18-toolbar-button');bar.append(create);}
+      const history=document.querySelector('.history-section');
+      if(history){const details=document.createElement('details');details.className='v18-history-disclosure';const summary=document.createElement('summary');summary.textContent='Conversations';details.append(summary,history);bar.append(details);}
     } else if(active==='arduino'){
       const select=document.createElement('select');select.className='select-control';select.setAttribute('aria-label','Outils Arduino');
       select.innerHTML='<option value="devices">Cartes et appareils</option><option value="atelier">Atelier intelligent</option>';
       select.value=document.getElementById('screen-atelier')?.classList.contains('active')?'atelier':'devices';
       select.addEventListener('change',()=>window.showView?.(select.value));bar.append(select);
     } else if(active==='settings'){
-      const hint=document.createElement('span');hint.className='tiny-note';hint.textContent='Réglages avancés';bar.append(hint);
+      const select=document.createElement('select');select.className='select-control';select.setAttribute('aria-label','Pages des paramètres');
+      select.innerHTML='<option value="settings">Réglages détaillés</option><option value="overview">Vue d’ensemble</option><option value="providers">Centre des IA</option>';
+      const current=['overview','providers'].find(name=>$('screen-'+name)?.classList.contains('active'))||'settings';select.value=current;
+      select.addEventListener('change',()=>window.showView?.(select.value));bar.append(select);
     }
   }
   function selectGroup(group){
