@@ -92,7 +92,7 @@ static void queueBleBytes(const uint8_t *data, size_t length) {
   portENTER_CRITICAL(&bleMux);
   for (size_t i = 0; i < length; ++i) {
     uint16_t next = (uint16_t)((bleHead + 1) % sizeof(bleRxQueue));
-    if (next == bleTail) break; // Drop excess input rather than overwrite unread bytes.
+    if (next == bleTail) break;
     bleRxQueue[bleHead] = (char)data[i];
     bleHead = next;
   }
@@ -126,8 +126,14 @@ static const char *boardName() {
     return "ESP32-S2";
   #elif defined(CONFIG_IDF_TARGET_ESP32C6)
     return "ESP32-C6";
-  #else
+  #elif defined(CONFIG_IDF_TARGET_ESP32H2)
+    return "ESP32-H2";
+  #elif defined(CONFIG_IDF_TARGET_ESP32P4)
+    return "ESP32-P4";
+  #elif defined(CONFIG_IDF_TARGET_ESP32)
     return "ESP32";
+  #else
+    return "ESP32-family (pin profile required)";
   #endif
 #elif defined(ARDUINO_ARCH_SAMD)
   return "Arduino SAMD";
@@ -147,23 +153,20 @@ static const char *boardName() {
 }
 
 static bool safeDigitalPin(int pin) {
-  if (pin < 2) return false; // Keep common UART programming pins reserved.
+  if (pin < 2) return false;
 #if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32C3)
-  // Conservative ESP32-C3 GPIO set; change the profile for a different module.
   return pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 6 ||
          pin == 7 || pin == 10 || pin == 20 || pin == 21;
 #elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
-  // Avoid USB/JTAG and flash-connected pins by default.
-  return (pin >= 1 && pin <= 18) || pin == 21 ||
+  return (pin >= 2 && pin <= 18) || pin == 21 ||
          (pin >= 35 && pin <= 42) || pin == 47 || pin == 48;
-#elif defined(ARDUINO_ARCH_ESP32) && !defined(CONFIG_IDF_TARGET_ESP32S2)
-  // Conservative original ESP32 DevKit/WROOM output-capable set.
+#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32)
   return pin == 2 || pin == 4 || pin == 5 || pin == 13 || pin == 14 ||
          pin == 16 || pin == 17 || pin == 18 || pin == 19 || pin == 21 ||
          pin == 22 || pin == 23 || pin == 25 || pin == 26 || pin == 27 ||
          pin == 32 || pin == 33;
 #elif defined(ARDUINO_ARCH_ESP32)
-  // For ESP32-S2 and unlisted variants, require a board-specific firmware profile.
+  // Unknown ESP32-family target: no GPIO output until an explicit profile is added.
   return false;
 #elif defined(ARDUINO_AVR_MEGA2560)
   return pin <= 53;
@@ -172,7 +175,7 @@ static bool safeDigitalPin(int pin) {
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
 #else
-  return false; // Unknown cores must define and validate their own pin profile.
+  return false;
 #endif
 }
 
@@ -184,10 +187,8 @@ static bool safePwmPin(int pin) {
   return pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 6 || pin == 7 ||
          pin == 8 || pin == 9 || pin == 10 || pin == 11 || pin == 12 || pin == 13 ||
          pin == 44 || pin == 45 || pin == 46;
-#elif defined(digitalPinHasPWM)
-  return digitalPinHasPWM(pin);
 #else
-  // Other Arduino cores implement analogWrite() differently; verify the board pinout.
+  // Other cores rely on their official pin map; check the selected board before wiring.
   return true;
 #endif
 }
