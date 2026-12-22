@@ -1,6 +1,8 @@
 /* Elunea V18 — navigation simple, commande vocale par maintien et schéma issu du chat. */
 (() => {
-  if (window.__eluneaV18Initialized) return;
+  const V18_BUILD_ID = '18.2';
+  if (window.__eluneaV18Build === V18_BUILD_ID) return;
+  window.__eluneaV18Build = V18_BUILD_ID;
   window.__eluneaV18Initialized = true;
   const $ = id => document.getElementById(id);
   const groupViews = {parler:'parler',chat:'chat',arduino:'devices',settings:'settings'};
@@ -121,6 +123,27 @@
     return normalizePlan({board,goal:value.slice(0,220),components,actions:[],warnings:['Esquisse tirée du texte utilisateur : les éléments et les broches non cités restent à définir.']},'message');
   }
 
+  function canAnimatePlan(plan) {
+    if (!plan || plan.source !== 'assistant') return false;
+    const hasMotionAction = plan.actions.some(action =>
+      /motor|stepper|servo|rotate|move|moteur|tourner|avancer/i.test(
+        action.type + ' ' + action.description + ' ' + action.target
+      )
+    );
+    const hasMovingComponent = plan.components.some(component =>
+      /motor|stepper|servo|moteur/i.test(component.type + ' ' + component.name)
+    );
+    return hasMotionAction && hasMovingComponent;
+  }
+
+  function enforceAnimationDisabled(button) {
+    if (!button) return;
+    button.disabled = true;
+    button.setAttribute('disabled', 'disabled');
+    button.setAttribute('aria-disabled', 'true');
+    button.textContent = 'Animer le scénario';
+  }
+
   function panelSafeStopAnimation() {
     const panel=$('arduinoPlanPanel');
     panel?.classList.remove('is-animating');
@@ -177,15 +200,15 @@
       warnings.replaceChildren();
       plan.warnings.forEach(warning=>{const li=document.createElement('li');li.textContent=warning;warnings.append(li);});
     }
-    const hasMotionAction=plan.actions.some(action=>/motor|stepper|servo|rotate|move|moteur|tourner|avancer/i.test(action.type+' '+action.description+' '+action.target));
-    const hasMovingComponent=plan.components.some(component=>/motor|stepper|servo|moteur/i.test(component.type+' '+component.name));
-    const canAnimate=plan.source==='assistant'&&hasMotionAction&&hasMovingComponent;
+    const canAnimate = canAnimatePlan(plan);
     const play=$('arduinoPlanPlay');
     if(play){
       play.disabled=!canAnimate;
-      play.setAttribute('aria-disabled',String(!canAnimate));
-      if(!canAnimate){
-        play.textContent='Animer le scénario';
+      if(canAnimate){
+        play.removeAttribute('disabled');
+        play.setAttribute('aria-disabled','false');
+      } else {
+        enforceAnimationDisabled(play);
         panelSafeStopAnimation();
       }
     }
@@ -212,7 +235,13 @@
   }
 
   function installArduinoPanel() {
-    const root=$('screen-devices');if(!root||$('arduinoPlanPanel'))return;
+    const root=$('screen-devices');if(!root)return;
+    const existingPanel=$('arduinoPlanPanel');
+    if(existingPanel){
+      if(activePlan) renderPlan(activePlan);
+      else enforceAnimationDisabled($('arduinoPlanPlay'));
+      return;
+    }
     const panel=document.createElement('article');
     panel.className='panel arduino-visual-panel';panel.id='arduinoPlanPanel';
     panel.innerHTML=
@@ -222,12 +251,7 @@
       '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
       '<p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>';
     const grid=root.querySelector('.device-grid');if(grid)root.insertBefore(panel,grid);else root.append(panel);
-    const initialPlay=$('arduinoPlanPlay');
-    if(initialPlay){
-      initialPlay.disabled=true;
-      initialPlay.setAttribute('disabled','');
-      initialPlay.setAttribute('aria-disabled','true');
-    }
+    enforceAnimationDisabled($('arduinoPlanPlay'));
     $('arduinoPlanPlay')?.addEventListener('click',()=>{
       if(!activePlan||$('arduinoPlanPlay').disabled)return;
       const play=$('arduinoPlanPlay');
