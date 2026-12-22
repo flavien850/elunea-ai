@@ -480,6 +480,11 @@
   });
 
   function clearPrivateSession() {
+    if (recognition) {
+      const activeRecognition = recognition;
+      recognition = null;
+      try { activeRecognition.abort(); } catch { try { activeRecognition.stop(); } catch { /* Micro déjà arrêté. */ } }
+    }
     privateSessionVersion += 1;
     quickSessionMessages.length = 0;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
