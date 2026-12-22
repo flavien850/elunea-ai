@@ -28,6 +28,7 @@ jobs:
           node --check elunea-v20.js
           node --check elunea-v22.js
           node --input-type=module --check < elunea-v22-3d.js
+          node --check elunea-v23.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -278,4 +279,37 @@ jobs:
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
           print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
+          PY
+
+      - name: Check V23 private Parler lifecycle and Cartesia natural voice
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          voice = Path("elunea-v15.js").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          v23 = Path("elunea-v23.js").read_text()
+          css = Path("elunea-v23.css").read_text()
+          sw = Path("sw.js").read_text()
+          begin = voice.index("async function sendQuickMessage(")
+          end = voice.index("async function speakQuickReply(", begin)
+          send = voice[begin:end]
+          assert "quickSessionMessages" in send, "Parler must use its in-memory-only session buffer."
+          for forbidden in ("addMessage(", "saveLocal(", "saveCurrentChatToCloud(", "addTask("):
+              assert forbidden not in send, f"Parler must not persist to chat, task or cloud storage: {forbidden}"
+          assert "privateSessionVersion" in voice and "clearPrivateSession" in voice, "Manual erase and stale-response guard missing."
+          assert "pagehide" in voice and "beforeunload" in voice, "Private session cleanup on page close/reload is missing."
+          assert "quickClearSession" in voice and 'id="quickClearSession"' in html, "Manual erase control missing."
+          assert 'id="quickVoiceType"' in html and 'id="quickVoiceStatus"' in html, "Voice selector/status missing."
+          assert "CARTESIA_API_KEY" in gateway and "CARTESIA_ALLOWED_USER_ID" in gateway, "Cartesia secret and owner gate missing."
+          assert 'action==="voice_tts"' in gateway and 'model_id:"sonic-3.6"' in gateway, "Cartesia Sonic 3.6 TTS route missing."
+          assert 'Cartesia-Version":"2026-08-14"' in gateway and 'locale:"fr-FR"' in gateway, "Cartesia API version or French locale missing."
+          assert "cartesiaTts" in gateway and "cartesiaTts" in v23, "TTS readiness must be read without exposing credentials."
+          assert "audioBase64" in voice and "eluneaCartesiaTtsReady" in voice, "Client audio playback/fallback wiring missing."
+          assert "elunea-v23-private-natural-voice" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw, "Service worker cache omits V23 assets."
+          assert "quick-private-note" in css and "quick-clear-session" in css, "Privacy control styling missing."
+          groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
+          assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
+          print("V23: Parler memory-only, no local/cloud writes, immediate erase, page-close cleanup, guarded Cartesia Sonic TTS and four-section navigation verified.")
           PY
