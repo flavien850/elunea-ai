@@ -17,6 +17,7 @@ TOKEN = os.environ.get("ELUNEA_BRIDGE_TOKEN") or secrets.token_urlsafe(32)
 # No model allowlist: Arduino CLI is the source of truth. A board is usable
 # when its core is installed and Arduino CLI can resolve its exact FQBN.
 FQBN_PATTERN = re.compile(r"[A-Za-z0-9._:=+,-]{3,160}")
+ALLOWED_BLE_LIBRARIES = {"NimBLE-Arduino", "ArduinoBLE"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -147,6 +148,12 @@ class Handler(BaseHTTPRequestHandler):
             fqbn = str(body.get("fqbn", ""))
             port = str(body.get("port", ""))
             sketch = str(body.get("sketch", ""))
+            libraries = body.get("libraries", [])
+            if (not isinstance(libraries, list) or len(libraries) > 2 or
+                    any(item not in ALLOWED_BLE_LIBRARIES for item in libraries)):
+                return self.send_json(400, {
+                    "error": "Bibliothèque facultative non autorisée. Choisis NimBLE-Arduino ou ArduinoBLE depuis l’interface."
+                })
 
             if not FQBN_PATTERN.fullmatch(fqbn):
                 return self.send_json(400, {"error": "Identifiant FQBN invalide."})
@@ -172,6 +179,19 @@ class Handler(BaseHTTPRequestHandler):
                     "error": "Carte inconnue ou core non installé. Installe le core de cette carte dans Arduino CLI.",
                     "output": (details.stdout + "\n" + details.stderr)[-6000:]
                 })
+
+            library_output = ""
+            for library in libraries:
+                install_result = subprocess.run(
+                    [cli, "lib", "install", library],
+                    capture_output=True, text=True, timeout=180
+                )
+                library_output += (install_result.stdout + "\\n" + install_result.stderr)
+                if install_result.returncode:
+                    return self.send_json(422, {
+                        "error": "Impossible d’installer la bibliothèque facultative " + library + ".",
+                        "output": library_output[-6000:]
+                    })
 
             with tempfile.TemporaryDirectory(prefix="elunea-") as tmp:
                 folder = Path(tmp) / name
