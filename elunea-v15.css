@@ -433,3 +433,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .settings-option{align-items:flex-start}
   .settings-option select{max-width:45%}
 }
+
+.settings-grid .settings-panel:not([hidden]){grid-column:1/-1}
