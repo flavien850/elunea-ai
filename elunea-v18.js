@@ -1,6 +1,6 @@
 /* Elunea V18 — navigation simple, commande vocale par maintien et schéma issu du chat. */
 (() => {
-  const V18_BUILD_ID = '18.2';
+  const V18_BUILD_ID = '18.3';
   if (window.__eluneaV18Build === V18_BUILD_ID) return;
   window.__eluneaV18Build = V18_BUILD_ID;
   window.__eluneaV18Initialized = true;
@@ -235,36 +235,41 @@
   }
 
   function installArduinoPanel() {
-    const root=$('screen-devices');if(!root)return;
-    const existingPanel=$('arduinoPlanPanel');
-    if(existingPanel){
-      if(activePlan) renderPlan(activePlan);
-      else enforceAnimationDisabled($('arduinoPlanPlay'));
-      return;
+    const root=$('screen-devices');
+    if(!root)return;
+    let panel=$('arduinoPlanPanel');
+    if(!panel){
+      panel=document.createElement('article');
+      panel.className='panel arduino-visual-panel';
+      panel.id='arduinoPlanPanel';
+      panel.innerHTML=
+        '<div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>'+
+        '<p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>'+
+        '<div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>'+
+        '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
+        '<p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>';
+      const grid=root.querySelector('.device-grid');
+      if(grid)root.insertBefore(panel,grid);else root.append(panel);
     }
-    const panel=document.createElement('article');
-    panel.className='panel arduino-visual-panel';panel.id='arduinoPlanPanel';
-    panel.innerHTML=
-      '<div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>'+
-      '<p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>'+
-      '<div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>'+
-      '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
-      '<p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>';
-    const grid=root.querySelector('.device-grid');if(grid)root.insertBefore(panel,grid);else root.append(panel);
-    enforceAnimationDisabled($('arduinoPlanPlay'));
-    $('arduinoPlanPlay')?.addEventListener('click',()=>{
-      if(!activePlan||$('arduinoPlanPlay').disabled)return;
-      const play=$('arduinoPlanPlay');
-      const running=panel.classList.toggle('is-animating');
-      play.textContent=running?'Arrêter l’animation':'Animer le scénario';
-      const meta=$('arduinoPlanMeta');
-      if(meta)meta.textContent=running?'Simulation visuelle des mouvements décrits dans le chat. Aucun signal physique envoyé.':'Animation arrêtée. Le plan du chat reste affiché.';
-      if(animationTimer){clearInterval(animationTimer);animationTimer=null;}
-      if(running)animationTimer=setInterval(()=>{
-        panel.querySelectorAll('.v18-motor-wheel').forEach((node,index)=>node.style.rotate=((Date.now()/8+index*43)%360)+'deg');
-      },35);
-    });
+
+    const play=$('arduinoPlanPlay');
+    if(play && play.dataset.v183Bound!=='true'){
+      play.dataset.v183Bound='true';
+      play.addEventListener('click',()=>{
+        if(!activePlan || !canAnimatePlan(activePlan) || play.disabled)return;
+        const running=panel.classList.toggle('is-animating');
+        play.textContent=running?'Arrêter l’animation':'Animer le scénario';
+        const meta=$('arduinoPlanMeta');
+        if(meta)meta.textContent=running?'Simulation visuelle des mouvements décrits dans le chat. Aucun signal physique envoyé.':'Animation arrêtée. Le plan du chat reste affiché.';
+        if(animationTimer){clearInterval(animationTimer);animationTimer=null;}
+        if(running)animationTimer=setInterval(()=>{
+          panel.querySelectorAll('.v18-motor-wheel').forEach((node,index)=>node.style.rotate=((Date.now()/8+index*43)%360)+'deg');
+        },35);
+      });
+    }
+
     if(activePlan)renderPlan(activePlan);
+    else enforceAnimationDisabled(play);
   }
 
   document.addEventListener('click',event=>{
