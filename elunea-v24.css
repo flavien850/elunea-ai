@@ -1,0 +1,28 @@
+/* Elunea V24 — French voice chooser and private ephemeral voice session. */
+.cartesia-voice-choices{
+  display:grid;grid-template-columns:1fr;gap:7px;
+  max-width:650px;margin:6px 0 3px;padding:11px 12px;
+  border:1px solid rgba(126,211,191,.19);border-radius:12px;
+  background:rgba(78,180,158,.045);
+}
+.cartesia-voice-choices[hidden]{display:none!important}
+.cartesia-voice-choices label{font-size:10px;font-weight:700;color:#c7e4dc}
+.cartesia-voice-choices select{
+  width:100%;min-height:42px;padding:8px 11px;
+  border:1px solid rgba(126,211,191,.2);border-radius:10px;
+  background:rgba(12,18,35,.92);color:#e2eee9;font-size:12px;
+}
+.cartesia-voice-choices small{color:#8faaa2;font-size:9px;line-height:1.55}
+.cartesia-voice-choices select:focus-visible,
+#quickVoiceType:focus-visible{outline:2px solid #8ce0c7;outline-offset:3px}
+.quick-private-note{line-height:1.6}
+@media(max-width:600px){
+  .cartesia-voice-choices{padding:10px}
+  .cartesia-voice-choices select{font-size:16px;min-height:46px}
+  .cartesia-voice-choices small{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .quick-voice-card[data-state="speaking"] .quick-orb,
+  .quick-voice-card[data-state="listening"] .quick-orb,
+  .quick-voice-card[data-state="thinking"] .quick-orb{animation:none!important}
+}
