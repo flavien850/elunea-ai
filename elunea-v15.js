@@ -226,7 +226,7 @@
       const result = await gateway({
         action: 'chat',
         providerPreference: 'auto',
-        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant, chaleureux et facile à écouter à voix haute. Utilise des phrases naturelles, varie légèrement le rythme et les transitions, évite les listes longues lorsque la réponse est destinée à être lue à voix haute. ' + quickResponseInstruction(),
+        system: 'Tu es Elunea, une interlocutrice attentive, naturelle, précise et honnête. Réponds en français comme dans une conversation orale réelle : ton chaleureux et calme, phrases fluides, rythme légèrement varié, pauses naturelles avec la ponctuation. Évite les titres, le Markdown, les emojis, les longues listes, les parenthèses et les URL brutes lorsque la réponse est destinée à être écoutée. Garde une émotion mesurée, naturelle et sans emphase artificielle. ' + quickResponseInstruction(),
         messages: history,
         taskType: 'chat'
       });
@@ -254,17 +254,26 @@
   }
 
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
-    const rawSpoken = String(text || '').replace(/\*\*/g,'').replace(/\`/g,'').trim();
+    const rawSpoken = String(text || '')
+      .replace(new RegExp("```" + "[\\s\\S]*?" + "```", 'g'), ' bloc de code omis ')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(new RegExp("`", 'g'), '')
+      .replace(/[>*_#]/g, '')
+      .replace(/\s+([,;:!?])/g, '$1')
+      .replace(/\n{3,}/g, '\n\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
+    const voiceCharacter = document.getElementById('quickVoiceCharacter')?.value || 'ines';
     if (quickAudio) { quickAudio.onended=null;quickAudio.onerror=null;quickAudio.onplay=null;quickAudio.pause();quickAudio.src='';quickAudio=null; }
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
           setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
-        const result = await gateway({action:'voice_tts',text:spoken});
+        const result = await gateway({action:'voice_tts',text:spoken,voice:voiceCharacter});
         if (sessionVersion !== privateSessionVersion) return;
         if (!result?.audioBase64) throw new Error('Audio Cartesia absent.');
         const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
@@ -290,13 +299,15 @@
     if (sessionVersion !== privateSessionVersion) return;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'fr-FR';
-    utterance.rate = 0.94;
+    utterance.rate = 0.97;
     utterance.pitch = 1.0;
     utterance.volume = 1;
     const chooseFrenchVoice = () => {
       const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
-        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && !voice.localService)
+      const preferred = voices.find(voice => /^fr-FR$/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
+        || voices.find(voice => /^fr-FR$/i.test(voice.lang) && !voice.localService)
+        || voices.find(voice => /^fr-FR$/i.test(voice.lang))
+        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|microsoft/i.test(voice.name))
         || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
       if (preferred) utterance.voice = preferred;
     };
@@ -487,6 +498,7 @@
     }
     privateSessionVersion += 1;
     quickSessionMessages.length = 0;
+    quickFinalText = '';
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     lastQuickReply = '';
     shouldSendAfterVoice = false;
@@ -497,12 +509,15 @@
     const transcript=document.getElementById('quickTranscript'); if(transcript)transcript.textContent='';
     const input=document.getElementById('quickInput'); if(input){input.value='';input.style.height='auto';}
     const replay=document.getElementById('quickReplay'); if(replay)replay.disabled=true;
+    setVoiceState('idle','Conversation privée effacée automatiquement.');
   }
-  window.addEventListener('pagehide', () => {
-    if (recognition) stopQuickVoice(false);
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    clearPrivateSession();
+  // Parler is an in-memory session only. Locking the phone/backgrounding the page clears it.
+  window.eluneaClearPrivateSession = clearPrivateSession;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') clearPrivateSession();
   });
+  window.addEventListener('freeze', clearPrivateSession);
+  window.addEventListener('pagehide', clearPrivateSession);
   window.addEventListener('beforeunload', clearPrivateSession);
 
 })();
