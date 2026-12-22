@@ -155,32 +155,67 @@
     }
   }
 
+  function configureFirmwareTransport(source, selection) {
+    const settings = {
+      serial: {macro: null, library: null, label: 'USB / UART'},
+      nimble: {macro: 'ELUNEA_ENABLE_BLE_NUS', library: 'NimBLE-Arduino', label: 'Bluetooth LE NUS · NimBLE (ESP32)'},
+      'arduino-ble': {macro: 'ELUNEA_ENABLE_ARDUINO_BLE_NUS', library: 'ArduinoBLE', label: 'Bluetooth LE NUS · ArduinoBLE'},
+      classic: {macro: 'ELUNEA_ENABLE_BT_CLASSIC', library: null, label: 'Bluetooth Classic SPP · ESP32 classique'}
+    };
+    const selected = settings[selection] || settings.serial;
+    let sketch = source;
+    const libraries = [];
+    if (selected.macro) {
+      const disabledLine = '//#define ' + selected.macro + ' 1';
+      const enabledLine = '#define ' + selected.macro + ' 1';
+      if (!sketch.includes(disabledLine)) {
+        throw new Error('Le point de configuration ' + selected.macro + ' est introuvable dans le firmware.');
+      }
+      sketch = sketch.replace(disabledLine, enabledLine);
+    }
+    if (selected.library) libraries.push(selected.library);
+    return {sketch, libraries, label: selected.label};
+  }
+
   async function uploadUniversalFirmware() {
     const fqbn = byId('v25BridgeFqbn')?.value.trim();
     const port = byId('v25BridgePort')?.value.trim();
+    const transportChoice = byId('v25FirmwareTransport')?.value || 'serial';
     const upload = byId('v25BridgeUpload');
     if (!token) throw new Error('Relie d’abord le pont Arduino CLI.');
     if (!fqbn || !port) throw new Error('Renseigne le FQBN exact et le port série.');
-    if (!confirm('Elunea va compiler puis téléverser le firmware universel sur ' +
-      fqbn + ' via ' + port + '. Coupe l’alimentation des moteurs et vérifie le câblage avant de continuer.')) return;
-    if (upload) { upload.disabled = true; upload.textContent = 'Compilation et téléversement…'; }
-    setStatus('Lecture du firmware universel…');
+    const firmwareResponse = await fetch('./firmware/universal_robot/universal_robot.ino', {
+      cache: 'no-store',
+      credentials: 'same-origin'
+    });
+    if (!firmwareResponse.ok) throw new Error('Firmware introuvable sur le site (HTTP ' + firmwareResponse.status + ').');
+    const source = await firmwareResponse.text();
+    const configured = configureFirmwareTransport(source, transportChoice);
+    const libraryText = configured.libraries.length
+      ? ' Bibliothèque à installer localement : ' + configured.libraries.join(', ') + '.'
+      : '';
+    const confirmText = 'Elunea va compiler puis téléverser le firmware universel sur ' +
+      fqbn + ' via ' + port + '. Transport : ' + configured.label + '.' + libraryText +
+      ' Coupe l’alimentation des moteurs et vérifie le câblage avant de continuer.';
+    if (!confirm(confirmText)) return;
+    if (upload) { upload.disabled = true; upload.textContent = 'Préparation, compilation et téléversement…'; }
+    setStatus('Préparation du firmware · ' + configured.label + '…');
     try {
-      const sourceResponse = await fetch('./firmware/universal_robot/universal_robot.ino', {
-        cache: 'no-store',
-        credentials: 'same-origin'
-      });
-      if (!sourceResponse.ok) throw new Error('Firmware introuvable sur le site (HTTP ' + sourceResponse.status + ').');
-      const sketch = await sourceResponse.text();
-      setStatus('Compilation de la cible ' + fqbn + '…');
       const result = await bridgeRequest('/api/upload', {
         method: 'POST',
-        body: JSON.stringify({ fqbn, port, sketch, filename: 'EluneaUniversalRobot' })
+        body: JSON.stringify({
+          fqbn,
+          port,
+          sketch: configured.sketch,
+          libraries: configured.libraries,
+          filename: 'EluneaUniversalRobot'
+        })
       });
       const view = byId('v25BridgeDetected');
       if (view) view.textContent = String(result.output || 'Téléversement terminé.');
       if (!result.ok) throw new Error('Le téléversement n’a pas abouti. Consulte le journal.');
-      setStatus('Firmware téléversé. Reconnecte la carte dans le bloc USB/BLE pour lire ses capacités.', 'success');
+      setStatus('Firmware téléversé. Transport configuré : ' + configured.label +
+        '. Reconnecte la carte dans le bloc USB/BLE pour lire ses capacités.', 'success');
       if (typeof toast === 'function') toast('Firmware Elunea téléversé avec succès.');
     } finally {
       if (upload) { upload.disabled = !token; upload.textContent = 'Téléverser le firmware universel'; }
