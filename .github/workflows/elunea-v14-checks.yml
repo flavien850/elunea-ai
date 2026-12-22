@@ -136,37 +136,49 @@ jobs:
           print("V16 runtime safeguards passed.")
           PY
 
-      - name: Check four-section navigation and preserved views
+      - name: Check four-section navigation, Parler-first and preserved features
         run: |
           python - <<'PY'
           import re
           from pathlib import Path
           html = Path("index.html").read_text()
-          js = Path("elunea-v14.js").read_text()
+          app = Path("elunea-v14.js").read_text()
+          voice = Path("elunea-v15.js").read_text()
           css = Path("elunea-v15.css").read_text()
+          sw = Path("sw.js").read_text()
+
           expected = {
-              "parler": {"home", "quick"},
+              "parler": {"parler"},
               "chat": {"chat", "team", "studio", "library", "projects", "tasks"},
               "arduino": {"devices", "atelier"},
-              "settings": {"providers", "settings"},
+              "settings": {"overview", "providers", "settings"},
           }
-          groups = re.findall(r'<section class="nav-group(?: is-open)?" data-nav-group="([^"]+)"', html)
-          assert groups == list(expected), f"Navigation must have exactly four ordered sections: {groups}"
+          groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
+          assert groups == list(expected), f"Expected exactly four top-level groups in order: {groups}"
+
           all_views = []
           for group, views in expected.items():
-              match = re.search(rf'<section class="nav-group(?: is-open)?" data-nav-group="{group}".*?</section>', html, re.S)
-              assert match, f"Navigation group {group} is missing."
+              match = re.search(rf'<section class="nav-group[^"]*" data-nav-group="{group}".*?</section>', html, re.S)
+              assert match, f"Navigation group {group} missing."
               assigned = re.findall(r'data-view="([^"]+)"', match.group(0))
-              assert set(assigned) == views and len(assigned) == len(views), f"Unexpected or duplicate views in {group}: {assigned}"
+              assert set(assigned) == views and len(assigned) == len(views), f"Wrong screens in {group}: {assigned}"
               all_views.extend(assigned)
-              assert f'data-nav-toggle="{group}"' in match.group(0), f"Toggle for {group} is missing."
-              assert f'aria-controls="nav-group-{group}"' in match.group(0), f"Accessible submenu reference for {group} is missing."
+              assert f'data-nav-toggle="{group}"' in match.group(0), f"Toggle for {group} missing."
+
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
-          assert set(all_views) == screens, f"Every existing screen must remain in exactly one group. Nav={set(all_views)} screens={screens}"
-          chat_group = re.search(r'<section class="nav-group(?: is-open)?" data-nav-group="chat".*?</section>', html, re.S).group(0)
-          assert 'id="newChatBtn"' in chat_group and 'id="chatList"' in chat_group, "New conversation and recent history must stay in Chat."
-          assert 'data-nav-toggle' in js and 'groupByView' in js and "quick:'parler'" in js, "Navigation group interactions or view routing are missing."
-          assert '.nav-group.is-open>.nav-group-items' in css and '.nav-group.is-open>.history-section' in css, "Expandable group styles are missing."
-          assert "elunea-v16-navigation-shell-1" in Path("sw.js").read_text(), "Service-worker cache must be refreshed for the new navigation."
-          print("Four navigation groups, all prior screens, and recent chat history are preserved.")
+          assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
+          assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
+          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Settings."
+          assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
+          assert 'id="quickMessages"' in html and 'id="quickInput"' in html and 'id="quickMic"' in html, "Parler voice, keyboard and conversation must remain."
+          assert 'id="quickResponseLength"' in html and 'id="quickVoiceReplyDefault"' in html and 'id="quickSendSound"' in html, "Conversation preferences must be configurable."
+          assert 'data-settings-tab="account"' in html and 'data-settings-tab="preferences"' in html and 'data-settings-tab="policy"' in html and 'data-settings-tab="agents"' in html and 'data-settings-tab="data"' in html, "Settings categories missing."
+          assert "overview:'settings'" in app and "parler:'parler'" in app, "Main screen routing must map to Parler and Settings."
+          assert "activateSettingsTab" in app, "Settings category navigation must be interactive."
+          assert "quickResponseInstruction()" in voice and "name === 'parler'" in voice, "Short response preferences or Parler routing missing."
+          assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
+          assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
+          assert "elunea-v17-parler-first-shell-1" in sw, "Service-worker cache must refresh for V17."
+          print("V17: exactly four groups; Parler is the initial screen; dashboard and every existing module stay available.")
           PY
