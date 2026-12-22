@@ -171,6 +171,8 @@
     const voiceDefault = document.getElementById('quickVoiceReplyDefault');
     const voiceToggle = document.getElementById('quickVoiceReply');
     const voiceType = document.getElementById('quickVoiceType');
+    const voiceName = document.getElementById('quickVoiceName');
+    const voiceRate = document.getElementById('quickVoiceRate');
     const providerSetting = document.getElementById('settingsDefaultProvider');
     const chatModeSetting = document.getElementById('settingsDefaultChatMode');
     const providerControl = document.getElementById('v14ProviderPreference');
@@ -185,7 +187,13 @@
     if (voiceDefault) voiceDefault.checked = voiceEnabled;
     if (voiceToggle) voiceToggle.checked = voiceEnabled;
     if (voiceType) voiceType.value = readQuickPreference(QUICK_PREFS.voiceType, 'browser');
+    if (voiceName) voiceName.value = readQuickPreference(QUICK_PREFS.voiceName, '');
+    if (voiceRate) voiceRate.value = readQuickPreference(QUICK_PREFS.voiceRate, '0.97');
     if (sound) sound.checked = soundEnabled;
+    refreshFrenchVoiceOptions();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener('voiceschanged', refreshFrenchVoiceOptions);
+    }
 
     const defaultProvider = validValue(providerControl, readQuickPreference(QUICK_PREFS.provider, 'auto'), 'auto');
     const defaultChatMode = validValue(chatModeControl, readQuickPreference(QUICK_PREFS.chatMode, 'chat'), 'chat');
@@ -210,6 +218,17 @@
       saveQuickPreference(QUICK_PREFS.voiceType, voiceType.value);
       if (typeof window.eluneaSetVoiceMode === 'function') window.eluneaSetVoiceMode(voiceType.value);
     });
+    if (voiceName) voiceName.addEventListener('change', () =>
+      saveQuickPreference(QUICK_PREFS.voiceName, voiceName.value));
+    if (voiceRate) {
+      const rateLabel = document.getElementById('quickVoiceRateValue');
+      const updateRateLabel = () => {
+        if (rateLabel) rateLabel.textContent = Number(voiceRate.value).toFixed(2).replace('.', ',') + '×';
+        saveQuickPreference(QUICK_PREFS.voiceRate, voiceRate.value);
+      };
+      voiceRate.addEventListener('input', updateRateLabel);
+      updateRateLabel();
+    }
 
     const syncProvider = value => {
       const selected = validValue(providerControl, value, 'auto');
@@ -556,6 +575,7 @@
     const send = document.getElementById('quickSend');
     const input = document.getElementById('quickInput');
     const replay = document.getElementById('quickReplay');
+    const voiceStop = document.getElementById('quickVoiceStop');
     const clearSession = document.getElementById('quickClearSession');
     if (mic) {
       // Appui maintenu = écoute ; relâchement = envoi immédiat de la transcription.
@@ -616,6 +636,7 @@
     const fullChat = document.querySelector('.quick-full-chat');
     if (fullChat) fullChat.addEventListener('click', () => showView('chat'));
     if (replay) replay.addEventListener('click', () => speakQuickReply(lastQuickReply));
+    if (voiceStop) voiceStop.addEventListener('click', stopQuickSpeech);
     if (clearSession) clearSession.addEventListener('click', () => { clearPrivateSession(); setVoiceState('idle','Conversation effacée de cet appareil.'); });
     configureQuickPreferences();
     renderQuickHistory();
