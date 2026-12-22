@@ -23,7 +23,13 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  fireworks:{name:"Fireworks AI",daily:10,global:20},
  together:{name:"Together AI",daily:10,global:20},
  deepinfra:{name:"DeepInfra",daily:10,global:20},
- perplexity:{name:"Perplexity",daily:10,global:20}
+ perplexity:{name:"Perplexity",daily:10,global:20},
+ openrouter_paid:{name:"OpenRouter Premium",daily:10,global:20},
+ huggingface:{name:"Hugging Face Inference",daily:10,global:20},
+ novita:{name:"Novita AI",daily:10,global:20},
+ runway:{name:"Runway Dev · image / vidéo / 3D",daily:3,global:20},
+ meshy:{name:"Meshy · génération 3D",daily:3,global:20},
+ elevenlabs:{name:"ElevenLabs · voix / transcription",daily:10,global:30}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
@@ -43,7 +49,13 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  fireworks:{category:"multimodal",requiredSecrets:["FIREWORKS_API_KEY","FIREWORKS_MODEL","FIREWORKS_BILLING_CONFIRMED"],note:"Fireworks AI pour modèles open-weight, génération et raisonnement. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
  together:{category:"multimodal",requiredSecrets:["TOGETHER_API_KEY","TOGETHER_MODEL","TOGETHER_BILLING_CONFIRMED"],note:"Together AI, large catalogue de modèles open-source et options d'inférence. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
  deepinfra:{category:"multimodal",requiredSecrets:["DEEPINFRA_API_KEY","DEEPINFRA_MODEL","DEEPINFRA_BILLING_CONFIRMED"],note:"DeepInfra, catalogue étendu de modèles open-weight via API compatible OpenAI. Facturation selon modèle et jetons.",integrated:true},
- perplexity:{category:"text",requiredSecrets:["PERPLEXITY_API_KEY","PERPLEXITY_MODEL","PERPLEXITY_BILLING_CONFIRMED"],note:"Perplexity Orchestrator API pour recherche et réponses avec modèles routés. Vérifier les fonctions et prix du plan avant activation.",integrated:true}
+ perplexity:{category:"text",requiredSecrets:["PERPLEXITY_API_KEY","PERPLEXITY_MODEL","PERPLEXITY_BILLING_CONFIRMED"],note:"Perplexity Orchestrator API pour recherche et réponses avec modèles routés. Vérifier les fonctions et prix du plan avant activation.",integrated:true},
+ openrouter_paid:{category:"text",requiredSecrets:["OPENROUTER_PAID_API_KEY","OPENROUTER_PAID_MODEL","OPENROUTER_PAID_BILLING_CONFIRMED"],note:"Passerelle premium vers un grand catalogue de modèles. Séparée de la route gratuite openrouter/free ; facturation selon le fournisseur et le modèle.",integrated:true},
+ huggingface:{category:"multimodal",requiredSecrets:["HF_TOKEN","HF_CHAT_MODEL","HF_BILLING_CONFIRMED"],note:"Hugging Face Inference Providers : modèles open-weight via route compatible OpenAI. Le fournisseur sous-jacent et ses tarifs dépendent du modèle.",integrated:true},
+ novita:{category:"text",requiredSecrets:["NOVITA_API_KEY","NOVITA_MODEL","NOVITA_BILLING_CONFIRMED"],note:"Catalogue de modèles de chat et de code via API compatible OpenAI. Facturation et modèles variables selon le compte.",integrated:true},
+ runway:{category:"multimodal",requiredSecrets:["RUNWAY_API_KEY","RUNWAY_ALLOWED_USER_ID","RUNWAY_BILLING_CONFIRMED"],note:"Runway Dev : une passerelle pour image, vidéo, audio et maillages 3D. Générations asynchrones facturées en crédits ; compte propriétaire uniquement.",integrated:true},
+ meshy:{category:"multimodal",requiredSecrets:["MESHY_API_KEY","MESHY_ALLOWED_USER_ID","MESHY_BILLING_CONFIRMED"],note:"Meshy API v2 : texte/image vers modèle 3D, textures et exports GLB. Tâches facturées en crédits ; compte propriétaire uniquement.",integrated:true},
+ elevenlabs:{category:"voice",requiredSecrets:["ELEVENLABS_API_KEY","ELEVENLABS_ALLOWED_USER_ID","ELEVENLABS_BILLING_CONFIRMED","ELEVENLABS_VOICE_ID"],note:"ElevenLabs : synthèse vocale multilingue et transcription Scribe. Facturation selon le plan, le modèle et les caractères/minutes ; compte propriétaire uniquement.",integrated:true}
 };
 function config(){
  const e=Deno.env, c:Record<string,any>={};
@@ -53,6 +65,12 @@ function config(){
  const cf=e.get("CLOUDFLARE_API_TOKEN");
  if(cf&&e.get("CLOUDFLARE_ACCOUNT_ID")&&e.get("CLOUDFLARE_MODEL")&&e.get("CLOUDFLARE_FREE_CONFIRMED")==="true")c.cloudflare={key:cf,url:"https://api.cloudflare.com/client/v4/accounts/"+e.get("CLOUDFLARE_ACCOUNT_ID")+"/ai/v1/chat/completions",model:e.get("CLOUDFLARE_MODEL")};
  const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
+ const orp=e.get("OPENROUTER_PAID_API_KEY"),orpModel=e.get("OPENROUTER_PAID_MODEL");if(orp&&orpModel&&e.get("OPENROUTER_PAID_BILLING_CONFIRMED")==="true")c.openrouter_paid={key:orp,url:"https://openrouter.ai/api/v1/chat/completions",model:orpModel};
+ const hf=e.get("HF_TOKEN"),hfModel=e.get("HF_CHAT_MODEL");if(hf&&hfModel&&e.get("HF_BILLING_CONFIRMED")==="true")c.huggingface={key:hf,url:"https://router.huggingface.co/v1/chat/completions",model:hfModel};
+ const nv=e.get("NOVITA_API_KEY"),nvModel=e.get("NOVITA_MODEL");if(nv&&nvModel&&e.get("NOVITA_BILLING_CONFIRMED")==="true")c.novita={key:nv,url:"https://api.novita.ai/openai/v1/chat/completions",model:nvModel};
+ const rk=e.get("RUNWAY_API_KEY");if(rk&&e.get("RUNWAY_BILLING_CONFIRMED")==="true")c.runway={key:rk,imageModel:e.get("RUNWAY_IMAGE_MODEL")||"gen4_image",videoModel:e.get("RUNWAY_VIDEO_MODEL")||"gen4.5",meshModel:e.get("RUNWAY_3D_MODEL")||"hunyuan_3d_3_1_pro"};
+ const mk=e.get("MESHY_API_KEY");if(mk&&e.get("MESHY_BILLING_CONFIRMED")==="true")c.meshy={key:mk,model:e.get("MESHY_AI_MODEL")||"latest",textureModel:e.get("MESHY_TEXTURE_MODEL")||"meshy-7"};
+ const ek=e.get("ELEVENLABS_API_KEY");if(ek&&e.get("ELEVENLABS_BILLING_CONFIRMED")==="true"&&e.get("ELEVENLABS_VOICE_ID"))c.elevenlabs={key:ek,voiceId:e.get("ELEVENLABS_VOICE_ID"),ttsModel:e.get("ELEVENLABS_TTS_MODEL")||"eleven_multilingual_v2",sttModel:e.get("ELEVENLABS_STT_MODEL")||"scribe_v2"};
  const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
  const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
