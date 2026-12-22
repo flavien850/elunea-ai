@@ -232,7 +232,10 @@ jobs:
           assert "integrated:false" in app and "Connecteur non intégré à la passerelle" in app, "Unintegrated providers must not be shown as configurable/testable."
           assert "catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}))" in app, "The full provider catalogue must remain visible after refresh."
           assert "integrated:true" in app_edge and "integrated:PROVIDER_SETUP[id]?.integrated===true" in app_edge, "Gateway provider integration metadata must be present."
-          assert "await reserve(userId,id);" in app_edge and app_edge.index("await reserve(userId,id);",app_edge.index("async function call(")) > app_edge.index("if(id==="aihorde")",app_edge.index("async function call(")), "AI Horde should not consume a quota slot when no model worker is available."
+          call_start = app_edge.index("async function call(")
+          horde_start = app_edge.index('if(id==="aihorde")', call_start)
+          reserve_start = app_edge.index("await reserve(userId,id);", call_start)
+          assert reserve_start > horde_start, "AI Horde should discover online workers before reserving quota."
           assert "id:'aihorde'" in app and "https://oai.aihorde.net/v1/chat/completions" in app_edge, "AI Horde connector missing from provider catalog/backend."
           assert "async function testProvider(userId:string,body:any)" in app_edge and 'action==="test_provider"' in app_edge, "Authenticated one-provider test endpoint missing."
           assert "https://oai.aihorde.net/v1/models" in app_edge and "body={models," in app_edge, "AI Horde must discover currently online models dynamically."
