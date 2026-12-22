@@ -211,7 +211,8 @@ async function pingpong(userId:string,body:any){
 }
 
 function providerOwner(provider:string,userId:string){
- const key=provider==="runway"?"RUNWAY_ALLOWED_USER_ID":provider==="meshy"?"MESHY_ALLOWED_USER_ID":"ELEVENLABS_ALLOWED_USER_ID";
+ const ownerKeys:Record<string,string>={runway:"RUNWAY_ALLOWED_USER_ID",meshy:"MESHY_ALLOWED_USER_ID",elevenlabs:"ELEVENLABS_ALLOWED_USER_ID",falai:"FAL_ALLOWED_USER_ID",replicate:"REPLICATE_ALLOWED_USER_ID"};
+ const key=ownerKeys[provider];if(!key)throw new Error("Fournisseur multimédia sans règle propriétaire connue.");
  const owner=Deno.env.get(key)||"";
  if(!owner||owner!==userId)throw new Error("Ce connecteur multimédia est réservé au compte propriétaire. Configurez "+key+" avec l'identifiant UUID du compte Elunea autorisé.");
 }
