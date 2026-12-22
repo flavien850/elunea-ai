@@ -90,8 +90,13 @@ jobs:
         run: |
           arduino-cli core update-index
           arduino-cli core install arduino:avr
-      - name: Compile universal firmware
-        run: arduino-cli compile --fqbn arduino:avr:uno firmware/universal_robot
+      - name: Compile universal firmware into an explicit output directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/elunea-uno-build"
+          arduino-cli compile --fqbn arduino:avr:uno \
+            --output-dir "$RUNNER_TEMP/elunea-uno-build" \
+            firmware/universal_robot
+          test -n "$(find "$RUNNER_TEMP/elunea-uno-build" -type f -print -quit)"
 
   firmware-samd-ble-test:
     name: Compile BLE firmware for Arduino Nano 33 IoT
