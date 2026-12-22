@@ -1,0 +1,37 @@
+/* Elunea V18 — navigation sans sous-rubriques et interface Parler minimaliste */
+.main-nav{gap:9px}
+.nav-group{border:0;background:transparent;padding:0}
+.nav-group-toggle{width:100%;min-height:54px;border-radius:15px;justify-content:flex-start;padding:0 15px}
+.nav-group-toggle .nav-group-chevron,.nav-group-items,.history-section{display:none!important}
+.nav-group.is-current>.nav-group-toggle{background:rgba(151,130,255,.13);box-shadow:inset 3px 0 0 #aa92ff}
+.section-toolbar{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.section-toolbar:empty{display:none}
+.section-toolbar select{max-width:230px;min-height:38px}
+.parler-minimal{min-height:calc(100dvh - 155px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center}
+.parler-orb{position:relative;width:min(42vw,310px);height:min(42vw,310px);min-width:190px;min-height:190px;max-width:310px;max-height:310px;border:0;background:transparent;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.parler-orb-core{position:relative;z-index:2;width:72%;height:72%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#c6b8ff,#8164dc 42%,#1c3157 76%);box-shadow:0 0 55px rgba(151,123,255,.34),inset 0 0 30px rgba(255,255,255,.18)}
+.parler-orb-core img{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.24))}
+.parler-orb-halo{position:absolute;inset:2%;border:1px solid rgba(174,157,255,.38);border-radius:50%;box-shadow:0 0 35px rgba(151,123,255,.16);animation:parlerHalo 5s ease-in-out infinite}
+.parler-orb-wave{position:absolute;z-index:3;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:none;opacity:0}
+.parler-orb-wave i{width:4px;height:20px;border-radius:8px;background:#fff;transform:scaleY(.35)}
+.parler-minimal[data-state="listening"] .parler-orb-halo{animation:parlerListen 1.4s ease-in-out infinite}
+.parler-minimal[data-state="listening"] .parler-orb-wave,.parler-minimal[data-state="speaking"] .parler-orb-wave{opacity:.9}
+.parler-minimal[data-state="listening"] .parler-orb-wave i,.parler-minimal[data-state="speaking"] .parler-orb-wave i{animation:parlerWave .7s ease-in-out infinite alternate}
+.parler-minimal[data-state="thinking"] .parler-orb-core{animation:parlerThink 1.2s ease-in-out infinite}
+.parler-status{margin:0;color:var(--muted);font-size:13px}
+.parler-answer{max-width:min(760px,90%);min-height:0;margin:0;color:var(--text);font-size:clamp(16px,2vw,22px);line-height:1.55;white-space:pre-wrap}
+.parler-answer:empty{display:none}
+.parler-write-toggle{border:0;background:transparent;color:var(--muted);font-size:12px;padding:7px 12px;border-radius:20px;cursor:pointer}
+.parler-write-toggle:hover{background:rgba(151,130,255,.1);color:var(--text)}
+.parler-composer{width:min(650px,100%);padding:12px;border:1px solid var(--v15-edge);border-radius:18px;background:var(--v15-glass)}
+.parler-composer[hidden]{display:none}
+.parler-composer textarea{width:100%;min-height:48px;resize:vertical;border:0;background:transparent;color:var(--text);outline:0}
+.parler-composer-actions{display:flex;justify-content:flex-end;gap:8px}
+.parler-composer .quick-stop-button:disabled{display:none}
+.parler-composer .quick-send-button{border:0;border-radius:12px;padding:9px 15px;background:#8871dc;color:white}
+@keyframes parlerHalo{50%{transform:scale(1.05);opacity:.55}}
+@keyframes parlerListen{50%{transform:scale(1.13);box-shadow:0 0 60px rgba(93,173,235,.35)}}
+@keyframes parlerThink{50%{filter:brightness(1.22);transform:scale(.97)}}
+@keyframes parlerWave{to{transform:scaleY(1.5)}}
+@media(max-width:760px){.section-toolbar{margin-left:0;order:3;width:100%}.section-toolbar select{max-width:100%;flex:1}.parler-minimal{min-height:calc(100dvh - 140px);padding:8px}.parler-orb{width:68vw;height:68vw}.parler-answer{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.parler-orb-halo,.parler-orb-core,.parler-orb-wave i{animation:none!important}}
