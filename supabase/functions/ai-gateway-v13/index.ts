@@ -151,10 +151,26 @@ async function status(userId:string){
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"";
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
+async function cartesiaTts(userId:string,body:any){
+ const key=Deno.env.get("CARTESIA_API_KEY")||"",owner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"";
+ if(!key)throw new Error("Voix naturelle non configurée : ajoutez CARTESIA_API_KEY dans les secrets Supabase.");
+ if(!owner||owner!==userId)throw new Error("La voix naturelle est réservée au compte propriétaire. Configurez CARTESIA_ALLOWED_USER_ID dans Supabase.");
+ const transcript=String(body.text||"").trim();
+ if(!transcript||transcript.length>3200)throw new Error("Texte vocal vide ou trop long (maximum 3 200 caractères).");
+ const voiceId=Deno.env.get("CARTESIA_VOICE_ID")||"f786b574-daa5-4673-aa0c-cbe3e8534c02";
+ const response=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-3.6",transcript,voice:{mode:"id",id:voiceId},locale:"fr-FR",output_format:{container:"mp3",sample_rate:44100,bit_rate:128000},generation_config:{speed:0.98,volume:1.0}}),signal:AbortSignal.timeout(60000)});
+ if(!response.ok){const detail=(await response.text()).slice(0,320);throw new Error("Cartesia HTTP "+response.status+": "+detail);}
+ const audio=new Uint8Array(await response.arrayBuffer());
+ if(!audio.length||audio.length>2500000)throw new Error("Audio Cartesia vide ou trop volumineux.");
+ let binary="";
+ for(let offset=0;offset<audio.length;offset+=0x8000)binary+=String.fromCharCode(...audio.subarray(offset,Math.min(offset+0x8000,audio.length)));
+ return {provider:"cartesia",model:"sonic-3.6",contentType:"audio/mpeg",audioBase64:btoa(binary),characters:transcript.length};
+}
 async function tripoCreate(userId:string,body:any){
  const key=tripoAuth(userId),model=String(body.model||"v3.1-20260211");
  if(!["v3.1-20260211","v3.5-20261108"].includes(model))throw new Error("Version Tripo non autorisée.");
@@ -186,6 +202,7 @@ Deno.serve(async(req:Request)=>{
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
   if(action==="providers")return json(await status(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
+  if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
   if(action==="tripo_create")return json(await tripoCreate(user.id,body));
   if(action==="tripo_task")return json(await tripoTask(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
