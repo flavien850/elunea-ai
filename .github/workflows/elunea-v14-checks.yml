@@ -1,7 +1,7 @@
 name: Elunea V17 Parler-first and V16 runtime checks
 on:
   push:
-    branches: [elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
+    branches: [main, elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
   pull_request:
     branches: [main]
 jobs:
