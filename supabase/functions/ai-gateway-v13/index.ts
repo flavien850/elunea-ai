@@ -13,7 +13,17 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  sambanova:{name:"SambaNova",daily:20,global:20},
  gemini:{name:"Gemini",daily:30,global:30},
  cohere:{name:"Cohere",daily:20,global:20},
- aihorde:{name:"AI Horde",daily:5,global:5}
+ aihorde:{name:"AI Horde",daily:5,global:5},
+ openai:{name:"OpenAI",daily:10,global:20},
+ anthropic:{name:"Anthropic Claude",daily:10,global:20},
+ mistral:{name:"Mistral AI",daily:10,global:20},
+ deepseek:{name:"DeepSeek",daily:10,global:20},
+ xai:{name:"xAI Grok",daily:10,global:20},
+ cerebras:{name:"Cerebras Inference",daily:10,global:20},
+ fireworks:{name:"Fireworks AI",daily:10,global:20},
+ together:{name:"Together AI",daily:10,global:20},
+ deepinfra:{name:"DeepInfra",daily:10,global:20},
+ perplexity:{name:"Perplexity",daily:10,global:20}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
@@ -23,7 +33,17 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
  gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Texte et vision selon modèle Free Tier. Pour analyser PDF/audio/vidéo, ajouter aussi GEMINI_MULTIMODAL_CONFIRMED=true après vérification du modèle et du quota.",integrated:true},
  cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
- aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true}
+ aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true},
+ openai:{category:"multimodal",requiredSecrets:["OPENAI_API_KEY","OPENAI_MODEL","OPENAI_BILLING_CONFIRMED"],note:"Connecteur OpenAI officiel. Service facturé selon le modèle et les jetons ; activation seulement après confirmation explicite de facturation.",integrated:true},
+ anthropic:{category:"multimodal",requiredSecrets:["ANTHROPIC_API_KEY","ANTHROPIC_MODEL","ANTHROPIC_BILLING_CONFIRMED"],note:"API Messages native Claude. Texte et raisonnement ; facturation selon le modèle et les jetons. Pas de route gratuite garantie.",integrated:true},
+ mistral:{category:"multimodal",requiredSecrets:["MISTRAL_API_KEY","MISTRAL_MODEL","MISTRAL_BILLING_CONFIRMED"],note:"API Mistral officielle, modèles de texte et vision selon modèle. Activation payante explicitement confirmée.",integrated:true},
+ deepseek:{category:"text",requiredSecrets:["DEEPSEEK_API_KEY","DEEPSEEK_MODEL","DEEPSEEK_BILLING_CONFIRMED"],note:"API DeepSeek compatible OpenAI, raisonnement et code selon modèle. Vérifier les prix et les données avant activation.",integrated:true},
+ xai:{category:"multimodal",requiredSecrets:["XAI_API_KEY","XAI_MODEL","XAI_BILLING_CONFIRMED"],note:"API xAI/Grok compatible Chat Completions. Recherche et vision selon modèle ; routes payantes et options avancées non activées par défaut.",integrated:true},
+ cerebras:{category:"text",requiredSecrets:["CEREBRAS_API_KEY","CEREBRAS_MODEL","CEREBRAS_BILLING_CONFIRMED"],note:"Inférence rapide Cerebras. Les essais/crédits ne sont pas un quota gratuit permanent ; confirmation de facturation obligatoire.",integrated:true},
+ fireworks:{category:"multimodal",requiredSecrets:["FIREWORKS_API_KEY","FIREWORKS_MODEL","FIREWORKS_BILLING_CONFIRMED"],note:"Fireworks AI pour modèles open-weight, génération et raisonnement. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
+ together:{category:"multimodal",requiredSecrets:["TOGETHER_API_KEY","TOGETHER_MODEL","TOGETHER_BILLING_CONFIRMED"],note:"Together AI, large catalogue de modèles open-source et options d'inférence. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
+ deepinfra:{category:"multimodal",requiredSecrets:["DEEPINFRA_API_KEY","DEEPINFRA_MODEL","DEEPINFRA_BILLING_CONFIRMED"],note:"DeepInfra, catalogue étendu de modèles open-weight via API compatible OpenAI. Facturation selon modèle et jetons.",integrated:true},
+ perplexity:{category:"research",requiredSecrets:["PERPLEXITY_API_KEY","PERPLEXITY_MODEL","PERPLEXITY_BILLING_CONFIRMED"],note:"Perplexity Orchestrator API pour recherche et réponses avec modèles routés. Vérifier les fonctions et prix du plan avant activation.",integrated:true}
 };
 function config(){
  const e=Deno.env, c:Record<string,any>={};
@@ -37,6 +57,18 @@ function config(){
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
  const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
  const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
+ // Billable providers are opt-in only: a server-side key, a model ID and an explicit billing acknowledgement are all required.
+ const paid=(id:string,prefix:string,url:string)=>{const key=e.get(prefix+"_API_KEY"),model=e.get(prefix+"_MODEL");if(key&&model&&e.get(prefix+"_BILLING_CONFIRMED")==="true")c[id]={key,url,model};};
+ paid("openai","OPENAI","https://api.openai.com/v1/chat/completions");
+ paid("mistral","MISTRAL","https://api.mistral.ai/v1/chat/completions");
+ paid("deepseek","DEEPSEEK","https://api.deepseek.com/chat/completions");
+ paid("xai","XAI","https://api.x.ai/v1/chat/completions");
+ paid("cerebras","CEREBRAS","https://api.cerebras.ai/v1/chat/completions");
+ paid("fireworks","FIREWORKS","https://api.fireworks.ai/inference/v1/chat/completions");
+ paid("together","TOGETHER","https://api.together.ai/v1/chat/completions");
+ paid("deepinfra","DEEPINFRA","https://api.deepinfra.com/v1/openai/chat/completions");
+ paid("perplexity","PERPLEXITY","https://api.perplexity.ai/orchestrator/v1/chat/completions");
+ const ak=e.get("ANTHROPIC_API_KEY"),am=e.get("ANTHROPIC_MODEL");if(ak&&am&&e.get("ANTHROPIC_BILLING_CONFIRMED")==="true")c.anthropic={key:ak,url:"https://api.anthropic.com/v1/messages",model:am};
  c.aihorde={key:e.get("AIHORDE_API_KEY")||"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
  return c;
 }
@@ -66,7 +98,8 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
   return [preference];
  }
  if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere","aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"];
+ const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity"];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),...(c.mistral?["mistral"]:[]),...(c.xai?["xai"]:[]),...(c.fireworks?["fireworks"]:[]),...(c.deepinfra?["deepinfra"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
@@ -94,6 +127,15 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   headers["X-Title"]="Elunea";
  }
  await reserve(userId,id);
+ if(id==="anthropic"){
+  const systemMessage=msgs.find((m:any)=>m.role==="system"),conversation=msgs.filter((m:any)=>m.role!=="system").map((m:any)=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content:plain(m.content)}));
+  if(!conversation.length)throw new Error("Anthropic : aucun message utilisateur.");
+  const anthropicResponse=await fetch(p.url,{method:"POST",headers:{"x-api-key":p.key,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:p.model,max_tokens:1800,system:systemMessage?.content||undefined,messages:conversation}),signal:AbortSignal.timeout(60000)});
+  const anthropicRaw=await anthropicResponse.text();if(!anthropicResponse.ok)throw new Error("Anthropic HTTP "+anthropicResponse.status+": "+anthropicRaw.slice(0,350));
+  const anthropicData=JSON.parse(anthropicRaw),anthropicText=(anthropicData?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\\n");
+  if(!anthropicText)throw new Error("Réponse vide de Claude.");
+  return {provider:id,providerLabel:META[id].name,model:anthropicData?.model||p.model,text:anthropicText};
+ }
  if(id==="gemini"&&(hasImage(messages)||hasNativeMedia(messages))){
   if(!p.multimodal)throw new Error("Vision et fichiers Gemini désactivés tant que GEMINI_MULTIMODAL_CONFIRMED=true n'est pas configuré.");
   const contents=messages.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
@@ -152,7 +194,8 @@ async function status(userId:string){
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity"].some(id=>!!c[id]);
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
