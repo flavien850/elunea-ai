@@ -29,6 +29,7 @@ jobs:
           node --check elunea-v22.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v23.js
+          node --check elunea-v26.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -68,6 +69,33 @@ jobs:
           assert "user=session?.user || null" in app, "An unverified sign-up without a session must not activate a signed-in workspace."
           print("V14 serial, camera lifecycle, and rounds checks passed.")
           PY
+      - name: Check V26 multimodal provider and Studio contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          app = Path("elunea-v14.js").read_text()
+          v26 = Path("elunea-v26.js").read_text()
+          css = Path("elunea-v26.css").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          migration = Path("supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql").read_text()
+          assert 'content="v26-multimodal-ai-studio"' in html, "V26 build marker missing."
+          assert "./elunea-v26.css" in html and "./elunea-v26.js?v=26.0" in html, "V26 assets are not linked."
+          for element in ("mediaKind","mediaProvider","mediaPrompt","mediaGenerate","mediaGenerationProgress","mediaImageResult","mediaVideoResult","mediaMeshResult","elevenTtsGenerate","elevenSttRun"):
+              assert f'id="{element}"' in html, f"Missing multimodal UI control: {element}"
+          for provider in ("openrouter_paid","huggingface","novita","runway","meshy","elevenlabs"):
+              assert f"id:'{provider}'" in app, f"Provider {provider} missing from the UI catalog."
+              assert f"{provider}:{{name:" in gateway, f"Provider {provider} missing from gateway metadata."
+              assert f"'{provider}'" in migration, f"Provider {provider} missing from quota allowlist."
+          for secret in ("RUNWAY_BILLING_CONFIRMED","MESHY_BILLING_CONFIRMED","ELEVENLABS_BILLING_CONFIRMED","OPENROUTER_PAID_BILLING_CONFIRMED","HF_BILLING_CONFIRMED","NOVITA_BILLING_CONFIRMED"):
+              assert secret in gateway, f"Missing opt-in billing guard: {secret}"
+          assert "confirmCost!==true" in gateway and "providerOwner(" in gateway, "Media generation must require explicit cost confirmation and owner authorization."
+          assert "runway_task" in v26 and "meshy_task" in v26 and "elevenlabs_stt" in v26, "Media task polling or transcription action missing."
+          assert ".v26-media-controls" in css and ".v26-media-result" in css, "Responsive V26 media styling missing."
+          assert 'target_formats:["glb"]' in gateway, "Meshy should return a GLB suitable for the 3D viewer."
+          print("V26: multimodal UI, provider routes, cost acknowledgements, owner gates and quotas verified.")
+          PY
+
       - name: Check manifest JSON and HTML ids/assets
         run: |
           python - <<'PY'
@@ -382,7 +410,7 @@ jobs:
           assert "127.0.0.1" in bridge and "ELUNEA_BRIDGE_TOKEN" in bridge, "Local-only authenticated bridge safeguards missing."
           assert "digitalPinCount" in firmware and "architectureName" in firmware and "analogPinFromChannel" in firmware, "Core-reported board capability discovery missing."
           assert "GPIO_IS_VALID_OUTPUT_GPIO" in firmware and "digitalPinHasPWM" in firmware, "Core-level safe GPIO/PWM checks missing."
-          assert "elunea-v25-universal-hardware-voice" in sw and "'./elunea-v25.js?v=25.0'" in sw and "'./elunea-v25.css'" in sw and "'./firmware/universal_robot/universal_robot.ino'" in sw, "Service worker cache omits V25 assets."
+          assert "elunea-v26-multimodal-creation-studio" in sw and "'./elunea-v25.js?v=25.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v26.js?v=26.0'" in sw and "'./elunea-v26.css'" in sw and "'./firmware/universal_robot/universal_robot.ino'" in sw, "Service worker cache omits V25/V26 assets."
           assert ".quick-private-note" in css, "V24 privacy styling must remain."
           assert "v25-ble-settings" in v25css, "Custom BLE settings styling missing."
           groups = re.findall(r'<section class="nav-group[^\"]*" data-nav-group="([^\"]+)"', html)
