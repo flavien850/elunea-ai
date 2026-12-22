@@ -25,6 +25,7 @@ jobs:
           node --check elunea-v14-bindings.js
           node --check elunea-v15.js
           node --check elunea-v19.js
+          node --check elunea-v20.js
           node --check sw.js
       - name: Check local Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
@@ -202,10 +203,15 @@ jobs:
           js = Path("elunea-v19.js").read_text()
           app = Path("elunea-v14.js").read_text()
           app_edge = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          voice = Path("elunea-v14-voice-camera.js").read_text()
           sw = Path("sw.js").read_text()
-          app = Path("elunea-v14.js").read_text()
 
-          assert 'content="v20-provider-lab-design"' in html, "V19 build marker missing."
+          assert 'content="v20-provider-lab-design"' in html, "V20 build marker missing."
+          assert 'Les clés API restent dans Supabase.' not in html, "Developer-only API-key note must not be visible in chat."
+          assert 'Ne branche jamais un moteur directement' in html, "Arduino safety notice must have its leading warning word."
+          assert 'id="v14VoiceStop" type="button" disabled hidden' in html, "Inactive Stop micro control must be hidden."
+          assert "stop.hidden=false" in voice and "stop.hidden=true" in voice, "Stop micro must only appear while voice recognition is active."
+          assert 'Mode de réponse IA' in js and 'ESPACE' in js and 'Atelier d’équipe' in js, "Chat toolbar modes and destinations need clear separate labels."
           assert './elunea-v19.css' in html and './elunea-v19.js?v=19.1' in html, "V19 styles/script are not loaded."
           assert 'content="v20-provider-lab-design"' in html and './elunea-v20.css' in html and './elunea-v20.js?v=20.0' in html, "V20 provider lab assets are not loaded."
           assert 'id="providerSearch"' in html and 'id="providerSummary"' in html and 'data-provider-filter="tested"' in html, "Provider lab filters and summary are missing."
@@ -223,6 +229,10 @@ jobs:
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
           assert "elunea-v20-provider-lab-design" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw, "Service worker cache must include V20 assets."
           assert "async function testProvider(id)" in app and "action:'test_provider'" in app, "Provider test action is not wired from the UI."
+          assert "integrated:false" in app and "Connecteur non intégré à la passerelle" in app, "Unintegrated providers must not be shown as configurable/testable."
+          assert "catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}))" in app, "The full provider catalogue must remain visible after refresh."
+          assert "integrated:true" in app_edge and "integrated:PROVIDER_SETUP[id]?.integrated===true" in app_edge, "Gateway provider integration metadata must be present."
+          assert "await reserve(userId,id);" in app_edge and app_edge.index("await reserve(userId,id);",app_edge.index("async function call(")) > app_edge.index("if(id==="aihorde")",app_edge.index("async function call(")), "AI Horde should not consume a quota slot when no model worker is available."
           assert "id:'aihorde'" in app and "https://oai.aihorde.net/v1/chat/completions" in app_edge, "AI Horde connector missing from provider catalog/backend."
           assert "async function testProvider(userId:string,body:any)" in app_edge and 'action==="test_provider"' in app_edge, "Authenticated one-provider test endpoint missing."
           assert "https://oai.aihorde.net/v1/models" in app_edge and "body={models," in app_edge, "AI Horde must discover currently online models dynamically."
