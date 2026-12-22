@@ -377,6 +377,7 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
+ if(["runway","meshy","elevenlabs"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
