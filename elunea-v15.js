@@ -348,7 +348,7 @@
       recognition.start();
       const mic = document.getElementById('quickMic');
       const stop = document.getElementById('quickStop');
-      if (mic) { mic.disabled = true; mic.setAttribute('aria-pressed', 'true'); }
+      if (mic) { mic.disabled = false; mic.setAttribute('aria-pressed', 'true'); }
       if (stop) stop.disabled = false;
       setVoiceState('listening', 'Je vous écoute · parlez naturellement');
     } catch (error) {
