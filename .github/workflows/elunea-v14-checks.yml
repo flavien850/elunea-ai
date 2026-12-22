@@ -279,7 +279,7 @@ jobs:
           assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
-          assert 'elunea-v20-provider-lab-design-v22' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw, "Service worker cache omits V22 assets."
+          assert 'elunea-v25-universal-hardware-voice' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
           print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
