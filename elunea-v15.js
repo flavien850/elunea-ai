@@ -11,7 +11,9 @@
   const QUICK_PREFS = {
     length: 'elunea.quick.response-length',
     voice: 'elunea.quick.voice-reply',
-    sound: 'elunea.quick.send-sound'
+    sound: 'elunea.quick.send-sound',
+    provider: 'elunea.settings.default-provider',
+    chatMode: 'elunea.settings.default-chat-mode'
   };
 
   function readQuickPreference(key, fallback) {
@@ -65,12 +67,30 @@
     const sound = document.getElementById('quickSendSound');
     const voiceDefault = document.getElementById('quickVoiceReplyDefault');
     const voiceToggle = document.getElementById('quickVoiceReply');
+    const providerSetting = document.getElementById('settingsDefaultProvider');
+    const chatModeSetting = document.getElementById('settingsDefaultChatMode');
+    const providerControl = document.getElementById('v14ProviderPreference');
+    const chatModeControl = document.getElementById('chatMode');
+
+    const validValue = (select, value, fallback) =>
+      select && Array.from(select.options).some(option => option.value === value) ? value : fallback;
+
     if (length) length.value = readQuickPreference(QUICK_PREFS.length, 'short');
     const voiceEnabled = readQuickPreference(QUICK_PREFS.voice, 'true') === 'true';
     const soundEnabled = readQuickPreference(QUICK_PREFS.sound, 'true') === 'true';
     if (voiceDefault) voiceDefault.checked = voiceEnabled;
     if (voiceToggle) voiceToggle.checked = voiceEnabled;
     if (sound) sound.checked = soundEnabled;
+
+    const defaultProvider = validValue(providerControl, readQuickPreference(QUICK_PREFS.provider, 'auto'), 'auto');
+    const defaultChatMode = validValue(chatModeControl, readQuickPreference(QUICK_PREFS.chatMode, 'chat'), 'chat');
+    if (providerSetting) providerSetting.value = defaultProvider;
+    if (providerControl) providerControl.value = defaultProvider;
+    if (chatModeSetting) chatModeSetting.value = defaultChatMode;
+    if (chatModeControl) {
+      chatModeControl.value = defaultChatMode;
+      chatModeControl.dispatchEvent(new Event('change'));
+    }
 
     if (length) length.addEventListener('change', () => saveQuickPreference(QUICK_PREFS.length, length.value));
     if (sound) sound.addEventListener('change', () => saveQuickPreference(QUICK_PREFS.sound, sound.checked));
@@ -81,6 +101,27 @@
     };
     if (voiceDefault) voiceDefault.addEventListener('change', () => syncVoice(voiceDefault.checked));
     if (voiceToggle) voiceToggle.addEventListener('change', () => syncVoice(voiceToggle.checked));
+
+    const syncProvider = value => {
+      const selected = validValue(providerControl, value, 'auto');
+      saveQuickPreference(QUICK_PREFS.provider, selected);
+      if (providerSetting) providerSetting.value = selected;
+      if (providerControl) providerControl.value = selected;
+    };
+    if (providerSetting) providerSetting.addEventListener('change', () => syncProvider(providerSetting.value));
+    if (providerControl) providerControl.addEventListener('change', () => syncProvider(providerControl.value));
+
+    const syncChatMode = value => {
+      const selected = validValue(chatModeControl, value, 'chat');
+      saveQuickPreference(QUICK_PREFS.chatMode, selected);
+      if (chatModeSetting) chatModeSetting.value = selected;
+      if (chatModeControl && chatModeControl.value !== selected) {
+        chatModeControl.value = selected;
+        chatModeControl.dispatchEvent(new Event('change'));
+      }
+    };
+    if (chatModeSetting) chatModeSetting.addEventListener('change', () => syncChatMode(chatModeSetting.value));
+    if (chatModeControl) chatModeControl.addEventListener('change', () => syncChatMode(chatModeControl.value));
   }
 
   const setVoiceState = (state, message) => {
