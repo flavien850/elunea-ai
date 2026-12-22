@@ -203,6 +203,123 @@ async function pingpong(userId:string,body:any){
  let synthesis="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){try{const id=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider);synthesis=(await call(id,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast")).text;}catch{}}
  return {turns,synthesis};
 }
+
+function providerOwner(provider:string,userId:string){
+ const key=provider==="runway"?"RUNWAY_ALLOWED_USER_ID":provider==="meshy"?"MESHY_ALLOWED_USER_ID":"ELEVENLABS_ALLOWED_USER_ID";
+ const owner=Deno.env.get(key)||"";
+ if(!owner||owner!==userId)throw new Error("Ce connecteur multimédia est réservé au compte propriétaire. Configurez "+key+" avec l'identifiant UUID du compte Elunea autorisé.");
+}
+function requireCost(body:any){
+ if(body.confirmCost!==true)throw new Error("Confirmez explicitement le coût potentiel de cette tâche avant de lancer la génération.");
+}
+function safePrompt(value:any,max=1000){
+ const prompt=String(value||"").trim();
+ if(prompt.length<8||prompt.length>max)throw new Error("Description invalide : indiquez entre 8 et "+max+" caractères.");
+ return prompt;
+}
+function collectHttps(value:any,out:string[]=[]):string[]{
+ if(typeof value==="string"&&/^https:\/\//i.test(value))out.push(value);
+ else if(Array.isArray(value))for(const item of value)collectHttps(item,out);
+ else if(value&&typeof value==="object")for(const item of Object.values(value))collectHttps(item,out);
+ return [...new Set(out)];
+}
+async function runwayRequest(path:string,key:string,method="GET",body?:any){
+ const response=await fetch("https://api.dev.runwayml.com/v1"+path,{method,headers:{"Authorization":"Bearer "+key,"X-Runway-Version":"2024-11-06",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(120000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("Runway HTTP "+response.status+": "+raw.slice(0,350));
+ return raw?JSON.parse(raw):{};
+}
+async function runwayGenerate(userId:string,body:any){
+ const c=config(),p=c.runway;if(!p)throw new Error("Runway est bloqué : ajoutez RUNWAY_API_KEY et RUNWAY_BILLING_CONFIRMED=true.");
+ providerOwner("runway",userId);requireCost(body);
+ const kind=String(body.kind||"");
+ if(!["image","video","mesh"].includes(kind))throw new Error("Type Runway non pris en charge.");
+ const prompt=safePrompt(body.prompt,kind==="video"?2000:1000);
+ let endpoint="",payload:any={},model="";
+ if(kind==="image"){endpoint="/text_to_image";model=p.imageModel;payload={model,promptText:prompt,ratio:"1024:1024"};}
+ if(kind==="video"){
+  endpoint="/text_to_video";model=p.videoModel;
+  const duration=Math.max(2,Math.min(10,Math.floor(Number(body.duration)||5)));
+  payload={model,promptText:prompt,ratio:body.ratio==="720:1280"?"720:1280":"1280:720",duration};
+ }
+ if(kind==="mesh"){endpoint="/text_to_mesh";model=p.meshModel;payload={model,promptText:prompt};}
+ await reserve(userId,"runway");
+ const created=await runwayRequest(endpoint,p.key,"POST",payload);
+ const taskId=String(created.id||created.task_id||"");
+ if(!taskId)throw new Error("Runway n'a pas retourné d'identifiant de tâche.");
+ return {provider:"runway",kind,model,taskId,status:created.status||"PENDING"};
+}
+async function runwayTask(userId:string,body:any){
+ const c=config(),p=c.runway;if(!p)throw new Error("Runway n'est pas configuré.");
+ providerOwner("runway",userId);
+ const taskId=String(body.taskId||"");if(!/^[a-f0-9-]{36}$/i.test(taskId))throw new Error("Identifiant de tâche Runway invalide.");
+ const data=await runwayRequest("/tasks/"+taskId,p.key);
+ const urls=collectHttps(data.output||[]);
+ const status=String(data.status||"UNKNOWN").toLowerCase();
+ return {provider:"runway",taskId,status,progress:status==="succeeded"?100:0,outputUrl:urls[0]||null,outputUrls:urls};
+}
+async function meshyRequest(path:string,key:string,method="GET",body?:any){
+ const response=await fetch("https://api.meshy.ai"+path,{method,headers:{"Authorization":"Bearer "+key,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(120000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Meshy HTTP "+response.status+": "+raw.slice(0,350));
+ return raw?JSON.parse(raw):{};
+}
+async function meshyCreate(userId:string,body:any){
+ const p=config().meshy;if(!p)throw new Error("Meshy est bloqué : ajoutez MESHY_API_KEY et MESHY_BILLING_CONFIRMED=true.");
+ providerOwner("meshy",userId);requireCost(body);
+ const prompt=safePrompt(body.prompt,800);
+ await reserve(userId,"meshy");
+ const created=await meshyRequest("/openapi/v2/text-to-3d",p.key,"POST",{prompt,ai_model:p.model,should_texture:true,texture_model:p.textureModel,target_formats:["glb"],moderation:true});
+ const taskId=String(created.id||created.result||"");if(!taskId)throw new Error("Meshy n'a pas retourné d'identifiant de tâche.");
+ return {provider:"meshy",kind:"mesh",model:p.model,taskId,status:created.status||"PENDING"};
+}
+async function meshyTask(userId:string,body:any){
+ const p=config().meshy;if(!p)throw new Error("Meshy n'est pas configuré.");
+ providerOwner("meshy",userId);
+ const taskId=String(body.taskId||"");if(!/^[a-f0-9-]{36}$/i.test(taskId))throw new Error("Identifiant de tâche Meshy invalide.");
+ const data=await meshyRequest("/openapi/v2/tasks/"+taskId,p.key);
+ const urls=collectHttps(data.output||[]);
+ const status=String(data.status||"UNKNOWN").toLowerCase();
+ return {provider:"meshy",taskId,status,progress:Number(data.progress||0),outputUrl:urls[0]||null,outputUrls:urls,thumbnailUrl:data.output?.thumbnail_url||null};
+}
+async function elevenLabsRequest(url:string,key:string,options:RequestInit){
+ const response=await fetch(url,{...options,headers:{...(options.headers||{}),"xi-api-key":key},signal:AbortSignal.timeout(90000)});
+ if(!response.ok){const detail=(await response.text()).slice(0,350);throw new Error("ElevenLabs HTTP "+response.status+": "+detail);}
+ return response;
+}
+async function elevenLabsTts(userId:string,body:any){
+ const p=config().elevenlabs;if(!p)throw new Error("ElevenLabs est bloqué : ajoutez ELEVENLABS_API_KEY et ELEVENLABS_BILLING_CONFIRMED=true.");
+ providerOwner("elevenlabs",userId);requireCost(body);
+ const text=String(body.text||"").trim();if(!text||text.length>3000)throw new Error("Texte vocal vide ou trop long (maximum 3 000 caractères).");
+ await reserve(userId,"elevenlabs");
+ const voiceId=String(p.voiceId||"");if(!/^[A-Za-z0-9_-]{10,80}$/.test(voiceId))throw new Error("ELEVENLABS_VOICE_ID invalide.");
+ const url="https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId)+"?output_format=mp3_44100_128";
+ const response=await elevenLabsRequest(url,p.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,model_id:p.ttsModel})});
+ const audio=new Uint8Array(await response.arrayBuffer());if(!audio.length||audio.length>8000000)throw new Error("Audio ElevenLabs vide ou trop volumineux.");
+ let binary="";for(let i=0;i<audio.length;i+=0x8000)binary+=String.fromCharCode(...audio.subarray(i,Math.min(i+0x8000,audio.length)));
+ return {provider:"elevenlabs",model:p.ttsModel,contentType:"audio/mpeg",audioBase64:btoa(binary),characters:text.length};
+}
+async function elevenLabsStt(userId:string,body:any){
+ const p=config().elevenlabs;if(!p)throw new Error("ElevenLabs est bloqué : ajoutez ELEVENLABS_API_KEY et ELEVENLABS_BILLING_CONFIRMED=true.");
+ providerOwner("elevenlabs",userId);requireCost(body);
+ const encoded=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
+ if(!encoded||encoded.length>7200000)throw new Error("Fichier audio vide ou trop volumineux (limite 5 Mo).");
+ const mime=String(body.mimeType||"audio/mpeg");if(!/^(audio\/|video\/)/i.test(mime))throw new Error("Format audio/vidéo non pris en charge.");
+ const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+ if(bytes.length>5*1024*1024)throw new Error("Fichier audio trop volumineux (limite 5 Mo).");
+ await reserve(userId,"elevenlabs");
+ const form=new FormData();form.append("model_id",p.sttModel);form.append("file",new Blob([bytes],{type:mime}),String(body.fileName||"audio-upload").slice(0,120));
+ const response=await elevenLabsRequest("https://api.elevenlabs.io/v1/speech-to-text",p.key,{method:"POST",body:form});
+ const data=await response.json();
+ return {provider:"elevenlabs",model:p.sttModel,text:String(data.text||""),languageCode:data.language_code||null};
+}
+async function testMediaProvider(userId:string,id:string){
+ const c=config();
+ if(id==="runway"){if(!c.runway)throw new Error("Runway non configuré.");providerOwner("runway",userId);await runwayRequest("/models",c.runway.key);return {ok:true,provider:id,providerLabel:META[id].name,model:c.runway.imageModel,reply:"API Runway accessible"};}
+ if(id==="meshy"){if(!c.meshy)throw new Error("Meshy non configuré.");providerOwner("meshy",userId);await meshyRequest("/openapi/v2/tasks?limit=1",c.meshy.key);return {ok:true,provider:id,providerLabel:META[id].name,model:c.meshy.model,reply:"API Meshy accessible"};}
+ if(id==="elevenlabs"){if(!c.elevenlabs)throw new Error("ElevenLabs non configuré.");providerOwner("elevenlabs",userId);const r=await fetch("https://api.elevenlabs.io/v1/voices",{headers:{"xi-api-key":c.elevenlabs.key},signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error("ElevenLabs HTTP "+r.status);return {ok:true,provider:id,providerLabel:META[id].name,model:c.elevenlabs.ttsModel,reply:"API ElevenLabs accessible"};}
+ throw new Error("Test multimédia non disponible.");
+}
+
 async function status(userId:string){
  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id];
  const today=new Date().toISOString().slice(0,10);
