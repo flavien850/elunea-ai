@@ -163,14 +163,19 @@ async function cartesiaTts(userId:string,body:any){
  if(Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")!=="true")throw new Error("La voix IA reste bloquée tant que le compte Cartesia gratuit n’a pas été confirmé avec CARTESIA_FREE_TIER_CONFIRMED=true.");
  const transcript=String(body.text||"").trim();
  if(!transcript||transcript.length>3200)throw new Error("Texte vocal vide ou trop long (maximum 3 200 caractères).");
- const voiceId=Deno.env.get("CARTESIA_VOICE_ID")||"f786b574-daa5-4673-aa0c-cbe3e8534c02";
- const response=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-3.6",transcript,voice:{mode:"id",id:voiceId},locale:"fr-FR",output_format:{container:"mp3",sample_rate:44100,bit_rate:128000},generation_config:{speed:0.98,volume:1.0}}),signal:AbortSignal.timeout(60000)});
+ const voiceKey=String(body.voice||"ines");
+ const voices:Record<string,{id:string;locale:string}>={
+  ines:{id:"7c58f4a4-a72c-42fa-a503-41b9408820f3",locale:"fr-FR"},
+  etienne:{id:"c6ccfe32-6bee-484a-a8a2-7a51bee93f99",locale:"fr-CA"}
+ };
+ const selected=voices[voiceKey];if(!selected)throw new Error("Voix Cartesia inconnue. Choisissez Inès ou Étienne.");
+ const response=await fetch("https://api.cartesia.ai/tts/bytes",{method:"POST",headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14","Content-Type":"application/json"},body:JSON.stringify({model_id:"sonic-3.6",transcript,voice:{mode:"id",id:selected.id},locale:selected.locale,output_format:{container:"mp3",sample_rate:44100,bit_rate:128000},generation_config:{speed:0.98,volume:1.0}}),signal:AbortSignal.timeout(60000)});
  if(!response.ok){const detail=(await response.text()).slice(0,320);throw new Error("Cartesia HTTP "+response.status+": "+detail);}
  const audio=new Uint8Array(await response.arrayBuffer());
  if(!audio.length||audio.length>2500000)throw new Error("Audio Cartesia vide ou trop volumineux.");
  let binary="";
  for(let offset=0;offset<audio.length;offset+=0x8000)binary+=String.fromCharCode(...audio.subarray(offset,Math.min(offset+0x8000,audio.length)));
- return {provider:"cartesia",model:"sonic-3.6",contentType:"audio/mpeg",audioBase64:btoa(binary),characters:transcript.length};
+ return {provider:"cartesia",model:"sonic-3.6",voice:voiceKey,locale:selected.locale,contentType:"audio/mpeg",audioBase64:btoa(binary),characters:transcript.length};
 }
 async function tripoCreate(userId:string,body:any){
  const key=tripoAuth(userId),model=String(body.model||"v3.1-20260211");
