@@ -64,3 +64,32 @@
     flex: 1 1 100%;
   }
 }
+
+.v25-ble-settings {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, rgba(255,255,255,.12));
+}
+.v25-ble-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.v25-ble-settings label {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.v25-ble-settings .text-control {
+  width: 100%;
+  min-width: 0;
+}
+.v25-ble-scan {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px !important;
+}
+.v25-ble-scan input {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
