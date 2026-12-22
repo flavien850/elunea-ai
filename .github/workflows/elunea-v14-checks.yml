@@ -364,7 +364,7 @@ jobs:
           assert "firmware/universal_robot/universal_robot.ino" in v25, "Universal firmware upload source missing."
           assert "credentials: 'omit'" in v25 or 'credentials: "omit"' in v25, "Local bridge calls must not send browser credentials."
           assert "FQBN_PATTERN" in bridge and "DEFAULT_FQBNS" not in bridge and "ALLOWED =" not in bridge, "A fixed FQBN allowlist remains."
-          assert '"board", "listall", "--json"' in bridge and '"board", "list", "--json"' in bridge, "Arduino CLI dynamic discovery commands missing."
+          assert '"board", "listall", "--json"' in bridge and '"board", "list", "--discovery-timeout", "10s", "--json"' in bridge, "Arduino CLI dynamic discovery commands missing."
           assert "127.0.0.1" in bridge and "ELUNEA_BRIDGE_TOKEN" in bridge, "Local-only authenticated bridge safeguards missing."
           assert "digitalPinCount" in firmware and "architectureName" in firmware and "analogPinFromChannel" in firmware, "Core-reported board capability discovery missing."
           assert "GPIO_IS_VALID_OUTPUT_GPIO" in firmware and "digitalPinHasPWM" in firmware, "Core-level safe GPIO/PWM checks missing."
