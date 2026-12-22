@@ -162,7 +162,8 @@ function showStudioTab(name) {
   document.querySelectorAll('.studio-pane').forEach(node => node.classList.toggle('active', node.id===`studio-${name}`));
 }
 function markdownToHTML(text) {
-  let safe = escapeHTML(text);
+  const visibleText = String(text ?? '').replace(/```elunea-robot-plan[\\s\\S]*?```/gi, '');
+  let safe = escapeHTML(visibleText);
   safe = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_m, lang, body) => `<pre><code>${body}</code></pre>`);
   safe = safe.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>');
   safe = safe.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
@@ -366,7 +367,7 @@ function renderSettingsAgents() {
   root.innerHTML=roles.map(agent=>`<label class="settings-agent"><input type="checkbox" data-setting-agent="${escapeHTML(agent.id)}" ${agent.enabled!==false?'checked':''}><span><b>${escapeHTML(agent.name)}</b> — ${escapeHTML(agent.title)}</span></label>`).join('');
 }
 function getSelectedAgents() { return roles.filter(agent=>agent.enabled!==false); }
-function addMessage(role, content, meta={}) { const chat=currentChat(); chat.messages.push({role,content,at:new Date().toISOString(),...meta}); chat.updatedAt=Date.now(); if(chat.title==='Nouvelle conversation' && role==='user')chat.title=content.slice(0,54); saveLocal(); renderMessages(); }
+function addMessage(role, content, meta={}) { const chat=currentChat(); chat.messages.push({role,content,at:new Date().toISOString(),...meta}); chat.updatedAt=Date.now(); if(chat.title==='Nouvelle conversation' && role==='user')chat.title=content.slice(0,54); window.eluneaReceiveChatMessage?.(role, content); saveLocal(); renderMessages(); }
 async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
@@ -382,23 +383,31 @@ async function sendChat() {
   const started=Date.now();
   try {
     const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
+    const robotContext = currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\\b/i.test(message.content||''));
+    const robotPlanSystem = robotContext ? `
+Pour cette demande de robotique/électronique, aide à concevoir un plan visuel basé uniquement sur ce que l'utilisateur a dit et sur tes déductions clairement signalées. À la fin de ta réponse, ajoute exactement un bloc de données (sans le montrer comme une commande à exécuter) :
+\`\`\`elunea-robot-plan
+{"board":"Arduino Uno ou ESP32 ou Carte à préciser","goal":"objectif bref","components":[{"type":"stepper_motor","name":"Moteur pas à pas A","pins":{"STEP":"D4","DIR":"D5"},"notes":"driver à prévoir"}],"actions":[{"type":"stepper","target":"Moteur pas à pas A","description":"avance de 100 pas"}],"warnings":["utiliser un driver moteur adapté"]}
+\`\`\`
+Types de composants conseillés : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer. N'invente jamais une broche, un composant branché ou une mesure réelle : utilise "à définir" quand l'information manque. Ne prétends pas détecter les composants, ne prétends pas téléverser le programme ni actionner le matériel. Le bloc décrit uniquement le schéma et la simulation visuelle à partir de la conversation.
+` : '';
     if(mode==='chat') {
-      const result=await gateway({action:'chat',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.',messages:history,taskType:'chat'});
+      const result=await gateway({action:'chat',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history,taskType:'chat'});
       addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel});
     } else if(mode==='analysis') {
-      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.',messages:history});
+      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.'+robotPlanSystem,messages:history});
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
       if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,5); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
-      const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.',team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
+      const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model});
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
       if(!result.outputs?.length && !result.synthesis)throw new Error('Aucun spécialiste n’a pu répondre.');
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
-      const result=await gateway({action:'pingpong',messages:history,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.',participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
+      const result=await gateway({action:'pingpong',messages:history,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
       for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model});
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel});
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
