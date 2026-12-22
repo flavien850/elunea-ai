@@ -326,6 +326,108 @@ async function testMediaProvider(userId:string,id:string){
  throw new Error("Test multimédia non disponible.");
 }
 
+
+function mediaKind(value:any):"image"|"video"|"audio"|"mesh"{
+ const kind=String(value||"");
+ if(!["image","video","audio","mesh"].includes(kind))throw new Error("Capacité multimédia non prise en charge.");
+ return kind as "image"|"video"|"audio"|"mesh";
+}
+function modelFor(provider:any,kind:"image"|"video"|"audio"|"mesh"){
+ const model=String(provider?.models?.[kind]||"").trim();
+ if(!model)throw new Error("Aucun modèle "+kind+" configuré pour ce fournisseur. Ajoutez son identifiant exact dans les secrets Supabase.");
+ return model;
+}
+function parseModelInput(raw:string,promptField:string,prompt:string){
+ let base:any={};
+ if(raw){
+  if(raw.length>12000)throw new Error("La configuration JSON du modèle dépasse 12 Ko.");
+  try{base=JSON.parse(raw);}catch{throw new Error("La configuration JSON du modèle est invalide dans les secrets Supabase.");}
+  if(!base||typeof base!=="object"||Array.isArray(base))throw new Error("La configuration du modèle doit être un objet JSON.");
+ }
+ const input:any={...base};
+ for(const unsafe of ["__proto__","prototype","constructor"])delete input[unsafe];
+ const key=String(promptField||"prompt");
+ if(!/^[A-Za-z][A-Za-z0-9_-]{0,80}$/.test(key))throw new Error("Nom de champ prompt invalide dans les secrets.");
+ input[key]=prompt;
+ return input;
+}
+function falModelId(value:string){
+ const model=String(value||"").trim();
+ if(model.length>180||!model||model.startsWith("/")||model.endsWith("/")||model.includes("..")||! /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(model))throw new Error("Identifiant de modèle fal.ai invalide.");
+ if(model.split("/").some(part=>!part||part==="."||part===".."))throw new Error("Chemin de modèle fal.ai invalide.");
+ return model;
+}
+async function falRequest(url:string,key:string,method="GET",body?:any){
+ const target=new URL(url);
+ if(target.hostname!=="queue.fal.run"||target.protocol!=="https:")throw new Error("URL de tâche fal.ai refusée.");
+ const response=await fetch(target.toString(),{method,headers:{"Authorization":"Key "+key,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(90000)});
+ const raw=await response.text();if(!response.ok)throw new Error("fal.ai HTTP "+response.status+": "+raw.slice(0,350));
+ return raw?JSON.parse(raw):{};
+}
+async function falCreate(userId:string,body:any){
+ const p=config().falai;if(!p)throw new Error("fal.ai est bloqué : ajoutez FAL_API_KEY et FAL_BILLING_CONFIRMED=true.");
+ providerOwner("falai",userId);requireCost(body);
+ const kind=mediaKind(body.kind),model=falModelId(modelFor(p,kind)),prompt=safePrompt(body.prompt,kind==="video"?2500:1200);
+ const input=parseModelInput(p.inputs[kind],p.promptFields[kind],prompt);
+ await reserve(userId,"falai");
+ const created=await falRequest("https://queue.fal.run/"+model,p.key,"POST",input);
+ const taskId=String(created.request_id||"");
+ if(!/^[A-Za-z0-9_-]{8,100}$/.test(taskId))throw new Error("fal.ai n'a pas retourné un identifiant de requête valide.");
+ return {provider:"falai",kind,model,taskId,status:"IN_QUEUE"};
+}
+async function falTask(userId:string,body:any){
+ const p=config().falai;if(!p)throw new Error("fal.ai n'est pas configuré.");
+ providerOwner("falai",userId);
+ const kind=mediaKind(body.kind),model=falModelId(modelFor(p,kind));
+ if(String(body.model||"")!==model)throw new Error("Le modèle fal.ai de cette tâche ne correspond plus à la configuration active.");
+ const taskId=String(body.taskId||"");if(!/^[A-Za-z0-9_-]{8,100}$/.test(taskId))throw new Error("Identifiant de tâche fal.ai invalide.");
+ const root="https://queue.fal.run/"+model+"/requests/"+taskId;
+ const data=await falRequest(root+"/status",p.key);
+ const rawStatus=String(data.status||"UNKNOWN").toUpperCase();
+ if(rawStatus==="COMPLETED"){
+  const output=await falRequest(root,p.key);
+  const urls=collectHttps(output);
+  return {provider:"falai",kind,model,taskId,status:"succeeded",progress:100,outputUrl:urls[0]||null,outputUrls:urls};
+ }
+ if(rawStatus==="FAILED")return {provider:"falai",kind,model,taskId,status:"failed",progress:0,error:String(data.error||"La génération fal.ai a échoué.").slice(0,280)};
+ return {provider:"falai",kind,model,taskId,status:rawStatus==="IN_PROGRESS"?"processing":"starting",progress:0};
+}
+function replicateModel(value:string){
+ const model=String(value||"").trim(),match=model.match(/^([A-Za-z0-9_-]{1,80})\/([A-Za-z0-9_-]{1,100})(?::([a-f0-9]{64}))?$/i);
+ if(!match)throw new Error("Identifiant Replicate invalide : utilisez owner/model ou owner/model:version.");
+ return {owner:match[1],name:match[2],version:match[3]||""};
+}
+async function replicateRequest(path:string,key:string,method="GET",body?:any){
+ if(!path.startsWith("/v1/")||path.includes(".."))throw new Error("Route Replicate invalide.");
+ const response=await fetch("https://api.replicate.com"+path,{method,headers:{"Authorization":"Bearer "+key,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(90000)});
+ const raw=await response.text();if(!response.ok)throw new Error("Replicate HTTP "+response.status+": "+raw.slice(0,350));
+ return raw?JSON.parse(raw):{};
+}
+async function replicateCreate(userId:string,body:any){
+ const p=config().replicate;if(!p)throw new Error("Replicate est bloqué : ajoutez REPLICATE_API_TOKEN et REPLICATE_BILLING_CONFIRMED=true.");
+ providerOwner("replicate",userId);requireCost(body);
+ const kind=mediaKind(body.kind),model=replicateModel(modelFor(p,kind)),prompt=safePrompt(body.prompt,kind==="video"?2500:1200);
+ const input=parseModelInput(p.inputs[kind],p.promptFields[kind],prompt);
+ await reserve(userId,"replicate");
+ const path=model.version?"/v1/predictions":"/v1/models/"+model.owner+"/"+model.name+"/predictions";
+ const payload:any={input};
+ if(model.version)payload.version=model.version;
+ const created=await replicateRequest(path,p.key,"POST",payload);
+ const taskId=String(created.id||"");
+ if(!/^[A-Za-z0-9_-]{8,100}$/.test(taskId))throw new Error("Replicate n'a pas retourné d'identifiant de prédiction valide.");
+ return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status:created.status||"starting"};
+}
+async function replicateTask(userId:string,body:any){
+ const p=config().replicate;if(!p)throw new Error("Replicate n'est pas configuré.");
+ providerOwner("replicate",userId);
+ const kind=mediaKind(body.kind),model=replicateModel(modelFor(p,kind));
+ if(String(body.model||"")!==String(p.models[kind]))throw new Error("Le modèle Replicate de cette tâche ne correspond plus à la configuration active.");
+ const taskId=String(body.taskId||"");if(!/^[A-Za-z0-9_-]{8,100}$/.test(taskId))throw new Error("Identifiant de prédiction Replicate invalide.");
+ const data=await replicateRequest("/v1/predictions/"+taskId,p.key);
+ const status=String(data.status||"unknown").toLowerCase(),urls=collectHttps(data.output||[]);
+ return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
+}
+
 async function status(userId:string){
  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId;
  const today=new Date().toISOString().slice(0,10);
