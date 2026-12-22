@@ -63,6 +63,7 @@
   BLECharacteristic arduinoNusRx(ARDUINO_NUS_RX_UUID, BLEWrite | BLEWriteWithoutResponse, 128, false);
   BLECharacteristic arduinoNusTx(ARDUINO_NUS_TX_UUID, BLENotify | BLERead, 128, false);
   static String arduinoBleBuffer;
+  static bool arduinoBleReady = false;
 #endif
 
 #if defined(__has_include)
@@ -258,7 +259,7 @@ static void sendLine(const String &message) {
   }
 #endif
 #if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
-  {
+  if (arduinoBleReady) {
     String payload = message + "\n";
     const uint8_t *bytes = reinterpret_cast<const uint8_t *>(payload.c_str());
     for (size_t offset = 0; offset < payload.length(); offset += 20) {
@@ -490,6 +491,7 @@ void setup() {
 #if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
   arduinoBleBuffer.reserve(MAX_LINE);
   if (BLE.begin()) {
+    arduinoBleReady = true;
     BLE.setLocalName("Elunea-Robot");
     BLE.setDeviceName("Elunea-Robot");
     BLE.setAdvertisedService(arduinoNusService);
@@ -524,8 +526,10 @@ void loop() {
   consumeStream(Serial, serialBuffer);
 
 #if defined(ELUNEA_ENABLE_ARDUINO_BLE_NUS) && ELUNEA_ENABLE_ARDUINO_BLE_NUS
-  BLE.poll();
-  if (arduinoNusRx.written()) {
+  if (arduinoBleReady) {
+    BLE.poll();
+  }
+  if (arduinoBleReady && arduinoNusRx.written()) {
     uint8_t bytes[128];
     int length = arduinoNusRx.valueLength();
     if (length > 0 && length <= (int)sizeof(bytes)) {
