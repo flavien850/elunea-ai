@@ -109,6 +109,7 @@ jobs:
           assert 'id="quickVoiceReply"' in html and 'id="quickTranscript"' in html, "Voice reply/transcript controls are missing."
           assert './elunea-v15.js' in html and './elunea-v15.css' in html, "V15 assets are not linked."
           assert 'window.SpeechRecognition || window.webkitSpeechRecognition' in js, "Browser speech recognition fallback is missing."
+          assert "mic.addEventListener('pointerdown', beginPress)" in js and "mic.addEventListener('pointerup', endPress)" in js and "stopQuickVoice(true)" in js, "Push-to-talk must start on press and send on release."
           assert 'speechSynthesis' in js and 'SpeechSynthesisUtterance' in js, "Browser speech output is missing."
           assert "navigator.mediaDevices" not in js, "Quick chat must not open a second microphone stream."
           assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
@@ -201,8 +202,8 @@ jobs:
           js = Path("elunea-v19.js").read_text()
           sw = Path("sw.js").read_text()
 
-          assert 'content="v19-responsive-round-logo"' in html, "V19 build marker missing."
-          assert './elunea-v19.css' in html and './elunea-v19.js?v=19.0' in html, "V19 styles/script are not loaded."
+          assert 'content="v19.1-chat-synced-arduino"' in html, "V19 build marker missing."
+          assert './elunea-v19.css' in html and './elunea-v19.js?v=19.1' in html, "V19 styles/script are not loaded."
           assert 'id="quickMic"' in html and 'id="quickTranscript"' in html and 'id="quickWriteToggle"' in html, "Parler core controls missing."
           assert '.parler-orb-core img' in css and '.parler-orb-core img{' in css and 'border-radius:50%' in css, "Circular central logo styling missing."
           assert '@media(min-width:1440px)' in css, "Large desktop layout breakpoint missing."
@@ -212,9 +213,12 @@ jobs:
           assert '.sidebar-overlay' in css and 'body.sidebar-open .sidebar-overlay' in css, "Accessible mobile/tablet drawer overlay missing."
           assert 'id="arduinoPlanPanel"' in html and 'id="arduinoPlanPlay" disabled="disabled" aria-disabled="true"' in html, "Arduino schematic must start disabled in the initial HTML."
           assert 'SCHÉMA LIÉ À LA CONVERSATION' in html and 'pas une détection de composants' in html, "Arduino plan disclaimer missing."
-          assert "V19_BUILD_ID = '19.0'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
+          assert "V19_BUILD_ID = '19.1'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
-          assert "elunea-v19-responsive-round-logo" in sw and "'./elunea-v19.css'" in sw and "'./elunea-v19.js?v=19.0'" in sw, "Service worker cache must include V19 assets."
+          assert "elunea-v19-1-chat-synced-arduino" in sw and "'./elunea-v19.css'" in sw and "'./elunea-v19.js?v=19.1'" in sw, "Service worker cache must include V19.1 assets."
+          assert "function rebuildPlanFromCurrentChat()" in js and "new MutationObserver" in js, "Arduino plan must follow the selected conversation."
+          assert "window.eluneaGetRobotPlan" in js and "const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;" in app, "The current Arduino plan must carry over between chat turns."
+          assert "état complet et cumulatif" in app and "JSON.stringify(previousRobotPlan)" in app, "Robot plan updates must preserve the cumulative conversation state."
           print("V19: desktop/tablet/mobile layouts, circular voice logo, native Arduino safety gate and cache verified.")
           PY
