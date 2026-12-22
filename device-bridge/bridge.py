@@ -22,6 +22,9 @@ DEFAULT_FQBNS = {
     "arduino:avr:mega",
     "arduino:avr:nano",
     "arduino:avr:nano:cpu=atmega328old",
+    "arduino:avr:leonardo",
+    "arduino:avr:micro",
+    "arduino:avr:pro",
     # megaAVR
     "arduino:megaavr:uno2018",
     "arduino:megaavr:nona4809",
@@ -29,6 +32,14 @@ DEFAULT_FQBNS = {
     "arduino:samd:mkrwifi1010",
     "arduino:samd:mkrzero",
     "arduino:samd:mkr1000",
+    "arduino:samd:nano_33_iot",
+    "arduino:samd:arduino_zero_native",
+    # SAM / Cortex-M3
+    "arduino:sam:arduino_due_x",
+    # Official Arduino mbed boards (BLE depends on board and library)
+    "arduino:mbed:nano33ble",
+    "arduino:mbed_nano:nanorp2040connect",
+    "arduino:mbed_giga:giga",
     # Renesas UNO R4
     "arduino:renesas_uno:unor4wifi",
     "arduino:renesas_uno:unor4minima",
@@ -39,9 +50,13 @@ DEFAULT_FQBNS = {
     "esp32:esp32:esp32c3",
     "esp32:esp32:esp32c6",
     "esp32:esp32:esp32cam",
+    "arduino:esp32:nano_nora",
     # Common third-party Arduino cores; install the relevant package first.
     "rp2040:rp2040:rpipico",
     "esp8266:esp8266:nodemcuv2",
+    "esp8266:esp8266:generic",
+    "Seeeduino:samd:seeed_XIAO_m0",
+    "STM32:stm32:Nucleo_64",
 }
 FQBN_PATTERN = re.compile(r"[A-Za-z0-9._:=+-]{3,160}")
 EXTRA_FQBNS = {
