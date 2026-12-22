@@ -227,6 +227,45 @@
     }catch(error){$('tripo3dProgress').textContent='Génération non terminée : '+(error?.message||'erreur inconnue');toastV22('Tripo : '+(error?.message||'erreur inconnue'));}
     finally{tripoBusy=false;updateTripoUi();}
   }
+
+  const CODE_EXTENSIONS={html:'html',htm:'html',css:'css',scss:'scss',js:'js',javascript:'js',ts:'ts',typescript:'ts',jsx:'jsx',tsx:'tsx',py:'py',python:'py',json:'json',csv:'csv',sql:'sql',xml:'xml',svg:'svg',scad:'scad',yaml:'yaml',yml:'yaml',toml:'toml',bash:'sh',sh:'sh',md:'md',markdown:'md',text:'txt',txt:'txt'};
+  async function saveAssistantOutput(message,extension='md',name='reponse-elunea'){
+    const ext=CODE_EXTENSIONS[String(extension||'').toLowerCase()]||'md';
+    const filename=(typeof safeFilename==='function'?safeFilename(name):'reponse-elunea')+'.'+ext;
+    const mime=({html:'text/html',css:'text/css',js:'text/javascript',ts:'text/plain',py:'text/x-python',json:'application/json',csv:'text/csv',sql:'text/plain',xml:'application/xml',svg:'image/svg+xml',md:'text/markdown',yaml:'text/yaml',toml:'text/plain',sh:'text/plain',txt:'text/plain',scad:'text/plain'})[ext]||'text/plain';
+    const blob=new Blob([message],{type:mime+';charset=utf-8'});
+    await saveCreation({title:filename,kind:ext==='svg'?'image':'document',blob,fileName:filename,mimeType:mime,previewText:String(message).slice(0,TEXT_LIMIT)});
+    if(typeof loadLibrary==='function')await loadLibrary();
+    toastV22(filename+' enregistré dans la Bibliothèque.');
+  }
+  function installAssistantExport(){
+    if(typeof window.renderMessages!=='function'||window.renderMessages.__v22)return false;
+    const base=window.renderMessages;
+    const wrapped=function(){
+      base();
+      const chat=typeof currentChat==='function'?currentChat():null;
+      const root=$('chatMessages');
+      if(!root||!chat)return;
+      const assistant=chat.messages.map((message,index)=>({message,index})).filter(entry=>entry.message.role==='assistant');
+      const nodes=root.querySelectorAll('.message:not(.user)');
+      nodes.forEach((node,position)=>{
+        const entry=assistant[position];if(!entry||node.querySelector('.v22-output-actions'))return;
+        const actions=document.createElement('div');actions.className='v22-output-actions';
+        const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='Enregistrer la réponse (.md)';
+        save.addEventListener('click',()=>saveAssistantOutput(entry.message.content||'','md','elunea-reponse-'+(position+1)).catch(error=>toastV22('Enregistrement impossible : '+error.message)));
+        actions.append(save);
+        const blocks=[...String(entry.message.content||'').matchAll(/[\u0060]{3}([a-zA-Z0-9_+#.-]*)[^\S\r\n]*\r?\n([\s\S]*?)[\u0060]{3}/g)];
+        blocks.slice(0,8).forEach((match,index)=>{
+          const ext=CODE_EXTENSIONS[String(match[1]||'txt').toLowerCase()]||'txt';
+          const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Sauver '+ext.toUpperCase();
+          button.addEventListener('click',()=>saveAssistantOutput(match[2],ext,'elunea-fichier-'+(index+1)).catch(error=>toastV22('Enregistrement impossible : '+error.message)));
+          actions.append(button);
+        });
+        node.append(actions);
+      });
+    };
+    wrapped.__v22=true;window.renderMessages=wrapped;return true;
+  }
   function attachGateway(){
     if(typeof window.gateway!=='function'||window.gateway.__v22)return false;
     const base=window.gateway;
@@ -257,6 +296,7 @@
     wrapped.__v22=true;window.gateway=wrapped;return true;
   }
   function init() {
+    installAssistantExport();
     attachGateway();
     const chatInput=$('chatFileInput');
     if(chatInput)chatInput.onchange=async event=>{
