@@ -12,12 +12,13 @@ Le pont Arduino CLI propose ces FQBN courants, sous réserve d'avoir installé l
 
 | Famille | Exemples de profils |
 | --- | --- |
-| AVR | Uno, Mega 2560, Nano classique |
+| AVR | Uno, Mega 2560, Nano classique, Leonardo, Micro, Pro Mini |
 | megaAVR | Uno WiFi Rev2, Nano Every |
-| SAMD | MKR WiFi 1010, MKR Zero, MKR1000 |
+| SAMD / SAM | MKR WiFi 1010, MKR Zero, MKR1000, Nano 33 IoT, Arduino Due |
 | Renesas | UNO R4 WiFi, UNO R4 Minima |
-| ESP32 | ESP32 classique, C3, S2, S3, C6, ESP32-CAM |
-| Cores tiers | RP2040 Pico, ESP8266 NodeMCU |
+| Arduino mbed | Nano 33 BLE, Nano RP2040 Connect, GIGA R1 WiFi |
+| ESP32 | ESP32 classique, C3, S2, S3, C6, Nano ESP32, ESP32-CAM |
+| Cores tiers | RP2040 Pico, ESP8266 NodeMCU, Seeed XIAO M0, STM32 Nucleo 64 |
 
 Pour les autres cartes, ajouter le FQBN exact à la variable ELUNEA_EXTRA_FQBNS du pont local. Le core doit être installé dans Arduino CLI avant compilation. Un FQBN dans la liste n'est pas une validation physique de la carte.
 
@@ -32,7 +33,11 @@ Le bouton BLE d'Elunea cherche le Nordic UART Service (NUS) et non n'importe que
 - RX (écriture depuis l'application) : 6e400002-b5a3-f393-e0a9-e50e24dcca9e
 - TX (notifications vers l'application) : 6e400003-b5a3-f393-e0a9-e50e24dcca9e
 
-Pour activer le BLE natif sur un ESP32 compatible, installer NimBLE-Arduino 2.x et décommenter ELUNEA_ENABLE_BLE_NUS dans universal_robot.ino. L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
+Pour activer le BLE natif sur un ESP32 compatible, installer NimBLE-Arduino 2.x et décommenter ELUNEA_ENABLE_BLE_NUS dans universal_robot.ino.
+
+Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), installer ArduinoBLE et activer ELUNEA_ENABLE_ARDUINO_BLE_NUS. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch.
+
+L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
 
 Pour une carte sans BLE, relier un module BLE-UART compatible NUS à un UART. Copier firmware/universal_robot/elunea_external_uart_config.example.h en elunea_external_uart_config.h, adapter le type de port et les broches RX/TX, puis activer ELUNEA_ENABLE_EXTERNAL_UART. Si un module utilise des UUID propriétaires au lieu de NUS, son profil GATT devra être ajouté dans l'interface.
 
