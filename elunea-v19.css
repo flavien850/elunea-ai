@@ -59,6 +59,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 }
 .nav-group-toggle .nav-group-chevron,.nav-group-items,.nav-group>.history-section{display:none!important}
 .sidebar-bottom{margin-top:auto;padding-top:12px}
+.sidebar-overlay{display:none}
 .user-chip{border-radius:15px;background:rgba(255,255,255,.025);border:1px solid rgba(169,178,225,.09);padding:11px}
 .main-area{min-width:0;padding:0 clamp(16px,2.4vw,36px) 38px}
 .topbar{
@@ -252,6 +253,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 }
 /* Tablettes : navigation compacte, commandes respirantes. */
 @media(min-width:761px) and (max-width:1024px){
+  .sidebar-overlay{display:block;position:fixed;inset:0;z-index:35;border:0;border-radius:0;background:rgba(2,5,14,.65);backdrop-filter:blur(4px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease}
+  body.sidebar-open .sidebar-overlay{opacity:1;visibility:visible;pointer-events:auto}
+  body.sidebar-open .sidebar{position:fixed;inset:0 auto 0 0;width:min(82vw,305px);height:100dvh;z-index:40;padding:21px 14px 14px}
+  body.sidebar-open .sidebar .brand{justify-content:flex-start;padding:2px 8px 22px}
+  body.sidebar-open .sidebar .brand>span:not(.brand-mark){display:block}
+  body.sidebar-open .sidebar .nav-group-toggle{justify-content:flex-start;padding:0 14px}
+  body.sidebar-open .sidebar .nav-group-label{display:block}
+  body.sidebar-open .sidebar .nav-group-icon{width:25px;height:25px;flex-basis:25px}
   .app-shell{grid-template-columns:82px minmax(0,1fr)}
   .sidebar{width:82px;padding:18px 9px}
   .brand{justify-content:center;padding:2px 0 21px}
@@ -274,7 +283,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     padding:21px 14px 14px;transform:translateX(-105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
     box-shadow:0 20px 70px rgba(0,0,0,.5)}
   body.sidebar-open .sidebar{transform:translateX(0)}
-  body.sidebar-open:after{content:"";position:fixed;inset:0;z-index:35;background:rgba(2,5,14,.68);backdrop-filter:blur(4px)}
+  .sidebar-overlay{display:block;position:fixed;inset:0;z-index:35;border:0;border-radius:0;background:rgba(2,5,14,.68);backdrop-filter:blur(4px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease}
+  body.sidebar-open .sidebar-overlay{opacity:1;visibility:visible;pointer-events:auto}
   .main-area{padding:0 13px calc(22px + env(safe-area-inset-bottom))}
   .topbar{
     display:grid;grid-template-columns:40px minmax(0,1fr) auto;
