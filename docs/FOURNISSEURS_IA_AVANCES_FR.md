@@ -88,13 +88,24 @@ Variables Runway facultatives : `RUNWAY_IMAGE_MODEL`, `RUNWAY_VIDEO_MODEL`, `RUN
 
 Les URLs de rendu des tâches peuvent expirer. Télécharge les médias générés dès qu'ils sont disponibles. Elunea ne conserve pas encore une copie permanente des images/vidéos/maillages de cette nouvelle passerelle dans son stockage cloud.
 
+## État du déploiement Elunea
+
+Sur le projet Supabase relié à Elunea, les migrations `elunea_advanced_ai_provider_quotas` et `elunea_media_hub_provider_quotas` sont déjà appliquées. La fonction `ai-gateway-v13` est déployée en version 7 avec `verify_jwt=true`.
+
+Sur ce projet, ne rejoue pas ces migrations : cette section sert aux autres environnements ou aux déploiements qui n'ont pas encore enregistré ces deux versions.
+
 ## Migration de quotas requise
 
-Avant de tester les nouveaux connecteurs, appliquer dans le SQL Editor Supabase le fichier :
+Pour un autre environnement uniquement, appliquer dans le SQL Editor Supabase les fichiers suivants, dans cet ordre :
+
+- `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql`
+- `supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql`
+
+La première migration ajoute les fournisseurs avancés initiaux ; la seconde ajoute fal.ai et Replicate. Ne pas les rejouer sur le projet déjà migré.
 
 `supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql`
 
-Cette migration étend la liste blanche de la fonction de quota existante à fal.ai et Replicate. Elle ne modifie pas les tables ni les données déjà présentes. La migration précédente `20261222_elunea_advanced_ai_provider_quotas.sql` reste également nécessaire pour les autres fournisseurs ajoutés en V26.
+Ces migrations remplacent uniquement la fonction atomique de réservation des quotas et étendent sa liste blanche. Elles ne modifient pas les tables ni les données d'utilisation déjà présentes.
 
 ## Limites et garanties
 
