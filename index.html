@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
-  <meta name="elunea-build" content="v19.1-chat-synced-arduino">
+  <meta name="elunea-build" content="v20-provider-lab-design">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./elunea-v15.css">
   <link rel="stylesheet" href="./elunea-v19.css">
+  <link rel="stylesheet" href="./elunea-v20.css">
   <title>Elunea — Studio multi-IA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
@@ -27,6 +28,7 @@
   <script defer src="./elunea-v14-bindings.js"></script>
   <script defer src="./elunea-v15.js"></script>
   <script defer src="./elunea-v19.js?v=19.1"></script>
+  <script defer src="./elunea-v20.js?v=20.0"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -197,7 +199,21 @@
 
     <section class="screen" id="screen-projects"><div class="screen-intro"><span class="eyebrow">ORGANISATION</span><h1>Projets</h1><p>Regroupez les missions, les fichiers et les décisions dans des espaces de travail.</p></div><div class="create-project-row"><input id="newProjectName" class="text-control" placeholder="Nom du nouveau projet"><button class="btn primary" id="createProject">＋ Créer un projet</button></div><div id="projectGrid" class="project-grid"></div></section>
 
-    <section class="screen" id="screen-providers"><div class="screen-intro"><span class="eyebrow">RÉSEAU MULTI-FOURNISSEURS</span><h1>Centre des intelligences</h1><p>Connecteurs, modèles, capacités et politiques d'accès. Un modèle listé comme candidat n'est pas nécessairement activé sur votre compte.</p></div><div class="provider-toolbar"><div class="provider-legend"><span class="state-dot active"></span>Configuré <span class="state-dot pending"></span>À configurer <span class="state-dot off"></span>Non connecté / expérimental</div><span id="quotaTrackStatus" class="subtle">Statut du compteur partagé à vérifier après connexion.</span><button class="btn secondary" id="refreshProviders">Actualiser les statuts</button></div><div id="providerGrid" class="provider-grid"><div class="empty-state">Connectez-vous pour interroger la passerelle sécurisée.</div></div><article class="panel catalog-note"><h3>Pourquoi certains noms sont en attente ?</h3><p>Elunea distingue le catalogue des technologies et les connecteurs réellement exécutables. Une interface web gratuite, un crédit ponctuel ou un modèle open source ne constituent pas automatiquement une API gratuite, stable et autorisée pour une application multi-utilisateur.</p></article></section>
+    <section class="screen" id="screen-providers"><div class="screen-intro"><span class="eyebrow">RÉSEAU MULTI-FOURNISSEURS</span><h1>Centre des intelligences</h1><p>Connecteurs, modèles, capacités et politiques d'accès. Un modèle listé comme candidat n'est pas nécessairement activé sur votre compte.</p></div><div class="provider-toolbar"><div class="provider-legend"><span class="state-dot active"></span>Configuré <span class="state-dot pending"></span>À configurer <span class="state-dot off"></span>Non connecté / expérimental</div><span id="quotaTrackStatus" class="subtle">Statut du compteur partagé à vérifier après connexion.</span><button class="btn secondary" id="refreshProviders">Actualiser les statuts</button></div><div class="provider-lab-tools">
+        <div class="provider-summary" id="providerSummary"><span><b>0</b> configuré(s)</span><span><b>0</b> à connecter</span><span><b>0</b> testé(s) OK</span></div>
+        <div class="provider-lab-search"><input type="search" id="providerSearch" class="text-control" placeholder="Rechercher une IA ou une capacité…" aria-label="Rechercher un fournisseur IA"></div>
+        <div class="provider-filters" role="group" aria-label="Filtrer les fournisseurs">
+          <button type="button" class="provider-filter active" data-provider-filter="all">Tous</button>
+          <button type="button" class="provider-filter" data-provider-filter="configured">Configurés</button>
+          <button type="button" class="provider-filter" data-provider-filter="pending">À connecter</button>
+          <button type="button" class="provider-filter" data-provider-filter="tested">Testés OK</button>
+          <button type="button" class="provider-filter" data-provider-filter="text">Texte & code</button>
+          <button type="button" class="provider-filter" data-provider-filter="multimodal">Multimodal</button>
+          <button type="button" class="provider-filter" data-provider-filter="voice">Voix</button>
+          <button type="button" class="provider-filter" data-provider-filter="community">Communautaires</button>
+        </div>
+      </div>
+      <div id="providerGrid" class="provider-grid"><div class="empty-state">Connectez-vous pour interroger la passerelle sécurisée.</div></div><article class="panel catalog-note"><h3>Pourquoi certains noms sont en attente ?</h3><p>Elunea distingue le catalogue des technologies et les connecteurs réellement exécutables. Une interface web gratuite, un crédit ponctuel ou un modèle open source ne constituent pas automatiquement une API gratuite, stable et autorisée pour une application multi-utilisateur.</p></article></section>
 
     <section class="screen" id="screen-tasks"><div class="screen-intro"><span class="eyebrow">SUIVI DES OPÉRATIONS</span><h1>Tâches & historique</h1><p>Historique local des appels et des collaborations lancés depuis cet appareil.</p></div><div class="task-toolbar"><button class="btn secondary" id="clearTasks">Effacer l'historique local</button></div><div id="taskList" class="task-list"><div class="empty-state">Aucune tâche enregistrée.</div></div></section>
 
