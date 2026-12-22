@@ -272,7 +272,7 @@ jobs:
           assert 'TRIPO_API_KEY' not in html, "A provider API key must never be embedded in the public HTML."
           assert all(x in viewer for x in ('OBJLoader','STLLoader','PLYLoader','FBXLoader','ThreeMFLoader','OrbitControls')), "3D mesh readers or camera controls are missing."
           assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
-          assert 'previewText' in app and 'data-elunea-preview' in app, "Library previews must persist extracted text metadata."
+          assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
           assert 'elunea-v20-provider-lab-design-v22' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw, "Service worker cache omits V22 assets."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
