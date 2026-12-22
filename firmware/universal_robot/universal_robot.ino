@@ -297,6 +297,8 @@ static bool safePwmPin(int pin) {
   if (!safeDigitalPin(pin)) return false;
 #if defined(digitalPinHasPWM)
   return digitalPinHasPWM(pin);
+#elif defined(digitalPinToTimer) && defined(NOT_ON_TIMER)
+  return digitalPinToTimer(pin) != NOT_ON_TIMER;
 #elif defined(ARDUINO_ARCH_ESP32)
   return true; // Arduino-ESP32 maps analogWrite to LEDC on valid output GPIOs.
 #else
