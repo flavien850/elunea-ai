@@ -50,7 +50,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         if not self.valid_origin():
             return self.send_json(403, {"error": "Origine refusée."})
-        self.send_json(204, {})
+        origin = self.headers.get("Origin", "")
+        self.send_response(204)
+        if origin and ORIGIN:
+            self.send_header("Access-Control-Allow-Origin", ORIGIN)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type,Authorization")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         if self.path == "/api/health":
