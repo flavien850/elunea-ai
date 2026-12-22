@@ -387,7 +387,7 @@ async function sendChat() {
     const robotPlanSystem = robotContext ? `
 Pour cette demande de robotique/électronique, aide à concevoir un plan visuel basé uniquement sur ce que l'utilisateur a dit et sur tes déductions clairement signalées. À la fin de ta réponse, ajoute exactement un bloc de données (sans le montrer comme une commande à exécuter) :
 \`\`\`elunea-robot-plan
-{"board":"Arduino Uno ou ESP32 ou Carte à préciser","goal":"objectif bref","components":[{"type":"stepper_motor","name":"Moteur pas à pas A","pins":{"STEP":"D4","DIR":"D5"},"notes":"driver à prévoir"}],"actions":[{"type":"stepper","target":"Moteur pas à pas A","description":"avance de 100 pas"}],"warnings":["utiliser un driver moteur adapté"]}
+{"board":"Carte à préciser","goal":"objectif bref","components":[{"type":"stepper_motor","name":"Moteur pas à pas A","pins":{"STEP":"à définir","DIR":"à définir"},"notes":"driver à prévoir"}],"actions":[{"type":"stepper","target":"Moteur pas à pas A","description":"mouvement à définir"}],"warnings":["vérifier le driver et l’alimentation"]}
 \`\`\`
 Types de composants conseillés : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer. N'invente jamais une broche, un composant branché ou une mesure réelle : utilise "à définir" quand l'information manque. Ne prétends pas détecter les composants, ne prétends pas téléverser le programme ni actionner le matériel. Le bloc décrit uniquement le schéma et la simulation visuelle à partir de la conversation.
 ` : '';
