@@ -10,6 +10,7 @@ let v14BleTx = null;
 const V14_NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const V14_NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 const V14_NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+let v14BoardCaps = null;
 
 function v14Log(message) {
   const root = document.getElementById("v14SerialConsole");
@@ -19,6 +20,20 @@ function v14Log(message) {
   }
 }
 
+function v14HandleIncomingLine(line) {
+  try {
+    const packet = JSON.parse(line);
+    if (packet && packet.type === "hello" && packet.protocol === "ELUNEA/2") {
+      v14BoardCaps = packet;
+      v14Log("Carte détectée : " + (packet.board || "Arduino compatible") +
+        " · transports : " + ((packet.transports || []).join(", ") || "non annoncés"));
+      v14UpdateStatus();
+      return;
+    }
+  } catch (_) {}
+  v14Log(line);
+}
+
 function v14UpdateStatus() {
   const status = document.getElementById("v14SerialStatus");
   if (!status) return;
@@ -26,7 +41,8 @@ function v14UpdateStatus() {
     (v14BleRx ? "Bluetooth LE connecté (UART/NUS)." : "Aucune carte connectée.");
   const usb = navigator.serial ? "USB série disponible" : "USB série indisponible dans ce navigateur";
   const ble = navigator.bluetooth ? "BLE disponible" : "BLE indisponible dans ce navigateur";
-  status.textContent = active + " " + usb + " · " + ble + ".";
+  const board = v14BoardCaps && v14BoardCaps.board ? " Carte : " + v14BoardCaps.board + "." : "";
+  status.textContent = active + " " + usb + " · " + ble + "." + board;
 }
 
 function v14InstallBleControls() {
@@ -105,7 +121,7 @@ async function v14Connect() {
         buffer += decoder.decode(item.value, {stream: true});
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || "";
-        lines.filter(line => line.trim()).forEach(v14Log);
+        lines.filter(line => line.trim()).forEach(v14HandleIncomingLine);
       }
     } catch (e) {
       v14Log("USB/UART : " + e.message);
@@ -160,7 +176,7 @@ function v14OnBleData(event) {
   v14OnBleData.buffer += text;
   const lines = v14OnBleData.buffer.split(/\r?\n/);
   v14OnBleData.buffer = lines.pop() || "";
-  lines.filter(line => line.trim()).forEach(v14Log);
+  lines.filter(line => line.trim()).forEach(v14HandleIncomingLine);
 }
 
 function v14OnBleDisconnected() {
@@ -241,9 +257,17 @@ async function v14Sensor(analog) {
   let pin;
   if (analog) {
     const analogMatch = input.match(/^A(\d+)$/);
-    pin = analogMatch ? 14 + Number(analogMatch[1]) : Number(input);
+    if (analogMatch) {
+      const board = v14BoardCaps && v14BoardCaps.board ? v14BoardCaps.board : "";
+      const channel = Number(analogMatch[1]);
+      if (/Arduino (Uno|Nano)/i.test(board) && channel <= 5) pin = 14 + channel;
+      else if (/Mega 2560/i.test(board) && channel <= 15) pin = 54 + channel;
+      else throw new Error("L’alias " + input + " dépend de la carte. Saisis le numéro réel de la broche analogique selon son schéma, après détection CAPS.");
+    } else {
+      pin = Number(input);
+    }
     if (!Number.isInteger(pin) || pin < 0 || pin > 69) {
-      throw new Error("Entre une broche analogique A0… ou son numéro Arduino.");
+      throw new Error("Entre un numéro de broche analogique valide pour cette carte.");
     }
   } else {
     const digitalMatch = input.match(/^(?:D)?(\d+)$/);
