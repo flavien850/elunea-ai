@@ -7,13 +7,18 @@
   let quickSending = false;
   let quickFinalText = '';
   let lastQuickReply = '';
+  // Parler is volatile by design: no conversation object is ever written to local storage or Supabase.
+  const quickSessionMessages = [];
+  let quickAudio = null;
+  let quickAudioUrl = null;
 
   const QUICK_PREFS = {
     length: 'elunea.quick.response-length',
     voice: 'elunea.quick.voice-reply',
     sound: 'elunea.quick.send-sound',
     provider: 'elunea.settings.default-provider',
-    chatMode: 'elunea.settings.default-chat-mode'
+    chatMode: 'elunea.settings.default-chat-mode',
+    voiceType: 'elunea.quick.voice-type'
   };
 
   function readQuickPreference(key, fallback) {
@@ -67,6 +72,7 @@
     const sound = document.getElementById('quickSendSound');
     const voiceDefault = document.getElementById('quickVoiceReplyDefault');
     const voiceToggle = document.getElementById('quickVoiceReply');
+    const voiceType = document.getElementById('quickVoiceType');
     const providerSetting = document.getElementById('settingsDefaultProvider');
     const chatModeSetting = document.getElementById('settingsDefaultChatMode');
     const providerControl = document.getElementById('v14ProviderPreference');
@@ -80,6 +86,7 @@
     const soundEnabled = readQuickPreference(QUICK_PREFS.sound, 'true') === 'true';
     if (voiceDefault) voiceDefault.checked = voiceEnabled;
     if (voiceToggle) voiceToggle.checked = voiceEnabled;
+    if (voiceType) voiceType.value = readQuickPreference(QUICK_PREFS.voiceType, 'browser');
     if (sound) sound.checked = soundEnabled;
 
     const defaultProvider = validValue(providerControl, readQuickPreference(QUICK_PREFS.provider, 'auto'), 'auto');
@@ -101,6 +108,10 @@
     };
     if (voiceDefault) voiceDefault.addEventListener('change', () => syncVoice(voiceDefault.checked));
     if (voiceToggle) voiceToggle.addEventListener('change', () => syncVoice(voiceToggle.checked));
+    if (voiceType) voiceType.addEventListener('change', () => {
+      saveQuickPreference(QUICK_PREFS.voiceType, voiceType.value);
+      if (typeof window.eluneaSetVoiceMode === 'function') window.eluneaSetVoiceMode(voiceType.value);
+    });
 
     const syncProvider = value => {
       const selected = validValue(providerControl, value, 'auto');
@@ -133,8 +144,8 @@
 
   function renderQuickHistory() {
     const root = document.getElementById('quickMessages');
-    if (!root || typeof currentChat !== 'function') return;
-    const messages = (currentChat()?.messages || []).filter(item => item.role === 'user' || item.role === 'assistant').slice(-14);
+    if (!root) return;
+    const messages = quickSessionMessages.slice(-14);
     lastQuickReply = [...messages].reverse().find(item => item.role === 'assistant')?.content || '';
     const replayButton = document.getElementById('quickReplay');
     if (replayButton) replayButton.disabled = !lastQuickReply;
@@ -142,7 +153,7 @@
     if (!messages.length) {
       const empty = document.createElement('div');
       empty.className = 'quick-empty';
-      empty.innerHTML = '<span>✧</span><b>Votre espace est prêt.</b><small>Votre échange apparaîtra ici et restera accessible dans le Chat intelligent.</small>';
+      empty.innerHTML = '<span>✧</span><b>Conversation privée</b><small>Cette discussion reste dans la mémoire de la session et disparaît lorsque vous fermez ou rechargez Elunea.</small>';
       root.appendChild(empty);
       return;
     }
@@ -151,7 +162,7 @@
       line.className = 'quick-line ' + (message.role === 'user' ? 'user' : 'assistant');
       const label = document.createElement('span');
       label.className = 'quick-line-label';
-      label.textContent = message.role === 'user' ? 'Vous' : (message.agentName || message.providerLabel || 'Elunea');
+      label.textContent = message.role === 'user' ? 'Vous' : 'Elunea';
       const content = document.createElement('div');
       content.className = 'quick-line-content';
       content.textContent = String(message.content || '');
@@ -201,80 +212,101 @@
       const input = document.getElementById('quickInput');
       if (input) input.value = prompt;
       showView('settings');
-      toast('Connectez-vous avant d’utiliser les IA.');
+      toast('Connectez-vous pour démarrer une conversation privée avec les IA.');
       return;
     }
     playQuickSendTone();
     quickSending = true;
-    const started = Date.now();
     const send = document.getElementById('quickSend');
     if (send) send.disabled = true;
     setVoiceState('thinking', 'Elunea prépare votre réponse…');
     const input = document.getElementById('quickInput');
     if (input) { input.value = ''; input.style.height = 'auto'; }
+    quickSessionMessages.push({role:'user',content:prompt});
+    renderQuickHistory();
     try {
-      addMessage('user', prompt);
-      renderQuickHistory();
-      const history = currentChat().messages
-        .filter(message => message.role === 'user' || message.role === 'assistant')
-        .slice(-24)
-        .map(message => ({ role: message.role, content: message.content || '' }));
+      const history = quickSessionMessages.slice(-24).map(message => ({role:message.role,content:message.content||''}));
       const result = await gateway({
         action: 'chat',
         providerPreference: 'auto',
-        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant et facile à écouter à voix haute. Évite les tableaux et les formulations inutilement longues. ' + quickResponseInstruction(),
+        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant, chaleureux et facile à écouter à voix haute. Utilise des phrases naturelles, varie légèrement le rythme et les transitions, évite les listes longues lorsque la réponse est destinée à être lue à voix haute. ' + quickResponseInstruction(),
         messages: history,
         taskType: 'chat'
       });
       const reply = result.text || 'Aucune réponse retournée.';
-      addMessage('assistant', reply, { provider: result.provider, model: result.model, providerLabel: result.providerLabel });
+      quickSessionMessages.push({role:'assistant',content:reply});
       lastQuickReply = reply;
-      const replayButton = document.getElementById('quickReplay');
-      if (replayButton) replayButton.disabled = false;
       renderQuickHistory();
       const transcript = document.getElementById('quickTranscript');
       if (transcript) transcript.textContent = reply;
-      addTask('Conversation · chat rapide', 'Temps : ' + Math.round((Date.now() - started) / 1000) + ' s · mode vocal / texte', 'Réussie');
-      if (document.getElementById('quickVoiceReply')?.checked) speakQuickReply(reply);
-      else setVoiceState('idle', 'Réponse prête · à vous de jouer');
+      if (document.getElementById('quickVoiceReply')?.checked) await speakQuickReply(reply);
+      else setVoiceState('idle', 'Réponse prête · conversation privée');
     } catch (error) {
-      addMessage('assistant', 'La demande n’a pas pu être terminée.\\n\\n' + (error?.message || 'Erreur inconnue.'), { agentName: 'Elunea · indisponibilité' });
-      addTask('Échec · chat rapide', error?.message || 'Erreur inconnue.', 'En attente / échec');
+      const message = 'La demande n’a pas pu être terminée. ' + (error?.message || 'Erreur inconnue.');
+      quickSessionMessages.push({role:'assistant',content:message});
       renderQuickHistory();
       setVoiceState('idle', 'La réponse n’a pas abouti');
       toast('Chat rapide : ' + (error?.message || 'Erreur inconnue.'));
     } finally {
       quickSending = false;
       if (send) send.disabled = false;
-      saveLocal();
-      saveCurrentChatToCloud().catch(error => {
-      console.warn('Chat rapide sync:', error);
-      setVoiceState('idle', 'Réponse locale · synchronisation cloud indisponible');
-      toast('Réponse conservée sur cet appareil, mais synchronisation cloud impossible.');
-    });
+      // Deliberately no addMessage(), saveLocal(), task history, or Supabase conversation sync here.
     }
   }
 
-  function speakQuickReply(text) {
+  async function speakQuickReply(text) {
+    const rawSpoken = String(text || '').replace(/\*\*/g,'').replace(/\`/g,'').trim();
+    const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
+    const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
+    const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
+    const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
+    if (quickAudio) { quickAudio.pause(); quickAudio.src=''; quickAudio=null; }
+    if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
+    if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
+      try {
+        setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
+        const result = await gateway({action:'voice_tts',text:spoken});
+        if (!result?.audioBase64) throw new Error('Audio Cartesia absent.');
+        const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
+        quickAudioUrl = URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
+        quickAudio = new Audio(quickAudioUrl);
+        quickAudio.preload = 'auto';
+        quickAudio.onplay = () => setVoiceState('speaking','Elunea vous répond avec sa voix naturelle');
+        quickAudio.onended = () => setVoiceState('idle','Réponse terminée · conversation privée');
+        quickAudio.onerror = () => setVoiceState('idle','Lecture audio interrompue');
+        await quickAudio.play();
+        return;
+      } catch (error) {
+        console.warn('Cartesia TTS:',error);
+        toast('Voix IA indisponible : ' + (error?.message || 'retour à la voix du téléphone.'));
+      }
+    }
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      setVoiceState('idle', 'Voix de lecture indisponible sur ce navigateur');
+      setVoiceState('idle', 'Voix indisponible sur ce navigateur');
       return;
     }
     window.speechSynthesis.cancel();
-    const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
-    const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
-    const rawSpoken = String(text || '');
-    const spoken = rawSpoken.length > spokenLimit ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…' : rawSpoken;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'fr-FR';
-    utterance.rate = 1;
-    utterance.pitch = 1.04;
-    const voices = window.speechSynthesis.getVoices();
-    const frenchVoice = voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /français|french|google|thomas|audrey|hortense|marie/i.test(voice.name))
-      || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
-    if (frenchVoice) utterance.voice = frenchVoice;
+    utterance.rate = 0.94;
+    utterance.pitch = 1.0;
+    utterance.volume = 1;
+    const chooseFrenchVoice = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(voice => /^fr(-|_)/i.test(voice.lang) && /premium|enhanced|natural|neural|google|audrey|hortense|thomas|amelie|amélie|denise|marie/i.test(voice.name))
+        || voices.find(voice => /^fr(-|_)/i.test(voice.lang) && !voice.localService)
+        || voices.find(voice => /^fr(-|_)/i.test(voice.lang));
+      if (preferred) utterance.voice = preferred;
+    };
+    chooseFrenchVoice();
+    if (!utterance.voice && 'onvoiceschanged' in window.speechSynthesis) {
+      await new Promise(resolve => {
+        const timeout = setTimeout(resolve, 700);
+        window.speechSynthesis.addEventListener('voiceschanged', () => { chooseFrenchVoice(); clearTimeout(timeout); resolve(); }, {once:true});
+      });
+    }
     utterance.onstart = () => setVoiceState('speaking', 'Elunea vous répond à voix haute');
-    utterance.onend = () => setVoiceState('idle', 'Réponse terminée · je suis là');
+    utterance.onend = () => setVoiceState('idle', 'Réponse terminée · conversation privée');
     utterance.onerror = () => setVoiceState('idle', 'Lecture vocale interrompue');
     window.speechSynthesis.speak(utterance);
   }
@@ -443,8 +475,23 @@
     renderQuickHistory();
   });
 
+  function clearPrivateSession() {
+    quickSessionMessages.length = 0;
+    lastQuickReply = '';
+    shouldSendAfterVoice = false;
+    quickSending = false;
+    if (quickAudio) { quickAudio.pause(); quickAudio.src=''; quickAudio=null; }
+    if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl=null; }
+    const root=document.getElementById('quickMessages'); if(root)root.replaceChildren();
+    const transcript=document.getElementById('quickTranscript'); if(transcript)transcript.textContent='';
+    const input=document.getElementById('quickInput'); if(input){input.value='';input.style.height='auto';}
+    const replay=document.getElementById('quickReplay'); if(replay)replay.disabled=true;
+  }
   window.addEventListener('pagehide', () => {
     if (recognition) stopQuickVoice(false);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    clearPrivateSession();
   });
+  window.addEventListener('beforeunload', clearPrivateSession);
+
 })();
