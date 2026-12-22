@@ -43,7 +43,7 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  fireworks:{category:"multimodal",requiredSecrets:["FIREWORKS_API_KEY","FIREWORKS_MODEL","FIREWORKS_BILLING_CONFIRMED"],note:"Fireworks AI pour modèles open-weight, génération et raisonnement. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
  together:{category:"multimodal",requiredSecrets:["TOGETHER_API_KEY","TOGETHER_MODEL","TOGETHER_BILLING_CONFIRMED"],note:"Together AI, large catalogue de modèles open-source et options d'inférence. Facturation à l'usage, verrouillée jusqu'à confirmation.",integrated:true},
  deepinfra:{category:"multimodal",requiredSecrets:["DEEPINFRA_API_KEY","DEEPINFRA_MODEL","DEEPINFRA_BILLING_CONFIRMED"],note:"DeepInfra, catalogue étendu de modèles open-weight via API compatible OpenAI. Facturation selon modèle et jetons.",integrated:true},
- perplexity:{category:"research",requiredSecrets:["PERPLEXITY_API_KEY","PERPLEXITY_MODEL","PERPLEXITY_BILLING_CONFIRMED"],note:"Perplexity Orchestrator API pour recherche et réponses avec modèles routés. Vérifier les fonctions et prix du plan avant activation.",integrated:true}
+ perplexity:{category:"text",requiredSecrets:["PERPLEXITY_API_KEY","PERPLEXITY_MODEL","PERPLEXITY_BILLING_CONFIRMED"],note:"Perplexity Orchestrator API pour recherche et réponses avec modèles routés. Vérifier les fonctions et prix du plan avant activation.",integrated:true}
 };
 function config(){
  const e=Deno.env, c:Record<string,any>={};
@@ -99,7 +99,7 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
  }
  if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
  const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),...(c.mistral?["mistral"]:[]),...(c.xai?["xai"]:[]),...(c.fireworks?["fireworks"]:[]),...(c.deepinfra?["deepinfra"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere",...advanced,"aihorde"];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
