@@ -308,7 +308,7 @@ jobs:
           assert 'id="quickVoiceType"' in html and 'id="quickVoiceStatus"' in html, "Voice selector/status missing."
           assert "CARTESIA_API_KEY" in gateway and "CARTESIA_ALLOWED_USER_ID" in gateway and "CARTESIA_FREE_TIER_CONFIRMED" in gateway, "Cartesia secret, owner gate and free-tier guard missing."
           assert 'action==="voice_tts"' in gateway and 'model_id:"sonic-3.6"' in gateway, "Cartesia Sonic 3.6 TTS route missing."
-          assert 'Cartesia-Version":"2026-08-14"' in gateway and 'locale:"fr-FR"' in gateway, "Cartesia API version or French locale missing."
+          assert 'Cartesia-Version":"2026-08-14"' in gateway and "locale:selected.locale" in gateway and "fr-FR" in gateway and "fr-CA" in gateway, "Cartesia API version or French locale missing."
           assert "cartesiaTts" in gateway and "freeTierConfirmed" in gateway and "freeTierConfirmed" in v23, "TTS readiness must check explicit free-tier confirmation without exposing credentials."
           assert "audioBase64" in voice and "eluneaCartesiaTtsReady" in voice, "Client audio playback/fallback wiring missing."
           assert "elunea-v23-private-natural-voice" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw, "Service worker cache omits V23 assets."
@@ -316,4 +316,43 @@ jobs:
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
           print("V23: Parler memory-only, no local/cloud writes, immediate erase, page-close cleanup, guarded Cartesia Sonic TTS and four-section navigation verified.")
+          PY
+
+      - name: Check V24 French natural voices and screen-lock privacy
+        run: |
+          node --check elunea-v24.js
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          voice = Path("elunea-v15.js").read_text()
+          v24 = Path("elunea-v24.js").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          sw = Path("sw.js").read_text()
+          css = Path("elunea-v24.css").read_text()
+          begin = voice.index("async function sendQuickMessage(")
+          end = voice.index("async function speakQuickReply(", begin)
+          send = voice[begin:end]
+          assert 'content="v24-natural-voice-private-session"' in html, "V24 build marker missing."
+          assert "./elunea-v24.css" in html and "./elunea-v24.js?v=24.0" in html, "V24 assets not linked."
+          assert 'id="quickVoiceCharacter"' in html and 'id="cartesiaVoiceChoices"' in html, "French voice selector missing."
+          assert "quickSessionMessages" in send, "Parler must use its in-memory-only session buffer."
+          for forbidden in ("addMessage(", "saveLocal(", "saveCurrentChatToCloud(", "addTask("):
+              assert forbidden not in send, f"Parler must never persist messages: {forbidden}"
+          assert "visibilitychange" in voice and "document.visibilityState === 'hidden'" in voice, "Phone-lock/background cleanup missing."
+          assert "freeze" in voice and "pagehide" in voice and "beforeunload" in voice, "Lifecycle cleanup missing."
+          assert "activeRecognition.abort()" in voice and "privateSessionVersion" in voice, "Microphone and stale-reply cancellation missing."
+          assert "clearPrivateSession" in voice and "quickSessionMessages.length = 0" in voice, "Private in-memory conversation clear missing."
+          assert "voice:voiceCharacter" in voice, "Cartesia voice choice is not passed to the gateway."
+          assert "fr-FR" in gateway and "fr-CA" in gateway and "locale:selected.locale" in gateway, "French regional voice routing missing."
+          assert "7c58f4a4-a72c-42fa-a503-41b9408820f3" in gateway and "c6ccfe32-6bee-484a-a8a2-7a51bee93f99" in gateway, "Verified native French Cartesia voices missing."
+          assert 'model_id:"sonic-3.6"' in gateway and 'action==="voice_tts"' in gateway, "Cartesia Sonic 3.6 voice path missing."
+          assert "CARTESIA_FREE_TIER_CONFIRMED" in gateway and "CARTESIA_ALLOWED_USER_ID" in gateway, "Free tier confirmation and owner gate missing."
+          assert "CARTESIA_API_KEY" not in html and "CARTESIA_API_KEY" not in v24, "Cartesia key must never be embedded in the frontend."
+          assert "Cartesia Sonic 3.6" in v24 and "20 000 crédits/mois" in v24 and "Usage commercial non inclus" in v24, "Free quota and non-commercial limitation must be disclosed."
+          assert "elunea-v20-provider-lab-design-v22-elunea-v24-natural-voice-private" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v24.css'" in sw, "Service worker cache omits V24 assets."
+          assert "cartesia-voice-choices" in css and ".quick-private-note" in css, "V24 voice/privacy styling missing."
+          groups = re.findall(r'<section class="nav-group[^\"]*" data-nav-group="([^\"]+)"', html)
+          assert groups == ["parler","chat","arduino","settings"], f"Top-level navigation changed: {groups}"
+          print("V24: Cartesia French voices, free-tier/owner gates, volatile Parler, screen-lock erasure, microphone stop and four-section nav verified.")
           PY
