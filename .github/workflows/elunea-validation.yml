@@ -65,7 +65,8 @@ jobs:
 
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
-                      "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid")
+                      "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",
+                      "v25FirmwareTransport")
           for element_id in required:
               if f'id="{element_id}"' not in html:
                   raise SystemExit(f"Missing integration element: {element_id}")
