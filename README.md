@@ -36,7 +36,7 @@ La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sq
 
 ## Publication et déploiement
 
-État de cette version : les changements V26 sont publiés sur `main`. La migration des quotas et le remplacement de la passerelle IA de production doivent être terminés avant l'activation des nouveaux connecteurs ; les builds GitHub Actions et GitHub Pages vérifient les assets. Suivez `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour configurer les secrets après déploiement.
+État de cette version : V26 est publié sur `main`. La migration `elunea_advanced_ai_provider_quotas` est appliquée au projet Supabase et la passerelle `ai-gateway-v13` est active en version 6 avec vérification JWT. Les nouveaux connecteurs restent inactifs tant que leurs secrets et drapeaux de facturation ne sont pas configurés. Suivez `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour ajouter les clés dans Supabase Edge Function Secrets.
 
 ## Limites importantes
 
