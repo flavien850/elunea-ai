@@ -70,9 +70,9 @@
   async function generateMedia(){
     if(state.busy)return;
     const kind=$('mediaKind').value,provider=$('mediaProvider').value,prompt=$('mediaPrompt').value.trim();
-    if(prompt.length<8){toast?.('Décris ton résultat en au moins huit caractères.');return;}
-    if(kind==='mesh'&&provider==='meshy'&&!state.meshy)throw new Error('Meshy n’est pas encore prêt pour ce compte.');
-    if(provider==='runway'&&!state.runway)throw new Error('Runway n’est pas encore prêt pour ce compte.');
+    if(prompt.length<8){$('mediaGenerationProgress').textContent='Décris ton résultat en au moins huit caractères.';return;}
+    if(kind==='mesh'&&provider==='meshy'&&!state.meshy){$('mediaGenerationProgress').textContent='Meshy n’est pas encore prêt pour ce compte.';return;}
+    if(provider==='runway'&&!state.runway){$('mediaGenerationProgress').textContent='Runway n’est pas encore prêt pour ce compte.';return;}
     const providerLabel=provider==='meshy'?'Meshy':'Runway Dev';
     if(!window.confirm('Confirmer la génération '+kind+' avec '+providerLabel+' ? Cette tâche peut débiter des crédits ou le solde API du compte fournisseur. Le coût varie selon le modèle ; consulte le tableau de bord du fournisseur avant chaque génération.'))return;
     setBusy(true);$('mediaGenerationResult').hidden=true;$('mediaGenerationProgress').textContent='Envoi de la demande à '+providerLabel+'…';
