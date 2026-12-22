@@ -136,10 +136,10 @@ jobs:
           assert "MAX_CHAT_ATTACHMENT_CHARS = 9000" in app, "Attachment context limit is missing."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
-send_end = quick.index("async function speakQuickReply(", send_start)
-send_block = quick[send_start:send_end]
-for forbidden in ("addMessage(", "saveLocal(", "saveCurrentChatToCloud(", "addTask("):
-    assert forbidden not in send_block, f"Private Parler must not persist to local/cloud history: {forbidden}"
+          send_end = quick.index("async function speakQuickReply(", send_start)
+          send_block = quick[send_start:send_end]
+          for forbidden in ("addMessage(", "saveLocal(", "saveCurrentChatToCloud(", "addTask("):
+              assert forbidden not in send_block, f"Private Parler must not persist to local/cloud history: {forbidden}"
           assert "libraryPreviewUrls" in app and "mediaPreviewUrls" in app, "Preview object URL tracking is missing."
           assert "URL.revokeObjectURL(url)" in app and "pagehide" in app, "Preview object URLs must be released."
           assert "Connexion impossible :" in app and "$('authPassword').value=''" in app, "Authentication network errors must be handled and password cleared after success."
