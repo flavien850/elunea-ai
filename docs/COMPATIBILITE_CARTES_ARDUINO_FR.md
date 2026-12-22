@@ -56,9 +56,9 @@ Le bouton BLE d'Elunea utilise le Nordic UART Service (NUS) par défaut. Il acce
 - RX (écriture depuis l'application) : 6e400002-b5a3-f393-e0a9-e50e24dcca9e
 - TX (notifications vers l'application) : 6e400003-b5a3-f393-e0a9-e50e24dcca9e
 
-Pour activer le BLE natif sur un ESP32 compatible, installer NimBLE-Arduino 2.x et décommenter ELUNEA_ENABLE_BLE_NUS dans universal_robot.ino.
+Depuis le panneau de téléversement Elunea, choisir « Bluetooth LE NUS · ESP32 avec NimBLE » : le sketch active ELUNEA_ENABLE_BLE_NUS et le pont installe la bibliothèque NimBLE-Arduino 2.x sur l'ordinateur local.
 
-Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), installer ArduinoBLE et activer ELUNEA_ENABLE_ARDUINO_BLE_NUS. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch.
+Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), choisir « Bluetooth LE NUS · carte compatible ArduinoBLE ». Elunea active ELUNEA_ENABLE_ARDUINO_BLE_NUS et installe ArduinoBLE automatiquement. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch.
 
 L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
 
@@ -66,7 +66,7 @@ Pour une carte sans BLE, relier un module BLE-UART compatible NUS à un UART. Co
 
 ## Bluetooth classique SPP
 
-Le Bluetooth Classic SPP natif est destiné à l'ESP32 d'origine lorsque le core est compilé avec SPP et que ELUNEA_ENABLE_BT_CLASSIC est activé. Ne pas supposer sa présence sur les autres variantes ESP32.
+Le Bluetooth Classic SPP natif est destiné à l'ESP32 d'origine lorsque le core est compilé avec SPP et que ELUNEA_ENABLE_BT_CLASSIC est activé. Choisir « Bluetooth Classic SPP · ESP32 d’origine uniquement » dans le panneau de téléversement Elunea pour activer cette option sans modifier le sketch à la main. Ne pas supposer sa présence sur les autres variantes ESP32.
 
 Un module SPP externe (HC-05/HC-06 selon la version) peut communiquer avec la carte via l'UART externe du firmware. Il faut d'abord associer le module avec le système d'exploitation. Le système crée généralement un port COM ou tty ; utiliser ce port avec le transport série lorsqu'il est proposé. Web Bluetooth est une API BLE et ne se connecte pas directement au SPP classique.
 
