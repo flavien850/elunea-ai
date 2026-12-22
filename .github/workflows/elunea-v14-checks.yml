@@ -262,7 +262,7 @@ jobs:
           assert "V19_BUILD_ID = '19.1'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
-          assert "elunea-v25-universal-hardware-voice" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
+          assert "elunea-v26-multimodal-creation-studio" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
           assert "async function testProvider(id)" in app and "action:'test_provider'" in app, "Provider test action is not wired from the UI."
           assert "integrated:false" in app and "Connecteur non intégré à la passerelle" in app, "Unintegrated providers must not be shown as configurable/testable."
           assert "catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}))" in app, "The full provider catalogue must remain visible after refresh."
@@ -319,7 +319,7 @@ jobs:
           assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
-          assert 'elunea-v25-universal-hardware-voice' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
+          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
           print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
@@ -351,7 +351,7 @@ jobs:
           assert 'Cartesia-Version":"2026-08-14"' in gateway and "locale:selected.locale" in gateway and "fr-FR" in gateway and "fr-CA" in gateway, "Cartesia API version or French locale missing."
           assert "cartesiaTts" in gateway and "freeTierConfirmed" in gateway and "freeTierConfirmed" in v23, "TTS readiness must check explicit free-tier confirmation without exposing credentials."
           assert "audioBase64" in voice and "eluneaCartesiaTtsReady" in voice, "Client audio playback/fallback wiring missing."
-          assert "elunea-v25-universal-hardware-voice" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits V23/V24/V25 assets."
+          assert "elunea-v26-multimodal-creation-studio" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits V23/V24/V25 assets."
           assert "quick-private-note" in css and "quick-clear-session" in css, "Privacy control styling missing."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
