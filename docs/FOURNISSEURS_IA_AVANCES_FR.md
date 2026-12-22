@@ -86,7 +86,7 @@ Les paramètres JSON doivent être un objet valide (pas un tableau). Le Studio r
 
 Variables Runway facultatives : `RUNWAY_IMAGE_MODEL`, `RUNWAY_VIDEO_MODEL`, `RUNWAY_3D_MODEL`. Variables Meshy facultatives : `MESHY_AI_MODEL`, `MESHY_TEXTURE_MODEL`. Variables ElevenLabs facultatives : `ELEVENLABS_TTS_MODEL`, `ELEVENLABS_STT_MODEL`. Les identifiants par défaut sont des valeurs de repli, pas une garantie de disponibilité permanente : vérifie la liste officielle des modèles du compte.
 
-Les URLs de rendu des tâches peuvent expirer. Télécharge les médias générés dès qu'ils sont disponibles. Elunea ne conserve pas encore une copie permanente des images/vidéos/maillages de cette nouvelle passerelle dans son stockage cloud.
+Les URLs de rendu peuvent expirer. Pour Replicate, les sorties API sont servies par `replicate.delivery` et ses sous-domaines ; les fichiers de prédiction API sont supprimés automatiquement après une heure. Télécharge les médias dès qu'ils sont disponibles. Elunea ne conserve pas encore une copie permanente des images/vidéos/maillages de cette nouvelle passerelle dans son stockage cloud.
 
 ## État du déploiement Elunea
 
@@ -102,8 +102,6 @@ Pour un autre environnement uniquement, appliquer dans le SQL Editor Supabase le
 - `supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql`
 
 La première migration ajoute les fournisseurs avancés initiaux ; la seconde ajoute fal.ai et Replicate. Ne pas les rejouer sur le projet déjà migré.
-
-`supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql`
 
 Ces migrations remplacent uniquement la fonction atomique de réservation des quotas et étendent sa liste blanche. Elles ne modifient pas les tables ni les données d'utilisation déjà présentes.
 
