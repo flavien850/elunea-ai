@@ -323,6 +323,8 @@ async function testMediaProvider(userId:string,id:string){
  if(id==="runway"){if(!c.runway)throw new Error("Runway non configuré.");providerOwner("runway",userId);await runwayRequest("/models",c.runway.key);return {ok:true,provider:id,providerLabel:META[id].name,model:c.runway.imageModel,reply:"API Runway accessible"};}
  if(id==="meshy"){if(!c.meshy)throw new Error("Meshy non configuré.");providerOwner("meshy",userId);await meshyRequest("/openapi/v2/tasks?limit=1",c.meshy.key);return {ok:true,provider:id,providerLabel:META[id].name,model:c.meshy.model,reply:"API Meshy accessible"};}
  if(id==="elevenlabs"){if(!c.elevenlabs)throw new Error("ElevenLabs non configuré.");providerOwner("elevenlabs",userId);const r=await fetch("https://api.elevenlabs.io/v1/voices",{headers:{"xi-api-key":c.elevenlabs.key},signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error("ElevenLabs HTTP "+r.status);return {ok:true,provider:id,providerLabel:META[id].name,model:c.elevenlabs.ttsModel,reply:"API ElevenLabs accessible"};}
+ if(id==="falai"){if(!c.falai)throw new Error("fal.ai non configuré.");providerOwner("falai",userId);const models=Object.entries(c.falai.models).filter(([,value])=>!!value).map(([kind,value])=>kind+": "+String(value));if(!models.length)throw new Error("Configure au moins un identifiant FAL_*_MODEL.");return {ok:true,provider:id,providerLabel:META[id].name,model:models[0],reply:"Clé et modèles fal.ai configurés. Aucun rendu n'a été lancé ; test sans facturation."};}
+ if(id==="replicate"){if(!c.replicate)throw new Error("Replicate non configuré.");providerOwner("replicate",userId);const account=await replicateRequest("/v1/account",c.replicate.key);const models=Object.entries(c.replicate.models).filter(([,value])=>!!value).map(([kind,value])=>kind+": "+String(value));if(!models.length)throw new Error("Configure au moins un identifiant REPLICATE_*_MODEL.");return {ok:true,provider:id,providerLabel:META[id].name,model:models[0],reply:"API Replicate accessible pour le compte "+String(account.username||account.name||"configuré")};}
  throw new Error("Test multimédia non disponible.");
 }
 
@@ -485,7 +487,7 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
- if(["runway","meshy","elevenlabs"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
+ if(["runway","meshy","elevenlabs","falai","replicate"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
