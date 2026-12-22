@@ -20,6 +20,16 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+  #include "elunea_external_uart_config.h"
+  #ifndef ELUNEA_EXTERNAL_UART_STREAM
+    #error "Define ELUNEA_EXTERNAL_UART_STREAM in elunea_external_uart_config.h"
+  #endif
+  #ifndef ELUNEA_EXTERNAL_UART_BAUD
+    #define ELUNEA_EXTERNAL_UART_BAUD 9600
+  #endif
+#endif
+
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
   #if !defined(ARDUINO_ARCH_ESP32)
     #error "ELUNEA_ENABLE_BLE_NUS requires an ESP32-family Arduino core."
@@ -158,8 +168,8 @@ static bool safeDigitalPin(int pin) {
   return pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 6 ||
          pin == 7 || pin == 10 || pin == 20 || pin == 21;
 #elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
-  return (pin >= 2 && pin <= 18) || pin == 21 ||
-         (pin >= 35 && pin <= 42) || pin == 47 || pin == 48;
+  // Conservative common GPIOs; confirm the exact S3 module pinout.
+  return pin == 4 || pin == 5 || (pin >= 12 && pin <= 18) || pin == 21;
 #elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32)
   return pin == 2 || pin == 4 || pin == 5 || pin == 13 || pin == 14 ||
          pin == 16 || pin == 17 || pin == 18 || pin == 19 || pin == 21 ||
@@ -176,6 +186,24 @@ static bool safeDigitalPin(int pin) {
   return pin < NUM_DIGITAL_PINS;
 #else
   return false;
+#endif
+}
+
+static bool safeAnalogPin(int pin) {
+#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32)
+  return (pin >= 32 && pin <= 39) || pin == 0 || pin == 2 || pin == 4 ||
+         (pin >= 12 && pin <= 15) || (pin >= 25 && pin <= 27);
+#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32C3)
+  return pin >= 0 && pin <= 5;
+#elif defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
+  return pin >= 1 && pin <= 20;
+#elif defined(ARDUINO_AVR_MEGA2560)
+  return pin >= 54 && pin <= 69;
+#elif defined(ARDUINO_AVR_UNO) || defined(ARDUINO_AVR_NANO)
+  return pin >= 14 && pin <= 19;
+#else
+  // Other architectures need a board-specific analog pin map.
+  return safeDigitalPin(pin);
 #endif
 }
 
@@ -197,6 +225,9 @@ static void sendLine(const String &message) {
   Serial.println(message);
 #if defined(ELUNEA_ENABLE_BT_CLASSIC) && ELUNEA_ENABLE_BT_CLASSIC
   if (EluneaBT.hasClient()) EluneaBT.println(message);
+#endif
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+  ELUNEA_EXTERNAL_UART_STREAM.println(message);
 #endif
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
   if (bleTx) {
@@ -319,7 +350,7 @@ static void handleLine(String command) {
   }
 
   if (sscanf(command.c_str(), "ADC:%d", &pin) == 1 && command.startsWith("ADC:")) {
-    if (!safeDigitalPin(pin)) { reply("error", false, "analog_pin_not_supported"); return; }
+    if (!safeAnalogPin(pin)) { reply("error", false, "analog_pin_not_supported_for_this_board"); return; }
     String message = "{\"type\":\"sensor\",\"ok\":true,\"mode\":\"analog\",\"pin\":";
     message += pin; message += ",\"value\":"; message += analogRead(pin); message += "}";
     sendLine(message);
@@ -410,6 +441,9 @@ static String btBuffer;
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
 static String bleBuffer;
 #endif
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+static String externalUartBuffer;
+#endif
 
 void setup() {
   Serial.begin(SERIAL_BAUD);
@@ -418,6 +452,9 @@ void setup() {
 
 #if defined(ELUNEA_ENABLE_BT_CLASSIC) && ELUNEA_ENABLE_BT_CLASSIC
   EluneaBT.begin("Elunea-Robot");
+#endif
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+  ELUNEA_EXTERNAL_UART_STREAM.begin(ELUNEA_EXTERNAL_UART_BAUD);
 #endif
 
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
@@ -447,6 +484,9 @@ void loop() {
 
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
   consumeBleQueue(bleBuffer);
+#endif
+#if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
+  consumeStream(ELUNEA_EXTERNAL_UART_STREAM, externalUartBuffer);
 #endif
 
   for (uint8_t i = 0; i < MAX_MOTORS; ++i) {
