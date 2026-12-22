@@ -31,7 +31,7 @@ Les connecteurs avancés sont intégrés côté Edge Function, mais ne sont pas 
 
 Les plafonds quotidiens Elunea limitent le nombre d'appels, mais ne constituent pas un plafond monétaire fournisseur. Avant activation, vérifier les tarifs, limites et moyens de paiement sur le compte de chaque fournisseur. Les fournisseurs gratuits restent soumis à leurs propres quotas et conditions, susceptibles de changer. Pour une utilisation strictement gratuite, ne pas configurer les nouveaux fournisseurs payants et laisser tous les drapeaux de facturation absents.
 
-La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les fournisseurs V26 initiaux. La migration incrémentale `supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql` ajoute fal.ai et Replicate à la liste blanche du compteur atomique. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour les secrets et les schémas d'entrée propres aux modèles. Les passerelles multimédias nécessitent l'UUID du compte propriétaire dans leurs secrets `*_ALLOWED_USER_ID` ; les liens de sortie peuvent expirer, donc télécharge les fichiers dès qu'ils sont disponibles.
+Les deux migrations de quotas sont déjà appliquées sur le projet Supabase relié. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour les secrets et les schémas d'entrée propres aux modèles. Les passerelles multimédias nécessitent l'UUID du compte propriétaire dans leurs secrets `*_ALLOWED_USER_ID` ; les liens de sortie peuvent expirer, donc télécharge les fichiers dès qu'ils sont disponibles.
 
 
 ## Publication et déploiement
