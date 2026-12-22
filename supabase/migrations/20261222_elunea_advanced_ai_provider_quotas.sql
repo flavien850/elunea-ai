@@ -1,4 +1,5 @@
--- Elunea advanced AI provider quota allowlist.
+-- Elunea advanced AI provider quota allowlist, including V26 multimodal tasks.
+-- Limits are request-count safeguards, not monetary spend caps.
 -- Safe additive migration: preserves existing quota tables and usage counters.
 create or replace function public.elunea_v13_reserve_usage(
  p_user_id uuid,
@@ -18,7 +19,8 @@ declare
 begin
  if p_provider not in (
   'nvidia','cloudflare','openrouter','groq','sambanova','gemini','cohere','aihorde',
-  'openai','anthropic','mistral','deepseek','xai','cerebras','fireworks','together','deepinfra','perplexity'
+  'openai','anthropic','mistral','deepseek','xai','cerebras','fireworks','together','deepinfra','perplexity',
+  'openrouter_paid','huggingface','novita','runway','meshy','elevenlabs'
  ) or p_daily_limit<1 or p_global_daily_limit<1 then
   return false;
  end if;
