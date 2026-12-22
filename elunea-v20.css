@@ -1,0 +1,46 @@
+/* Elunea V20 — hiérarchie plus claire du centre IA, sans changer l'identité visuelle. */
+.elunea-v20 .screen-intro{max-width:900px;margin-bottom:22px}
+.elunea-v20 #screen-providers .screen-intro{margin-bottom:18px}
+.elunea-v20 .provider-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 15px;border:1px solid rgba(169,178,225,.12);border-radius:16px;background:linear-gradient(120deg,rgba(26,32,58,.68),rgba(14,24,42,.72))}
+.elunea-v20 .provider-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#c5cde5}
+.elunea-v20 .provider-lab-tools{display:grid;grid-template-columns:minmax(210px,1fr) auto;gap:13px 18px;align-items:center;margin:15px 0 18px;padding:15px;border:1px solid rgba(160,177,230,.12);border-radius:17px;background:linear-gradient(145deg,rgba(22,31,53,.86),rgba(12,21,37,.8))}
+.elunea-v20 .provider-summary{display:flex;gap:9px;flex-wrap:wrap}
+.elunea-v20 .provider-summary span{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(160,177,230,.12);border-radius:999px;background:rgba(255,255,255,.025);font-size:11px;color:#b9c5e1}
+.elunea-v20 .provider-summary b{font-size:13px;color:#f1f3ff;font-variant-numeric:tabular-nums}
+.elunea-v20 .provider-lab-search{min-width:min(100%,290px)}
+.elunea-v20 .provider-lab-search input{width:100%;min-height:42px}
+.elunea-v20 .provider-filters{display:flex;grid-column:1/-1;flex-wrap:wrap;gap:7px}
+.elunea-v20 .provider-filter{min-height:34px;padding:7px 11px;border:1px solid rgba(160,177,230,.15);border-radius:999px;background:rgba(255,255,255,.025);color:#bac6df;font-size:11px;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.elunea-v20 .provider-filter:hover,.elunea-v20 .provider-filter.active{border-color:rgba(173,157,255,.38);background:rgba(151,130,255,.12);color:#f2efff}
+.elunea-v20 .provider-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));align-items:stretch;gap:13px}
+.elunea-v20 .provider-card{display:flex;min-width:0;flex-direction:column;gap:11px;padding:17px;border-radius:17px;border:1px solid rgba(169,178,225,.14);background:linear-gradient(148deg,rgba(22,31,53,.96),rgba(11,20,36,.94));box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.elunea-v20 .provider-card:hover{transform:translateY(-2px);border-color:rgba(173,157,255,.3);box-shadow:0 16px 36px rgba(0,0,0,.2)}
+.elunea-v20 .provider-card-head{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px}
+.elunea-v20 .provider-card-head>b{min-width:0;overflow-wrap:anywhere;font-size:13px;letter-spacing:-.1px}
+.elunea-v20 .provider-logo{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,rgba(157,133,255,.2),rgba(92,173,210,.13));color:#e5ddff;font-weight:750}
+.elunea-v20 .provider-card>p{margin:0;color:#d4dcef;font-size:12px;line-height:1.55}
+.elunea-v20 .provider-meta{color:#92a2c2;font-size:11px;line-height:1.55}
+.elunea-v20 .provider-meta p{margin:5px 0 0;color:#92a2c2}
+.elunea-v20 .provider-kind{color:#aebde0;font-weight:650}
+.elunea-v20 .provider-secrets{display:grid;gap:6px;padding:9px 10px;border:1px solid rgba(146,164,205,.12);border-radius:11px;background:rgba(255,255,255,.02);color:#aab8d5;font-size:10px}
+.elunea-v20 .provider-secrets>div{display:flex;gap:5px;flex-wrap:wrap}
+.elunea-v20 .provider-secrets code{max-width:100%;padding:3px 6px;border-radius:6px;background:rgba(7,12,24,.68);color:#c8d7f0;font:10px/1.35 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+.elunea-v20 .provider-quota{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#94a6c8;font-size:10px}
+.elunea-v20 .provider-test-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.elunea-v20 .provider-test-btn{min-height:38px;padding:8px 12px;font-size:11px}
+.elunea-v20 .provider-test-btn:disabled{opacity:.42;cursor:not-allowed}
+.elunea-v20 .provider-test-status{flex:1 1 130px;min-width:0;color:#8191b2;font-size:10px;overflow-wrap:anywhere}
+.elunea-v20 .provider-test-status.success{color:#84d7bb}
+.elunea-v20 .provider-test-status.error{color:#ffabb5}
+.elunea-v20 .catalog-note{margin-top:19px}
+@media(max-width:760px){
+ .elunea-v20 .provider-lab-tools{grid-template-columns:1fr;padding:12px}
+ .elunea-v20 .provider-filters{grid-column:1}
+ .elunea-v20 .provider-summary{gap:6px}
+ .elunea-v20 .provider-summary span{font-size:10px;padding:6px 8px}
+ .elunea-v20 .provider-card{padding:14px}
+ .elunea-v20 .provider-card-head{grid-template-columns:32px minmax(0,1fr) auto}
+ .elunea-v20 .provider-test-row{align-items:flex-start}
+ .elunea-v20 .provider-test-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.elunea-v20 .provider-card:hover{transform:none}}
