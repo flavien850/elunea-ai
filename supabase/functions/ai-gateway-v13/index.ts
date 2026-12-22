@@ -388,6 +388,12 @@ Deno.serve(async(req:Request)=>{
   if(action==="providers")return json(await status(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
   if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
+  if(action==="elevenlabs_tts")return json(await elevenLabsTts(user.id,body));
+  if(action==="elevenlabs_stt")return json(await elevenLabsStt(user.id,body));
+  if(action==="runway_create")return json(await runwayGenerate(user.id,body));
+  if(action==="runway_task")return json(await runwayTask(user.id,body));
+  if(action==="meshy_create")return json(await meshyCreate(user.id,body));
+  if(action==="meshy_task")return json(await meshyTask(user.id,body));
   if(action==="tripo_create")return json(await tripoCreate(user.id,body));
   if(action==="tripo_task")return json(await tripoTask(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
@@ -395,5 +401,5 @@ Deno.serve(async(req:Request)=>{
   if(action==="team")return json(await team(user.id,body));
   if(action==="pingpong")return json(await pingpong(user.id,body));
   return json({error:"Action inconnue."},400);
- }catch(e){const message=(e as Error).message||"Erreur serveur.";const statusCode=/Session|connecte/i.test(message)?401:/quota|configuré|gratuit|aucun moteur/i.test(message)?429:500;return json({error:message},statusCode);}
+ }catch(e){const message=(e as Error).message||"Erreur serveur.";const statusCode=/Session|connecte/i.test(message)?401:/propriétaire|réservé/i.test(message)?403:/quota|configuré|gratuit|aucun moteur/i.test(message)?429:500;return json({error:message},statusCode);}
 });
