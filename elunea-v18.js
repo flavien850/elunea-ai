@@ -216,7 +216,7 @@
     const panel=document.createElement('article');
     panel.className='panel arduino-visual-panel';panel.id='arduinoPlanPanel';
     panel.innerHTML=
-      '<div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled>Animer le scénario</button></div>'+
+      '<div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>'+
       '<p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>'+
       '<div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>'+
       '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
