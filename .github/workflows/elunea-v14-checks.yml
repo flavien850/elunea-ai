@@ -1,4 +1,4 @@
-name: Elunea V16 runtime and V15 voice checks
+name: Elunea V17 Parler-first and V16 runtime checks
 on:
   push:
     branches: [elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
@@ -103,7 +103,7 @@ jobs:
           css = Path("elunea-v15.css").read_text()
           js = Path("elunea-v15.js").read_text()
           sw = Path("sw.js").read_text()
-          assert 'id="screen-quick"' in html, "Quick chat screen is missing."
+          assert 'id="screen-parler"' in html, "Parler landing screen is missing."
           assert 'id="quickMic"' in html and 'id="quickStop"' in html, "Voice controls are missing."
           assert 'id="quickVoiceReply"' in html and 'id="quickTranscript"' in html, "Voice reply/transcript controls are missing."
           assert './elunea-v15.js' in html and './elunea-v15.css' in html, "V15 assets are not linked."
