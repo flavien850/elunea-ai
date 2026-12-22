@@ -1,9 +1,18 @@
-/* Elunea V18 — interactions de navigation et aperçu robotique */
+/* Elunea V18 — navigation simple, commande vocale par maintien et schéma issu du chat. */
 (() => {
   const $ = id => document.getElementById(id);
   const groupViews = {parler:'parler',chat:'chat',arduino:'devices',settings:'settings'};
-  const titles = {parler:'Parler',chat:'Chat',arduino:'Arduino',settings:'Paramètres'};
-  function buildToolbar(){
+  const viewGroup = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
+  const safeText = (value, limit=120) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,limit);
+  const robotWords = /\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i;
+  let activePlan = null;
+  let animationTimer = null;
+
+  function activeView() {
+    return Object.keys(viewGroup).find(name => $('screen-'+name)?.classList.contains('active')) || 'parler';
+  }
+
+  function buildToolbar() {
     const bar=$('sectionToolbar'); if(!bar)return;
     const chatItems=$('nav-group-chat');
     const chatGroup=document.querySelector('[data-nav-group="chat"]');
@@ -13,55 +22,234 @@
     if(create&&chatItems&&!chatItems.contains(create))chatItems.prepend(create);
     if(history&&chatGroup&&!chatGroup.contains(history))chatGroup.append(history);
     bar.replaceChildren();
-    const active=document.querySelector('[data-nav-group].is-current')?.dataset.navGroup;
-    if(active==='chat'){
-      const source=$('chatMode');
-      if(source){source.closest('details')?.removeAttribute('open');bar.append(source);}
-      if(source)source.setAttribute('aria-label','Mode de conversation');
-      const create=$('newChatBtn');if(create){create.classList.add('v18-toolbar-button');bar.append(create);}
-      const history=document.querySelector('.history-section');
-      if(history){const details=document.createElement('details');details.className='v18-history-disclosure';const summary=document.createElement('summary');summary.textContent='Conversations';details.append(summary,history);bar.append(details);}
-    } else if(active==='arduino'){
-      const select=document.createElement('select');select.className='select-control';select.setAttribute('aria-label','Outils Arduino');
-      select.innerHTML='<option value="devices">Cartes et appareils</option><option value="atelier">Atelier intelligent</option>';
-      select.value=document.getElementById('screen-atelier')?.classList.contains('active')?'atelier':'devices';
+    const group=document.querySelector('[data-nav-group].is-current')?.dataset.navGroup;
+    const current=activeView();
+
+    if(group==='chat') {
+      if(mode) {
+        mode.setAttribute('aria-label','Mode de conversation');
+        bar.append(mode);
+      }
+      const resource=document.createElement('select');
+      resource.className='select-control v18-resource-select';
+      resource.setAttribute('aria-label','Autres espaces de Chat');
+      resource.innerHTML='<option value="chat">Conversation</option><option value="team">Équipe & débats</option><option value="studio">Studio</option><option value="library">Bibliothèque</option><option value="projects">Projets</option><option value="tasks">Tâches & historique</option>';
+      resource.value=['team','studio','library','projects','tasks'].includes(current)?current:'chat';
+      resource.addEventListener('change',()=>window.showView?.(resource.value));
+      bar.append(resource);
+      if(create){create.classList.add('v18-toolbar-button');bar.append(create);}
+      if(history){
+        const details=document.createElement('details');details.className='v18-history-disclosure';
+        const summary=document.createElement('summary');summary.textContent='Conversations';
+        details.append(summary,history);bar.append(details);
+      }
+    } else if(group==='arduino') {
+      const select=document.createElement('select');select.className='select-control';select.setAttribute('aria-label','Espaces Arduino');
+      select.innerHTML='<option value="devices">Cartes & schémas</option><option value="atelier">Atelier intelligent</option>';
+      select.value=current==='atelier'?'atelier':'devices';
       select.addEventListener('change',()=>window.showView?.(select.value));bar.append(select);
-    } else if(active==='settings'){
+    } else if(group==='settings') {
       const select=document.createElement('select');select.className='select-control';select.setAttribute('aria-label','Pages des paramètres');
-      select.innerHTML='<option value="settings">Réglages détaillés</option><option value="overview">Vue d’ensemble</option><option value="providers">Centre des IA</option>';
-      const current=['overview','providers'].find(name=>$('screen-'+name)?.classList.contains('active'))||'settings';select.value=current;
+      select.innerHTML='<option value="settings">Réglages</option><option value="overview">Vue d’ensemble</option><option value="providers">Centre des IA</option>';
+      select.value=['overview','providers'].includes(current)?current:'settings';
       select.addEventListener('change',()=>window.showView?.(select.value));bar.append(select);
     }
   }
-  function selectGroup(group){
+
+  function selectGroup(group) {
     const view=groupViews[group];if(!view)return;
-    window.showView(view);
+    window.showView?.(view);
     document.querySelectorAll('[data-nav-group]').forEach(node=>node.classList.toggle('is-current',node.dataset.navGroup===group));
     buildToolbar();
   }
+
+  function makeSvgElement(tag, attributes={}, text='') {
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,String(value)));
+    if(text)node.textContent=text;
+    return node;
+  }
+
+  function normalizePlan(raw, source='chat') {
+    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,8).map((item,index)=>{
+      const pins={};
+      if(item?.pins&&typeof item.pins==='object'&&!Array.isArray(item.pins)){
+        Object.entries(item.pins).slice(0,8).forEach(([key,value])=>{pins[safeText(key,18)]=safeText(value,24)||'à définir';});
+      }
+      return {
+        type:safeText(item?.type||'component',28).toLowerCase(),
+        name:safeText(item?.name||item?.label||'Composant '+(index+1),52),
+        pins,
+        notes:safeText(item?.notes||'',140)
+      };
+    });
+    const actions=(Array.isArray(raw?.actions)?raw.actions:[]).slice(0,10).map(item=>({
+      type:safeText(item?.type||'action',24).toLowerCase(),
+      target:safeText(item?.target||'',48),
+      description:safeText(item?.description||item?.action||'Action à préciser',160)
+    }));
+    return {
+      board:safeText(raw?.board||'Carte à préciser',48),
+      goal:safeText(raw?.goal||'Plan de montage issu de la conversation',220),
+      components,
+      actions,
+      warnings:(Array.isArray(raw?.warnings)?raw.warnings:[]).slice(0,6).map(item=>safeText(item,180)),
+      source
+    };
+  }
+
+  function draftPlanFromText(text) {
+    const value=String(text||'');
+    const board=/\besp32\b/i.test(value)?'ESP32':/\besp8266\b/i.test(value)?'ESP8266':/\bmega\b/i.test(value)?'Arduino Mega':/\bnano\b/i.test(value)?'Arduino Nano':/\buno\b/i.test(value)?'Arduino Uno':'Carte à préciser';
+    const components=[];
+    const stepPin=value.match(/\bSTEP\s*[:=]?\s*(?:D)?(\d{1,2})/i);
+    const dirPin=value.match(/\bDIR\s*[:=]?\s*(?:D)?(\d{1,2})/i);
+    if(/pas.?à.?pas|stepper/i.test(value)||/moteur/i.test(value)){
+      components.push({type:/pas.?à.?pas|stepper/i.test(value)?'stepper_motor':'motor',name:/pas.?à.?pas|stepper/i.test(value)?'Moteur pas à pas':'Moteur à piloter',pins:{...(stepPin?{STEP:'D'+stepPin[1]}:{}),...(dirPin?{DIR:'D'+dirPin[1]}:{})},notes:'Driver et alimentation à préciser'});
+    }
+    const servoPin=value.match(/servo[\s\S]{0,40}?(?:broche|pin)\s*(?:D)?(\d{1,2})/i)||value.match(/(?:broche|pin)\s*(?:D)?(\d{1,2})[\s\S]{0,20}?servo/i);
+    if(/servo/i.test(value))components.push({type:'servo',name:'Servomoteur',pins:{signal:servoPin?'D'+servoPin[1]:'à définir'},notes:'Alimentation selon le modèle'});
+    if(/led|diode lumineuse/i.test(value))components.push({type:'led',name:'LED',pins:{signal:(value.match(/(?:broche|pin)\s*(?:D)?(\d{1,2})/i)||[])[1]?'D'+value.match(/(?:broche|pin)\s*(?:D)?(\d{1,2})/i)[1]:'à définir'},notes:'Résistance série à prévoir'});
+    if(/ultrason|distance|hc.?sr04|capteur/i.test(value))components.push({type:'sensor',name:/ultrason|hc.?sr04/i.test(value)?'Capteur ultrason':'Capteur',pins:{signal:'à définir'},notes:'Modèle et brochage à confirmer'});
+    if(!components.length)components.push({type:'component',name:'Composants à préciser',pins:{connexion:'à définir'},notes:'Elunea complètera le schéma à partir des détails de la conversation'});
+    return normalizePlan({board,goal:value.slice(0,220),components,actions:[],warnings:['Esquisse tirée du texte utilisateur : les éléments et les broches non cités restent à définir.']},'message');
+  }
+
+  function renderPlan(plan) {
+    const root=$('arduinoSchematic');if(!root)return;
+    root.replaceChildren();
+    const svg=makeSvgElement('svg',{viewBox:'0 0 920 430',role:'img','aria-label':'Schéma logique de la carte et des composants décrits dans le chat'});
+    svg.append(makeSvgElement('rect',{x:24,y:34,width:360,height:350,rx:22,class:'v18-board'}));
+    svg.append(makeSvgElement('rect',{x:45,y:52,width:64,height:28,rx:5,class:'v18-usb'}));
+    svg.append(makeSvgElement('text',{x:77,y:71,'text-anchor':'middle',class:'v18-small'},'USB'));
+    svg.append(makeSvgElement('text',{x:205,y:82,'text-anchor':'middle',class:'v18-board-title'},plan.board.toUpperCase()));
+    svg.append(makeSvgElement('rect',{x:135,y:142,width:150,height:105,rx:12,class:'v18-chip'}));
+    svg.append(makeSvgElement('text',{x:210,y:190,'text-anchor':'middle',class:'v18-chip-label'},'MICROCONTRÔLEUR'));
+    svg.append(makeSvgElement('text',{x:210,y:211,'text-anchor':'middle',class:'v18-small'},'APERÇU LOGIQUE'));
+    svg.append(makeSvgElement('text',{x:204,y:350,'text-anchor':'middle',class:'v18-small'},'SCHÉMA DÉCRIT DANS LE CHAT'));
+
+    const components=plan.components.length?plan.components:[{type:'none',name:'Aucun composant décrit',pins:{},notes:'Décris le montage dans Chat pour construire le schéma.'}];
+    components.forEach((component,index)=>{
+      const y=65+index*96;
+      const isMotion=/motor|stepper|servo|moteur/i.test(component.type+' '+component.name);
+      const hasAction=plan.actions.some(action=>!action.target||action.target.toLowerCase().includes(component.name.toLowerCase().split(' ')[0])||component.name.toLowerCase().includes(action.target.toLowerCase()));
+      const wireY=100+index*42;
+      svg.append(makeSvgElement('circle',{cx:384,cy:wireY,r:6,class:'v18-pad'}));
+      svg.append(makeSvgElement('path',{d:`M 384 ${wireY} C 450 ${wireY}, 470 ${y+38}, 526 ${y+38}`,class:'v18-wire'}));
+      svg.append(makeSvgElement('rect',{x:526,y,width:355,height:76,rx:12,class:'v18-component'}));
+      const title=svg.appendChild(makeSvgElement('text',{x:548,y:y+25,class:'v18-component-title'},component.name));
+      const type=svg.appendChild(makeSvgElement('text',{x:548,y:y+45,class:'v18-small'},component.type.replace(/_/g,' ').toUpperCase()));
+      const pins=Object.entries(component.pins).map(([key,val])=>key+': '+val).join(' · ')||'Broches à définir';
+      svg.append(makeSvgElement('text',{x:548,y:y+63,class:'v18-pin-label'},safeText(pins,62)));
+      if(isMotion){
+        const wheel=makeSvgElement('g',{transform:`translate(835 ${y+38})`,class:'v18-motor-wheel'+(hasAction?' has-action':'')});
+        wheel.append(makeSvgElement('circle',{cx:0,cy:0,r:15,class:'v18-wheel-ring'}));
+        wheel.append(makeSvgElement('path',{d:'M -9 0 H 9 M 0 -9 V 9',class:'v18-wheel-cross'}));
+        svg.append(wheel);
+      } else {
+        svg.append(makeSvgElement('circle',{cx:835,cy:y+38,r:10,class:'v18-status-dot'}));
+      }
+    });
+    root.append(svg);
+    const meta=$('arduinoPlanMeta');if(meta)meta.textContent=plan.source==='assistant'?'Plan structuré par Elunea depuis le chat · montage à vérifier avant câblage.':'Esquisse issue de ton message · Elunea peut la préciser dans sa réponse.';
+    const goal=$('arduinoPlanGoal');if(goal)goal.textContent=plan.goal;
+    const actions=$('arduinoPlanActions');if(actions){
+      actions.replaceChildren();
+      if(plan.actions.length){
+        plan.actions.forEach(action=>{const li=document.createElement('li');li.textContent=(action.target?action.target+' : ':'')+action.description;actions.append(li);});
+      } else {
+        const li=document.createElement('li');li.textContent='Aucun mouvement détaillé pour le moment. Précise le comportement souhaité dans le Chat.';actions.append(li);
+      }
+    }
+    const warnings=$('arduinoPlanWarnings');if(warnings){
+      warnings.replaceChildren();
+      plan.warnings.forEach(warning=>{const li=document.createElement('li');li.textContent=warning;warnings.append(li);});
+    }
+    const play=$('arduinoPlanPlay');if(play)play.disabled=!plan.actions.some(action=>/motor|stepper|servo|rotate|move|moteur|tourner|avancer/i.test(action.type+' '+action.description+' '+action.target));
+  }
+
+  function readChatMessage(role, content) {
+    if(role==='user' && robotWords.test(content||'')){
+      activePlan=draftPlanFromText(content);
+      renderPlan(activePlan);
+      return;
+    }
+    if(role==='assistant'){
+      const match=String(content||'').match(/```elunea-robot-plan\s*([\s\S]*?)```/i);
+      if(match){
+        try {
+          const parsed=JSON.parse(match[1]);
+          activePlan=normalizePlan(parsed,'assistant');
+          renderPlan(activePlan);
+        } catch(error) {
+          const meta=$('arduinoPlanMeta');if(meta)meta.textContent='Elunea a répondu, mais le bloc de schéma n’a pas pu être lu. Continue dans le Chat pour préciser le montage.';
+        }
+      }
+    }
+  }
+
+  function installArduinoPanel() {
+    const root=$('screen-devices');if(!root||$('arduinoPlanPanel'))return;
+    const panel=document.createElement('article');
+    panel.className='panel arduino-visual-panel';panel.id='arduinoPlanPanel';
+    panel.innerHTML=
+      '<div class="panel-head"><div><span class="eyebrow">SCHÉMA LIÉ À LA CONVERSATION</span><h3>Le montage imaginé avec Elunea</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled>Animer le scénario</button></div>'+
+      '<p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>'+
+      '<div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>'+
+      '<div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>'+
+      '<p class="tiny-note">Ce dessin est une représentation du plan discuté, pas une détection de composants ni une télémétrie réelle. L’animation est visuelle : elle n’envoie aucune commande à la carte.</p>';
+    const grid=root.querySelector('.device-grid');if(grid)root.insertBefore(panel,grid);else root.append(panel);
+    $('arduinoPlanPlay')?.addEventListener('click',()=>{
+      if(!activePlan)return;
+      const play=$('arduinoPlanPlay');
+      const running=panel.classList.toggle('is-animating');
+      play.textContent=running?'Arrêter l’animation':'Animer le scénario';
+      const meta=$('arduinoPlanMeta');
+      if(meta)meta.textContent=running?'Simulation visuelle des mouvements décrits dans le chat. Aucun signal physique envoyé.':'Animation arrêtée. Le plan du chat reste affiché.';
+      if(animationTimer){clearInterval(animationTimer);animationTimer=null;}
+      if(running)animationTimer=setInterval(()=>{
+        panel.querySelectorAll('.v18-motor-wheel').forEach((node,index)=>node.style.transform='rotate('+((Date.now()/8+index*43)%360)+'deg)');
+      },35);
+    });
+    if(activePlan)renderPlan(activePlan);
+  }
+
   document.addEventListener('click',event=>{
     const toggle=event.target.closest('[data-nav-toggle]');
     if(toggle){event.preventDefault();event.stopImmediatePropagation();selectGroup(toggle.dataset.navToggle);}
   },true);
-  const original=window.showView;
-  if(typeof original==='function'){
-    window.showView=function(name){original(name);const group={parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'}[name];if(group)document.querySelectorAll('[data-nav-group]').forEach(node=>node.classList.toggle('is-current',node.dataset.navGroup===group));buildToolbar();};
+
+  const originalShowView=window.showView;
+  if(typeof originalShowView==='function'){
+    window.showView=function(name){
+      originalShowView(name);
+      const group=viewGroup[name];
+      if(group)document.querySelectorAll('[data-nav-group]').forEach(node=>node.classList.toggle('is-current',node.dataset.navGroup===group));
+      buildToolbar();
+    };
   }
+
+  window.eluneaReceiveChatMessage=readChatMessage;
+
   document.addEventListener('DOMContentLoaded',()=>{
     const write=$('quickWriteToggle'),composer=$('quickComposer'),input=$('quickInput');
-    write?.addEventListener('click',()=>{const open=composer.hidden;composer.hidden=!open;write.setAttribute('aria-expanded',String(open));write.textContent=open?'Fermer':'Écrire';if(open)input?.focus();});
-    const oldChatMode=$('chatMode');
-    if(oldChatMode){oldChatMode.addEventListener('change',()=>{const label=oldChatMode.options[oldChatMode.selectedIndex]?.text||'Mode choisi';const title=$('pageTitle');if(title?.textContent==='Chat intelligent')title.textContent='Chat · '+label;});}
+    write?.addEventListener('click',()=>{
+      const open=composer.hidden;composer.hidden=!open;
+      write.setAttribute('aria-expanded',String(open));write.textContent=open?'Fermer':'Écrire';
+      if(open)input?.focus();
+    });
+    const provider=$('v14ProviderPreference');
+    if(provider){
+      const advanced=document.querySelector('.chat-advanced-panel');
+      if(advanced&&!advanced.querySelector('.v18-provider-note')){const note=document.createElement('p');note.className='tiny-note v18-provider-note';note.textContent='Le fournisseur et les options avancées restent accessibles à la demande.';advanced.prepend(note);}
+    }
     buildToolbar();
-    const root=$('screen-devices');if(!root)return;
-    const panel=document.createElement('article');panel.className='panel arduino-visual-panel';panel.innerHTML=
-      '<div class="panel-head"><div><span class="eyebrow">APERÇU DE CÂBLAGE</span><h3>Carte et actionneurs</h3><p class="tiny-note">Schéma de préparation : les moteurs et broches sont configurés manuellement. La détection physique automatique dépend du firmware.</p></div><button type="button" class="btn secondary" id="arduinoPreviewToggle">Lancer l’animation</button></div>'+
-      '<div class="arduino-visual-layout"><div class="arduino-board" id="arduinoBoard"><div class="board-usb">USB</div><b>ARDUINO · APERÇU</b><div class="board-chip">MCU</div><div class="board-pins"><span>D2</span><span>D3</span><span>D4</span><span>D5</span><span>D6</span><span>D7</span><span>GND</span><span>5V</span></div></div>'+
-      '<div class="arduino-motors"><div class="motor-node" data-motor="a"><span class="motor-icon">⚙</span><b>Moteur A</b><small>STEP 4 · DIR 5</small><i></i></div><div class="motor-node" data-motor="b"><span class="motor-icon">⚙</span><b>Moteur B</b><small>À configurer</small><i></i></div><p class="tiny-note" id="arduinoPreviewStatus">Animation de prévisualisation inactive. Aucun mouvement physique ne sera envoyé.</p></div></div>'+
-      '<div class="arduino-visual-controls"><label>Carte<select id="arduinoBoardType" class="select-control"><option>Arduino Uno</option><option>Arduino Nano</option><option>Arduino Mega</option><option>ESP32</option></select></label><label>STEP moteur A<input id="arduinoMotorStep" class="text-control" type="number" min="2" max="48" value="4"></label><label>DIR moteur A<input id="arduinoMotorDir" class="text-control" type="number" min="2" max="48" value="5"></label><label>Nombre de pas<input id="arduinoMotorSteps" class="text-control" type="number" min="1" max="400" value="100"></label></div>';
-    const deviceGrid=root.querySelector('.device-grid');if(deviceGrid)root.insertBefore(panel,deviceGrid);
-    let running=false,timer=null;
-    $('arduinoPreviewToggle')?.addEventListener('click',()=>{running=!running;panel.classList.toggle('is-animating',running);$('arduinoPreviewToggle').textContent=running?'Arrêter l’animation':'Lancer l’animation';$('arduinoPreviewStatus').textContent=running?'Mouvement simulé à l’écran uniquement.':'Animation arrêtée. Aucun mouvement physique envoyé.';if(timer)clearInterval(timer);if(running){let phase=0;timer=setInterval(()=>{phase=(phase+1)%360;panel.style.setProperty('--motor-angle',phase+'deg');},30);}});
-    ['arduinoMotorStep','arduinoMotorDir','arduinoMotorSteps','arduinoBoardType'].forEach(id=>$(id)?.addEventListener('change',()=>{const s=$('arduinoMotorStep').value,d=$('arduinoMotorDir').value,n=$('arduinoMotorSteps').value;const motor=panel.querySelector('[data-motor="a"] small');if(motor)motor.textContent='STEP '+s+' · DIR '+d+' · '+n+' pas';}));
+    installArduinoPanel();
+    if(activePlan)renderPlan(activePlan);
+  });
+
+  window.addEventListener('pagehide',()=>{
+    if(animationTimer)clearInterval(animationTimer);
+    animationTimer=null;
   });
 })();
