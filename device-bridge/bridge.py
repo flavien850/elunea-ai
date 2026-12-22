@@ -64,12 +64,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(503, {"error": "arduino-cli non installé."})
             try:
                 result = subprocess.run(
-                    [cli, "board", "listall", "--format", "json"],
+                    [cli, "board", "listall", "--json"],
                     capture_output=True, text=True, timeout=30
                 )
                 return self.send_json(200 if result.returncode == 0 else 500, {
                     "output": result.stdout[-200000:],
                     "error": result.stderr[-4000:],
+                    "boards": (json.loads(result.stdout).get("boards", []) if result.returncode == 0 else []),
                     "source": "arduino-cli-installed-cores",
                     "note": "Cartes découvertes depuis les index Arduino CLI installés ; le core correspondant doit être installé pour compiler."
                 })
@@ -84,12 +85,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(503, {"error": "arduino-cli non installé."})
         try:
             result = subprocess.run(
-                [cli, "board", "list", "--format", "json"],
+                [cli, "board", "list", "--json"],
                 capture_output=True, text=True, timeout=20
             )
             self.send_json(200 if result.returncode == 0 else 500, {
                 "output": result.stdout[-7000:],
-                "error": result.stderr[-2000:]
+                "error": result.stderr[-2000:],
+                "ports": (json.loads(result.stdout) if result.returncode == 0 else [])
             })
         except subprocess.TimeoutExpired:
             self.send_json(504, {"error": "Délai dépassé pendant la détection des ports."})
@@ -126,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
 
             # Ask Arduino CLI to resolve the FQBN; no fixed board allowlist.
             details = subprocess.run(
-                [cli, "board", "details", "--fqbn", fqbn, "--format", "json"],
+                [cli, "board", "details", "--fqbn", fqbn],
                 capture_output=True, text=True, timeout=30
             )
             if details.returncode:
