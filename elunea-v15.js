@@ -8,6 +8,81 @@
   let quickFinalText = '';
   let lastQuickReply = '';
 
+  const QUICK_PREFS = {
+    length: 'elunea.quick.response-length',
+    voice: 'elunea.quick.voice-reply',
+    sound: 'elunea.quick.send-sound'
+  };
+
+  function readQuickPreference(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : value;
+    } catch { return fallback; }
+  }
+
+  function saveQuickPreference(key, value) {
+    try { localStorage.setItem(key, String(value)); }
+    catch { /* Les préférences restent utilisables pour la session courante. */ }
+  }
+
+  function quickResponseInstruction() {
+    const selector = document.getElementById('quickResponseLength');
+    const mode = selector?.value || readQuickPreference(QUICK_PREFS.length, 'short');
+    const instructions = {
+      short: 'Réponds très brièvement en une à trois phrases, idéalement moins de 45 mots. Donne directement la réponse utile, sans introduction ni conclusion superflue.',
+      normal: 'Réponds de façon équilibrée, avec les explications nécessaires, sans allonger inutilement.',
+      detailed: 'Réponds de façon détaillée et structurée, avec les étapes, les précautions et les exemples utiles.'
+    };
+    return instructions[mode] || instructions.short;
+  }
+
+  function playQuickSendTone() {
+    if (readQuickPreference(QUICK_PREFS.sound, 'true') !== 'true') return;
+    const AudioContextAPI = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextAPI) return;
+    try {
+      const context = new AudioContextAPI();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(660, context.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(880, context.currentTime + 0.075);
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.045, context.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.14);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.15);
+      oscillator.onended = () => context.close().catch(() => {});
+      context.resume().catch(() => {});
+    } catch { /* Certains navigateurs ou appareils bloquent le son automatique. */ }
+  }
+
+  function configureQuickPreferences() {
+    const length = document.getElementById('quickResponseLength');
+    const sound = document.getElementById('quickSendSound');
+    const voiceDefault = document.getElementById('quickVoiceReplyDefault');
+    const voiceToggle = document.getElementById('quickVoiceReply');
+    if (length) length.value = readQuickPreference(QUICK_PREFS.length, 'short');
+    const voiceEnabled = readQuickPreference(QUICK_PREFS.voice, 'true') === 'true';
+    const soundEnabled = readQuickPreference(QUICK_PREFS.sound, 'true') === 'true';
+    if (voiceDefault) voiceDefault.checked = voiceEnabled;
+    if (voiceToggle) voiceToggle.checked = voiceEnabled;
+    if (sound) sound.checked = soundEnabled;
+
+    if (length) length.addEventListener('change', () => saveQuickPreference(QUICK_PREFS.length, length.value));
+    if (sound) sound.addEventListener('change', () => saveQuickPreference(QUICK_PREFS.sound, sound.checked));
+    const syncVoice = checked => {
+      saveQuickPreference(QUICK_PREFS.voice, checked);
+      if (voiceDefault) voiceDefault.checked = checked;
+      if (voiceToggle) voiceToggle.checked = checked;
+    };
+    if (voiceDefault) voiceDefault.addEventListener('change', () => syncVoice(voiceDefault.checked));
+    if (voiceToggle) voiceToggle.addEventListener('change', () => syncVoice(voiceToggle.checked));
+  }
+
   const setVoiceState = (state, message) => {
     const card = document.getElementById('quickVoiceCard');
     if (card) card.dataset.state = state;
@@ -88,6 +163,7 @@
       toast('Connectez-vous avant d’utiliser les IA.');
       return;
     }
+    playQuickSendTone();
     quickSending = true;
     const started = Date.now();
     const send = document.getElementById('quickSend');
@@ -105,7 +181,7 @@
       const result = await gateway({
         action: 'chat',
         providerPreference: 'auto',
-        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant et facile à écouter à voix haute. Évite les tableaux et les formulations inutilement longues.',
+        system: 'Tu es Elunea, un assistant utile, naturel, précis et honnête. Réponds en français dans un style clair, vivant et facile à écouter à voix haute. Évite les tableaux et les formulations inutilement longues. ' + quickResponseInstruction(),
         messages: history,
         taskType: 'chat'
       });
@@ -242,13 +318,13 @@
 
   const originalShowView = showView;
   showView = function(name) {
-    if (name !== 'quick') {
+    if (name !== 'parler') {
       if (recognition) stopQuickVoice(false);
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }
     originalShowView(name);
-    if (name === 'quick') {
-      document.getElementById('pageTitle').textContent = 'Chat rapide';
+    if (name === 'parler') {
+      document.getElementById('pageTitle').textContent = 'Parler avec Elunea';
       renderQuickHistory();
       const input = document.getElementById('quickInput');
       if (input) setTimeout(() => input.focus({ preventScroll: true }), 40);
@@ -288,6 +364,7 @@
     const fullChat = document.querySelector('.quick-full-chat');
     if (fullChat) fullChat.addEventListener('click', () => showView('chat'));
     if (replay) replay.addEventListener('click', () => speakQuickReply(lastQuickReply));
+    configureQuickPreferences();
     renderQuickHistory();
   });
 
