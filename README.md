@@ -9,9 +9,9 @@ La V26 ajoute un Studio multimodal pour la création d’images, vidéos et mod�
 - Interface basée sur le front-end Elunea V9 existant, conservant ses écrans de conversation, projets, bibliothèque, réglages et Studio.
 - Passerelle IA V13 : choix automatique ou manuel des fournisseurs réellement configurés côté serveur, avec OpenAI, Claude, Mistral, DeepSeek, Grok, Cerebras, Fireworks, Together AI, DeepInfra, Perplexity, OpenRouter Premium, Hugging Face Inference et Novita AI.
 - Passerelle d'appareils : jetons uniques, commandes temporaires et stockage privé des images ESP32-CAM.
-- Studio multimodal V26 : génération d’image/vidéo/maillage 3D via Runway, génération 3D Meshy (GLB), synthèse vocale MP3 et transcription Scribe via ElevenLabs ; aperçu intégré, suivi de tâches et téléchargement.
+- Studio multimodal V26 : génération configurable d’images, vidéos, audio et maillages 3D via Runway, Meshy, fal.ai et Replicate ; synthèse vocale MP3 et transcription Scribe via ElevenLabs ; aperçus, suivi asynchrone et téléchargement.
 - Contrôles de coûts : activation par secrets de facturation, confirmation explicite avant génération multimédia, connecteurs médias limités au compte propriétaire et quotas Elunea de requêtes (pas des plafonds en euros).
-- fal.ai et Replicate figurent au catalogue comme connecteurs à développer ; ils ne sont pas présentés comme opérationnels.
+- fal.ai et Replicate exposent leurs catalogues de modèles via des identifiants configurables par capacité ; les schémas d’entrée restent propres à chaque modèle.
 - Assistant vocal : choix parmi les voix françaises installées, vitesse réglable, lecture en segments des réponses longues, arrêt immédiat de la lecture et dictée du navigateur. Le moteur de l’appareil reste gratuit ; la reconnaissance vocale peut dépendre d’un service navigateur.
 - Passerelle front-end avec délai maximal explicite, gestion des erreurs réseau et validation du format de réponse.
 - Synchronisation de conversations : toute erreur Supabase est maintenant remontée à l’interface au lieu d’être silencieuse.
@@ -25,13 +25,13 @@ La V26 ajoute un Studio multimodal pour la création d’images, vidéos et mod�
 
 ## Fournisseurs avancés et contrôle des coûts
 
-Le catalogue comprend les connecteurs existants NVIDIA NIM, Cloudflare Workers AI, OpenRouter Free, Groq, SambaNova, Gemini, Cohere et AI Horde, auxquels s'ajoutent OpenAI, Anthropic Claude, Mistral AI, DeepSeek, xAI Grok, Cerebras Inference, Fireworks AI, Together AI, DeepInfra et Perplexity.
+Le catalogue comprend les connecteurs existants NVIDIA NIM, Cloudflare Workers AI, OpenRouter Free, Groq, SambaNova, Gemini, Cohere et AI Horde, auxquels s'ajoutent OpenAI, Anthropic Claude, Mistral AI, DeepSeek, xAI Grok, Cerebras Inference, Fireworks AI, Together AI, DeepInfra, Perplexity, OpenRouter Premium, Hugging Face Inference et Novita AI. Pour les médias : Runway, Meshy, ElevenLabs, fal.ai et Replicate.
 
 Les connecteurs avancés sont intégrés côté Edge Function, mais ne sont pas activés par défaut. Pour chacun, il faut définir les trois secrets indiqués dans le Centre des IA : clé API, identifiant exact du modèle et drapeau `*_BILLING_CONFIRMED=true`. Ce drapeau est une confirmation explicite du propriétaire que l'usage peut être facturé. Sans ces trois valeurs, le fournisseur reste inactif. Les clés doivent uniquement être enregistrées dans les secrets Supabase, jamais dans le navigateur ou dans Git.
 
 Les plafonds quotidiens Elunea limitent le nombre d'appels, mais ne constituent pas un plafond monétaire fournisseur. Avant activation, vérifier les tarifs, limites et moyens de paiement sur le compte de chaque fournisseur. Les fournisseurs gratuits restent soumis à leurs propres quotas et conditions, susceptibles de changer. Pour une utilisation strictement gratuite, ne pas configurer les nouveaux fournisseurs payants et laisser tous les drapeaux de facturation absents.
 
-La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les nouveaux identifiants à la liste blanche du compteur atomique. Elle doit être appliquée au projet Supabase avant d'activer les nouveaux fournisseurs. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour la configuration et les actions multimédias. Runway, Meshy et ElevenLabs nécessitent aussi l'UUID du compte propriétaire dans leurs secrets `*_ALLOWED_USER_ID` ; les liens de sortie des rendus sont temporaires, télécharge les fichiers dès qu'ils sont disponibles.
+La migration `supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql` ajoute les fournisseurs V26 initiaux. La migration incrémentale `supabase/migrations/20261222_elunea_media_hub_provider_quotas.sql` ajoute fal.ai et Replicate à la liste blanche du compteur atomique. Voir `docs/FOURNISSEURS_IA_AVANCES_FR.md` pour les secrets et les schémas d'entrée propres aux modèles. Les passerelles multimédias nécessitent l'UUID du compte propriétaire dans leurs secrets `*_ALLOWED_USER_ID` ; les liens de sortie peuvent expirer, donc télécharge les fichiers dès qu'ils sont disponibles.
 
 
 ## Publication et déploiement
