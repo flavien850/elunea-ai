@@ -16,14 +16,14 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  aihorde:{name:"AI Horde",daily:5,global:5}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string}> = {
- nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation."},
- cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants."},
- openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant."},
- groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : limites variables selon le modèle et l'organisation."},
- sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation."},
- gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Choisir exclusivement un modèle marqué Free Tier dans AI Studio ; certains modèles et outils sont facturés."},
- cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois."},
- aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne."}
+ nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
+ cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants.",integrated:true},
+ openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
+ groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : limites variables selon le modèle et l'organisation.",integrated:true},
+ sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
+ gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Choisir exclusivement un modèle marqué Free Tier dans AI Studio ; certains modèles et outils sont facturés.",integrated:true},
+ cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
+ aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true}
 };
 function config(){
  const e=Deno.env, c:Record<string,any>={};
@@ -67,7 +67,6 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
- await reserve(userId,id);
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
  let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
  const headers:Record<string,string>={"Authorization":"Bearer "+p.key,"Content-Type":"application/json"};
@@ -90,6 +89,7 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   body={models,messages:msgs,temperature:.6,max_tokens:Math.min(900,...online.map((model:any)=>Number(model?.top_provider?.max_completion_tokens||900)))};
   headers["X-Title"]="Elunea";
  }
+ await reserve(userId,id);
  const response=await fetch(p.url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
  const data=JSON.parse(raw),text=data?.choices?.[0]?.message?.content||"";
@@ -132,7 +132,7 @@ async function status(userId:string){
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
- const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||""}));
+ const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,enabledProviders:Object.values(providers).filter(Boolean).length};
 }
 async function testProvider(userId:string,body:any){
