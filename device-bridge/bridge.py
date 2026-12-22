@@ -78,12 +78,25 @@ class Handler(BaseHTTPRequestHandler):
                     [cli, "board", "listall", "--json"],
                     capture_output=True, text=True, timeout=30
                 )
-                return self.send_json(200 if result.returncode == 0 else 500, {
+                if result.returncode:
+                    return self.send_json(500, {
+                        "error": "Arduino CLI n’a pas pu lister les cartes.",
+                        "output": (result.stdout + "\\n" + result.stderr)[-6000:]
+                    })
+                try:
+                    data = json.loads(result.stdout)
+                except json.JSONDecodeError:
+                    return self.send_json(502, {
+                        "error": "Arduino CLI n’a pas renvoyé un JSON valide pour les cartes.",
+                        "output": result.stdout[-6000:]
+                    })
+                boards = data.get("boards", []) if isinstance(data, dict) else []
+                return self.send_json(200, {
                     "output": result.stdout[-200000:],
                     "error": result.stderr[-4000:],
-                    "boards": (json.loads(result.stdout).get("boards", []) if result.returncode == 0 else []),
+                    "boards": boards if isinstance(boards, list) else [],
                     "source": "arduino-cli-installed-cores",
-                    "note": "Cartes découvertes depuis les index Arduino CLI installés ; le core correspondant doit être installé pour compiler."
+                    "note": "Cartes découvertes depuis les plateformes Arduino CLI installées ; le core correspondant doit être installé pour compiler."
                 })
             except subprocess.TimeoutExpired:
                 return self.send_json(504, {"error": "Délai dépassé pendant l'énumération des cartes."})
@@ -96,13 +109,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(503, {"error": "arduino-cli non installé."})
         try:
             result = subprocess.run(
-                [cli, "board", "list", "--json"],
+                [cli, "board", "list", "--discovery-timeout", "10s", "--json"],
                 capture_output=True, text=True, timeout=20
             )
-            self.send_json(200 if result.returncode == 0 else 500, {
+            if result.returncode:
+                return self.send_json(500, {
+                    "error": "Arduino CLI n’a pas pu détecter les ports.",
+                    "output": (result.stdout + "\\n" + result.stderr)[-6000:]
+                })
+            try:
+                ports = json.loads(result.stdout)
+            except json.JSONDecodeError:
+                return self.send_json(502, {
+                    "error": "Arduino CLI n’a pas renvoyé un JSON valide pour les ports.",
+                    "output": result.stdout[-6000:]
+                })
+            return self.send_json(200, {
                 "output": result.stdout[-7000:],
                 "error": result.stderr[-2000:],
-                "ports": (json.loads(result.stdout) if result.returncode == 0 else [])
+                "ports": ports
             })
         except subprocess.TimeoutExpired:
             self.send_json(504, {"error": "Délai dépassé pendant la détection des ports."})
