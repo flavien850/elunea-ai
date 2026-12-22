@@ -1,5 +1,6 @@
 'use strict';
-// Migration from the earlier V17.1 cache: elunea-v17-1-progressive-disclosure\nconst CACHE='elunea-v18-minimal-navigation';
+// Migration from the earlier V17.1 cache: elunea-v17-1-progressive-disclosure
+const CACHE='elunea-v18-minimal-navigation';
 const FILES=['./','./index.html','./elunea-v14.css','./elunea-v14.js','./elunea-v14-serial.js','./elunea-v14-voice-camera.js','./elunea-v14-research.js','./elunea-v14-scad-sim.js','./elunea-v14-bindings.js','./elunea-v15.css','./elunea-v15.js','./elunea-v18.css','./elunea-v18.js','./manifest.webmanifest','./favicon.ico','./favicon-32.png','./apple-touch-icon.png','./elunea-icon-192.png','./elunea-icon-512.png','./elunea-mark.svg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('elunea-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
