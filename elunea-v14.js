@@ -484,14 +484,16 @@ async function sendChat() {
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
   if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Votre message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartissez-le en plusieurs messages.`);input.focus();return;}
   if(!user){showView('settings');toast('Connectez-vous avant d’utiliser les IA.');return;}
-  const mode=$('chatMode').value;
+  const requestedMode=$('chatMode').value;
+  const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
+  const mode=autoDeepThinking?'analysis':requestedMode;
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   const fileContext=attached.map(file=>`FICHIER ${file.name}\n${file.content}`).join('\n\n');
   const fullPrompt=prompt || 'Analyse les fichiers joints.';
   addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)});
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
-  setStatus('chatStatus',mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
+  setStatus('chatStatus',autoDeepThinking?'Elunea active automatiquement la réflexion approfondie…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
   const started=Date.now();
   try {
     const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
@@ -534,10 +536,16 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
         : await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history,taskType:'chat'});
       addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel});
     } else if(mode==='analysis') {
-      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',freeOnly:window.eluneaArduinoFreeOnly===true,system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.'+robotPlanSystem,messages:history});
-      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
-      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
-      if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+      const result=await gateway({action:'analysis',providerPreference:autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto'),freeOnly:autoDeepThinking || window.eluneaArduinoFreeOnly===true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.')+robotPlanSystem,messages:history});
+      if(autoDeepThinking) {
+        const unified=result.synthesis || (result.outputs||[]).filter(output=>output.text).map(output=>output.providerLabel+':\n'+output.text).join('\n\n');
+        if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel});
+        else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+      } else {
+        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
+        if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
+        if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+      }
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,5); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
       const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
@@ -552,7 +560,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
-    setStatus('chatStatus','Réponse reçue. Les informations de routage sont affichées sous chaque contribution.');
+    setStatus('chatStatus',autoDeepThinking?'Réponse unifiée reçue après réflexion approfondie multi‑IA.':'Réponse reçue. Les informations de routage sont affichées sous chaque contribution.');
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
