@@ -1,3 +1,15 @@
+# Elunea V31 — compatibilité étendue des cartes
+
+La V31 élargit la compatibilité du firmware Arduino :
+- résolution analogique via A0…A15 et PIN_A0…PIN_A15 (notamment les cœurs Renesas) ;
+- capacités PWM lues depuis le cœur Arduino, y compris les sorties PWM du core RP2040 ;
+- détection générique des broches avec NUM_DIGITAL_PINS ou PINS_COUNT ;
+- commandes et nomenclature acceptant les numéros de broches jusqu'à 255, toujours filtrés par les capacités réellement annoncées ;
+- limite moteur appliquée aussi dans le firmware : ±30 % et arrêt automatique après 2,5 s ;
+- matrice de compilation multi-familles AVR, megaAVR, SAM, Renesas, Mbed, RP2040, ArduinoBLE et ESP32 dans GitHub Actions.
+
+Cela ne garantit pas chaque carte du marché : le cœur doit être Arduino-compatible, installable et compilable avec son FQBN. La documentation détaille les limites et transports.
+  
 # Elunea V29 — Arduino multi-IA, schéma visible et exports
 
 La V29 complète le mode Robotique sans activer de nouveaux fournisseurs payants :
