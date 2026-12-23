@@ -47,8 +47,8 @@
       for(const option of stt.options)option.disabled=option.value==='groq'?!state.groqStt:option.value==='cloudflare'?!state.cloudflareStt:option.value==='elevenlabs'?!state.elevenlabs:false;
       if(stt.value==='groq'&&!state.groqStt){const next=[...stt.options].find(option=>!option.disabled&&option.value!=='elevenlabs');if(next)stt.value=next.value;}
     }
-    const selected=stt?.value||'groq',ready=selected==='groq'?state.groqStt:selected==='cloudflare'?state.cloudflareStt:state.elevenlabs;
-    if($('elevenSttRun'))$('elevenSttRun').disabled=!ready||state.busy||!$('elevenSttFile')?.files?.length;
+    const selected=stt?.value||'groq',sttReady=selected==='groq'?state.groqStt:selected==='cloudflare'?state.cloudflareStt:state.elevenlabs;
+    if($('elevenSttRun'))$('elevenSttRun').disabled=!sttReady||state.busy||!$('elevenSttFile')?.files?.length;
   }
   async function refreshStatus(){
     try{
