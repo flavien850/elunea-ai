@@ -48,7 +48,7 @@ Il vaut mieux ne pas les présenter comme des API gratuites permanentes.
 - **AI Horde Images** : sélectionne AI Horde dans Studio → Image. Aucun secret à ajouter : les tâches sont calculées par des workers bénévoles et peuvent attendre dans une file.
 
 ### Transcription audio gratuite
-- **Gemini multimodal Free** : choisis un modèle couvert par le Free Tier dans AI Studio et ajoute `GEMINI_FREE_CONFIRMED=true` et `GEMINI_MULTIMODAL_CONFIRMED=true` après vérification de son accès audio et de son quota. Tu peux alors joindre le fichier audio dans Parler/Chat et demander une transcription, ou utiliser le panneau Transcription du Studio.
+- **Gemini Transcribe 1** : dans AI Studio, vérifie que le projet est éligible au Free Tier. Ajoute `GEMINI_FREE_CONFIRMED=true`, `GEMINI_MULTIMODAL_CONFIRMED=true` et `GEMINI_FREE_AUDIO_CONFIRMED=true`. Le panneau Studio → Transcription utilise le modèle fixe `gemini-transcribe-1` (entrée et sortie gratuites sur le Free Tier), indépendamment de `GEMINI_MODEL`. Le fichier est téléversé dans Gemini Files, transcrit via l’API Interactions puis supprimé après traitement. Aucun basculement vers un modèle payant ; les quotas et l’éligibilité du projet restent ceux de Google.
 - **Groq Whisper** et **ElevenLabs Scribe** ne sont pas présentés comme gratuits : Groq publie un prix par heure de transcription ; ElevenLabs reste payant et demande une confirmation avant l’appel.
 
 La lecture vocale française du navigateur dans Parler reste l’option gratuite locale. Elle utilise les voix installées sur l’appareil.

@@ -53,7 +53,7 @@ Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur 
 
 - **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, une image toutes les 45 secondes par IP ; le logo Pollinations est intégré au rendu ; disponibilité de service non garantie.
 - **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
-- **Gemini multimodal (audio)** : peut analyser des fichiers audio via le chat lorsque le modèle choisi prend en charge l’audio et que `GEMINI_FREE_CONFIRMED=true` et `GEMINI_MULTIMODAL_CONFIRMED=true` ont été confirmés pour ce compte. La disponibilité dépend du modèle et du quota.
+- **Gemini Transcribe 1 (audio)** : route dédiée fixe `gemini-transcribe-1`, dont l’entrée et la sortie audio sont indiquées gratuites dans le tableau de prix Free Tier de Google. Elunea exige les confirmations `GEMINI_FREE_CONFIRMED=true`, `GEMINI_MULTIMODAL_CONFIRMED=true` et `GEMINI_FREE_AUDIO_CONFIRMED=true`, un projet réellement éligible au Free Tier, un quota disponible et un fichier de 5 Mo maximum. Les fichiers passent par Gemini Files puis sont supprimés après la requête ; les données du Free Tier peuvent être utilisées pour améliorer les produits Google. L’audio n’est pas envoyé aux modèles de chat génériques, afin d’éviter leur tarif audio éventuel.
 
 La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.
 
