@@ -116,7 +116,7 @@ Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil,
 
 ## V35 — prise en main simplifiée
 
-La V35 affiche par défaut une navigation débutant : Chat, cartes Arduino et aperçu. Le bouton « Mode simple / Mode avancé » permet de revenir instantanément à tous les modules sans supprimer de fonction. Une page de démarrage propose trois parcours (discuter, concevoir un montage, ajouter une extension).
+La V35 affiche par défaut une navigation débutant : Chat, cartes Arduino et aperçu. Un guide compact est aussi disponible dès l'écran Parler, qui est l'écran d'arrivée. Le bouton « Mode simple / Mode avancé » permet de revenir instantanément à tous les modules sans supprimer de fonction. Une page de démarrage propose trois parcours (discuter, concevoir un montage, ajouter une extension).
 
 Dans la rubrique Arduino, le guide distingue explicitement trois choses :
 
