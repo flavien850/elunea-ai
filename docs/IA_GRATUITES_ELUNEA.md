@@ -51,11 +51,11 @@ Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur 
 
 ## V43 — capacités gratuites supplémentaires
 
-- **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, environ une requête toutes les 45 secondes par IP, filigrane possible ; disponibilité de service non garantie.
+- **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, une image toutes les 45 secondes par IP ; le logo Pollinations est intégré au rendu ; disponibilité de service non garantie.
 - **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
-- **Groq Whisper (transcription)** : transcription audio multilingue avec le plan Free Developer. L’usage est verrouillé jusqu’à l’ajout de `GROQ_FREE_AUDIO_CONFIRMED=true` dans Supabase Secrets après confirmation que le compte est bien sur le plan gratuit sans facturation à l’usage. Plafond Elunea : 3 transcriptions/jour/utilisateur et 12/jour au total.
+- **Gemini multimodal (audio)** : peut analyser des fichiers audio via le chat lorsque le modèle choisi prend en charge l’audio et que `GEMINI_FREE_CONFIRMED=true` et `GEMINI_MULTIMODAL_CONFIRMED=true` ont été confirmés pour ce compte. La disponibilité dépend du modèle et du quota.
 
 La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.
 
 
-Note de tarification : Cloudflare FLUX.2 Klein et Whisper ne sont pas inclus dans les connecteurs gratuits V43. La documentation Cloudflare affiche un tarif par minute audio pour Whisper et un prix modèle spécifique pour FLUX ; ils restent exclus de la sélection gratuite tant que le coût nul n’est pas officiellement confirmé.
+Note de tarification : Cloudflare FLUX.2 Klein et Whisper ainsi que Groq Whisper ne sont pas inclus dans les connecteurs gratuits V43. Les documentations fournisseurs affichent des tarifs propres pour ces usages ; ils restent exclus de la sélection gratuite.

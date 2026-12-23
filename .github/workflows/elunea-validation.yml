@@ -129,14 +129,14 @@ jobs:
           if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
               raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          for item in ("aihordeImageCreate", "aihordeImageTask", "groqTranscribe",
-                       'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="groq_stt"'):
+          for item in ("aihordeImageCreate", "aihordeImageTask", "geminiTranscribe",
+                       'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="gemini_stt"'):
               if item not in gateway:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
           if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
               raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
-          if "GROQ_FREE_AUDIO_CONFIRMED" not in gateway or "GROQ_FREE_AUDIO_CONFIRMED" not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
-              raise SystemExit("Groq Whisper requires a separate explicit Free Developer account confirmation")
+          if "GEMINI_MULTIMODAL_CONFIRMED" not in gateway or "GEMINI_MULTIMODAL_CONFIRMED" not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
+              raise SystemExit("Gemini audio transcription must require its explicit multimodal Free Tier confirmation")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",
