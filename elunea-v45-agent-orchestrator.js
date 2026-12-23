@@ -39,35 +39,70 @@ function stopMonitor(){if(state.timer)clearInterval(state.timer);state.timer=nul
 function bindArduino(){$('v45Tasks').onclick=function(e){var btn=e.target.closest('[data-task]');if(!btn)return;var t=tasks.find(function(x){return x.id===btn.dataset.task;});if(!t)return;state.task=t.id;document.querySelectorAll('[data-task]').forEach(function(x){x.setAttribute('aria-pressed',String(x===btn));});$('v45TaskInfo').textContent=t.title+' — '+t.desc;$('arduinoAiBrief').value=t.prompt;renderModules(t.mods);};$('v45AddModules').onclick=function(){try{$('v45ArduinoStatus').textContent=addModules(selectedModules())+' extension(s) ajoutée(s). Affecte les broches et vérifie tensions/courants dans V34.';}catch(e){$('v45ArduinoStatus').textContent=e.message;}};$('v45Design').onclick=function(){try{designArduino();}catch(e){$('v45ArduinoStatus').textContent=e.message;}};$('v45CamStart').onclick=function(){if($('v14CameraStart'))$('v14CameraStart').click();};$('v45CamStop').onclick=function(){stopMonitor();if($('v14CameraStop'))$('v14CameraStop').click();$('v45VisionStatus').textContent='Caméra arrêtée.';};$('v45Vision').onclick=function(){analyzeVision(false).catch(function(e){$('v45VisionStatus').textContent=e.message;});};$('v45Stop').onclick=async function(){try{if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Aucune carte connectée.');if(!confirm('Envoyer STOP à la carte maintenant ?'))return;if(window.eluneaLiveControl&&window.eluneaLiveControl.stop)await window.eluneaLiveControl.stop();else await window.eluneaHardware.stop();$('v45VisionStatus').textContent='STOP transmis. Vérifie aussi l’arrêt d’urgence matériel.';}catch(e){$('v45VisionStatus').textContent=e.message;}};$('v45Monitor').onchange=function(){if(!$('v45Monitor').checked)return stopMonitor();if(!$('v14Camera')||!$('v14Camera').srcObject){$('v45Monitor').checked=false;$('v45VisionStatus').textContent='Active d’abord la caméra.';return;}if(!confirm('Analyser une image toutes les 20 secondes avec les moteurs gratuits ? Cela consomme les quotas. Aucun mouvement physique automatique.'))return stopMonitor();state.timer=setInterval(function(){if(document.visibilityState==='visible'&&!state.vision)analyzeVision(true);},20000);};$('v45RefreshAI').onclick=refreshAI;refreshAI();}
 async function refreshAI(){var root=$('v45AIProviders');if(!root)return;root.textContent='Lecture des fournisseurs…';try{var d=await api()({action:'providers'}),items=[['NVIDIA',d.providers&&d.providers.nvidia],['Cloudflare',d.providers&&d.providers.cloudflare],['Groq',d.providers&&d.providers.groq],['SambaNova',d.providers&&d.providers.sambanova],['Gemini',d.providers&&d.providers.gemini],['Cohere',d.providers&&d.providers.cohere],['OpenRouter Free',d.providers&&d.providers.openrouter],['AI Horde',d.providers&&d.providers.aihorde]];root.replaceChildren();items.forEach(function(x){var card=document.createElement('div');card.className='v45-provider';var name=document.createElement('b'),status=document.createElement('small');name.textContent=x[0];status.textContent=x[1]?'Configuré':'Non configuré / indisponible';card.append(name,status);root.append(card);});(d.providerUsage||[]).filter(function(x){return x.remaining===0;}).forEach(function(x){var card=document.createElement('div');card.className='v45-provider';card.textContent='Quota épuisé aujourd’hui : '+x.provider;root.append(card);});}catch(e){root.textContent='État des moteurs indisponible : '+e.message;}}
 function buildStudio(){var screen=$('screen-atelier');if(!screen||$('v45StudioTools'))return;var panel=document.createElement('section');panel.id='v45StudioTools';panel.className='panel v45-panel';panel.innerHTML='<span class="eyebrow">V45 · STUDIO MULTI‑IA</span><h2>Outils spécialisés et coordinateur</h2><div class="v45-cols"><section><h3>Améliorateur de prompts</h3><p class="v45-note">Une IA gratuite reformule ton prompt selon le domaine ; tu valides avant de l’utiliser.</p><label>Objectif<select id="v45PromptType" class="select-control"><option value="general">Assistant général</option><option value="arduino">Arduino / robotique</option><option value="3d">Modèle 3D</option><option value="research">Recherche</option><option value="file">Gros fichier</option></select></label><textarea id="v45PromptInput" rows="4" placeholder="Colle ton prompt…"></textarea><div class="v45-actions"><button class="btn primary" id="v45Improve" type="button">Améliorer</button><button class="btn secondary" id="v45Apply" type="button">Utiliser ce prompt</button></div><pre id="v45PromptOutput" class="v45-out">Le prompt amélioré apparaîtra ici.</pre></section><section><h3>Recherche Google</h3><p class="v45-note">Ouvre Google dans un nouvel onglet. Cette version ne récupère pas automatiquement les pages dans Elunea.</p><input id="v45Google" class="text-control" maxlength="400" placeholder="Recherche Google…"><div class="v45-actions"><button id="v45GoogleGo" class="btn primary" type="button">Rechercher sur Google</button><button id="v45GoogleChat" class="btn secondary" type="button">Analyser cette requête</button></div></section></div><hr><div class="v45-cols"><section><h3>Analyse de gros documents</h3><p class="v45-note">Extraction locale PDF et texte/code. Limite V45 : 30 Mo et 20 segments. Le texte n’est transmis aux IA qu’après confirmation. PDF scannés sans texte non reconnus.</p><input type="file" id="v45File" accept=".pdf,.txt,.md,.csv,.json,.xml,.log,.ino,.c,.cpp,.h,.js,.ts,.py,.sql,.html,.css,.docx,.xlsx,.pptx,.odt,.ods,.odp"><p id="v45FileInfo" class="v45-note">Aucun document.</p><div class="v45-progress"><i id="v45FileBar"></i></div><div class="v45-actions"><button id="v45FileRun" class="btn primary" type="button" disabled>Analyser le document</button><button id="v45FileStop" class="btn secondary" type="button" disabled>Arrêter</button></div><p id="v45FileStatus" class="v45-status">Extraction locale puis routage gratuit multi‑IA.</p><pre id="v45FileOutput" class="v45-out">Résumé du document…</pre></section><section><h3>Modèles et outils 3D</h3><p class="v45-note">Statut des fournisseurs réellement configurés. Les services 3D facturés ne sont jamais activés automatiquement.</p><button id="v45Refresh3D" class="btn secondary" type="button">Actualiser les moteurs 3D</button><label>Importer pour analyse <input type="file" id="v45ThreeFile" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.3mf"></label><p class="v45-note">Le fichier est chargé dans le visualiseur puis sa capture et ses métadonnées peuvent être envoyées à l’IA.</p><div id="v45ThreeProviders" class="v45-providers">Chargement…</div><div class="v45-actions"><button id="v45Open3D" class="btn primary" type="button">Ouvrir le visualiseur 3D</button><button id="v45Analyze3D" class="btn secondary" type="button">Analyser le modèle chargé</button><button id="v45Improve3D" class="btn secondary" type="button">Améliorer le prompt 3D</button></div><p id="v45ThreeStatus" class="v45-status">Aucun modèle analysé.</p><pre id="v45ThreeOutput" class="v45-out">Résultat 3D…</pre><p class="v45-note">L’IA voit les métadonnées et une capture du visualiseur si accessible ; elle ne prétend pas avoir analysé les polygones ou dimensions sans données géométriques.</p></section></div>';var intro=screen.querySelector('.screen-intro');if(intro)intro.insertAdjacentElement('afterend',panel);else screen.prepend(panel);bindStudio();}
+function loadV45Library(name,url,ready){
+ if(ready())return Promise.resolve();
+ var existing=document.querySelector('script[data-v45-lib="'+name+'"]');
+ if(existing)return new Promise(function(resolve,reject){
+  if(ready())return resolve();
+  existing.addEventListener('load',function(){ready()?resolve():reject(new Error('La bibliothèque '+name+' n’a pas exposé son API.'));},{once:true});
+  existing.addEventListener('error',function(){reject(new Error('Impossible de charger la bibliothèque '+name+'.'));},{once:true});
+ });
+ return new Promise(function(resolve,reject){
+  var script=document.createElement('script');
+  script.async=true;
+  script.dataset.v45Lib=name;
+  script.src=url;
+  script.crossOrigin='anonymous';
+  script.onload=function(){ready()?resolve():reject(new Error('La bibliothèque '+name+' n’a pas exposé son API.'));};
+  script.onerror=function(){reject(new Error('Échec du téléchargement de '+name+'. Vérifie la connexion internet.'));};
+  document.head.appendChild(script);
+ });
+}
 async function extractFile(file){
-var ext=file.name.split('.').pop().toLowerCase();
-if(file.size>30000000)throw new Error('Taille maximale : 30 Mo.');
-if(ext==='pdf'){
- var pdfjs=window.pdfjsLib;
- if(!pdfjs||!pdfjs.getDocument)throw new Error('PDF.js indisponible.');
- pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[];
- for(var i=1;i<=pdf.numPages;i++){var page=await pdf.getPage(i),data=await page.getTextContent();pages.push('[Page '+i+'] '+data.items.map(function(x){return x.str||'';}).join(' '));}
- return pages.join('\n');
-}
-if(['docx','xlsx','pptx','odt','ods','odp'].indexOf(ext)>=0){
- if(!window.JSZip)throw new Error('JSZip indisponible.');
- var zip=await window.JSZip.loadAsync(file),paths=Object.keys(zip.files).filter(function(n){return !zip.files[n].dir;}),wanted=[];
- if(ext==='docx')wanted=paths.filter(function(n){return n==='word/document.xml'||/^word\/(header|footer)\d*\.xml$/.test(n);});
- else if(ext==='pptx')wanted=paths.filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort();
- else if(ext==='xlsx')wanted=paths.filter(function(n){return n==='xl/sharedStrings.xml'||/^xl\/worksheets\/sheet\d+\.xml$/.test(n);}).sort();
- else wanted=paths.filter(function(n){return n==='content.xml';});
- var result=[];
- for(var j=0;j<wanted.slice(0,120).length;j++){
-  var name=wanted[j],xml=await zip.file(name).async('string'),doc=new DOMParser().parseFromString(xml,'application/xml');
-  if(doc.querySelector('parsererror'))continue;
-  var values=Array.from(doc.getElementsByTagName('*')).filter(function(n){return ['t','p','v'].indexOf(n.localName)>=0;}).map(function(n){return (n.textContent||'').trim();}).filter(Boolean);
-  if(values.length)result.push('['+name+']\n'+values.join(' '));
+ var ext=file.name.split('.').pop().toLowerCase();
+ if(file.size>30000000)throw new Error('Taille maximale : 30 Mo.');
+ if(ext==='pdf'){
+  await loadV45Library('pdfjs','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return !!(window.pdfjsLib&&window.pdfjsLib.getDocument);});
+  var pdfjs=window.pdfjsLib;
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[];
+  for(var i=1;i<=pdf.numPages;i++){var page=await pdf.getPage(i),data=await page.getTextContent();pages.push('[Page '+i+'] '+data.items.map(function(x){return x.str||'';}).join(' '));}
+  return pages.join('\n');
  }
- return result.join('\n\n');
-}
-if(['txt','md','csv','json','xml','log','ino','c','cpp','h','js','ts','py','sql','html','css'].indexOf(ext)>=0||file.type.indexOf('text/')===0)return await file.text();
-throw new Error('Format non pris en charge dans ce parcours.');
+ if(['docx','xlsx','pptx','odt','ods','odp'].indexOf(ext)>=0){
+  await loadV45Library('jszip','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return !!window.JSZip;});
+  var zip=await window.JSZip.loadAsync(file),paths=Object.keys(zip.files).filter(function(n){return !zip.files[n].dir;});
+  if(paths.length>1200)throw new Error('Archive contenant trop de fichiers internes ; refuse par sécurité.');
+  var uncompressed=0;
+  paths.forEach(function(n){var meta=zip.files[n]._data;if(meta&&Number.isFinite(meta.uncompressedSize))uncompressed+=meta.uncompressedSize;});
+  if(uncompressed>120000000)throw new Error('Archive décompressée trop volumineuse (limite 120 Mo).');
+  var output=[];
+  if(ext==='xlsx'){
+   var shared=[],sharedFile=zip.file('xl/sharedStrings.xml');
+   if(sharedFile){var sharedDoc=new DOMParser().parseFromString(await sharedFile.async('string'),'application/xml');shared=Array.from(sharedDoc.getElementsByTagName('*')).filter(function(n){return n.localName==='si';}).map(function(si){return Array.from(si.getElementsByTagName('*')).filter(function(n){return n.localName==='t';}).map(function(n){return n.textContent||'';}).join('');});}
+   var sheets=paths.filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n);}).sort();
+   for(var si=0;si<sheets.slice(0,100).length;si++){
+    var sheetName=sheets[si],sheetDoc=new DOMParser().parseFromString(await zip.file(sheetName).async('string'),'application/xml');
+    var rows=Array.from(sheetDoc.getElementsByTagName('*')).filter(function(n){return n.localName==='row';}),lines=[];
+    rows.forEach(function(row){var cells=Array.from(row.getElementsByTagName('*')).filter(function(n){return n.localName==='c';}),values=[];cells.forEach(function(cell){var v=Array.from(cell.getElementsByTagName('*')).find(function(n){return n.localName==='v';}),value=v?(v.textContent||''):'';if(cell.getAttribute('t')==='s')value=shared[Number(value)]||value;else if(cell.getAttribute('t')==='inlineStr')value=Array.from(cell.getElementsByTagName('*')).filter(function(n){return n.localName==='t';}).map(function(n){return n.textContent||'';}).join('');if(value!=='')values.push((cell.getAttribute('r')||'')+': '+value);});if(values.length)lines.push(values.join(' | '));});
+    if(lines.length)output.push('['+sheetName+']\n'+lines.join('\n'));
+   }
+  }else{
+   var wanted=ext==='docx'?paths.filter(function(n){return n==='word/document.xml'||/^word\/(header|footer)\d*\.xml$/.test(n);}).sort():ext==='pptx'?paths.filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort():paths.filter(function(n){return n==='content.xml';});
+   for(var j=0;j<wanted.slice(0,120).length;j++){
+    var name=wanted[j],doc=new DOMParser().parseFromString(await zip.file(name).async('string'),'application/xml');
+    if(doc.querySelector('parsererror'))continue;
+    var tags=Array.from(doc.getElementsByTagName('*')),values=[];
+    if(ext==='docx'||ext==='pptx')values=tags.filter(function(n){return n.localName==='t';}).map(function(n){return (n.textContent||'').trim();}).filter(Boolean);
+    else values=tags.filter(function(n){return (n.localName==='p'||n.localName==='h')&&String(n.namespaceURI||'').indexOf('opendocument:xmlns:text')>=0;}).map(function(n){return (n.textContent||'').trim();}).filter(Boolean);
+    if(values.length)output.push('['+name+']\n'+values.join(' '));
+   }
+  }
+  if(!output.length)throw new Error('Aucun texte extractible dans ce document.');
+  return output.join('\n\n');
+ }
+ if(['txt','md','csv','json','xml','log','ino','c','cpp','h','js','ts','py','sql','html','css'].indexOf(ext)>=0||file.type.indexOf('text/')===0)return await file.text();
+ throw new Error('Format non pris en charge dans ce parcours.');
 }
 function splitChunks(text){var out=[],offset=0,size=11500;while(offset<text.length&&out.length<20){var end=Math.min(text.length,offset+size);if(end<text.length){var boundary=Math.max(text.lastIndexOf('\n\n',end),text.lastIndexOf('\n',end));if(boundary>offset+size*.55)end=boundary;}out.push(text.slice(offset,end).trim());offset=end;}return out.filter(Boolean);}
 async function analyzeFile(){if(state.fileBusy)return;var file=$('v45File').files[0];if(!file)return;state.fileBusy=true;state.stopFile=false;$('v45FileRun').disabled=true;$('v45FileStop').disabled=false;try{$('v45FileStatus').textContent='Extraction locale…';var text=await extractFile(file);if(!text.trim())throw new Error('Aucun texte extrait ; le PDF peut être un scan image.');var parts=splitChunks(text);if(!parts.length||text.length>parts.length*11500)throw new Error('Document au-delà de la limite V45 : divise-le en plusieurs fichiers.');if(!confirm('Analyser '+file.name+' : '+parts.length+' segments. Le texte extrait sera envoyé aux IA gratuites configurées. Continuer ?'))return;var summaries=[];for(var i=0;i<parts.length;i++){if(state.stopFile)break;$('v45FileStatus').textContent='Analyse du segment '+(i+1)+'/'+parts.length+'…';$('v45FileBar').style.width=Math.round(i/parts.length*100)+'%';var result=await api()({action:'chat',providerPreference:'auto',freeOnly:true,system:'Résume fidèlement ce segment en français. Préserve chiffres, dates, noms, étapes et limites. N’invente rien.',messages:[{role:'user',content:'Fichier '+file.name+' · segment '+(i+1)+'/'+parts.length+'\n\n'+parts[i]}]});summaries.push('Segment '+(i+1)+' · '+(result.providerLabel||result.provider)+'\n'+(result.text||'Aucun résultat'));$('v45FileBar').style.width=Math.round((i+1)/parts.length*100)+'%';}if(state.stopFile){$('v45FileStatus').textContent='Analyse interrompue : '+summaries.length+' segment(s).';return;}$('v45FileStatus').textContent='Synthèse transversale…';var final=await api()({action:'analysis',providerPreference:'auto',freeOnly:true,system:'Tu es le coordinateur documentaire d’Elunea. Fais une synthèse unique : résumé, informations clés, chiffres/dates, décisions, tâches, risques, ambiguïtés et contradictions. N’invente rien.',messages:[{role:'user',content:'Document '+file.name+'\n\n'+summaries.join('\n\n')}]});$('v45FileOutput').textContent=final.synthesis||(final.outputs||[]).filter(function(x){return x.text;}).map(function(x){return x.text;}).join('\n\n')||summaries.join('\n\n');$('v45FileStatus').textContent='Analyse terminée : '+summaries.length+'/'+parts.length+' segments.';}catch(e){$('v45FileStatus').textContent='Erreur : '+e.message;}finally{state.fileBusy=false;$('v45FileRun').disabled=!$('v45File').files.length;$('v45FileStop').disabled=true;}}
