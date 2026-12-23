@@ -25,12 +25,17 @@ function v14HandleIncomingLine(line) {
     const packet = JSON.parse(line);
     if (packet && packet.type === "hello" && packet.protocol === "ELUNEA/2") {
       v14BoardCaps = packet;
-      const pins = Number.isFinite(packet.digitalPinCount) ? packet.digitalPinCount + " broches numériques" : "brochage fourni par le core";
-      const analog = Number.isFinite(packet.analogChannels) ? " · " + packet.analogChannels + " canaux analogiques" : "";
+      window.dispatchEvent(new CustomEvent("elunea:device-capabilities", {detail: packet}));
+      const digital = Array.isArray(packet.digitalPins) ? packet.digitalPins.length : null;
+      const pwm = Array.isArray(packet.pwmPins) ? packet.pwmPins.length : null;
+      const analogCount = Array.isArray(packet.analogPins) ? packet.analogPins.length : null;
+      const pins = digital !== null ? digital + " broches de sortie" : (Number.isFinite(packet.digitalPinCount) ? packet.digitalPinCount + " broches numériques" : "brochage fourni par le core");
+      const analog = analogCount !== null ? " · " + analogCount + " entrées analogiques" : (Number.isFinite(packet.analogChannels) ? " · " + packet.analogChannels + " canaux analogiques" : "");
+      const pwmInfo = pwm !== null ? " · " + pwm + " sorties PWM" : "";
       const info = document.getElementById("v14BoardInfo");
       if (info) info.textContent = (packet.board || "Carte Arduino compatible") +
         " · Architecture " + (packet.architecture || "Arduino API") +
-        " · " + pins + analog + " · " + ((packet.transports || []).join(", ") || "USB/UART");
+        " · " + pins + analog + pwmInfo + " · " + ((packet.transports || []).join(", ") || "USB/UART");
       v14Log("Carte détectée : " + (packet.board || "Arduino compatible") +
         " · architecture : " + (packet.architecture || "non annoncée") +
         " · transports : " + ((packet.transports || []).join(", ") || "non annoncés"));
@@ -59,6 +64,9 @@ function v14UpdateStatus() {
   const ble = navigator.bluetooth ? "BLE disponible" : "BLE indisponible dans ce navigateur";
   const board = v14BoardCaps && v14BoardCaps.board ? " Carte : " + v14BoardCaps.board + "." : "";
   status.textContent = active + " " + usb + " · " + ble + "." + board;
+  window.dispatchEvent(new CustomEvent("elunea:device-status", {
+    detail: {connected: !!(v14SerialWriter || v14BleRx), capabilities: v14BoardCaps}
+  }));
 }
 
 function v14InstallBleControls() {
@@ -408,7 +416,23 @@ async function v14Sensor(analog) {
     "Lecture demandée pour " + input + ". Résultat attendu dans la console.";
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+window.eluneaHardware = {
+  isConnected: () => !!(v14SerialWriter || v14BleRx),
+  getCapabilities: () => v14BoardCaps ? JSON.parse(JSON.stringify(v14BoardCaps)) : null,
+  write: async line => {
+    if (!(v14SerialWriter || v14BleRx)) throw new Error("Connecte d’abord la carte en USB ou Bluetooth LE.");
+    const value = String(line || "");
+    if (!/^(?:STOP|PING|CAPS|PIN:\\d{1,2}:[01]|PWM:\\d{1,2}:\\d{1,3}|SERVO:\\d{1,2}:\\d{1,3}|MOTOR:\\d{1,2}:\\d{1,2}:-?\\d{1,3}|STEPPER:\\d{1,2}:\\d{1,2}:\\d{1,3}:-?1:\\d{3,4}|READ:\\d{1,2}|ADC:(?:A\\d{1,2}|\\d{1,2}))$/.test(value)) {
+      throw new Error("Format de commande matériel non autorisé.");
+    }
+    await v14Write(value);
+  },
+  stop: async () => {
+    if (!(v14SerialWriter || v14BleRx)) throw new Error("Aucune carte connectée.");
+    await v14Write("STOP");
+  }
+};
+\nwindow.addEventListener("DOMContentLoaded", () => {
   const bind = (id, fn) => {
     const element = document.getElementById(id);
     if (element) element.addEventListener("click", () => Promise.resolve(fn()).catch(error => toast(error.message)));
