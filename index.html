@@ -255,8 +255,8 @@
             <p class="tiny-note" id="elevenTtsStatus">Voix non configurée.</p>
           </article>
           <article class="panel">
-            <h3>Transcription audio</h3><p class="tiny-note">Gemini multimodal Free peut transcrire un fichier audio si le modèle choisi et son quota gratuit le permettent. ElevenLabs Scribe est payant. Limite Elunea : 5 Mo.</p>
-            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="gemini">Gemini multimodal · Free confirmé</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
+            <h3>Transcription audio</h3><p class="tiny-note">Gemini Transcribe 1 utilise un modèle dédié à la transcription audio. Il nécessite un projet Google réellement éligible au Free Tier et les confirmations Supabase indiquées dans le guide. Aucun modèle de chat générique ni repli payant. Limite Elunea : 5 Mo. Les données Free Tier peuvent être utilisées par Google pour améliorer ses produits.</p>
+            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="gemini">Gemini Transcribe 1 · Free Tier</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
             <input id="elevenSttFile" type="file" accept="audio/*,video/*">
             <button type="button" class="btn secondary" id="elevenSttRun" disabled>Transcrire le fichier</button>
             <textarea id="elevenSttText" class="large-textarea" rows="4" readonly placeholder="La transcription apparaîtra ici…"></textarea>
