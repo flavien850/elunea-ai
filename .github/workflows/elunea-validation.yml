@@ -171,6 +171,40 @@ jobs:
             firmware/universal_robot
           test -n "$(find "$RUNNER_TEMP/elunea-uno-build" -type f -print -quit)"
 
+      - name: Set up Node for beginner sketch generation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate and compile all five beginner sketches
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          global.document = { readyState: "loading", addEventListener() {} };
+          global.window = { addEventListener() {} };
+          require("./elunea-v37-easy-arduino.js");
+          const api = window.eluneaV37ArduinoWizard;
+          const examples = {
+            led: { led: "13" },
+            button: { button: "2", led: "13" },
+            distance: { trig: "9", echo: "10" },
+            potentiometer: { analog: "A0" },
+            buzzer: { buzzer: "8" }
+          };
+          for (const id of api.recipes) {
+            const folder = path.join(process.env.RUNNER_TEMP, "elunea-v37-" + id);
+            fs.mkdirSync(folder, { recursive: true });
+            fs.writeFileSync(path.join(folder, id + ".ino"),
+              api.buildSketch(id, examples[id], "Arduino Uno"));
+          }
+          NODE
+          for sketch in "$RUNNER_TEMP"/elunea-v37-*; do
+            echo "=== Compile beginner sketch: $sketch ==="
+            arduino-cli compile --fqbn arduino:avr:uno "$sketch"
+          done
+
   firmware-samd-ble-test:
     name: Compile BLE firmware for Arduino Nano 33 IoT
     runs-on: ubuntu-latest
