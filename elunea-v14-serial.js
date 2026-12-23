@@ -450,6 +450,14 @@ function v28ValidateHardwareLine(line) {
   if(values[0]==='STEPPER'&&values.length===6&&pinOk(values[1])&&pinOk(values[2])&&values[1]!==values[2]&&integer(values[3],1,400)&&integer(values[4],-1,1)&&[-1,1].includes(Number(values[4]))&&integer(values[5],800,3000)&&supported('STEPPER')&&digital(values[1])&&digital(values[2]))return;
   if(values[0]==='READ'&&values.length===2&&pinOk(values[1])&&supported('READ')&&digital(values[1]))return;
   if(values[0]==='ADC'&&values.length===2&&supported('ADC')&&analog(values[1]))return;
+  if(line==='STREAM:OFF'&&supported('STREAM'))return;
+  if(values[0]==='STREAM'&&values.length===4&&supported('STREAM')&&
+     integer(values[3],50,2000)&&
+     ((values[2]==='D'&&digital(values[1]))||(values[2]==='A'&&analog(values[1]))))return;
+  if(values[0]==='STEPPER_V'&&values.length===4&&
+     pinOk(values[1])&&pinOk(values[2])&&values[1]!==values[2]&&
+     integer(values[3],-200,200)&&supported('STEPPER_V')&&
+     digital(values[1])&&digital(values[2]))return;
   throw new Error('Commande refusée : paramètres ou broches non pris en charge par le firmware de cette carte.');
 }
 window.eluneaHardware = {
@@ -460,6 +468,24 @@ window.eluneaHardware = {
     const value = String(line || '').trim();
     v28ValidateHardwareLine(value);
     await v14Write(value);
+  },
+  streamSensor: async (pin, mode, intervalMs = 100) => {
+    const source = String(mode || '').toUpperCase();
+    const line = "STREAM:" + Number(pin) + ":" + source + ":" + Number(intervalMs);
+    if (!(v14SerialWriter || v14BleRx)) throw new Error("Aucune carte connectée.");
+    v28ValidateHardwareLine(line);
+    await v14Write(line);
+  },
+  stopSensorStream: async () => {
+    if (!(v14SerialWriter || v14BleRx)) throw new Error("Aucune carte connectée.");
+    v28ValidateHardwareLine("STREAM:OFF");
+    await v14Write("STREAM:OFF");
+  },
+  setStepperVelocity: async (stepPin, dirPin, speed) => {
+    const line = "STEPPER_V:" + Number(stepPin) + ":" + Number(dirPin) + ":" + Number(speed);
+    if (!(v14SerialWriter || v14BleRx)) throw new Error("Aucune carte connectée.");
+    v28ValidateHardwareLine(line);
+    await v14Write(line);
   },
   stop: async () => {
     if (!(v14SerialWriter || v14BleRx)) throw new Error("Aucune carte connectée.");

@@ -127,6 +127,20 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
  const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
+const FREE_ONLY_PROVIDER_IDS = new Set(["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"]);
+function selectedCandidates(c:Record<string,any>,task:string,body:any){
+ const preference=String(body.providerPreference||"auto");
+ const visionOnly=(ids:string[])=>task==="vision"
+  ?ids.filter(id=>id==="nvidia"||(id==="gemini"&&!!c.gemini?.multimodal))
+  :ids;
+ if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
+  return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
+ }
+ if(preference!=="auto"){
+  return visionOnly(candidates(c,task,preference,true));
+ }
+ return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
+}
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
@@ -201,36 +215,41 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
  if(!text)throw new Error("Réponse vide de "+id+".");
  return {provider:id,providerLabel:META[id].name,model:data?.model||body.model||"Modèle AI Horde dynamique",text};
 }
+async function callWithFallback(ids:string[],userId:string,messages:any[],system:string,task:string){
+ const errors:string[]=[];
+ for(const id of ids){try{return await call(id,userId,messages,system,task);}catch(e){errors.push((META[id]?.name||id)+": "+(e as Error).message);}}
+ throw new Error("Aucun moteur disponible après bascule : "+errors.join(" | "));
+}
 async function chat(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
  if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
- const ids=candidates(c,task,preference,true);
+ const ids=selectedCandidates(c,task,{...body,providerPreference:preference});
  for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
 async function analysis(userId:string,body:any){
- const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=candidates(c,task,body.providerPreference||"auto",true);
+ const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
  const outputs=await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.", "analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
  const ok=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
  let synthesis="",synthesisProvider="",synthesisModel="";
- const chosen=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":ok[0].provider);
- try{const r=await call(chosen,userId,[{role:"user",content:ok.map((x:any)=>x.providerLabel+" :\n"+x.text).join("\n\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
+ const synthesisIds=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":ok[0].provider)];
+ try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:ok.map((x:any)=>x.providerLabel+" :\n"+x.text).join("\n\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
  return {outputs,synthesis,synthesisProvider,synthesisModel};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=candidates(c,classify(messages),body.providerPreference||"auto",true),agents=(body.team||[]).slice(0,5);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,5);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
- const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const id=ids[i%ids.length];try{return {...await call(id,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:id,roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
- let synthesis="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){try{const id=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider);synthesis=(await call(id,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast")).text;}catch{}}}
+ const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
+ let synthesis="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider)];try{synthesis=(await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast")).text;}catch{}}}
  return {outputs,synthesis};
 }
 async function pingpong(userId:string,body:any){
  const agents=(body.participants||[]).slice(0,4);if(agents.length<2)throw new Error("Le débat nécessite deux rôles.");
- const c=config(),ids=candidates(c,classify(clean(body.messages||[])),body.providerPreference||"auto",true),messages=clean(body.messages||[]);if(!ids.length)throw new Error("Aucun moteur IA disponible.");
+ const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),messages=clean(body.messages||[]);if(!ids.length)throw new Error("Aucun moteur IA disponible.");
  const turns:any[]=[];let prior="";
- for(let round=1;round<=Math.min(5,Math.max(2,Number(body.rounds)||2));round++){for(let i=0;i<agents.length;i++){const id=ids[(round+i)%ids.length];try{const r=await call(id,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:id,roleName:agents[i].roleName,round,error:(e as Error).message});}}}
- let synthesis="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){try{const id=body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider);synthesis=(await call(id,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast")).text;}catch{}}
+ for(let round=1;round<=Math.min(5,Math.max(2,Number(body.rounds)||2));round++){for(let i=0;i<agents.length;i++){const start=(round+i)%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{const r=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}}}
+ let synthesis="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){const order=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider)];try{synthesis=(await callWithFallback(order,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast")).text;}catch{}}
  return {turns,synthesis};
 }
 
