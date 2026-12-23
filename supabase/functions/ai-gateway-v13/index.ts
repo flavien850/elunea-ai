@@ -339,8 +339,8 @@ async function aihordeImageCreate(userId:string,body:any){
  const catalogResponse=await fetch("https://aihorde.net/api/v2/status/models?type=image",{signal:AbortSignal.timeout(20000)});
  if(!catalogResponse.ok)throw new Error("AI Horde : catalogue d'images indisponible (HTTP "+catalogResponse.status+").");
  const catalog=await catalogResponse.json();
- const models=(Array.isArray(catalog)?catalog:[]).filter((model:any)=>Number(model?.count||0)>0&&String(model?.name||"").trim())
-  .sort((a:any,b:any)=>Number(b.count||0)-Number(a.count||0)||Number(a.eta||0)-Number(b.eta||0));
+ const models=(Array.isArray(catalog)?catalog:[]).filter((model:any)=>Number(model?.count||0)>0&&Number(model?.eta||0)<=300&&String(model?.name||"").trim()&&!/(?:nsfw|hentai|yiff|porn|adult|uncensored)/i.test(String(model?.name||"")))
+  .sort((a:any,b:any)=>Number(a.eta||0)-Number(b.eta||0)||Number(b.count||0)-Number(a.count||0));
  if(!models.length)throw new Error("AI Horde : aucun worker image n'est disponible maintenant. Réessaie plus tard.");
  await reserve(userId,"aihorde");
  const response=await fetch("https://aihorde.net/api/v2/generate/async",{method:"POST",headers:{"apikey":"0000000000","Client-Agent":"Elunea:43.0:https://flavien850.github.io/elunea-ai/","Content-Type":"application/json"},body:JSON.stringify({

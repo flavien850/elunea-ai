@@ -108,7 +108,7 @@
         const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=768&height=768&model=sana';
         showResult('image',url,'Pollinations Classic','Sana · 768×768','sans clé');
         $('mediaResultNote').textContent='Sans clé ni compte. Limite d’environ 45 secondes par adresse IP ; filigrane possible. La disponibilité dépend du service.';
-        $('mediaImageResult').onerror=()=>{$('mediaGenerationProgress').textContent='Pollinations ne peut pas fournir l’image maintenant. Attends 45 secondes et réessaie.';};
+        $('mediaImageResult').onerror=()=>{try{localStorage.removeItem(key);}catch(_){} $('mediaGenerationProgress').textContent='Pollinations est momentanément indisponible (erreur de chargement). Tu peux choisir AI Horde comme autre moteur gratuit, ou réessayer plus tard.';};
         $('mediaGenerationProgress').textContent='Image demandée. Pollinations peut mettre quelques secondes à répondre.';
       }catch(error){$('mediaGenerationProgress').textContent='Pollinations : '+(error?.message||'erreur inconnue');}
       finally{setBusy(false);}
