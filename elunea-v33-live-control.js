@@ -149,7 +149,7 @@
       '<p id="v33LiveStatus" class="tiny-note" role="status">Connecte la carte en USB ou Bluetooth LE pour activer le contrôle direct.</p>',
       '<p id="v33LiveReply" class="tiny-note" aria-live="polite">Aucune réponse récente de la carte.</p>',
       '</div>',
-      '<div class="v33-live-actions">',
+      '<div class="v33-live-actions button-row">',
       '<button type="button" class="btn primary" id="v33RunPlan" disabled>Exécuter les actions IA validées</button>',
       '<button type="button" class="btn danger" id="v33StopPlan" disabled>■ STOP / annuler la séquence</button>',
       '</div>'
