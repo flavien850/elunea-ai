@@ -101,6 +101,205 @@ async function analyzeVision(periodic){if(state.vision)return;state.vision=true;
 function stopMonitor(){if(state.timer)clearInterval(state.timer);state.timer=null;if($('v45Monitor'))$('v45Monitor').checked=false;}
 function bindArduino(){$('v45Tasks').onclick=function(e){var btn=e.target.closest('[data-task]');if(!btn)return;var t=tasks.find(function(x){return x.id===btn.dataset.task;});if(!t)return;state.task=t.id;document.querySelectorAll('[data-task]').forEach(function(x){x.setAttribute('aria-pressed',String(x===btn));});$('v45TaskInfo').textContent=t.title+' — '+t.desc;$('arduinoAiBrief').value=t.prompt;renderModules(t.mods);};$('v45AddModules').onclick=function(){try{$('v45ArduinoStatus').textContent=addModules(selectedModules())+' extension(s) ajoutée(s). Affecte les broches et vérifie tensions/courants dans V34.';}catch(e){$('v45ArduinoStatus').textContent=e.message;}};$('v45Design').onclick=function(){try{designArduino();}catch(e){$('v45ArduinoStatus').textContent=e.message;}};$('v45CamStart').onclick=function(){if($('v14CameraStart'))$('v14CameraStart').click();};$('v45CamStop').onclick=function(){stopMonitor();if($('v14CameraStop'))$('v14CameraStop').click();$('v45VisionStatus').textContent='Caméra arrêtée.';};$('v45Vision').onclick=function(){analyzeVision(false).catch(function(e){$('v45VisionStatus').textContent=e.message;});};$('v45Stop').onclick=async function(){try{if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Aucune carte connectée.');if(!confirm('Envoyer STOP à la carte maintenant ?'))return;if(window.eluneaLiveControl&&window.eluneaLiveControl.stop)await window.eluneaLiveControl.stop();else await window.eluneaHardware.stop();$('v45VisionStatus').textContent='STOP transmis. Vérifie aussi l’arrêt d’urgence matériel.';}catch(e){$('v45VisionStatus').textContent=e.message;}};$('v45Monitor').onchange=function(){if(!$('v45Monitor').checked)return stopMonitor();if(!$('v14Camera')||!$('v14Camera').srcObject){$('v45Monitor').checked=false;$('v45VisionStatus').textContent='Active d’abord la caméra.';return;}if(!confirm('Analyser une image toutes les 20 secondes avec les moteurs gratuits ? Cela consomme les quotas. Aucun mouvement physique automatique.'))return stopMonitor();state.timer=setInterval(function(){if(document.visibilityState==='visible'&&!state.vision)analyzeVision(true);},20000);};$('v45RefreshAI').onclick=refreshAI;refreshAI();}
 async function refreshAI(){var root=$('v45AIProviders');if(!root)return;root.textContent='Lecture des fournisseurs…';try{var d=await api()({action:'providers'}),items=[['NVIDIA',d.providers&&d.providers.nvidia],['Cloudflare',d.providers&&d.providers.cloudflare],['Groq',d.providers&&d.providers.groq],['SambaNova',d.providers&&d.providers.sambanova],['Gemini',d.providers&&d.providers.gemini],['Cohere',d.providers&&d.providers.cohere],['OpenRouter Free',d.providers&&d.providers.openrouter],['AI Horde',d.providers&&d.providers.aihorde]];root.replaceChildren();items.forEach(function(x){var card=document.createElement('div');card.className='v45-provider';var name=document.createElement('b'),status=document.createElement('small');name.textContent=x[0];status.textContent=x[1]?'Configuré':'Non configuré / indisponible';card.append(name,status);root.append(card);});(d.providerUsage||[]).filter(function(x){return x.remaining===0;}).forEach(function(x){var card=document.createElement('div');card.className='v45-provider';card.textContent='Quota épuisé aujourd’hui : '+x.provider;root.append(card);});}catch(e){root.textContent='État des moteurs indisponible : '+e.message;}}
+
+function optionList(select,items,selected){
+ if(!select)return;select.replaceChildren();
+ items.forEach(function(item){var option=document.createElement('option');option.value=String(item.value);option.textContent=String(item.label);select.append(option);});
+ if(selected!==undefined&&items.some(function(x){return String(x.value)===String(selected);}))select.value=String(selected);
+}
+function capabilities(){return board().caps||null;}
+function pinRows(caps){
+ var digital=(caps&&Array.isArray(caps.digitalPins)?caps.digitalPins:[]).map(function(pin){return {value:Number(pin),label:'D'+pin};});
+ var pwm=(caps&&Array.isArray(caps.pwmPins)?caps.pwmPins:[]).map(function(pin){return {value:Number(pin),label:'D'+pin};});
+ var analog=(caps&&Array.isArray(caps.analogPins)?caps.analogPins:[]).map(function(item){return typeof item==='object'?{value:Number(item.pin),label:'A'+item.channel+' · D'+item.pin}:{value:Number(item),label:'A'+item};});
+ return {digital:digital,pwm:pwm,analog:analog};
+}
+function updateTelemetryPins(){
+ var caps=capabilities(),pins=pinRows(caps),mode=$('v45TelemetryMode')&&$('v45TelemetryMode').value||'A',items=mode==='A'?pins.analog:pins.digital;
+ optionList($('v45TelemetryPin'),items,items.length?items[0].value:undefined);
+ if(!items.length&&$('v45TelemetryStatus'))$('v45TelemetryStatus').textContent=mode==='A'?'Aucune entrée analogique annoncée par cette carte.':'Aucune broche numérique annoncée par cette carte.';
+}
+function updateHardwareOptions(){
+ var caps=capabilities(),connected=!!(window.eluneaHardware&&window.eluneaHardware.isConnected()),pins=pinRows(caps);
+ optionList($('v45RuleStep'),pins.digital);
+ optionList($('v45RuleDir'),pins.digital,pins.digital.length>1?pins.digital[1].value:undefined);
+ optionList($('v45LeftPwm'),pins.pwm);optionList($('v45RightPwm'),pins.pwm,pins.pwm.length>1?pins.pwm[1].value:undefined);
+ optionList($('v45LeftDir'),pins.digital);optionList($('v45RightDir'),pins.digital,pins.digital.length>1?pins.digital[1].value:undefined);
+ updateTelemetryPins();
+ var status=$('v45BoardStatus');
+ if(status)status.textContent=connected&&caps?'Connectée : '+(caps.board||board().name)+' · '+pins.digital.length+' broches numériques · '+pins.pwm.length+' PWM · '+pins.analog.length+' analogiques.':'Choisis le modèle puis connecte la carte en USB ou Bluetooth LE pour lire ses vraies capacités.';
+ var driveStatus=$('v45DriveStatus');
+ if(driveStatus)driveStatus.textContent=connected&&caps&&(caps.commands||[]).indexOf('MOTOR')>=0?'Carte prête. Sélectionne les broches PWM/DIR correspondant à tes deux drivers.':'Connecte une carte ELUNEA/2 qui annonce la commande MOTOR.';
+}
+function drawTelemetry(){
+ var canvas=$('v45TelemetryChart');if(!canvas)return;
+ var rect=canvas.getBoundingClientRect(),width=Math.max(300,Math.round(rect.width*(window.devicePixelRatio||1))),height=Math.max(120,Math.round((rect.height||150)*(window.devicePixelRatio||1)));
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+ var ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.clearRect(0,0,width,height);ctx.lineWidth=1;ctx.strokeStyle='rgba(145,160,185,.22)';
+ for(var y=1;y<4;y++){ctx.beginPath();ctx.moveTo(0,height*y/4);ctx.lineTo(width,height*y/4);ctx.stroke();}
+ var values=state.telemetry.history;if(values.length<2)return;
+ var min=Math.min.apply(null,values.map(function(x){return x.value;})),max=Math.max.apply(null,values.map(function(x){return x.value;}));
+ if(max===min){max+=1;min-=1;}
+ ctx.lineWidth=2;ctx.strokeStyle='#8b7cff';ctx.beginPath();
+ values.forEach(function(item,index){var x=index/(Math.max(1,values.length-1))*width,y=height-(item.value-min)/(max-min)*height;if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+}
+async function startTelemetry(){
+ if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Connecte d’abord la carte.');
+ if(state.telemetry.active)await stopTelemetry();
+ var caps=capabilities();if(!caps||(caps.commands||[]).indexOf('STREAM')<0)throw new Error('Le firmware ne prend pas en charge les flux STREAM. Téléverse le firmware universel Elunea V28 ou plus récent.');
+ var pin=Number($('v45TelemetryPin').value),mode=$('v45TelemetryMode').value,interval=Number($('v45TelemetryRate').value);
+ if(!Number.isInteger(pin)||interval<50||interval>2000)throw new Error('Choix d’entrée ou période invalide.');
+ await window.eluneaHardware.streamSensor(pin,mode,interval);
+ state.telemetry={active:true,pin:pin,mode:mode,interval:interval,history:[],lastAt:0};
+ $('v45TelemetryStart').disabled=true;$('v45TelemetryStop').disabled=false;
+ $('v45TelemetryValue').textContent='—';
+ $('v45TelemetryStatus').textContent='Flux actif · '+(mode==='A'?'analogique':'numérique')+' · broche '+pin+' · période demandée '+interval+' ms.';
+}
+async function stopTelemetry(){
+ if(state.rule.armed)await disarmReactiveRule();
+ if(window.eluneaHardware&&window.eluneaHardware.isConnected())await window.eluneaHardware.stopSensorStream();
+ state.telemetry.active=false;
+ if($('v45TelemetryStart'))$('v45TelemetryStart').disabled=!window.eluneaHardware?.isConnected?.();
+ if($('v45TelemetryStop'))$('v45TelemetryStop').disabled=true;
+ if($('v45TelemetryStatus'))$('v45TelemetryStatus').textContent='Flux arrêté.';
+}
+function onDeviceResponse(event){
+ var p=event&&event.detail;if(!p||p.type!=='sensor')return;
+ if(state.telemetry.active&&Number(p.pin)===state.telemetry.pin&&p.mode===(state.telemetry.mode==='A'?'analog':'digital')){
+  var now=performance.now();state.telemetry.history.push({value:Number(p.value),at:now,deviceTime:p.timeMs});
+  if(state.telemetry.history.length>100)state.telemetry.history.shift();
+  var value=$('v45TelemetryValue'),meta=$('v45TelemetryMeta');
+  if(value)value.textContent=String(p.value);
+  if(meta){var hz=state.telemetry.lastAt?1000/(now-state.telemetry.lastAt):0;meta.textContent=(p.mode==='analog'?'Analogique':'Numérique')+' · D'+p.pin+' · '+(hz?hz.toFixed(1)+' mesures/s':'mesure reçue')+(Number.isFinite(p.timeMs)?' · carte '+p.timeMs+' ms':'');}
+  state.telemetry.lastAt=now;drawTelemetry();
+  if(state.rule.armed){
+   if(state.rule.watchdog)clearTimeout(state.rule.watchdog);
+   state.rule.watchdog=setTimeout(function(){disarmReactiveRule().catch(function(){});},350);
+   processReactiveRule(Number(p.value),now);
+  }
+ }
+}
+async function armReactiveRule(){
+ if(!state.telemetry.active)throw new Error('Démarre d’abord le flux d’un capteur.');
+ if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Aucune carte connectée.');
+ var caps=capabilities(),step=Number($('v45RuleStep').value),dir=Number($('v45RuleDir').value),speed=Number($('v45RuleSpeed').value),threshold=Number($('v45RuleThreshold').value);
+ if(!caps||(caps.commands||[]).indexOf('STEPPER_V')<0)throw new Error('Ce firmware ne prend pas en charge le pilotage continu du pas à pas.');
+ if(!Number.isInteger(step)||!Number.isInteger(dir)||step===dir||!Number.isInteger(speed)||speed===0||Math.abs(speed)>200||!Number.isFinite(threshold))throw new Error('Vérifie les broches STEP/DIR, la vitesse et le seuil.');
+ if(!confirm('Armer cette règle locale ? Quand le capteur franchira le seuil, Elunea commandera le moteur pas à pas. La réaction dépend du flux USB/BLE et du navigateur. Le watchdog firmware coupe le pas à pas si les rafraîchissements cessent. Garde la zone dégagée et un arrêt d’urgence matériel.'))throw new Error('Activation annulée.');
+ state.rule={armed:true,running:false,busy:false,lastSent:0,watchdog:null};
+ $('v45RuleStatus').textContent='Règle armée · en attente du seuil.';
+}
+async function disarmReactiveRule(){
+ state.rule.armed=false;
+ if(state.rule.watchdog)clearTimeout(state.rule.watchdog);
+ var step=Number($('v45RuleStep')&&$('v45RuleStep').value),dir=Number($('v45RuleDir')&&$('v45RuleDir').value);
+ if(state.rule.running&&window.eluneaHardware&&window.eluneaHardware.isConnected()&&Number.isInteger(step)&&Number.isInteger(dir)){
+  try{await window.eluneaHardware.setStepperVelocity(step,dir,0);}catch(_){}
+ }
+ state.rule.running=false;state.rule.busy=false;
+ if($('v45RuleEnable'))$('v45RuleEnable').checked=false;
+ if($('v45RuleStatus'))$('v45RuleStatus').textContent='Règle désarmée ; axe arrêté si une commande était active.';
+}
+async function processReactiveRule(value,now){
+ var condition=$('v45RuleCondition').value==='above'?value>=Number($('v45RuleThreshold').value):value<=Number($('v45RuleThreshold').value);
+ if(!condition){
+  if(state.rule.running&&!state.rule.busy){state.rule.busy=true;try{await window.eluneaHardware.setStepperVelocity(Number($('v45RuleStep').value),Number($('v45RuleDir').value),0);}catch(e){$('v45RuleStatus').textContent='Arrêt demandé : '+e.message;}finally{state.rule.running=false;state.rule.busy=false;}}
+  if($('v45RuleStatus'))$('v45RuleStatus').textContent='Règle armée · seuil non atteint.';
+  return;
+ }
+ if(state.rule.busy||now-state.rule.lastSent<160)return;
+ state.rule.busy=true;
+ try{
+  await window.eluneaHardware.setStepperVelocity(Number($('v45RuleStep').value),Number($('v45RuleDir').value),Number($('v45RuleSpeed').value));
+  state.rule.running=true;state.rule.lastSent=now;
+  $('v45RuleStatus').textContent='Seuil atteint · correction pas à pas active. Le watchdog arrête l’axe si les mesures cessent.';
+ }catch(e){await disarmReactiveRule();$('v45RuleStatus').textContent='Règle arrêtée : '+e.message;}
+ finally{state.rule.busy=false;}
+}
+function drivePins(){return {lp:Number($('v45LeftPwm').value),ld:Number($('v45LeftDir').value),rp:Number($('v45RightPwm').value),rd:Number($('v45RightDir').value)};}
+async function sendDrive(left,right){
+ var p=drivePins();if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Carte déconnectée.');
+ if(![p.lp,p.ld,p.rp,p.rd].every(Number.isInteger)||p.lp===p.rp||p.ld===p.rd||p.lp===p.ld||p.rp===p.rd)throw new Error('Choisis quatre broches distinctes compatibles avec tes drivers.');
+ await window.eluneaHardware.write('MOTOR:'+p.lp+':'+p.ld+':'+left);
+ await window.eluneaHardware.write('MOTOR:'+p.rp+':'+p.rd+':'+right);
+}
+function vectorFor(direction){
+ var speed=Math.max(5,Math.min(30,Number($('v45DriveSpeed').value)||15));
+ if(direction==='forward')return {left:speed,right:speed};if(direction==='backward')return {left:-speed,right:-speed};
+ if(direction==='left')return {left:-speed,right:speed};if(direction==='right')return {left:speed,right:-speed};return {left:0,right:0};
+}
+async function updateDrive(){
+ if(!state.drive.armed||!state.drive.held||state.drive.busy)return;state.drive.busy=true;
+ try{var v=vectorFor(state.drive.held);await sendDrive(v.left,v.right);state.drive.lastVector=v;$('v45DriveStatus').textContent='Commande en direct · gauche '+v.left+' % · droite '+v.right+' %. Relâche pour arrêter.';}
+ catch(e){await stopDrive();$('v45DriveStatus').textContent='Télécommande arrêtée : '+e.message;}
+ finally{state.drive.busy=false;}
+}
+async function stopDrive(){
+ if(state.drive.timer)clearInterval(state.drive.timer);state.drive.timer=null;state.drive.held=null;
+ if(window.eluneaHardware&&window.eluneaHardware.isConnected()){try{await sendDrive(0,0);}catch(_){try{await window.eluneaHardware.stop();}catch(__){}}}
+ state.drive.armed=false;state.drive.busy=false;if($('v45DriveStatus'))$('v45DriveStatus').textContent='Télécommande relâchée · moteurs arrêtés.';
+}
+function bindDriveControls(){
+ var buttons=document.querySelectorAll('[data-drive]');
+ buttons.forEach(function(button){
+  button.addEventListener('pointerdown',async function(event){
+   event.preventDefault();
+   if(state.rule.armed){$('v45DriveStatus').textContent='Désarmer d’abord la règle de réaction.';return;}
+   if(!window.eluneaHardware||!window.eluneaHardware.isConnected()){$('v45DriveStatus').textContent='Connecte d’abord la carte.';return;}
+   if(!state.drive.armed){
+    var caps=capabilities();if(!caps||(caps.commands||[]).indexOf('MOTOR')<0){$('v45DriveStatus').textContent='Le firmware ne permet pas la commande MOTOR.';return;}
+    if(!confirm('Activer la télécommande ? Elle attend deux drivers compatibles PWM + DIR. Les moteurs sont limités à 30 % et leur watchdog coupe après 2,5 s sans commande. Vérifie la zone et l’arrêt d’urgence.'))return;
+    state.drive.armed=true;
+   }
+   state.drive.held=button.dataset.drive;try{button.setPointerCapture(event.pointerId);}catch(_){}
+   await updateDrive();if(!state.drive.timer)state.drive.timer=setInterval(function(){if(state.drive.held)updateDrive();},400);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){button.addEventListener(type,function(){if(state.drive.held)stopDrive();});});
+ });
+ document.addEventListener('pointerup',function(){if(state.drive.held)stopDrive();});
+ $('v45DriveStop').onclick=function(){stopDrive();if(window.eluneaHardware&&window.eluneaHardware.isConnected())window.eluneaHardware.stop().catch(function(){});};
+}
+async function generateFirmware(){
+ var task=tasks.find(function(x){return x.id===state.task;}),items=selectedModules(),b=board();
+ var objective=String($('v45FreeProject').value||'').trim()||(task&&task.prompt)||'';
+ if(!objective)throw new Error('Décris d’abord le projet que tu veux programmer.');
+ if(!b.name||b.name==='Carte à préciser')throw new Error('Choisis d’abord le modèle exact de ta carte cible.');
+ var caps=b.caps?JSON.stringify({board:b.caps.board,architecture:b.caps.architecture,digitalPins:b.caps.digitalPins,pwmPins:b.caps.pwmPins,analogPins:b.caps.analogPins,commands:b.caps.commands}):'Carte sélectionnée mais non connectée ; broches à confirmer.';
+ var modulesText=items.map(function(x){return x.name+' : '+(x.ports||[]).join(', ')+' — '+x.notes;}).join('\n')||'Extensions à identifier dans la description.';
+ $('v45FirmwareStatus').textContent='Les IA gratuites préparent et croisent le firmware…';$('v45GenerateFirmware').disabled=true;
+ try{
+  var result=await api()({action:'analysis',providerPreference:'auto',freeOnly:true,system:'Tu es une équipe d’ingénieurs embarqués Arduino/C++. Génère un firmware autonome complet pour le projet décrit. Retourne une seule synthèse finale en français contenant exactement un bloc de code .ino (cpp) complet prêt à enregistrer, puis une liste très courte des bibliothèques et branchements. Cible : '+b.name+'. Capacités de carte connues : '+caps+'. Extensions : '+modulesText+'. Contraintes obligatoires : ne jamais inventer une broche ou une bibliothèque non justifiée ; les ports manquants doivent être des constantes clairement identifiées et signalées. Pour le contrôle rapide d’un pendule/robot, la boucle PD/PID doit s’exécuter localement dans le microcontrôleur à période fixe, avec capteur de retour (IMU/encodeur) ; n’utilise ni API cloud ni caméra du navigateur dans la boucle critique. Ajoute calibration, butées, limite de commande, watchdog, arrêt sûr si capteur perdu ou angle dangereux, et commentaires. Pour un moteur pas à pas, génère les impulsions depuis le microcontrôleur à l’aide d’une méthode non bloquante ou d’un timer adapté à la carte. N’affirme pas que le code a été compilé ou testé physiquement. Si une information essentielle manque, indique-la explicitement avant le code et n’invente pas la valeur.',messages:[{role:'user',content:'Projet à programmer librement :\n'+objective+'\n\nGénère le firmware adapté et explique le câblage sûr.'}]});
+  var raw=String(result.synthesis||((result.outputs||[]).filter(function(x){return x.text;}).map(function(x){return x.text;}).join('\n\n'))||'');
+  var fence=String.fromCharCode(96).repeat(3),pattern=new RegExp(fence+'(?:cpp|c\\+\\+|ino|arduino)?\\s*([\\s\\S]*?)'+fence,'i'),match=raw.match(pattern),code=match?match[1].trim():(/#include|void\s+setup\s*\(/.test(raw)?raw.trim():'');
+  if(!code||(!/void\s+setup\s*\(/.test(code)&&!/setup\s*\(/.test(code)))throw new Error('Les IA n’ont pas retourné de sketch .ino complet. Consulte le résultat dans le Chat et complète les informations manquantes.');
+  var blob=new Blob([code+'\n'],{type:'text/x-arduino; charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='elunea-projet-personnalise.ino';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
+  $('v45FirmwareStatus').textContent='Firmware .ino téléchargé. Il reste à vérifier les broches, les bibliothèques et à compiler dans Arduino IDE avant le téléversement.';
+  $('v45FirmwareResult').hidden=false;$('v45FirmwareResult').textContent=raw.slice(0,6000);
+ }finally{$('v45GenerateFirmware').disabled=false;}
+}
+function addMobileNavigation(){
+ if($('v45MobileNav'))return;var nav=document.createElement('nav');nav.id='v45MobileNav';nav.setAttribute('aria-label','Navigation rapide');
+ [['chat','✧','Chat'],['devices','⌘','Arduino'],['atelier','▧','Atelier'],['providers','◉','IA']].forEach(function(item){
+  var button=document.createElement('button');button.type='button';button.className='nav-item';button.dataset.view=item[0];
+  var icon=document.createElement('span'),label=document.createElement('b');icon.textContent=item[1];label.textContent=item[2];button.append(icon,label);
+  button.addEventListener('click',function(){if(window.showView)window.showView(item[0]);});nav.append(button);
+ });document.body.append(nav);
+}
+function simplifyNavigation(){
+ document.querySelectorAll('.nav-item[data-view="team"],.nav-item[data-view="studio"],.nav-item[data-view="overview"]').forEach(function(item){item.hidden=true;});
+ var group=document.querySelector('[data-nav-group="chat"] .nav-group-label');if(group)group.textContent='Assistant';
+ var labels=document.querySelectorAll('[data-view="devices"],[data-view="atelier"],.nav-group-items [data-view="chat"]');
+ labels.forEach(function(item){if(item.dataset.view==='devices')item.lastChild.textContent='Arduino';if(item.dataset.view==='atelier')item.lastChild.textContent='Outils & 3D';if(item.dataset.view==='chat')item.lastChild.textContent='Parler avec Elunea';});
+}
+function cleanupRealtime(){
+ stopMonitor();stopTelemetry().catch(function(){});
+ disarmReactiveRule().catch(function(){});
+ stopDrive().catch(function(){});
+ if(window.eluneaHardware&&window.eluneaHardware.isConnected())window.eluneaHardware.stop().catch(function(){});
+}
+
 function buildStudio(){var screen=$('screen-atelier');if(!screen||$('v45StudioTools'))return;var panel=document.createElement('section');panel.id='v45StudioTools';panel.className='panel v45-panel';panel.innerHTML='<span class="eyebrow">V45 · STUDIO MULTI‑IA</span><h2>Outils spécialisés et coordinateur</h2><div class="v45-cols"><section><h3>Améliorateur de prompts</h3><p class="v45-note">Une IA gratuite reformule ton prompt selon le domaine ; tu valides avant de l’utiliser.</p><label>Objectif<select id="v45PromptType" class="select-control"><option value="general">Assistant général</option><option value="arduino">Arduino / robotique</option><option value="3d">Modèle 3D</option><option value="research">Recherche</option><option value="file">Gros fichier</option></select></label><textarea id="v45PromptInput" rows="4" placeholder="Colle ton prompt…"></textarea><div class="v45-actions"><button class="btn primary" id="v45Improve" type="button">Améliorer</button><button class="btn secondary" id="v45Apply" type="button">Utiliser ce prompt</button></div><pre id="v45PromptOutput" class="v45-out">Le prompt amélioré apparaîtra ici.</pre></section><section><h3>Recherche Google</h3><p class="v45-note">Ouvre Google dans un nouvel onglet. Cette version ne récupère pas automatiquement les pages dans Elunea.</p><input id="v45Google" class="text-control" maxlength="400" placeholder="Recherche Google…"><div class="v45-actions"><button id="v45GoogleGo" class="btn primary" type="button">Rechercher sur Google</button><button id="v45GoogleChat" class="btn secondary" type="button">Analyser cette requête</button></div></section></div><hr><div class="v45-cols"><section><h3>Analyse de gros documents</h3><p class="v45-note">Extraction locale PDF et texte/code. Limite V45 : 30 Mo et 20 segments. Le texte n’est transmis aux IA qu’après confirmation. PDF scannés sans texte non reconnus.</p><input type="file" id="v45File" accept=".pdf,.txt,.md,.csv,.json,.xml,.log,.ino,.c,.cpp,.h,.js,.ts,.py,.sql,.html,.css,.docx,.xlsx,.pptx,.odt,.ods,.odp"><p id="v45FileInfo" class="v45-note">Aucun document.</p><div class="v45-progress"><i id="v45FileBar"></i></div><div class="v45-actions"><button id="v45FileRun" class="btn primary" type="button" disabled>Analyser le document</button><button id="v45FileStop" class="btn secondary" type="button" disabled>Arrêter</button></div><p id="v45FileStatus" class="v45-status">Extraction locale puis routage gratuit multi‑IA.</p><pre id="v45FileOutput" class="v45-out">Résumé du document…</pre></section><section><h3>Modèles et outils 3D</h3><p class="v45-note">Statut des fournisseurs réellement configurés. Les services 3D facturés ne sont jamais activés automatiquement.</p><button id="v45Refresh3D" class="btn secondary" type="button">Actualiser les moteurs 3D</button><label>Importer pour analyse <input type="file" id="v45ThreeFile" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.3mf"></label><p class="v45-note">Le fichier est chargé dans le visualiseur puis sa capture et ses métadonnées peuvent être envoyées à l’IA.</p><div id="v45ThreeProviders" class="v45-providers">Chargement…</div><div class="v45-actions"><button id="v45Open3D" class="btn primary" type="button">Ouvrir le visualiseur 3D</button><button id="v45Analyze3D" class="btn secondary" type="button">Analyser le modèle chargé</button><button id="v45Improve3D" class="btn secondary" type="button">Améliorer le prompt 3D</button></div><p id="v45ThreeStatus" class="v45-status">Aucun modèle analysé.</p><pre id="v45ThreeOutput" class="v45-out">Résultat 3D…</pre><p class="v45-note">L’IA voit les métadonnées et une capture du visualiseur si accessible ; elle ne prétend pas avoir analysé les polygones ou dimensions sans données géométriques.</p></section></div>';var intro=screen.querySelector('.screen-intro');if(intro)intro.insertAdjacentElement('afterend',panel);else screen.prepend(panel);bindStudio();}
 function loadV45Library(name,url,ready){
  if(ready())return Promise.resolve();
