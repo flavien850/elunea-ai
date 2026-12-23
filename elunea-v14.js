@@ -27,10 +27,12 @@ const DEFAULT_AGENTS = [
   {id:'critic', name:'Sentinel', title:'Critique & contrôle qualité', prompt:'Recherche les erreurs, contradictions, risques, oublis et moyens de tester le résultat.', enabled:false}
 ];
 const CATALOG_FALLBACK = [
+  {id:'pollinations',name:'Pollinations Classic',type:'Génération d’images · Sana',category:'multimodal',status:'configured',detail:'Génération d’images 768×768 via l’API Classic, sans compte ni clé.',note:'Limite d’environ une image toutes les 45 secondes par adresse IP ; filigrane possible. Prêt dans le Studio.',integrated:true,requiredSecrets:[]},
+  {id:'aihorde_image',name:'AI Horde · Images',type:'Génération d’images communautaire',category:'community',status:'configured',detail:'Génération d’images par les workers bénévoles AI Horde, sans clé en mode anonyme.',note:'Files, modèles et délais selon les workers en ligne. Prêt dans le Studio.',integrated:true,requiredSecrets:[]},
   {id:'openrouter',name:'OpenRouter Free',type:'Texte / multi-modèles',category:'text',status:'pending',detail:'Route openrouter/free pour tester plusieurs modèles gratuits.',note:'Les modèles et quotas gratuits varient. Aucun fallback vers un modèle payant.',integrated:true,requiredSecrets:['OPENROUTER_API_KEY']},
-  {id:'groq',name:'Groq',type:'Texte / code / transcription',category:'text',status:'pending',detail:'Modèles rapides avec quota gratuit selon le modèle et le compte.',note:'Limites exactes visibles dans le compte Groq.',integrated:true,requiredSecrets:['GROQ_API_KEY','GROQ_FREE_MODEL','GROQ_FREE_CONFIRMED']},
+  {id:'groq',name:'Groq',type:'Texte / code / transcription audio',category:'text',status:'pending',detail:'Modèles rapides pour chat/code et Whisper multilingue pour la transcription audio.',note:'Whisper large-v3-turbo est disponible sous les limites du plan Free Developer. Elunea limite à 3 transcriptions/jour par utilisateur et 12 au total.',integrated:true,requiredSecrets:['GROQ_API_KEY','GROQ_FREE_MODEL','GROQ_FREE_CONFIRMED']},
   {id:'cohere',name:'Cohere',type:'Texte / recherche / traduction',category:'text',status:'pending',detail:'Clé Trial gratuite, limitée à 1 000 appels par mois.',note:'Trial limité : endpoint Chat jusqu’à 20 appels/minute ; les autres endpoints ont leurs propres quotas. Les clés Production peuvent être facturées.',integrated:true,requiredSecrets:['COHERE_API_KEY','COHERE_MODEL','COHERE_FREE_CONFIRMED']},
-  {id:'cloudflare',name:'Cloudflare Workers AI',type:'Texte / vision sur modèles compatibles',category:'multimodal',status:'off',detail:'Allocation gratuite de 10 000 Neurons par jour ; cette passerelle utilise le chat, pas la génération d’images ou les embeddings.',note:'Au-delà, la formule Workers Paid facture l’usage ; seuls les modèles éligibles Free sont autorisés.',integrated:true,requiredSecrets:['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_MODEL','CLOUDFLARE_FREE_CONFIRMED']},
+  {id:'cloudflare',name:'Cloudflare Workers AI',type:'Texte / vision / images / transcription',category:'multimodal',status:'off',detail:'Chat et vision selon modèle ; FLUX.2 Klein pour l’image et Whisper multilingue pour la transcription sont accessibles sous le quota Workers Free.',note:'10 000 Neurons/jour partagés. Pour image/audio, ajoute CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true uniquement si le compte reste Workers Free sans facturation ; FLUX demande aussi CLOUDFLARE_FREE_IMAGE_CONFIRMED=true. Plafonds Elunea supplémentaires.',integrated:true,requiredSecrets:['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_MODEL','CLOUDFLARE_FREE_CONFIRMED']},
   {id:'gemini',name:'Google Gemini',type:'Texte / vision / multimodal',category:'multimodal',status:'off',detail:'API gratuite sur certains modèles explicitement marqués Free Tier.',note:'Un modèle ou un outil absent du Free Tier peut être facturé ; modèle et confirmation nécessaires.',integrated:true,requiredSecrets:['GEMINI_API_KEY','GEMINI_MODEL','GEMINI_FREE_CONFIRMED']},
   {id:'sambanova',name:'SambaNova Cloud',type:'Texte / raisonnement',category:'text',status:'experimental',detail:'Free Tier sans moyen de paiement enregistré sur le compte.',note:'Modèles SambaCloud en Preview, destinés à l’évaluation et à l’expérimentation.',integrated:true,requiredSecrets:['SAMBANOVA_API_KEY','SAMBANOVA_MODEL','SAMBANOVA_FREE_CONFIRMED']},
   {id:'nvidia',name:'NVIDIA NIM',type:'Texte / raisonnement / vision',category:'multimodal',status:'experimental',detail:'Essais gratuits NIM pour évaluation, selon les modèles disponibles.',note:'Essai soumis aux conditions NVIDIA ; ne pas activer de route nécessitant une facturation.',integrated:true,requiredSecrets:['NVIDIA_API_KEY','NVIDIA_FAST_MODEL','NVIDIA_ANALYSIS_MODEL','NVIDIA_FREE_CONFIRMED']},
@@ -68,7 +70,7 @@ const read = (key, fallback) => { try { const scoped=localStorage.getItem(scoped
 const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
-let supa = null, user = null, session = null, providersState = {}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
+let supa = null, user = null, session = null, providersState = {pollinations:true}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
 let providerTests = {}, providerFilter = 'all', providerSearch = '';
 let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
 function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
@@ -371,7 +373,7 @@ async function refreshProviders() {
   if (!user) { renderProviders(); return; }
   try {
     const data = await gateway({action:'providers'});
-    providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true};
+    providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true,pollinations:true,aihorde_image:data.providers?.aihorde===true};
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     if(Array.isArray(data.catalog)){
@@ -425,14 +427,15 @@ function renderProviders() {
     const required=Array.isArray(item.requiredSecrets)?item.requiredSecrets:[];
     const secretLine=!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
     const test=providerTests[item.id]||{state:'idle'};
-    const testMessage=test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
-    const canTest=integrated&&connected&&!!user&&quotaTracking&&test.state!=='loading';
+    const localProvider=['pollinations','aihorde_image'].includes(item.id);
+    const testMessage=localProvider?'Prêt dans le Studio':test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
+    const canTest=!localProvider&&integrated&&connected&&!!user&&quotaTracking&&test.state!=='loading';
     return `<article class="provider-card v20-provider-card" data-provider-card="${escapeHTML(item.id)}">
       <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
       <p>${escapeHTML(item.detail||item.description||'')}</p>
       <div class="provider-meta"><span class="provider-kind">${escapeHTML(item.type||item.category||'Connecteur')}</span><p>${escapeHTML(item.note||'')}</p></div>
       ${secretLine}${usageLine}
-      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
+      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${localProvider?'Prêt dans le Studio':test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
     </article>`;
   }).join('');
   renderHomeProviders(); updateMetrics();

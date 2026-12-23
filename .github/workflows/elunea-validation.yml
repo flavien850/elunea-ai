@@ -41,6 +41,9 @@ jobs:
           node --check elunea-v37-easy-arduino.js
           node --check elunea-v38-free-ai-radar.js
           node --check elunea-v39-first-visit-guide.js
+          node --check elunea-v26.js
+          node --check elunea-v42-performance.js
+          node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
 
@@ -105,19 +108,33 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          for asset in ("index.html", "elunea-v14.js", "elunea-v42-performance.js?v=42.0"):
+          for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
+          if "elunea-v26-multimodal-creation-studio" not in sw:
+              raise SystemExit("Previous service-worker cache migration markers must remain")
           if "Promise.allSettled(CORE.map" not in sw or "addAll(FILES)" in sw:
               raise SystemExit("Service worker must install the essential shell without blocking on every optional asset")
           if 'type="module" src="./elunea-v22-3d.js?v=22.0"' in html:
               raise SystemExit("Heavy 3D module must be loaded on demand")
           if 'src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"' in html:
               raise SystemExit("model-viewer must be loaded on demand")
-
+          for option in ('value="pollinations"', 'value="aihorde"', 'value="cloudflare"'):
+              if option not in html:
+                  raise SystemExit(f"Free image route missing: {option}")
+          if 'id="v43SttProvider"' not in html:
+              raise SystemExit("Free transcription provider selector missing")
           performance_loader = Path("elunea-v42-performance.js").read_text(encoding="utf-8")
           if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
               raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
+          for item in ("aihordeImageCreate", "aihordeImageTask", "groqTranscribe", "cloudflareTranscribe", "cloudflareImage",
+                       'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="groq_stt"', 'action==="cloudflare_stt"', 'action==="cloudflare_image"'):
+              if item not in gateway:
+                  raise SystemExit(f"Missing free multimodal API route: {item}")
+          if "CLOUDFLARE_FREE_ACCOUNT_CONFIRMED" not in gateway or "CLOUDFLARE_FREE_IMAGE_CONFIRMED" not in gateway:
+              raise SystemExit("Cloudflare free account and image cost guards are missing")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",

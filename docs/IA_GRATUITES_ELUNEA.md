@@ -47,3 +47,14 @@ Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur 
 - Les quotas Elunea comptent les requêtes ; ils ne constituent pas une limite de dépense en euros.
 - N’envoie pas de données sensibles sans avoir vérifié les politiques de conservation et d’utilisation du fournisseur.
 - Le radar V38 lit le catalogue public OpenRouter : il ne lance aucun appel de génération et n’active aucun modèle automatiquement.
+
+
+## V43 — capacités gratuites supplémentaires
+
+- **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, environ une requête toutes les 45 secondes par IP, filigrane possible ; disponibilité de service non garantie.
+- **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
+- **Groq Whisper (transcription)** : transcription audio multilingue avec le plan Free Developer, sous les limites du compte.
+- **Cloudflare Whisper (transcription)** : nécessite le compte Workers Free confirmé et partage les 10 000 Neurons/jour avec les autres fonctions Cloudflare.
+- **Cloudflare FLUX.2 Klein (images)** : optionnel, sous quota Workers Free ; une image/utilisateur/jour et trois requêtes Cloudflare total/jour au maximum côté Elunea. Requiert les deux secrets de confirmation du plan Free indiqués dans le guide.
+
+La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.

@@ -1,4 +1,17 @@
-# Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
+# Elunea V43 — IA gratuites multi-usages et démarrage accéléré
+
+## V43 — images communautaires, transcription gratuite et voix locale
+
+- Pollinations Classic et AI Horde Images ajoutent deux routes de génération d’images sans clé.
+- Groq Whisper et Cloudflare Whisper ajoutent la transcription audio sous leurs quotas gratuits.
+- Cloudflare FLUX.2 Klein est optionnel, verrouillé derrière une confirmation du compte Workers Free sans facturation et une limite Elunea de 1 image/utilisateur/jour, 3 requêtes Cloudflare globales/jour.
+- La voix française du navigateur reste l’option locale sans frais API. Les connecteurs vidéo et 3D en ligne restent signalés comme payants/à crédits.
+- Le chargement initial est allégé : Supabase est différé et les moteurs 3D ne sont chargés qu'à l'ouverture des fonctions qui en ont besoin. Le visualiseur suspend son rendu lorsqu'il est caché.
+- Le Service Worker installe d'abord le noyau essentiel avec tolérance aux échecs individuels, puis met en cache les ressources à leur première utilisation.
+
+Voir le [guide d’installation](docs/INSTALLER_LES_IA_ELUNEA.md) et le [catalogue gratuit](docs/IA_GRATUITES_ELUNEA.md).
+
+## Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
 
 ## V41.1 — catalogue Puter et compteur d'allocation
 
