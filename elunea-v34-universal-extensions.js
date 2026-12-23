@@ -374,6 +374,7 @@
   }
   function init() {
     buildPanel();
+    accountShortcut();
     installButton();
     populateModuleSelect();
     bindPanel();
