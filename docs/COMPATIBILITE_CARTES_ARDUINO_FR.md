@@ -45,6 +45,37 @@ Le pont écoute uniquement sur `127.0.0.1:8765` et affiche un jeton temporaire d
 
 Le pont local ne doit jamais être exposé sur le réseau public ou sur une interface réseau ouverte. Ne publie pas le jeton et ne le commite jamais dans Git.
 
+## Schéma électrique IA et vérification des broches — V28
+
+Dans « Robotique & appareils », l'encart « Conception assistée par IA » envoie la description au Chat multi-IA. La réponse doit fournir un bloc de données elunea-robot-plan avec :
+- une carte cible, des composants identifiés par id et leurs broches ;
+- une liste de connexions explicites avec source, destination, signal et couleur de fil ;
+- les avertissements de tension, polarité, résistances, drivers et alimentation ;
+- des actions proposées, éventuellement accompagnées d'un objet command structuré.
+
+Le schéma ne dessine que les liaisons dont les deux extrémités correspondent à des composants ou aux broches de la carte. Une liaison manquante ou inconnue est signalée au lieu d'être inventée. Le texte du plan n'est pas une preuve de câblage réel.
+
+Le firmware universel V28 annonce digitalPins, pwmPins et analogPins à partir des fonctions/constantes du core actif. Après connexion USB/BLE, l'application compare les broches du plan à ces capacités. Pour activer cette vérification, téléverse le firmware V28, puis déconnecte et reconnecte la carte. Un firmware ancien qui ne fournit pas ces listes permet encore le diagnostic manuel, mais les actions IA restent bloquées.
+
+## Compilation sans téléversement
+
+Le pont local distingue désormais deux opérations :
+1. « Compiler et vérifier » appelle /api/compile. Arduino CLI vérifie le FQBN, prépare les bibliothèques BLE choisies et compile le sketch. Cette étape ne communique aucun binaire à la carte.
+2. « Téléverser le firmware universel » appelle /api/upload après confirmation. Le bridge compile puis téléverse sur le port sélectionné.
+
+Vérifie le journal de compilation avant de téléverser. Le bridge écoute exclusivement sur 127.0.0.1:8765 et conserve l'authentification par jeton local et l'origine HTTPS autorisée.
+
+## Commandes proposées par l'IA et validation humaine
+
+L'IA peut proposer des actions PIN, PWM, servo, moteur DC, moteur pas à pas et lectures capteurs. Chaque commande est affichée avec sa ligne de protocole et reste désactivée tant que :
+- la carte n'est pas connectée ;
+- le firmware n'a pas annoncé les commandes et tableaux de broches attendus ;
+- la broche ou la plage ne correspond pas aux capacités déclarées.
+
+Une action de sortie doit ensuite être lancée manuellement avec confirmation explicite. L'interface limite les moteurs DC proposés à ±30 % ; le firmware conserve un arrêt automatique de 2,5 s. STEPPER est limité à 400 pas. Le bouton STOP logiciel envoie STOP immédiatement lorsqu'une liaison est active. Il ne remplace jamais un arrêt d'urgence physique indépendant.
+
+Pour moteur DC : driver H-bridge externe, alimentation moteur séparée, masse commune, zone dégagée et arrêt d'urgence matériel. Pour moteur pas à pas : driver STEP/DIR approprié et alimentation dimensionnée. Pour servomoteur : alimentation adaptée et masse commune. Aucune sortie GPIO ne doit alimenter directement un moteur.
+
 ## Transport USB/UART
 
 USB/UART est le transport universel par défaut. La carte doit présenter un port série au système (USB natif ou convertisseur USB-série). Utiliser un câble USB de données. Le navigateur doit prendre en charge Web Serial ; une origine HTTPS et une autorisation du port sont nécessaires.
