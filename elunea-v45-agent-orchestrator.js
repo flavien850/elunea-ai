@@ -115,20 +115,22 @@ function bindStudio(){$('v45Improve').onclick=function(){improvePrompt().catch(f
  if(tab)tab.click();
  var ext=file.name.split('.').pop().toLowerCase();
  try{
-  if(['glb','gltf'].indexOf(ext)>=0&&window.eluneaV42Performance){
+  if(!window.eluneaV42Performance)throw new Error('Chargeur différé 3D V42 indisponible.');
+  if(['glb','gltf'].indexOf(ext)>=0){
    await window.eluneaV42Performance.ensureModelViewer();
    var url=URL.createObjectURL(file);
    $('modelViewer').hidden=false;$('eluneaUniversal3DViewer').hidden=true;
    $('modelViewer').src=url;
    $('modelStatus').textContent='Modèle V45 chargé : '+file.name;
-  }else if(window.EluneaV22Viewer&&window.EluneaV22Viewer.loadFile){
-   if(window.eluneaV42Performance)await window.eluneaV42Performance.ensureUniversalViewer();
+  }else{
+   await window.eluneaV42Performance.ensureUniversalViewer();
+   if(!window.EluneaV22Viewer||!window.EluneaV22Viewer.loadFile)throw new Error('Module du visualiseur universel non chargé.');
    $('modelViewer').hidden=true;$('eluneaUniversal3DViewer').hidden=false;
    await window.EluneaV22Viewer.loadFile(file,$('eluneaUniversal3DViewer'));
    $('modelStatus').textContent='Modèle V45 chargé : '+file.name;
-  }else throw new Error('Le visualiseur universel n’est pas prêt.');
+  }
  }catch(e){$('v45ThreeStatus').textContent='Aperçu impossible : '+e.message;}
-};$('v45Refresh3D').onclick=refresh3D;$('v45Analyze3D').onclick=function(){analyze3D().catch(function(e){$('v45ThreeStatus').textContent=e.message;});};$('v45Open3D').onclick=function(){if(window.showStudioTab)window.showStudioTab('three');};$('v45Improve3D').onclick=function(){$('v45PromptType').value='3d';$('v45PromptInput').value=$('tripo3dPrompt')?$('tripo3dPrompt').value:'';$('v45PromptInput').focus();};refresh3D();}
+};$('v45Refresh3D').onclick=refresh3D;$('v45Analyze3D').onclick=function(){analyze3D().catch(function(e){$('v45ThreeStatus').textContent=e.message;});};$('v45Open3D').onclick=function(){var tab=document.querySelector('.studio-tab[data-studio="three"]');if(tab)tab.click();};$('v45Improve3D').onclick=function(){$('v45PromptType').value='3d';$('v45PromptInput').value=$('tripo3dPrompt')?$('tripo3dPrompt').value:'';$('v45PromptInput').focus();};refresh3D();}
 function shouldThink(prompt,files){var text=String(prompt||''),verbs=(text.match(/\b(et|puis|ensuite|également|plusieurs|chaque|tous|toutes|si|alors)\b/gi)||[]).length;return text.length>1100||verbs>=7||(Array.isArray(files)&&files.length>0)||/(analyse approfondie|raisonnement|architecture|conception complète|plan détaillé|comparaison|audit|débog|sécurité|multi.?agent|plusieurs étapes|recherche approfondie|preuve|optimis|stratégie|intégration|orchestration)/i.test(text);}
 function init(){styles();buildArduino();buildStudio();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')stopMonitor();});window.addEventListener('pagehide',stopMonitor);}
 window.eluneaV45Orchestrator={shouldThink:shouldThink,refreshAI:refreshAI,analyzeVision:analyzeVision,improvePrompt:improvePrompt,analyzeLargeFile:analyzeFile,tasks:function(){return tasks.map(function(x){return x.title;});},getStatus:function(){return {visionBusy:state.vision,monitoring:!!state.timer,fileBusy:state.fileBusy};}};
