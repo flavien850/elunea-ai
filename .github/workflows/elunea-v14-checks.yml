@@ -518,7 +518,7 @@ jobs:
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
           assert 'elunea-v35-simple-onboarding.js?v=35.0' in html and 'elunea-v35-simple-onboarding.js?v=35.0' in sw, 'V35 onboarding asset must be linked and cached.'
-          for item in ('elunea-simple-mode','v35ModeToggle','v35StartPanel','v35ArduinoHelp','Mode simple','Mode avancé'):
+          for item in ('elunea-simple-mode','v35ModeToggle','v35StartPanel','v35ParlerGuide','v35ArduinoHelp','Mode simple','Mode avancé'):
               assert item in onboarding, f'V35 beginner-first navigation is missing {item}.'
           for item in ('Tu n’as pas besoin du pont local pour commencer','Le pont local est facultatif','Arduino IDE','Bluetooth LE'):
               assert item in onboarding, f'V35 Arduino workflow clarification is missing {item}.'
