@@ -128,6 +128,10 @@ jobs:
               raise SystemExit("V45 hardware actions must require explicit user confirmation")
           if "freeOnly:true" not in v45:
               raise SystemExit("V45 must request free-only AI routing")
+          v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
+          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
+              if item.lower() not in v14_chat.lower():
+                  raise SystemExit(f"Automatic deep-thinking integration missing: {item}")
           gateway_v13 = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
           for item in ("FREE_ONLY_PROVIDER_IDS", "function selectedCandidates(", "async function callWithFallback(",
                        "selectedCandidates(c,task,body)", "callWithFallback(order,userId"):
