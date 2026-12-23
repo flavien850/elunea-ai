@@ -19,11 +19,15 @@
       modeButton.setAttribute('aria-label', mode === 'simple' ? 'Afficher tous les menus et réglages avancés' : 'Revenir à la navigation simplifiée');
     }
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
-    if (announce) {
-      const status = $('v35ModeStatus');
-      if (status) status.textContent = mode === 'simple'
-        ? 'Navigation simplifiée : les fonctions principales restent visibles. Les outils avancés sont conservés.'
-        : 'Navigation complète : tous les modules et réglages sont accessibles.';
+    const status = $('v35ModeStatus');
+    if (status) status.textContent = mode === 'simple'
+      ? 'Les fonctions principales sont visibles ; les autres restent disponibles en mode avancé.'
+      : 'Tous les modules, réglages et options techniques sont accessibles.';
+    if (mode === 'simple') {
+      const active = document.querySelector('.screen.active')?.id || '';
+      if (['screen-team','screen-studio','screen-library','screen-projects','screen-tasks','screen-atelier','screen-providers'].includes(active)) {
+        if (typeof window.showView === 'function') window.showView('overview');
+      }
     }
   }
 
@@ -74,6 +78,7 @@
     const status = document.createElement('small');
     status.className = 'v35-mode-status';
     status.id = 'v35ModeStatus';
+    status.setAttribute('role','status');
     wrapper.append(modeButton, status);
     host.prepend(wrapper);
     setMode(mode, false);
