@@ -89,7 +89,7 @@
       const id=safeText(value||fallback,36).replace(/[^A-Za-z0-9_-]/g,'-');
       return id || fallback;
     };
-    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,8).map((item,index)=>{
+    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,24).map((item,index)=>{
       const pins={};
       if(item?.pins&&typeof item.pins==='object'&&!Array.isArray(item.pins)){
         Object.entries(item.pins).slice(0,12).forEach(([key,value])=>{pins[safeText(key,22)]=safeText(value,28)||'à définir';});
@@ -102,7 +102,7 @@
         notes:safeText(item?.notes||'',180)
       };
     });
-    const connections=(Array.isArray(raw?.connections)?raw.connections:[]).slice(0,32).map(item=>{
+    const connections=(Array.isArray(raw?.connections)?raw.connections:[]).slice(0,96).map(item=>{
       const endpoint=value=>({
         component:safeId(value?.component||value?.componentId||'','unknown'),
         pin:safeText(value?.pin||'à définir',30)
@@ -261,6 +261,7 @@
     if(role==='user' && robotWords.test(content||'')){
       activePlan=draftPlanFromText(content);
       renderPlan(activePlan);
+      window.dispatchEvent(new CustomEvent('elunea:robot-plan-updated',{detail:{source:activePlan.source}}));
       return;
     }
     if(role==='assistant'){
@@ -270,6 +271,7 @@
           const parsed=JSON.parse(match[1]);
           activePlan=normalizePlan(parsed,'assistant');
           renderPlan(activePlan);
+          window.dispatchEvent(new CustomEvent('elunea:robot-plan-updated',{detail:{source:activePlan.source}}));
         } catch(error) {
           const meta=$('arduinoPlanMeta');if(meta)meta.textContent='Elunea a répondu, mais le bloc de schéma n’a pas pu être lu. Continue dans le Chat pour préciser le montage.';
         }
@@ -354,6 +356,12 @@
 
   window.eluneaReceiveChatMessage=readChatMessage;
   window.eluneaGetRobotPlan=()=>activePlan?JSON.parse(JSON.stringify(activePlan)):null;
+  window.eluneaSetRobotPlan=(raw,source='extension')=>{
+    activePlan=normalizePlan(raw,source);
+    renderPlan(activePlan);
+    window.dispatchEvent(new CustomEvent('elunea:robot-plan-updated',{detail:{source:activePlan.source}}));
+    return JSON.parse(JSON.stringify(activePlan));
+  };
 
   document.addEventListener('DOMContentLoaded',()=>{
     document.documentElement.classList.add('elunea-v19');
