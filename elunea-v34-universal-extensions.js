@@ -363,13 +363,14 @@
       }
     });
   }
-  function refreshDesigns() {
+  function refreshDesigns(sync=false) {
     const state=readStoredState();
     designs=Array.isArray(state.designs)?state.designs.filter(item=>item&&item.id&&item.plan):[];
     renderDesignSelect();
     const plan=getPlan();
     if(plan?.board && plan.board!=='Carte à préciser' && $('v34BoardName') && !$('v34BoardName').value)$('v34BoardName').value=plan.board;
     renderCurrent();
+    if(sync && state.needsSync && $('authDot')?.classList.contains('ok'))void writeStoredState();
   }
 
   function isStandalone() {
