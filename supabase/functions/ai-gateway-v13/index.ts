@@ -130,13 +130,16 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
 const FREE_ONLY_PROVIDER_IDS = new Set(["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"]);
 function selectedCandidates(c:Record<string,any>,task:string,body:any){
  const preference=String(body.providerPreference||"auto");
+ const visionOnly=(ids:string[])=>task==="vision"
+  ?ids.filter(id=>id==="nvidia"||(id==="gemini"&&!!c.gemini?.multimodal))
+  :ids;
  if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
-  return candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id));
+  return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
  }
  if(preference!=="auto"){
-  return candidates(c,task,preference,true);
+  return visionOnly(candidates(c,task,preference,true));
  }
- return candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id));
+ return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
