@@ -29,8 +29,8 @@
       id: 'cloudflare', name: 'Cloudflare Workers AI', label: 'Allocation gratuite limitée', kind: 'Texte et modèles compatibles vision',
       description: 'Le forfait Workers Free comprend une allocation de 10 000 Neurons par jour. Choisis un modèle admissible au niveau gratuit.',
       keyUrl: 'https://dash.cloudflare.com/?to=/:account/workers/ai', keyLabel: 'Ouvrir Workers AI',
-      secrets: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_MODEL', 'CLOUDFLARE_FREE_CONFIRMED', 'CLOUDFLARE_FREE_ACCOUNT_CONFIRMED', 'CLOUDFLARE_FREE_IMAGE_CONFIRMED'],
-      extra: '10 000 Neurons/jour partagés. CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true et CLOUDFLARE_FREE_IMAGE_CONFIRMED=true débloquent Whisper et FLUX uniquement après confirmation que le compte reste Workers Free sans facturation. FLUX est limité à une image/utilisateur/jour et 3 requêtes Cloudflare totales/jour. Ne confirme pas ces secrets pour Workers Paid.'
+      secrets: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_MODEL', 'CLOUDFLARE_FREE_CONFIRMED'],
+      extra: 'Le plan Free et ses 10 000 Neurons/jour dépendent de l’éligibilité du modèle et du compte. Les modèles multimédias Cloudflare ont des tarifs propres ; Elunea ne les active pas comme routes gratuites. Vérifie le prix courant du modèle dans ton tableau de bord avant toute utilisation.'
     },
     {
       id: 'sambanova', name: 'SambaNova Cloud', label: 'Free Tier / Preview selon le compte', kind: 'Texte et raisonnement',

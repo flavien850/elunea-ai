@@ -47,16 +47,8 @@ Il vaut mieux ne pas les présenter comme des API gratuites permanentes.
 - **Pollinations Classic** : sélectionne Pollinations dans Studio → Image. Aucun compte ou secret. Résolution 768×768 ; limite de service d’environ 45 secondes entre deux demandes par adresse IP ; un filigrane peut apparaître. La disponibilité peut varier.
 - **AI Horde Images** : sélectionne AI Horde dans Studio → Image. Aucun secret à ajouter : les tâches sont calculées par des workers bénévoles et peuvent attendre dans une file.
 
-### Cloudflare FLUX et Whisper (facultatifs)
-Dans Supabase → Edge Functions → Secrets, après avoir vérifié que ton compte Cloudflare est bien Workers Free et sans facturation, ajoute :
-- `CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true`
-- `CLOUDFLARE_FREE_IMAGE_CONFIRMED=true` (pour FLUX image uniquement)
-
-Ces routes utilisent l’allocation partagée de 10 000 Neurons/jour. Elunea limite FLUX à une image par utilisateur et trois requêtes Cloudflare au total par jour, compteurs partagés avec les autres usages Cloudflare. Ne définis jamais ces confirmations si le compte est Workers Paid ou peut facturer l’usage.
-
 ### Transcription audio gratuite
 - **Groq Whisper** : réutilise `GROQ_API_KEY`, `GROQ_FREE_MODEL` et `GROQ_FREE_CONFIRMED=true` ; utilise le plan Free Developer et sélectionne Groq dans le menu de transcription.
-- **Cloudflare Whisper** : sélectionne Cloudflare après avoir ajouté `CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true`.
 - **ElevenLabs Scribe** reste une option payante et demande une confirmation avant l’appel.
 
 La lecture vocale française du navigateur dans Parler reste l’option gratuite locale. Elle utilise les voix installées sur l’appareil.

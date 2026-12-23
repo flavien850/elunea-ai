@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = { runway:false, meshy:false, elevenlabs:false, falai:false, replicate:false, aihorde:false, cloudflareImage:false, groqStt:false, cloudflareStt:false, falModels:{}, replicateModels:{}, busy:false, audioUrl:'' };
+  const state = { runway:false, meshy:false, elevenlabs:false, falai:false, replicate:false, aihorde:false, groqStt:false, falModels:{}, replicateModels:{}, busy:false, audioUrl:'' };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const gateway = async payload => {
     if(typeof window.gateway!=='function') throw new Error('La passerelle Elunea ne répond pas. Recharge la page et reconnecte-toi.');
@@ -15,7 +15,6 @@
   function providerReady(provider,kind){
     if(provider==='pollinations')return kind==='image';
     if(provider==='aihorde')return state.aihorde&&kind==='image';
-    if(provider==='cloudflare')return state.cloudflareImage&&kind==='image';
     if(provider==='runway')return state.runway&&kind!=='audio';
     if(provider==='meshy')return state.meshy&&kind==='mesh';
     if(provider==='falai')return state.falai&&Boolean(state.falModels[kind]);
@@ -36,18 +35,18 @@
     }
     const ready=providerReady(selector?.value||'runway',kind);
     if($('mediaGenerate'))$('mediaGenerate').disabled=!ready||state.busy;
-    const anyReady=state.aihorde||state.cloudflareImage||state.runway||state.meshy||state.falai||state.replicate||kind==='image';
+    const anyReady=state.aihorde||state.runway||state.meshy||state.falai||state.replicate||kind==='image';
     if($('mediaGatewayStatus')){
-      $('mediaGatewayStatus').textContent=state.aihorde||state.cloudflareImage||kind==='image'?'Pollinations disponible sans clé · autres moteurs selon le compte':'À configurer';
+      $('mediaGatewayStatus').textContent=state.aihorde||kind==='image'?'Pollinations disponible sans clé · autres moteurs selon le compte':'À configurer';
       $('mediaGatewayStatus').className='state-tag '+(anyReady?'active':'pending');
     }
     if($('elevenTtsGenerate'))$('elevenTtsGenerate').disabled=!state.elevenlabs||state.busy;
     const stt=$('v43SttProvider');
     if(stt){
-      for(const option of stt.options)option.disabled=option.value==='groq'?!state.groqStt:option.value==='cloudflare'?!state.cloudflareStt:option.value==='elevenlabs'?!state.elevenlabs:false;
+      for(const option of stt.options)option.disabled=option.value==='groq'?!state.groqStt:option.value==='elevenlabs'?!state.elevenlabs:false;
       if(stt.value==='groq'&&!state.groqStt){const next=[...stt.options].find(option=>!option.disabled&&option.value!=='elevenlabs');if(next)stt.value=next.value;}
     }
-    const selected=stt?.value||'groq',sttReady=selected==='groq'?state.groqStt:selected==='cloudflare'?state.cloudflareStt:state.elevenlabs;
+    const selected=stt?.value||'groq',sttReady=selected==='groq'?state.groqStt:state.elevenlabs;
     if($('elevenSttRun'))$('elevenSttRun').disabled=!sttReady||state.busy||!$('elevenSttFile')?.files?.length;
   }
   async function refreshStatus(){
@@ -59,16 +58,14 @@
       state.falai=data.falMedia?.ready===true;
       state.replicate=data.replicateMedia?.ready===true;
       state.aihorde=data.providers?.aihorde===true;
-      state.cloudflareImage=data.cloudflareFreeMedia?.image===true;
       state.groqStt=data.providers?.groq===true;
-      state.cloudflareStt=data.cloudflareFreeMedia?.transcription===true;
       state.falModels=data.falMedia?.models||{};
       state.replicateModels=data.replicateMedia?.models||{};
-      statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('cloudflare','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / Cloudflare / autres modèles');
+      statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / Cloudflare / autres modèles');
       statusTag('mediaVideoStatus',providerReady('runway','video')||providerReady('falai','video')||providerReady('replicate','video'),'Runway / fal.ai / Replicate');
       statusTag('mediaMeshStatus',providerReady('runway','mesh')||providerReady('meshy','mesh')||providerReady('falai','mesh')||providerReady('replicate','mesh'),'Runway / Meshy / fal.ai / Replicate');
       if($('elevenTtsStatus'))$('elevenTtsStatus').textContent=state.elevenlabs?'ElevenLabs prêt · '+(data.elevenlabsVoice?.ttsModel||'modèle configuré')+' · coût selon le compte':'Ajoute les secrets ElevenLabs et l’UUID propriétaire dans Supabase.';
-      if($('elevenSttStatus'))$('elevenSttStatus').textContent=(state.groqStt?'Groq Whisper prêt · ':'')+(state.cloudflareStt?'Cloudflare Whisper prêt · ':'')+(state.elevenlabs?'ElevenLabs Scribe (payant) prêt · ':'')+((state.groqStt||state.cloudflareStt||state.elevenlabs)?'audio ≤ 5 Mo':'Configure Groq Free ou Cloudflare Workers AI ; ElevenLabs reste payant.');
+      if($('elevenSttStatus'))$('elevenSttStatus').textContent=(state.groqStt?'Groq Whisper prêt · ':'')+(state.elevenlabs?'ElevenLabs Scribe (payant) prêt · ':'')+((state.groqStt||state.elevenlabs)?'audio ≤ 5 Mo':'Configure Groq Free ; ElevenLabs reste payant.');
       if($('mediaGenerationProgress'))$('mediaGenerationProgress').textContent=state.runway||state.meshy||state.falai||state.replicate?'Choisis une capacité et un moteur disponible. Le tarif dépend du modèle choisi et du compte fournisseur.':'Aucun moteur de création n’est activé pour ce compte. Configure Runway, Meshy, fal.ai ou Replicate dans les secrets Supabase.';
     }catch(error){
       if($('mediaGatewayStatus')){$('mediaGatewayStatus').textContent='Connexion requise';$('mediaGatewayStatus').className='state-tag pending';}
@@ -132,18 +129,6 @@
         $('mediaResultNote').textContent='Calcul fourni par des bénévoles. File d’attente, modèles et délais variables selon les workers.';
         $('mediaGenerationProgress').textContent='Image AI Horde prête.';
       }catch(error){$('mediaGenerationProgress').textContent='AI Horde : '+(error?.message||'erreur inconnue');}
-      finally{setBusy(false);}
-      return;
-    }
-    if(provider==='cloudflare'){
-      setBusy(true);$('mediaGenerationResult').hidden=true;$('mediaGenerationProgress').textContent='Génération FLUX sur le quota Cloudflare Workers Free…';
-      try{
-        const result=await gateway({action:'cloudflare_image',prompt});
-        if(!result.imageDataUrl)throw new Error('Cloudflare FLUX n’a pas retourné d’image.');
-        showResult('image',result.imageDataUrl,'Cloudflare Workers AI',result.model||'FLUX.2 Klein','quota gratuit');
-        $('mediaResultNote').textContent='Plafond Elunea : 1 image par utilisateur/jour, 3 requêtes Cloudflare au total/jour, partagées avec le chat. Nécessite le compte Workers Free sans facturation et les drapeaux Supabase.';
-        $('mediaGenerationProgress').textContent='Image Cloudflare prête.';
-      }catch(error){$('mediaGenerationProgress').textContent='Cloudflare FLUX : '+(error?.message||'erreur inconnue');}
       finally{setBusy(false);}
       return;
     }
@@ -218,7 +203,7 @@
     setBusy(true);$('elevenSttStatus').textContent='Envoi et transcription avec '+provider+'…';
     try{
       const dataUrl=await fileToDataUrl(file),payload={audioBase64:dataUrl.split(',')[1],mimeType:file.type||'audio/mpeg',fileName:file.name};
-      const action=provider==='groq'?'groq_stt':provider==='cloudflare'?'cloudflare_stt':'elevenlabs_stt';
+      const action=provider==='groq'?'groq_stt':'elevenlabs_stt';
       const result=await gateway({...payload,action,...(provider==='elevenlabs'?{confirmCost:true}:{})});
       $('elevenSttText').value=result.text||'';
       $('elevenSttStatus').textContent='Transcription terminée · '+(result.languageCode||'langue détectée')+' · '+result.provider+' · '+result.model;

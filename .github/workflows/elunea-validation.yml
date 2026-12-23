@@ -120,7 +120,7 @@ jobs:
               raise SystemExit("Heavy 3D module must be loaded on demand")
           if 'src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"' in html:
               raise SystemExit("model-viewer must be loaded on demand")
-          for option in ('value="pollinations"', 'value="aihorde"', 'value="cloudflare"'):
+          for option in ('value="pollinations"', 'value="aihorde"'):
               if option not in html:
                   raise SystemExit(f"Free image route missing: {option}")
           if 'id="v43SttProvider"' not in html:
@@ -129,12 +129,12 @@ jobs:
           if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
               raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          for item in ("aihordeImageCreate", "aihordeImageTask", "groqTranscribe", "cloudflareTranscribe", "cloudflareImage",
-                       'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="groq_stt"', 'action==="cloudflare_stt"', 'action==="cloudflare_image"'):
+          for item in ("aihordeImageCreate", "aihordeImageTask", "groqTranscribe",
+                       'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="groq_stt"'):
               if item not in gateway:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
-          if "CLOUDFLARE_FREE_ACCOUNT_CONFIRMED" not in gateway or "CLOUDFLARE_FREE_IMAGE_CONFIRMED" not in gateway:
-              raise SystemExit("Cloudflare free account and image cost guards are missing")
+          if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
+              raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",

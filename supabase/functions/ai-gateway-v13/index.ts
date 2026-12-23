@@ -349,38 +349,6 @@ async function groqTranscribe(userId:string,body:any){
  if(!text)throw new Error("Groq Whisper n'a retourné aucun texte.");
  return {provider:"groq",model:"whisper-large-v3-turbo",text,languageCode:data.language||null};
 }
-async function cloudflareTranscribe(userId:string,body:any){
- const p=config().cloudflare;
- if(!p)throw new Error("Cloudflare Workers AI n'est pas configuré.");
- if(Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")!=="true")throw new Error("Pour activer Whisper, confirme dans Supabase CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true uniquement si ton compte reste sur Workers Free sans facturation.");
- const audio=decodeAudioPayload(body);
- await reserveLimited(userId,"cloudflare",2,6);
- const account=String(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")||"");
- const url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/ai/run/@cf/openai/whisper-large-v3-turbo";
- const response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({audio:audio.encoded}),signal:AbortSignal.timeout(90000)});
- const raw=await response.text();
- if(!response.ok)throw new Error("Cloudflare Whisper HTTP "+response.status+": "+raw.slice(0,300));
- const data=JSON.parse(raw),result=data?.result||data,text=String(result.text||"").trim();
- if(!text)throw new Error("Cloudflare Whisper n'a retourné aucun texte.");
- return {provider:"cloudflare",model:"whisper-large-v3-turbo",text,languageCode:result.language||null};
-}
-async function cloudflareImage(userId:string,body:any){
- const p=config().cloudflare;
- if(!p)throw new Error("Cloudflare Workers AI n'est pas configuré.");
- if(Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")!=="true"||Deno.env.get("CLOUDFLARE_FREE_IMAGE_CONFIRMED")!=="true"){
-  throw new Error("Image FLUX verrouillée : confirme dans Supabase CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true et CLOUDFLARE_FREE_IMAGE_CONFIRMED=true uniquement si le compte reste Workers Free sans facturation.");
- }
- const prompt=safePrompt(body.prompt,900);
- await reserveLimited(userId,"cloudflare",1,3);
- const account=String(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")||"");
- const url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/ai/run/@cf/black-forest-labs/flux-2-klein-4b";
- const response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(120000)});
- const raw=await response.text();
- if(!response.ok)throw new Error("Cloudflare FLUX HTTP "+response.status+": "+raw.slice(0,300));
- const payload=JSON.parse(raw),result=payload?.result||payload,image=String(result.image||result.image_base64||"");
- if(!image)throw new Error("Cloudflare FLUX n'a pas retourné d'image exploitable.");
- return {provider:"cloudflare",model:"@cf/black-forest-labs/flux-2-klein-4b",imageDataUrl:image.startsWith("data:image/")?image:"data:image/png;base64,"+image};
-}
 async function aihordeImageCreate(userId:string,body:any){
  const prompt=safePrompt(body.prompt,900);
  const catalogResponse=await fetch("https://aihorde.net/api/v2/status/models?type=image",{signal:AbortSignal.timeout(20000)});
@@ -536,7 +504,7 @@ async function status(userId:string){
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,cloudflareFreeMedia:{transcription:!!c.cloudflare&&Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")==="true",image:!!c.cloudflare&&Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")==="true"&&Deno.env.get("CLOUDFLARE_FREE_IMAGE_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
@@ -597,8 +565,6 @@ Deno.serve(async(req:Request)=>{
   if(action==="elevenlabs_tts")return json(await elevenLabsTts(user.id,body));
   if(action==="elevenlabs_stt")return json(await elevenLabsStt(user.id,body));
   if(action==="groq_stt")return json(await groqTranscribe(user.id,body));
-  if(action==="cloudflare_stt")return json(await cloudflareTranscribe(user.id,body));
-  if(action==="cloudflare_image")return json(await cloudflareImage(user.id,body));
   if(action==="aihorde_image_create")return json(await aihordeImageCreate(user.id,body));
   if(action==="aihorde_image_task")return json(await aihordeImageTask(user.id,body));
   if(action==="runway_create")return json(await runwayGenerate(user.id,body));

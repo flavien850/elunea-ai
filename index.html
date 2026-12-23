@@ -229,7 +229,7 @@
           <div class="panel-head"><div><h3>Atelier de génération multimodale</h3><p class="tiny-note">Le serveur utilise les modèles choisis dans les secrets Supabase. Une génération peut consommer des crédits du fournisseur.</p></div><span class="state-tag pending" id="mediaGatewayStatus">Connexion à vérifier</span></div>
           <div class="v26-media-controls">
             <label>Créer<select id="mediaKind" class="select-control"><option value="image">Une image</option><option value="video">Une vidéo</option><option value="audio">Un audio</option><option value="mesh">Un modèle 3D</option></select></label>
-            <label>Moteur<select id="mediaProvider" class="select-control"><option value="pollinations">Pollinations Classic · sans clé</option><option value="aihorde">AI Horde · images communautaires</option><option value="cloudflare">Cloudflare FLUX · quota gratuit</option><option value="runway">Runway Dev · payant</option><option value="meshy">Meshy · 3D payant</option><option value="falai">fal.ai · multi-modèles payants</option><option value="replicate">Replicate · multi-modèles payants</option></select></label>
+            <label>Moteur<select id="mediaProvider" class="select-control"><option value="pollinations">Pollinations Classic · sans clé</option><option value="aihorde">AI Horde · images communautaires</option><option value="runway">Runway Dev · payant</option><option value="meshy">Meshy · 3D payant</option><option value="falai">fal.ai · multi-modèles payants</option><option value="replicate">Replicate · multi-modèles payants</option></select></label>
             <label id="mediaRatioWrap" hidden>Format vidéo<select id="mediaRatio" class="select-control"><option value="1280:720">Paysage 16:9</option><option value="720:1280">Portrait 9:16</option></select></label>
             <label id="mediaDurationWrap" hidden>Durée<select id="mediaDuration" class="select-control"><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label>
           </div>
@@ -255,8 +255,8 @@
             <p class="tiny-note" id="elevenTtsStatus">Voix non configurée.</p>
           </article>
           <article class="panel">
-            <h3>Transcription audio</h3><p class="tiny-note">Groq Whisper et Cloudflare Whisper sont utilisables sous leurs quotas gratuits. ElevenLabs Scribe reste payant. Limite Elunea : 5 Mo.</p>
-            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="groq">Groq Whisper · gratuit sous quota</option><option value="cloudflare">Cloudflare Whisper · gratuit sous quota</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
+            <h3>Transcription audio</h3><p class="tiny-note">Groq Whisper est utilisable sous le quota gratuit de Groq. ElevenLabs Scribe reste payant. Limite Elunea : 5 Mo.</p>
+            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="groq">Groq Whisper · gratuit sous quota</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
             <input id="elevenSttFile" type="file" accept="audio/*,video/*">
             <button type="button" class="btn secondary" id="elevenSttRun" disabled>Transcrire le fichier</button>
             <textarea id="elevenSttText" class="large-textarea" rows="4" readonly placeholder="La transcription apparaîtra ici…"></textarea>
