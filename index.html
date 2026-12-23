@@ -20,7 +20,7 @@
   <meta name="twitter:description" content="Discute avec plusieurs IA, conçois des montages Arduino et synchronise tes projets entre appareils.">
   <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v41-puter-user-pays-ai-provider">
+  <meta name="elunea-build-current" content="v43-free-multimedia-ai-and-fast-start">
   <meta name="elunea-build-v32" content="v32-arduino-ide-zero-install-catalog">
   <meta name="elunea-build-v31" content="v31-expanded-arduino-board-support">
   <meta name="elunea-build-v29" content="v29-arduino-multi-ai-schematic-export">
@@ -47,8 +47,7 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Elunea","url":"https://flavien850.github.io/elunea-ai/","description":"Assistant multi-IA, studio de création et atelier électronique pour concevoir des projets Arduino et ajouter des extensions matérielles.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Navigateur moderne avec JavaScript activé"}
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"}}</script>
@@ -78,7 +77,7 @@
   <script defer src="https://js.puter.com/v2/"></script>
   <script defer src="./elunea-v40-ai-install-wizard.js?v=40.0"></script>
   <script defer src="./elunea-v41-puter-provider.js?v=41.0"></script>
-  <script type="module" src="./elunea-v22-3d.js?v=22.0"></script>
+  <script defer src="./elunea-v42-performance.js?v=42.0"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -230,7 +229,7 @@
           <div class="panel-head"><div><h3>Atelier de génération multimodale</h3><p class="tiny-note">Le serveur utilise les modèles choisis dans les secrets Supabase. Une génération peut consommer des crédits du fournisseur.</p></div><span class="state-tag pending" id="mediaGatewayStatus">Connexion à vérifier</span></div>
           <div class="v26-media-controls">
             <label>Créer<select id="mediaKind" class="select-control"><option value="image">Une image</option><option value="video">Une vidéo</option><option value="audio">Un audio</option><option value="mesh">Un modèle 3D</option></select></label>
-            <label>Moteur<select id="mediaProvider" class="select-control"><option value="runway">Runway Dev</option><option value="meshy">Meshy · 3D</option><option value="falai">fal.ai · multi-modèles</option><option value="replicate">Replicate · multi-modèles</option></select></label>
+            <label>Moteur<select id="mediaProvider" class="select-control"><option value="pollinations">Pollinations Classic · sans clé</option><option value="aihorde">AI Horde · images communautaires</option><option value="cloudflare">Cloudflare FLUX · quota gratuit</option><option value="runway">Runway Dev · payant</option><option value="meshy">Meshy · 3D payant</option><option value="falai">fal.ai · multi-modèles payants</option><option value="replicate">Replicate · multi-modèles payants</option></select></label>
             <label id="mediaRatioWrap" hidden>Format vidéo<select id="mediaRatio" class="select-control"><option value="1280:720">Paysage 16:9</option><option value="720:1280">Portrait 9:16</option></select></label>
             <label id="mediaDurationWrap" hidden>Durée<select id="mediaDuration" class="select-control"><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label>
           </div>
@@ -249,14 +248,15 @@
         </article>
         <div class="v26-audio-grid">
           <article class="panel">
-            <h3>Voix IA · ElevenLabs</h3><p class="tiny-note">Transforme un texte en audio MP3. Le compte doit avoir autorisé la facturation et défini un identifiant de voix.</p>
+            <h3>Voix IA</h3><p class="tiny-note">Pour une voix française sans frais API, active la lecture vocale du navigateur dans Parler. ElevenLabs reste une option externe payante, verrouillée tant que sa facturation n’est pas confirmée.</p>
             <label for="elevenTtsText">Texte à prononcer</label><textarea id="elevenTtsText" class="large-textarea" rows="3" maxlength="3000" placeholder="Bonjour, bienvenue dans Elunea…"></textarea>
             <button type="button" class="btn primary" id="elevenTtsGenerate" disabled>Générer la voix</button>
             <audio id="elevenTtsAudio" controls hidden></audio><a id="elevenTtsDownload" class="text-btn" hidden>Télécharger le MP3</a>
             <p class="tiny-note" id="elevenTtsStatus">Voix non configurée.</p>
           </article>
           <article class="panel">
-            <h3>Transcription audio / vidéo</h3><p class="tiny-note">Transcription avec Scribe ; limite d’import Elunea : 5 Mo par fichier.</p>
+            <h3>Transcription audio</h3><p class="tiny-note">Groq Whisper et Cloudflare Whisper sont utilisables sous leurs quotas gratuits. ElevenLabs Scribe reste payant. Limite Elunea : 5 Mo.</p>
+            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="groq">Groq Whisper · gratuit sous quota</option><option value="cloudflare">Cloudflare Whisper · gratuit sous quota</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
             <input id="elevenSttFile" type="file" accept="audio/*,video/*">
             <button type="button" class="btn secondary" id="elevenSttRun" disabled>Transcrire le fichier</button>
             <textarea id="elevenSttText" class="large-textarea" rows="4" readonly placeholder="La transcription apparaîtra ici…"></textarea>
