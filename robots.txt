@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://flavien850.github.io/elunea-ai/sitemap.xml
