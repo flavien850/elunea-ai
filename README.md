@@ -1,4 +1,12 @@
-# Elunea V39 — prise en main simplifiée, IA gratuites et Arduino guidé
+# Elunea V40 — assistant d’installation IA, IA gratuites et Arduino guidé
+
+## V40 — connecter les fournisseurs IA
+
+Le Centre des IA contient un assistant guidé pour OpenRouter Free, Gemini, Groq, Cloudflare Workers AI, SambaNova, Cohere et AI Horde. Il fournit les liens officiels, les noms exacts des secrets à ajouter dans Supabase et les étapes pour tester le connecteur. Les clés restent uniquement dans Supabase Secrets ; aucune clé n’est saisie dans la page web. Voir [le guide d’installation IA](docs/INSTALLER_LES_IA_ELUNEA.md).
+
+Le radar OpenRouter V38 rejette maintenant les entrées dont les prix sont absents ou nuls : il ne qualifie de gratuit que les modèles dont les deux prix sont explicitement présents et égaux à zéro.
+
+## Elunea V39 — prise en main simplifiée, IA gratuites et Arduino guidé
 
 ## Commande matérielle en temps réel
 
