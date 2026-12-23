@@ -39,13 +39,14 @@
   }
 
   function normalizeModel(model) {
+    const ids = [model.id, model.puterId].filter(value => typeof value === 'string' && value.trim());
+    const freeId = ids.find(id => /:free$/i.test(id));
     return {
-      id: String(model.id || model.puterId),
-      name: String(model.name || model.id || model.puterId),
+      id: String(freeId || ''),
+      name: String(model.name || freeId || ''),
       provider: String(model.provider || 'Fournisseur non précisé'),
       context: Number(model.context || 0),
-      maxTokens: Number(model.max_tokens || 0),
-      puterId: String(model.puterId || model.id || '')
+      maxTokens: Number(model.max_tokens || 0)
     };
   }
 
