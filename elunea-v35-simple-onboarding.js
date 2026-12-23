@@ -243,7 +243,7 @@
         link.style.display='inline-flex';
         $('v36AiStatus')?.insertAdjacentElement('afterend',link);
       }
-      const board=String(plan.board||'elunea').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'elunea';
+      const board=String(plan.board||'elunea').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'elunea';
       link.href=planDownloadUrl;
       link.download='plan-arduino-'+board+'.json';
       link.textContent='Télécharger le plan JSON';
