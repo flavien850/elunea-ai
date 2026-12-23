@@ -104,7 +104,7 @@
       messages.push({ role, content: String(message?.content || '').slice(0, 18000) });
     });
     if (!messages.some(message => message.role === 'user')) throw new Error('Aucun message utilisateur à envoyer à Puter.');
-    const result = await window.puter.ai.chat(messages, {
+    const result = await window.puter.ai.chat(messages, false, {
       model: MODEL,
       temperature: 0.6,
       max_tokens: 1800,
