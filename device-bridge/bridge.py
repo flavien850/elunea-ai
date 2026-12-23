@@ -134,11 +134,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(504, {"error": "Délai dépassé pendant la détection des ports."})
 
     def do_POST(self):
-        if self.path != "/api/upload":
+        if self.path not in ("/api/compile", "/api/upload"):
             return self.send_json(404, {"error": "Route inconnue."})
         if not self.valid_origin() or not self.authorized():
             return self.send_json(403, {"error": "Origine ou jeton refusé."})
 
+        upload_requested = self.path == "/api/upload"
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1 or length > 300000:
@@ -157,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
 
             if not FQBN_PATTERN.fullmatch(fqbn):
                 return self.send_json(400, {"error": "Identifiant FQBN invalide."})
-            if not re.fullmatch(r"[A-Za-z0-9_./:-]{2,100}", port):
+            if upload_requested and not re.fullmatch(r"[A-Za-z0-9_./:-]{2,100}", port):
                 return self.send_json(400, {"error": "Port invalide."})
             if not sketch.strip() or len(sketch) > 250000:
                 return self.send_json(400, {"error": "Sketch vide ou trop grand."})
@@ -211,6 +212,15 @@ class Handler(BaseHTTPRequestHandler):
                         "output": output
                     })
 
+                if not upload_requested:
+                    self.send_json(200, {
+                        "ok": True,
+                        "compiled": True,
+                        "fqbn": fqbn,
+                        "output": output
+                    })
+                    return
+
                 upload_result = subprocess.run(
                     [cli, "upload", "-p", port, "--fqbn", fqbn, "--input-dir", str(build_dir)],
                     capture_output=True, text=True, timeout=240
@@ -220,6 +230,8 @@ class Handler(BaseHTTPRequestHandler):
                 )[-12000:]
                 self.send_json(200 if upload_result.returncode == 0 else 422, {
                     "ok": upload_result.returncode == 0,
+                    "compiled": compile_result.returncode == 0,
+                    "uploaded": upload_result.returncode == 0,
                     "output": output
                 })
 
