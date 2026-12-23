@@ -56,7 +56,11 @@ const CATALOG_FALLBACK = [
   {id:'meshy',name:'Meshy',type:'Texte / image vers 3D',category:'multimodal',status:'pending',detail:'Génération de maillages 3D, textures et export GLB via API v2.',note:'MESHY_API_KEY, MESHY_ALLOWED_USER_ID et MESHY_BILLING_CONFIRMED=true. Compte propriétaire uniquement.',integrated:true,requiredSecrets:['MESHY_API_KEY','MESHY_ALLOWED_USER_ID','MESHY_BILLING_CONFIRMED']},
   {id:'falai',name:'fal.ai',type:'Image / vidéo / audio / 3D · catalogue de modèles',category:'multimodal',status:'pending',detail:'Passerelle asynchrone intégrée. Configure un modèle fal.ai distinct pour chaque capacité et son objet JSON d’entrée si nécessaire.',note:'FAL_API_KEY, FAL_ALLOWED_USER_ID, FAL_BILLING_CONFIRMED=true et les identifiants FAL_IMAGE_MODEL / FAL_VIDEO_MODEL / FAL_AUDIO_MODEL / FAL_3D_MODEL souhaités.',integrated:true,requiredSecrets:['FAL_API_KEY','FAL_ALLOWED_USER_ID','FAL_BILLING_CONFIRMED']},
   {id:'replicate',name:'Replicate',type:'Image / vidéo / audio / 3D · catalogue de modèles',category:'multimodal',status:'pending',detail:'Prédictions asynchrones intégrées. Configure un identifiant owner/model ou owner/model:version et le schéma d’entrée correspondant.',note:'REPLICATE_API_TOKEN, REPLICATE_ALLOWED_USER_ID, REPLICATE_BILLING_CONFIRMED=true et les identifiants REPLICATE_IMAGE_MODEL / REPLICATE_VIDEO_MODEL / REPLICATE_AUDIO_MODEL / REPLICATE_3D_MODEL souhaités.',integrated:true,requiredSecrets:['REPLICATE_API_TOKEN','REPLICATE_ALLOWED_USER_ID','REPLICATE_BILLING_CONFIRMED']},
-  {id:'ollama-local',name:'Ollama Local',type:'Modèles ouverts · sur cet appareil',category:'text',status:'off',detail:'Exécute un modèle téléchargé sur ton ordinateur, sans clé API ni inférence cloud.',note:'Ollama doit tourner sur cet appareil et autoriser https://flavien850.github.io via OLLAMA_ORIGINS. La vitesse dépend du matériel.',integrated:true,requiredSecrets:[]},
+  {id:'ollama-local',name:'Ollama Local',type:'Modèles ouverts · sur cet appareil',category:'text',status:'off',detail:'Exécute un modèle téléchargé sur ton ordinateur, sans clé API ni inférence cloud.',note:'Ollama doit tourner sur cet appareil et autoriser https://flavien850.github.io via OLLAMA_ORIGINS. La vitesse dépend du matériel.',integrated:true,requiredSecrets:[]},,
+  {id:'tinyfish-tools',name:'TinyFish · Recherche web & Browser',type:'Recherche web / automatisation autorisée',category:'tools',status:'pending',detail:'Connecteur d’outils pour rechercher et lire des pages publiques, puis exécuter des workflows web autorisés.',note:'API REST avec clé X-API-Key côté serveur uniquement. Search/Fetch peuvent être gratuits dans l’allocation quotidienne ; Agent/Browser consomme le wallet et doit avoir un budget plafonné.',integrated:false,requiredSecrets:[]},
+  {id:'github-tools',name:'GitHub · Dépôts & pull requests',type:'Code / branches / issues / pull requests',category:'tools',status:'pending',detail:'Connecteur pour que Forge et Sentinel lisent le code, proposent des diffs et ouvrent des pull requests.',note:'Nécessite une GitHub App ou un token finement limité, conservé côté serveur. Lecture seule par défaut ; toute écriture exige une approbation.',integrated:false,requiredSecrets:[]},
+  {id:'elunea-qa',name:'Elunea AI Admin & QA',type:'Tests fonctionnels / audit / régression',category:'tools',status:'pending',detail:'Procédure d’assurance qualité pour vérifier les parcours, permissions, erreurs et garde-fous d’Elunea.',note:'Ce n’est pas un fournisseur de modèles : c’est un ensemble de scénarios de test et de contrôles, qui peut utiliser TinyFish pour la navigation.',integrated:false,requiredSecrets:[]},
+  {id:'supabase-backend',name:'Supabase · Backend Elunea',type:'Auth / PostgreSQL / Storage / Edge Functions',category:'tools',status:'configured',detail:'Backend déjà utilisé par Elunea pour la connexion, les conversations, les quotas, les fichiers et la passerelle IA.',note:'Déjà intégré. Les clés secret/service role doivent rester côté Edge Functions ; aucune clé privilégiée ne doit apparaître dans le navigateur.',integrated:true,requiredSecrets:[]},
 ];
 
 const $ = id => document.getElementById(id);
@@ -455,7 +459,7 @@ async function refreshProviders() {
   if (!user) { renderProviders(); return; }
   try {
     const data = await gateway({action:'providers'});
-    providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true};
+    providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true,'supabase-backend':true};
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     if(Array.isArray(data.catalog)){
@@ -480,12 +484,15 @@ function renderHomeProviders() {
 }
 function renderProviders() {
   const root=$('providerGrid'); if(!root)return;
-  const configured=Object.values(providersState).filter(Boolean).length;
-  const tested=Object.values(providerTests).filter(item=>item?.state==='success').length;
-  const pending=catalog.filter(item=>item.integrated!==false).length-configured;
-  const notIntegrated=catalog.filter(item=>item.integrated===false).length;
+  const modelCatalog=catalog.filter(item=>item.category!=='tools');
+  const configured=Object.entries(providersState).filter(([id,value])=>value===true&&modelCatalog.some(item=>item.id===id)).length;
+  const tested=Object.entries(providerTests).filter(([id,item])=>id!=='ollama-local'&&item?.state==='success').length;
+  const pending=modelCatalog.filter(item=>item.integrated!==false).length-configured;
+  const notIntegrated=modelCatalog.filter(item=>item.integrated===false).length;
+  const toolCatalog=catalog.filter(item=>item.category==='tools');
+  const toolsConfigured=toolCatalog.filter(item=>providersState[item.id]===true).length;
   const summary=$('providerSummary');
-  if(summary)summary.innerHTML=`<span><b>${configured}</b> configuré(s)</span><span><b>${pending}</b> à connecter</span><span><b>${notIntegrated}</b> à intégrer</span><span><b>${tested}</b> testé(s) OK</span>`;
+  if(summary)summary.innerHTML=`<span><b>${configured}</b> moteur(s) configuré(s)</span><span><b>${pending}</b> moteur(s) à connecter</span><span><b>${notIntegrated}</b> moteur(s) à intégrer</span><span><b>${tested}</b> testé(s) OK</span><span><b>${toolsConfigured}/${toolCatalog.length}</b> outil(s) disponible(s)</span>`;
   if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connectez-vous pour vérifier le compteur global.');
   const visible=catalog.filter(item=>{
     const connected=providersState[item.id]===true;
@@ -496,7 +503,7 @@ function renderProviders() {
     if(providerFilter==='configured'&&!connected)return false;
     if(providerFilter==='pending'&&connected)return false;
     if(providerFilter==='tested'&&test?.state!=='success')return false;
-    if(['text','multimodal','voice','community'].includes(providerFilter)&&category!==providerFilter)return false;
+    if(['text','multimodal','voice','community','tools'].includes(providerFilter)&&category!==providerFilter)return false;
     return true;
   });
   if(!visible.length){root.innerHTML='<div class="empty-state">Aucun fournisseur ne correspond à ce filtre. Essaie une autre catégorie ou efface la recherche.</div>';return;}
@@ -504,20 +511,20 @@ function renderProviders() {
     const connected=providersState[item.id]===true;
     const state=connected?'active':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending');
     const integrated=item.integrated!==false;
-    const label=connected?'Configuré':!integrated?'À intégrer':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
+    const label=item.category==='tools'?(connected?'Backend utilisé':'À intégrer'):connected?'Configuré':!integrated?'À intégrer':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
     const usage=providerUsage[item.id];
     const usageLine=usage?`<div class="provider-quota"><b>Quota Elunea</b><span>${usage.used_requests}/${usage.daily_limit} aujourd’hui · ${usage.remaining} restant(s)</span></div>`:'';
     const required=Array.isArray(item.requiredSecrets)?item.requiredSecrets:[];
-    const secretLine=item.id==='ollama-local'?'<div class="provider-secrets"><b>Configuration locale</b><span>Ollama doit tourner sur cet appareil. Autorise uniquement https://flavien850.github.io avec OLLAMA_ORIGINS, puis télécharge un modèle.</span></div>':!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
+    const secretLine=item.category==='tools'?'<div class="provider-secrets"><b>Type d’intégration</b><span>'+escapeHTML(item.id==='supabase-backend'?'Backend existant utilisé par Elunea.':item.id==='elunea-qa'?'Scénarios et contrôles qualité, sans API de modèle.':'Connecteur externe futur ; ne place aucune clé dans le navigateur.')+'</span></div>':item.id==='ollama-local'?'<div class="provider-secrets"><b>Configuration locale</b><span>Ollama doit tourner sur cet appareil. Autorise uniquement https://flavien850.github.io avec OLLAMA_ORIGINS, puis télécharge un modèle.</span></div>':!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
     const test=providerTests[item.id]||{state:'idle'};
-    const testMessage=test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
-    const canTest=integrated&&connected&&!!user&&(item.id==='ollama-local'||quotaTracking)&&test.state!=='loading';
+    const testMessage=item.category==='tools'?(connected?'Connecteur utilisé par l’application':'Connexion non activée'):test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
+    const canTest=item.category!=='tools'&&integrated&&connected&&!!user&&(item.id==='ollama-local'||quotaTracking)&&test.state!=='loading';
     return `<article class="provider-card v20-provider-card" data-provider-card="${escapeHTML(item.id)}">
       <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
       <p>${escapeHTML(item.detail||item.description||'')}</p>
       <div class="provider-meta"><span class="provider-kind">${escapeHTML(item.type||item.category||'Connecteur')}</span><p>${escapeHTML(item.note||'')}</p></div>
       ${secretLine}${item.id==='ollama-local'?'<div class="provider-quota"><b>État local</b><span>'+escapeHTML(ollamaState.message)+'</span></div>':''}${usageLine}
-      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
+      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${item.category==='tools'?(connected?'Déjà utilisé':'À intégrer'):test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${item.category==='tools'?(connected?'success':'idle'):test.state}" role="status" aria-live="polite">${testMessage}</span></div>
     </article>`;
   }).join('');
   renderHomeProviders(); updateMetrics();
