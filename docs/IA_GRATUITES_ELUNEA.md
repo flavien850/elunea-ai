@@ -59,3 +59,17 @@ La voix française locale du navigateur reste gratuite. Aucune API de générati
 
 
 Note de tarification : Cloudflare FLUX.2 Klein et Whisper ainsi que Groq Whisper ne sont pas inclus dans les connecteurs gratuits V43. Les documentations fournisseurs affichent des tarifs propres pour ces usages ; ils restent exclus de la sélection gratuite.
+
+## V44 — catalogue dynamique et choix des modèles
+
+Le Centre des IA interroge maintenant les catalogues publics au lieu d'afficher uniquement des noms de fournisseurs. Le nombre varie avec les workers et les modèles disponibles ; voici un relevé du **23 décembre 2026** :
+
+- **13 modèles de chat OpenRouter** : variantes `:free`, entrée/sortie à 0 $, sans coût par requête et compatibles avec les paramètres de chat utilisés par Elunea. Ils sont visibles même sans clé, mais la sélection reste désactivée tant que `OPENROUTER_API_KEY` n'est pas configurée côté Supabase.
+- **34 modèles de chat AI Horde** : modèles texte ayant des workers actifs et compatibles avec le point d'accès de chat. Accès communautaire gratuit, avec files d'attente et disponibilité variables.
+- **116 modèles de génération d'images AI Horde** : workers actifs, estimation d'attente inférieure ou égale à cinq minutes, et exclusion des noms explicitement adultes/NSFW par Elunea.
+
+Cela représente **163 choix de modèles** dans ce relevé (47 modèles de chat et 116 modèles d'image). Ce ne sont pas 163 fournisseurs indépendants : les compteurs distinguent les modèles, les capacités et les routes. Les chiffres sont actualisés à la demande et peuvent diminuer ou augmenter.
+
+Le modèle choisi pour le chat est revérifié côté serveur avant l'appel : OpenRouter doit toujours annoncer un tarif nul et une variante `:free` ; AI Horde doit toujours exposer un worker texte actif. Les images AI Horde sont également revalidées dans le catalogue sûr avant génération. Le mode automatique reste disponible et aucun modèle payant ne sert de solution de repli.
+
+Les modèles OpenRouter nécessitent une clé secrète `OPENROUTER_API_KEY` dans Supabase → Edge Functions → Secrets. Ne place jamais cette clé dans le navigateur ou dans GitHub. Les modèles AI Horde n'exigent pas de clé utilisateur ; leur disponibilité dépend du réseau communautaire.
