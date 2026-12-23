@@ -1,3 +1,13 @@
+# Elunea V29 — Arduino multi-IA, schéma visible et exports
+
+La V29 complète le mode Robotique sans activer de nouveaux fournisseurs payants :
+
+- **Contrôle multi-IA** : la conception Arduino peut lancer le mode Analyse structurée et comparer les moteurs gratuits réellement configurés côté Supabase. Les réponses et la synthèse sont affichées dans le Chat.
+- **Exemple visible immédiatement** : le panneau Arduino affiche un montage de démonstration Uno / résistance 220 Ω / LED rouge, clairement marqué comme exemple et non comme détection physique.
+- **Exports** : téléchargement du schéma courant au format SVG et de la nomenclature/connexions au format CSV.
+- **Commandes physiques inchangées** : aucune commande n’est envoyée par l’exemple. Une action IA réelle reste bloquée tant que la carte connectée et les capacités de ses broches ne sont pas vérifiées, puis nécessite une confirmation manuelle.
+- **Préparer un achat** : le CSV aide à constituer une liste de composants, mais les références, quantités, compatibilités et prix doivent être confirmés avant tout achat.
+
 # Elunea V28 — schéma Arduino IA et commandes vérifiées
 
 Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
