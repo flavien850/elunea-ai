@@ -517,6 +517,7 @@ jobs:
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
+          assert '<h1>Elunea' in html and 'atelier Arduino' in html and 'ordinateur, une tablette ou un téléphone' in html, 'Search-facing Elunea description is missing.'
           assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
           assert 'v34AccountShortcut' in extensions and 'Mon compte' in extensions and 'Connexion' in extensions, 'Cross-device account shortcut missing.'
           assert 'v34CustomPortMappings' in extensions and 'data-custom-module-port' in extensions, 'Custom hardware signal-to-board pin mapping missing.'
