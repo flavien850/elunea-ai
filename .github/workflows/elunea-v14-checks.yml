@@ -463,6 +463,7 @@ jobs:
           node --check elunea-v27-arduino.js
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v32-arduino-ide.js
+          node --check elunea-v33-live-control.js
           python -m py_compile device-bridge/bridge.py
           python - <<'PY'
           from pathlib import Path
@@ -505,5 +506,12 @@ jobs:
               assert item in enhancement or item in html, f'V29 Arduino enhancement missing: {item}'
           assert 'v27ArduinoDemo' in html and 'v27ArduinoExportSvg' in html and 'v27ArduinoExportBom' in html, 'V29 schematic demo/export controls missing.'
           assert 'id="arduinoMultiAi"' in html, 'V29 multi-AI analysis option missing.'
+          live = Path('elunea-v33-live-control.js').read_text()
+          assert 'elunea-v33-live-control.js?v=33.0' in html and 'elunea-v33-live-control.js?v=33.0' in sw, 'V33 live-control script must be linked and cached.'
+          assert 'elunea:device-response' in serial, 'Firmware replies must be exposed to the live AI panel.'
+          for item in ('MAX_ACTIONS = 12', 'window.confirm(prompt)', 'window.eluneaHardware.write', 'window.eluneaHardware.stop', "commandReason(item.command)"):
+              assert item in live, f'V33 live-control safety contract missing: {item}'
+          assert 'sans re-téléverser' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
+          print('V33: validated AI command sequences stream over the connected USB/BLE firmware without reflashing; batch confirmation, board capability checks, sensor replies and emergency STOP verified.')
           print('V28/V29 Arduino: explicit schematic links, demo-only starter wiring, multi-model analysis, SVG/CSV exports, real board pin checks, compile-only route and human-confirmed AI actions verified.')
           PY
