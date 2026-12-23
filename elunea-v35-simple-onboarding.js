@@ -59,7 +59,14 @@
       'html.elunea-simple-mode #nav-group-chat [data-view="team"],html.elunea-simple-mode #nav-group-chat [data-view="studio"],html.elunea-simple-mode #nav-group-chat [data-view="library"],html.elunea-simple-mode #nav-group-chat [data-view="projects"],html.elunea-simple-mode #nav-group-chat [data-view="tasks"],html.elunea-simple-mode #nav-group-arduino [data-view="atelier"],html.elunea-simple-mode #nav-group-settings [data-view="providers"],html.elunea-simple-mode #nav-group-settings [data-view="settings"]{display:none!important}',
       'html.elunea-simple-mode #screen-devices .device-grid>.device-panel:not(:first-child),html.elunea-simple-mode #screen-devices>.device-panel:not(#v27ArduinoDesigner),html.elunea-simple-mode #screen-devices .v27-multi-ai-option,html.elunea-simple-mode #screen-devices .v32-board-catalog-tools details{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v25BridgePanel{display:none!important}',
-      '@media(max-width:760px){.v35-start-grid{grid-template-columns:1fr}.v35-start-step{padding:13px}.v35-mode-tools{padding:8px 10px 12px}}'
+      'html.elunea-simple-mode #sectionToolbar,html.elunea-simple-mode #screen-chat .chat-advanced-disclosure,html.elunea-simple-mode #screen-parler .quick-extra-options{display:none!important}',
+      'html.elunea-simple-mode #screen-overview .hero-actions [data-go="team"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="team"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="studio"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="providers"],html.elunea-simple-mode #screen-overview .v35-advanced-overview,html.elunea-simple-mode #screen-overview .notice-line{display:none!important}',
+      '.v35-parler-guide{max-width:980px;margin:10px auto 18px;padding:12px 16px;border:1px solid var(--line,#30394d);border-radius:14px}',
+      '.v35-parler-guide summary{cursor:pointer;font-weight:650;line-height:1.45}',
+      '.v35-parler-guide-content{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:12px}',
+      '.v35-parler-guide-content p{flex-basis:100%;margin:0;color:var(--muted,#aab4c8);font-size:.87rem;line-height:1.5}',
+      '.v35-parler-guide-content button{flex:1;min-width:145px;white-space:normal}',
+      '@media(max-width:760px){.v35-start-grid{grid-template-columns:1fr}.v35-start-step{padding:13px}.v35-mode-tools{padding:8px 10px 12px}.v35-parler-guide{margin:8px 0 14px}.v35-parler-guide-content{display:grid;grid-template-columns:1fr}}'
     ].join('');
     document.head.append(style);
   }
@@ -108,6 +115,7 @@
     const hero = screen.querySelector('.hero-panel');
     if (hero) hero.insertAdjacentElement('afterend', panel);
     else screen.prepend(panel);
+    document.querySelector('#homeProviderList')?.closest('article')?.classList.add('v35-advanced-overview');
     panel.addEventListener('click', event => {
       const button = event.target.closest('[data-v35-go]');
       if (!button) return;
@@ -116,6 +124,34 @@
       else go('devices');
       if (destination === 'extensions') {
         window.setTimeout(() => $('v34ExtensionsPanel')?.scrollIntoView({behavior:'smooth',block:'start'}), 120);
+      }
+    });
+  }
+
+  function addParlerGuide() {
+    const screen=$('screen-parler');
+    if(!screen || $('v35ParlerGuide')) return;
+    const guide=document.createElement('details');
+    guide.className='v35-parler-guide';
+    guide.id='v35ParlerGuide';
+    guide.innerHTML=
+      '<summary>Nouveau sur Elunea ? Voir les 3 parcours de démarrage</summary>'+
+      '<div class="v35-parler-guide-content">'+
+        '<p>Tu peux commencer sans installer d’outil et sans connecter de carte. Choisis simplement ce que tu veux faire.</p>'+
+        '<button type="button" class="btn primary" data-v35-go="chat">Discuter avec Elunea</button>'+
+        '<button type="button" class="btn secondary" data-v35-go="devices">Concevoir un montage Arduino</button>'+
+        '<button type="button" class="btn secondary" data-v35-go="extensions">Ajouter une extension</button>'+
+      '</div>';
+    const voice=screen.querySelector('.parler-minimal');
+    if(voice)voice.insertAdjacentElement('beforebegin',guide);
+    else screen.prepend(guide);
+    guide.addEventListener('click',event=>{
+      const button=event.target.closest('[data-v35-go]');
+      if(!button)return;
+      const destination=button.dataset.v35Go;
+      if(destination==='chat')go('chat');else go('devices');
+      if(destination==='extensions'){
+        window.setTimeout(()=>$('v34ExtensionsPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
       }
     });
   }
@@ -151,6 +187,7 @@
     addStyles();
     addModeToggle();
     addStartPanel();
+    addParlerGuide();
     addArduinoExplainer();
     setMode(mode, false);
   }
