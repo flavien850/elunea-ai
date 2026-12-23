@@ -1,3 +1,14 @@
+# Elunea V33 — pilotage IA en direct sans re-téléverser
+
+## Commande matérielle en temps réel
+
+- Téléverse le firmware universel Elunea une seule fois depuis Arduino IDE sur une carte compatible ; choisis dans l'IDE le cœur et le port déjà installés.
+- Ensuite, garde la carte connectée à Elunea via USB/UART ou Bluetooth LE UART (NUS). Les commandes PIN, PWM, servo, moteur, STEP/DIR et les lectures READ/ADC sont envoyées directement au firmware par le navigateur.
+- L'IA prépare un plan d'actions structuré. Elunea vérifie les broches réelles annoncées par la carte, exclut les commandes incompatibles et demande une confirmation avant d'envoyer une séquence.
+- Le bouton STOP envoie immédiatement l'arrêt logiciel et interrompt une séquence en cours. Les limites firmware restent actives : moteurs DC ±30 % et arrêt automatique 2,5 s ; stepper limité à 400 pas.
+- **Aucun re-téléversement entre les commandes.** Un nouveau téléversement dans Arduino IDE n'est nécessaire que pour remplacer le firmware ou changer le programme embarqué.
+- Le navigateur ne peut pas lancer ni piloter l'application Arduino IDE directement. La préparation du sketch et son ouverture dans l'IDE restent séparées du pilotage direct USB/BLE.
+
 # Elunea V32 — Arduino IDE sans installation supplémentaire
 
 ## Parcours Arduino sans pont local
