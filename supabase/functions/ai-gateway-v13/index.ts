@@ -35,13 +35,13 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
- cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants.",integrated:true},
+ cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour sur Workers Free. Pour FLUX image et Whisper, ajoute CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true uniquement si le compte reste Workers Free sans facturation. Limites Elunea strictes.",integrated:true},
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
- groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : limites variables selon le modèle et l'organisation.",integrated:true},
+ groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : chat/code et Whisper multilingue pour transcription audio ; limites selon modèle et organisation.",integrated:true},
  sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
  gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED"],note:"Texte et vision selon modèle Free Tier. Pour analyser PDF/audio/vidéo, ajouter aussi GEMINI_MULTIMODAL_CONFIRMED=true après vérification du modèle et du quota.",integrated:true},
  cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
- aihorde:{category:"community",requiredSecrets:[],note:"Réseau communautaire gratuit de bénévoles. Mode anonyme prêt à l'emploi ; priorité et délai dépendent des workers en ligne.",integrated:true},
+ aihorde:{category:"community",requiredSecrets:[],note:"Chat et génération d’images via le réseau communautaire bénévole. Mode anonyme sans clé ; modèles, workers et délais varient selon disponibilité.",integrated:true},
  openai:{category:"multimodal",requiredSecrets:["OPENAI_API_KEY","OPENAI_MODEL","OPENAI_BILLING_CONFIRMED"],note:"Connecteur OpenAI officiel. Service facturé selon le modèle et les jetons ; activation seulement après confirmation explicite de facturation.",integrated:true},
  anthropic:{category:"multimodal",requiredSecrets:["ANTHROPIC_API_KEY","ANTHROPIC_MODEL","ANTHROPIC_BILLING_CONFIRMED"],note:"API Messages native Claude. Texte et raisonnement ; facturation selon le modèle et les jetons. Pas de route gratuite garantie.",integrated:true},
  mistral:{category:"multimodal",requiredSecrets:["MISTRAL_API_KEY","MISTRAL_MODEL","MISTRAL_BILLING_CONFIRMED"],note:"API Mistral officielle, modèles de texte et vision selon modèle. Activation payante explicitement confirmée.",integrated:true},
@@ -107,6 +107,11 @@ async function reserve(userId:string,id:string){
  const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
+}
+async function reserveLimited(userId:string,id:string,dailyLimit:number,globalLimit:number){
+ const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
+ const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:dailyLimit,p_global_daily_limit:globalLimit});
+ if(error||data!==true)throw new Error("Quota Elunea atteint ou compteur indisponible pour "+META[id].name+".");
 }
 function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||p?.name||"").join("\n");return "";}
 function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"||(x.type==="input_file"&&String(x.mimeType||"").startsWith("image/"))));}
@@ -319,6 +324,96 @@ async function elevenLabsStt(userId:string,body:any){
  const data=await response.json();
  return {provider:"elevenlabs",model:p.sttModel,text:String(data.text||""),languageCode:data.language_code||null};
 }
+function decodeAudioPayload(body:any){
+ const encoded=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
+ if(!encoded||encoded.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
+ const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+ if(bytes.length>5*1024*1024)throw new Error("Fichier audio supérieur à la limite Elunea de 5 Mo.");
+ const mime=String(body.mimeType||"audio/mpeg").toLowerCase();
+ if(!mime.startsWith("audio/"))throw new Error("Ce moteur prend en charge les fichiers audio, pas la vidéo.");
+ return {encoded,bytes,mime};
+}
+async function groqTranscribe(userId:string,body:any){
+ const p=config().groq;
+ if(!p)throw new Error("Groq Whisper indisponible : configure GROQ_API_KEY, GROQ_FREE_MODEL et GROQ_FREE_CONFIRMED=true avec le plan Free.");
+ const audio=decodeAudioPayload(body);
+ await reserveLimited(userId,"groq",3,12);
+ const form=new FormData();
+ form.append("file",new Blob([audio.bytes],{type:audio.mime}),String(body.fileName||"audio-upload").slice(0,120));
+ form.append("model","whisper-large-v3-turbo");
+ form.append("response_format","verbose_json");
+ const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+p.key},body:form,signal:AbortSignal.timeout(90000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("Groq Whisper HTTP "+response.status+": "+raw.slice(0,300));
+ const data=JSON.parse(raw),text=String(data.text||"").trim();
+ if(!text)throw new Error("Groq Whisper n'a retourné aucun texte.");
+ return {provider:"groq",model:"whisper-large-v3-turbo",text,languageCode:data.language||null};
+}
+async function cloudflareTranscribe(userId:string,body:any){
+ const p=config().cloudflare;
+ if(!p)throw new Error("Cloudflare Workers AI n'est pas configuré.");
+ if(Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")!=="true")throw new Error("Pour activer Whisper, confirme dans Supabase CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true uniquement si ton compte reste sur Workers Free sans facturation.");
+ const audio=decodeAudioPayload(body);
+ await reserveLimited(userId,"cloudflare",2,6);
+ const account=String(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")||"");
+ const url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/ai/run/@cf/openai/whisper-large-v3-turbo";
+ const response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({audio:audio.encoded}),signal:AbortSignal.timeout(90000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("Cloudflare Whisper HTTP "+response.status+": "+raw.slice(0,300));
+ const data=JSON.parse(raw),result=data?.result||data,text=String(result.text||"").trim();
+ if(!text)throw new Error("Cloudflare Whisper n'a retourné aucun texte.");
+ return {provider:"cloudflare",model:"whisper-large-v3-turbo",text,languageCode:result.language||null};
+}
+async function cloudflareImage(userId:string,body:any){
+ const p=config().cloudflare;
+ if(!p)throw new Error("Cloudflare Workers AI n'est pas configuré.");
+ if(Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")!=="true"||Deno.env.get("CLOUDFLARE_FREE_IMAGE_CONFIRMED")!=="true"){
+  throw new Error("Image FLUX verrouillée : confirme dans Supabase CLOUDFLARE_FREE_ACCOUNT_CONFIRMED=true et CLOUDFLARE_FREE_IMAGE_CONFIRMED=true uniquement si le compte reste Workers Free sans facturation.");
+ }
+ const prompt=safePrompt(body.prompt,900);
+ await reserveLimited(userId,"cloudflare",1,3);
+ const account=String(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")||"");
+ const url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/ai/run/@cf/black-forest-labs/flux-2-klein-4b";
+ const response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(120000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("Cloudflare FLUX HTTP "+response.status+": "+raw.slice(0,300));
+ const payload=JSON.parse(raw),result=payload?.result||payload,image=String(result.image||result.image_base64||"");
+ if(!image)throw new Error("Cloudflare FLUX n'a pas retourné d'image exploitable.");
+ return {provider:"cloudflare",model:"@cf/black-forest-labs/flux-2-klein-4b",imageDataUrl:image.startsWith("data:image/")?image:"data:image/png;base64,"+image};
+}
+async function aihordeImageCreate(userId:string,body:any){
+ const prompt=safePrompt(body.prompt,900);
+ const catalogResponse=await fetch("https://aihorde.net/api/v2/status/models?type=image",{signal:AbortSignal.timeout(20000)});
+ if(!catalogResponse.ok)throw new Error("AI Horde : catalogue d'images indisponible (HTTP "+catalogResponse.status+").");
+ const catalog=await catalogResponse.json();
+ const models=(Array.isArray(catalog)?catalog:[]).filter((model:any)=>Number(model?.count||0)>0&&String(model?.name||"").trim())
+  .sort((a:any,b:any)=>Number(b.count||0)-Number(a.count||0)||Number(a.eta||0)-Number(b.eta||0));
+ if(!models.length)throw new Error("AI Horde : aucun worker image n'est disponible maintenant. Réessaie plus tard.");
+ await reserve(userId,"aihorde");
+ const response=await fetch("https://aihorde.net/api/v2/generate/async",{method:"POST",headers:{"apikey":"0000000000","Client-Agent":"Elunea:43.0:https://flavien850.github.io/elunea-ai/","Content-Type":"application/json"},body:JSON.stringify({
+  prompt,models:[String(models[0].name)],params:{width:512,height:512,steps:20,n:1,sampler_name:"k_euler",cfg_scale:7},
+  nsfw:false,censor_nsfw:true,trusted_workers:false
+ }),signal:AbortSignal.timeout(30000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("AI Horde image HTTP "+response.status+": "+raw.slice(0,300));
+ const created=JSON.parse(raw),taskId=String(created.id||"");
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(taskId))throw new Error("AI Horde n'a pas retourné d'identifiant de tâche valide.");
+ return {provider:"aihorde",kind:"image",model:String(models[0].name),taskId,status:"processing",waitSeconds:Number(created.wait_time||0)};
+}
+async function aihordeImageTask(userId:string,body:any){
+ const taskId=String(body.taskId||"");
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(taskId))throw new Error("Identifiant de tâche AI Horde invalide.");
+ const response=await fetch("https://aihorde.net/api/v2/generate/status/"+encodeURIComponent(taskId),{signal:AbortSignal.timeout(30000)});
+ const raw=await response.text();
+ if(!response.ok)throw new Error("AI Horde status HTTP "+response.status+": "+raw.slice(0,300));
+ const data=JSON.parse(raw);
+ if(data.faulted===true)throw new Error("AI Horde a interrompu cette génération. Aucun rendu n'a été livré.");
+ if(data.done!==true)return {provider:"aihorde",taskId,status:"processing",waitSeconds:Number(data.wait_time||0),queuePosition:Number(data.queue_position||0)};
+ const image=String(data.generations?.[0]?.img||"");
+ if(!image)throw new Error("AI Horde indique que la tâche est terminée mais ne fournit pas d'image.");
+ if(/^https:\/\//i.test(image))return {provider:"aihorde",taskId,status:"succeeded",outputUrl:image,model:String(data.generations?.[0]?.model||body.model||"AI Horde")};
+ return {provider:"aihorde",taskId,status:"succeeded",imageDataUrl:/^data:image\//i.test(image)?image:"data:image/webp;base64,"+image,model:String(data.generations?.[0]?.model||body.model||"AI Horde")};
+}
 async function testMediaProvider(userId:string,id:string){
  const c=config();
  if(id==="runway"){if(!c.runway)throw new Error("Runway non configuré.");providerOwner("runway",userId);return {ok:true,provider:id,providerLabel:META[id].name,model:c.runway.imageModel,verification:"configuration_only",reply:"Clé et modèles configurés pour le compte propriétaire. Aucune génération n\u0027a été lancée ; l\u0027authentification fournisseur sera vérifiée à la première tâche."};}
@@ -441,7 +536,7 @@ async function status(userId:string){
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,cloudflareFreeMedia:{transcription:!!c.cloudflare&&Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")==="true",image:!!c.cloudflare&&Deno.env.get("CLOUDFLARE_FREE_ACCOUNT_CONFIRMED")==="true"&&Deno.env.get("CLOUDFLARE_FREE_IMAGE_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
@@ -501,6 +596,11 @@ Deno.serve(async(req:Request)=>{
   if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
   if(action==="elevenlabs_tts")return json(await elevenLabsTts(user.id,body));
   if(action==="elevenlabs_stt")return json(await elevenLabsStt(user.id,body));
+  if(action==="groq_stt")return json(await groqTranscribe(user.id,body));
+  if(action==="cloudflare_stt")return json(await cloudflareTranscribe(user.id,body));
+  if(action==="cloudflare_image")return json(await cloudflareImage(user.id,body));
+  if(action==="aihorde_image_create")return json(await aihordeImageCreate(user.id,body));
+  if(action==="aihorde_image_task")return json(await aihordeImageTask(user.id,body));
   if(action==="runway_create")return json(await runwayGenerate(user.id,body));
   if(action==="runway_task")return json(await runwayTask(user.id,body));
   if(action==="meshy_create")return json(await meshyCreate(user.id,body));
