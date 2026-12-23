@@ -102,16 +102,29 @@ int eluneaServoPin = -1;
 
 struct StepperState {
   bool active = false;
+  bool continuous = false;
   bool stepHigh = false;
   int stepPin = -1;
   int dirPin = -1;
   int requested = 0;
   int completed = 0;
   int direction = 1;
+  int speedStepsPerSecond = 0;
   uint16_t halfPeriodUs = 1200;
   uint32_t nextEdgeAt = 0;
+  uint32_t lastCommandAt = 0;
 };
 StepperState stepper;
+static const uint32_t STEPPER_VELOCITY_WATCHDOG_MS = 300;
+
+struct SensorStreamState {
+  bool active = false;
+  bool analog = false;
+  int pin = -1;
+  uint16_t intervalMs = 100;
+  uint32_t nextSampleAt = 0;
+};
+SensorStreamState sensorStream;
 
 #if defined(ELUNEA_ENABLE_BLE_NUS) && ELUNEA_ENABLE_BLE_NUS
 static const char *NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
@@ -517,7 +530,7 @@ static void sendHello() {
   message += ELUNEA_HAS_SERVO ? "true" : "false";
   message += ",\"transports\":[";
   message += transports;
-  message += "],\"commands\":[\"PING\",\"CAPS\",\"STOP\",\"PIN\",\"PWM\",\"READ\",\"ADC\",\"SERVO\",\"MOTOR\",\"STEPPER\"]}";
+  message += "],\"commands\":[\"PING\",\"CAPS\",\"STOP\",\"PIN\",\"PWM\",\"READ\",\"ADC\",\"SERVO\",\"MOTOR\",\"STEPPER\",\"STEPPER_V\",\"STREAM\"]}";
   sendLine(message);
 }
 
@@ -530,6 +543,7 @@ static void stopAll() {
   if (stepper.active || stepper.stepPin >= 0) {
     if (stepper.stepPin >= 0) digitalWrite(stepper.stepPin, LOW);
     stepper.active = false;
+    stepper.continuous = false;
     stepper.stepHigh = false;
   }
 #if ELUNEA_HAS_SERVO
@@ -567,6 +581,69 @@ static void handleLine(String command) {
 
   int pin = -1, value = 0;
   int a = 0, b = 0, c = 0, d = 0, e = 0;
+
+  if (command == "STREAM:OFF") {
+    sensorStream.active = false;
+    reply("stream", true, "stopped");
+    return;
+  }
+  char streamMode = 0;
+  if (sscanf(command.c_str(), "STREAM:%d:%c:%d", &a, &streamMode, &c) == 3 &&
+      command.startsWith("STREAM:")) {
+    const bool analogMode = streamMode == 'A';
+    const bool digitalMode = streamMode == 'D';
+    if ((!analogMode && !digitalMode) || c < 50 || c > 2000 ||
+        (analogMode && !safeAnalogPin(a)) ||
+        (digitalMode && !safeInputPin(a))) {
+      reply("error", false, "sensor_stream_parameters_not_supported");
+      return;
+    }
+    sensorStream.active = true;
+    sensorStream.analog = analogMode;
+    sensorStream.pin = a;
+    sensorStream.intervalMs = (uint16_t)c;
+    sensorStream.nextSampleAt = millis();
+    reply("stream", true, "started");
+    return;
+  }
+
+  if (sscanf(command.c_str(), "STEPPER_V:%d:%d:%d", &a, &b, &c) == 3 &&
+      command.startsWith("STEPPER_V:")) {
+    if (!safeDigitalPin(a) || !safeDigitalPin(b) || a == b || c < -200 || c > 200) {
+      reply("error", false, "stepper_velocity_parameters_not_supported");
+      return;
+    }
+    if (c == 0) {
+      if (stepper.active && stepper.continuous &&
+          stepper.stepPin == a && stepper.dirPin == b) {
+        digitalWrite(stepper.stepPin, LOW);
+        stepper.active = false;
+        stepper.continuous = false;
+        stepper.stepHigh = false;
+      }
+      reply("stepper_velocity", true, "stopped");
+      return;
+    }
+    stepper.active = true;
+    stepper.continuous = true;
+    stepper.stepHigh = false;
+    stepper.stepPin = a;
+    stepper.dirPin = b;
+    stepper.requested = 0;
+    stepper.completed = 0;
+    stepper.direction = c > 0 ? 1 : -1;
+    stepper.speedStepsPerSecond = c;
+    const uint16_t requestedHalfPeriod = (uint16_t)(500000L / abs(c));
+    stepper.halfPeriodUs = max((uint16_t)1000, requestedHalfPeriod);
+    stepper.lastCommandAt = millis();
+    pinMode(a, OUTPUT);
+    pinMode(b, OUTPUT);
+    digitalWrite(a, LOW);
+    digitalWrite(b, c > 0 ? HIGH : LOW);
+    stepper.nextEdgeAt = micros();
+    reply("stepper_velocity", true, "watchdog_300ms");
+    return;
+  }
 
   if (sscanf(command.c_str(), "PIN:%d:%d", &pin, &value) == 2) {
     if (!safeDigitalPin(pin) || (value != 0 && value != 1)) {
@@ -628,6 +705,7 @@ static void handleLine(String command) {
       reply("error", false, "stepper_parameters_not_supported"); return;
     }
     stepper.active = true;
+    stepper.continuous = false;
     stepper.stepHigh = false;
     stepper.stepPin = a;
     stepper.dirPin = b;
@@ -790,6 +868,15 @@ void loop() {
     }
   }
 
+  if (stepper.active && stepper.continuous &&
+      (uint32_t)(millis() - stepper.lastCommandAt) >= STEPPER_VELOCITY_WATCHDOG_MS) {
+    digitalWrite(stepper.stepPin, LOW);
+    stepper.active = false;
+    stepper.continuous = false;
+    stepper.stepHigh = false;
+    reply("stepper_velocity", true, "watchdog_timeout");
+  }
+
   if (stepper.active && (int32_t)(micros() - stepper.nextEdgeAt) >= 0) {
     if (!stepper.stepHigh) {
       digitalWrite(stepper.stepPin, HIGH);
@@ -797,12 +884,31 @@ void loop() {
     } else {
       digitalWrite(stepper.stepPin, LOW);
       stepper.stepHigh = false;
-      stepper.completed++;
-      if (stepper.completed >= stepper.requested) {
-        stepper.active = false;
-        reply("stepper", true, "completed");
+      if (!stepper.continuous) {
+        stepper.completed++;
+        if (stepper.completed >= stepper.requested) {
+          stepper.active = false;
+          reply("stepper", true, "completed");
+        }
       }
     }
     stepper.nextEdgeAt = micros() + stepper.halfPeriodUs;
+  }
+
+  if (sensorStream.active && (int32_t)(millis() - sensorStream.nextSampleAt) >= 0) {
+    const int sample = sensorStream.analog
+      ? analogRead(sensorStream.pin)
+      : digitalRead(sensorStream.pin);
+    String message = "{\"type\":\"sensor\",\"ok\":true,\"mode\":\"";
+    message += sensorStream.analog ? "analog" : "digital";
+    message += "\",\"pin\":";
+    message += sensorStream.pin;
+    message += ",\"value\":";
+    message += sample;
+    message += ",\"stream\":true,\"timeMs\":";
+    message += millis();
+    message += "}";
+    sendLine(message);
+    sensorStream.nextSampleAt = millis() + sensorStream.intervalMs;
   }
 }
