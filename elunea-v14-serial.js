@@ -418,7 +418,7 @@ async function v14Sensor(analog) {
 
 function v28ValidateHardwareLine(line) {
   const values=String(line||'').trim().split(':');
-  const integer=(value,min,max)=>/^-?\\d+$/.test(value)&&Number(value)>=min&&Number(value)<=max;
+  const integer=(value,min,max)=>/^-?\d+$/.test(value)&&Number(value)>=min&&Number(value)<=max;
   const pinOk=pin=>integer(String(pin),2,48);
   const supported=command=>Array.isArray(v14BoardCaps?.commands)&&v14BoardCaps.commands.includes(command);
   const digital=pin=>Array.isArray(v14BoardCaps?.digitalPins)&&v14BoardCaps.digitalPins.includes(Number(pin));
@@ -426,7 +426,7 @@ function v28ValidateHardwareLine(line) {
   const analog=pin=>{
     if(!Array.isArray(v14BoardCaps?.analogPins))return false;
     const value=String(pin).toUpperCase();
-    const m=value.match(/^A(\\d{1,2})$/);
+    const m=value.match(/^A(\d{1,2})$/);
     return m
       ? v14BoardCaps.analogPins.some(item=>Number(item.channel)===Number(m[1]))
       : v14BoardCaps.analogPins.some(item=>Number(item.pin)===Number(value));
