@@ -287,7 +287,8 @@ jobs:
           assert 'e.get(prefix+"_BILLING_CONFIRMED")==="true"' in app_edge, "Paid providers must remain disabled without explicit billing confirmation."
           assert 'if(ak&&am&&e.get("ANTHROPIC_BILLING_CONFIRMED")==="true")' in app_edge, "Claude must require an explicit billing confirmation."
           assert 'if(id==="anthropic")' in app_edge and 'https://api.anthropic.com/v1/messages' in app_edge, "Claude native Messages adapter missing."
-          assert 'freeOnly:!paidActive' in app_edge, "Provider status must distinguish paid providers from free routes."
+          assert 'freeOnly:true,freeOnlyEnforced:true,paidRoutesBlocked:true' in app_edge, "V29 must explicitly expose the server-enforced free-only mode."
+          assert 'FREE_PROVIDER_IDS' in app_edge and 'FREE_ONLY_BLOCKED_ACTIONS' in app_edge, "V29 server-side free provider allowlist and paid action guard are missing."
           migration = Path("supabase/migrations/20261222_elunea_advanced_ai_provider_quotas.sql").read_text()
           for provider in advanced:
               assert f"'{provider}'" in migration, f"Missing quota allowlist migration for {provider}"
@@ -492,4 +493,30 @@ jobs:
           assert 'v27ArduinoDemo' in html and 'v27ArduinoExportSvg' in html and 'v27ArduinoExportBom' in html, 'V29 schematic demo/export controls missing.'
           assert 'id="arduinoMultiAi"' in html, 'V29 multi-AI analysis option missing.'
           print('V28/V29 Arduino: explicit schematic links, demo-only starter wiring, multi-model analysis, SVG/CSV exports, real board pin checks, compile-only route and human-confirmed AI actions verified.')
+          PY
+
+      - name: Check V29 free-only routing, local Ollama and tool connector boundaries
+        run: |
+          node --check elunea-v14.js
+          python - <<'PY'
+          from pathlib import Path
+          app = Path('elunea-v14.js').read_text()
+          html = Path('index.html').read_text()
+          edge = Path('supabase/functions/ai-gateway-v13/index.ts').read_text()
+          assert "id:'ollama-local'" in app, 'Ollama Local provider card missing.'
+          assert "const OLLAMA_BASE_URL = 'http://127.0.0.1:11434'" in app, 'Ollama must bind to the local loopback address.'
+          assert "'/api/tags'" in app and "'/api/chat'" in app, 'Ollama model discovery or chat endpoint missing.'
+          assert "providerPreference==='ollama-local'" in app, 'Manual Ollama routing is not connected to the chat gateway.'
+          assert "async function runOllamaAction(payload)" in app and all(x in app for x in ("action==='chat'","action==='analysis'","action==='team'","action==='pingpong'")), 'Ollama chat/team/analysis/debate adapters missing.'
+          assert 'id="ollamaLocalModel"' in html and 'data-provider-filter="tools"' in html, 'Ollama model selection or the tools filter is missing.'
+          assert all(x in app for x in ("id:'tinyfish-tools'","id:'github-tools'","id:'elunea-qa'","id:'supabase-backend'")), 'Specialized tool connector catalogue is incomplete.'
+          assert "item.category!=='tools'&&integrated" in app, 'Tool cards must not be sent through provider inference tests.'
+          assert 'const FREE_PROVIDER_IDS = new Set' in edge and 'const FREE_ONLY_BLOCKED_ACTIONS = new Set' in edge, 'Server allowlist or paid-media block is missing.'
+          assert 'order.filter(id=>FREE_PROVIDER_IDS.has(id)&&c[id])' in edge, 'Automatic provider routing must use the free allowlist only.'
+          assert 'if(!FREE_PROVIDER_IDS.has(id))' in edge, 'Individual model calls must re-check the free allowlist.'
+          assert 'test bloqué pour un fournisseur payant' in edge, 'Manual paid-provider tests must be rejected.'
+          assert 'freeOnly:true,freeOnlyEnforced:true,paidRoutesBlocked:true' in edge, 'Provider status must state that free-only routing is enforced.'
+          assert 'FREE_ONLY_BLOCKED_ACTIONS.has(action)' in edge, 'Paid generation actions must be blocked before external calls.'
+          assert 'providers.runway=false' in edge and 'ready:false,blockedByFreeMode:true' in edge, 'Paid media connectors must be reported disabled in free-only mode.'
+          print('V29: Ollama local runtime, tool/provider separation, and server-side free-only guards verified.')
           PY
