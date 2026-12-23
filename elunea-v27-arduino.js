@@ -343,7 +343,13 @@
     const board=$('v27BoardSelect');
     if(board&&plan.board&&!board.value&&plan.board!=='Carte à préciser'){
       const option=[...board.options].find(item=>item.textContent.toLowerCase().includes(text(plan.board).toLowerCase()));
-      if(option)board.value=option.value;
+      if(option){
+        board.value=option.value;
+        const fqbnInput=$('v25BridgeFqbn');
+        if(fqbnInput)fqbnInput.value=option.value;
+        const compile=$('v27FirmwareCompile');
+        if(compile)compile.disabled=!(window.eluneaBridge?.isConnected?.()&&!!option.value);
+      }
     }
     const meta=$('arduinoPlanMeta');
     if(meta)meta.textContent='Schéma IA · '+(plan.components?.length||0)+' composant(s) · '+(plan.connections?.length||0)+' liaison(s) explicite(s) · les broches sont comparées à la carte si elle est connectée.';
