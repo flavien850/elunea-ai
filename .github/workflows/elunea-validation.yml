@@ -130,13 +130,15 @@ jobs:
           if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
               raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          for item in ("aihordeImageCreate", "aihordeImageTask", "geminiTranscribe", "modelCatalog",
+          for item in ("aihordeImageCreate", "aihordeImageTask", "geminiTranscribe", "modelCatalog", "oai.aihorde.net",
                        'action==="model_catalog"', 'requestedModel', 'pricing.prompt', 'pricing.completion',
                        'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="gemini_stt"'):
               if item not in gateway:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
           if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
               raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
+          if "oai.ai-horde.net" in gateway:
+              raise SystemExit("The AI Horde OpenAI-compatible API hostname must not contain a hyphen")
           for item in ("gemini-transcribe-1", "GEMINI_FREE_AUDIO_CONFIRMED", "GEMINI_MULTIMODAL_CONFIRMED", "v1beta/interactions", "X-Goog-Upload-Command", "method:\"DELETE\""):
               if item not in gateway and item not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
                   raise SystemExit(f"Gemini Transcribe 1 free-tier guard missing: {item}")
