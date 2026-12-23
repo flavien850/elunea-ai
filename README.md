@@ -1,14 +1,3 @@
-# Elunea V42 — démarrage progressif et performance 3D
-
-## V42 — chargement plus léger, visualiseur à la demande
-
-- Le SDK Supabase est différé pour ne pas bloquer l'analyse HTML.
-- Three.js et model-viewer ne sont téléchargés qu'à l'ouverture des fonctions qui en ont besoin (Studio 3D, médias 3D ou aperçu d'un modèle dans la bibliothèque).
-- Le visualiseur 3D arrête son rendu quand il est masqué ou que la page passe en arrière-plan ; ses animations, observateurs et ressources sont libérés lorsqu'il est fermé.
-- Le service hors ligne met d'abord en cache l'interface et les ressources essentielles, puis mémorise les autres fichiers à leur première utilisation. Le cache V41 existant est conservé pendant la mise à jour.
-
-Ces changements réduisent le travail inutile au démarrage sans supprimer les fonctions avancées ni ajouter d'installation locale.
-
 # Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
 
 ## V41.1 — catalogue Puter et compteur d'allocation

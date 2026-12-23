@@ -62,24 +62,42 @@
   document.addEventListener('click', event => {
     const tab = event.target.closest && event.target.closest('.studio-tab');
     if (!tab) return;
-    if (tab.dataset.studio === 'three') loadQuietly(ensure3D());
-    else if (tab.dataset.studio === 'media' || tab.dataset.studio === 'generate3d') loadQuietly(loadModelViewer());
+    if (tab.dataset.studio === 'three') {
+      const status = document.getElementById('modelStatus');
+      if (status) status.textContent = 'Préparation du visualiseur 3D pour la première ouverture…';
+      ensure3D().then(() => {
+        if (status && status.textContent.startsWith('Préparation du visualiseur 3D')) {
+          status.textContent = 'Visualiseur prêt. Importe un modèle GLB, GLTF, OBJ, STL, PLY, FBX ou 3MF.';
+        }
+      }).catch(reportLoadError);
+    } else if (tab.dataset.studio === 'media' || tab.dataset.studio === 'generate3d') {
+      loadQuietly(loadModelViewer());
+    }
   });
 
-  const mediaUpload = document.getElementById('mediaUpload');
-  if (mediaUpload) {
-    mediaUpload.addEventListener('change', event => {
-      const files = Array.from(event.target.files || []);
-      if (files.some(file => /\\.(glb|gltf)$/i.test(file.name))) loadQuietly(loadModelViewer());
-    }, true);
-  }
   const modelUpload = document.getElementById('modelUpload');
   if (modelUpload) {
     modelUpload.addEventListener('change', event => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      if (/\\.(glb|gltf)$/i.test(file.name)) loadQuietly(loadModelViewer());
-      else loadQuietly(loadViewerModule());
+      if (!/\.(glb|gltf)$/i.test(file.name)) {
+        loadQuietly(loadViewerModule());
+        return;
+      }
+      const handler = modelUpload.onchange;
+      if (typeof handler !== 'function') {
+        loadQuietly(loadModelViewer());
+        return;
+      }
+      event.stopImmediatePropagation();
+      modelUpload.onchange = null;
+      loadModelViewer().then(() => {
+        modelUpload.onchange = handler;
+        handler.call(modelUpload, event);
+      }).catch(error => {
+        modelUpload.onchange = handler;
+        reportLoadError(error);
+      });
     }, true);
   }
 

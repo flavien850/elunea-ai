@@ -115,6 +115,9 @@ jobs:
           if 'src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"' in html:
               raise SystemExit("model-viewer must be loaded on demand")
 
+          performance_loader = Path("elunea-v42-performance.js").read_text(encoding="utf-8")
+          if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
+              raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",
