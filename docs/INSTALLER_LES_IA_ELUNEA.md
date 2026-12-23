@@ -48,7 +48,7 @@ Il vaut mieux ne pas les présenter comme des API gratuites permanentes.
 - **AI Horde Images** : sélectionne AI Horde dans Studio → Image. Aucun secret à ajouter : les tâches sont calculées par des workers bénévoles et peuvent attendre dans une file.
 
 ### Transcription audio gratuite
-- **Groq Whisper** : réutilise `GROQ_API_KEY`, `GROQ_FREE_MODEL` et `GROQ_FREE_CONFIRMED=true` ; utilise le plan Free Developer et sélectionne Groq dans le menu de transcription.
+- **Groq Whisper** : réutilise `GROQ_API_KEY`, `GROQ_FREE_MODEL` et `GROQ_FREE_CONFIRMED=true`. Ajoute aussi `GROQ_FREE_AUDIO_CONFIRMED=true` uniquement si ton compte est sur l'offre Free Developer sans facturation à l'usage ; cette confirmation est vérifiée côté serveur avant chaque transcription.
 - **ElevenLabs Scribe** reste une option payante et demande une confirmation avant l’appel.
 
 La lecture vocale française du navigateur dans Parler reste l’option gratuite locale. Elle utilise les voix installées sur l’appareil.

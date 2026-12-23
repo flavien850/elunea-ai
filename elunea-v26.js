@@ -58,7 +58,7 @@
       state.falai=data.falMedia?.ready===true;
       state.replicate=data.replicateMedia?.ready===true;
       state.aihorde=data.providers?.aihorde===true;
-      state.groqStt=data.providers?.groq===true;
+      state.groqStt=data.groqFreeMedia?.transcription===true;
       state.falModels=data.falMedia?.models||{};
       state.replicateModels=data.replicateMedia?.models||{};
       statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / Cloudflare / autres modèles');

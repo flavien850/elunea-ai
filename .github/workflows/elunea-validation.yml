@@ -135,6 +135,8 @@ jobs:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
           if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
               raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
+          if "GROQ_FREE_AUDIO_CONFIRMED" not in gateway or "GROQ_FREE_AUDIO_CONFIRMED" not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
+              raise SystemExit("Groq Whisper requires a separate explicit Free Developer account confirmation")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",

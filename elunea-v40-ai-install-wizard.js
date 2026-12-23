@@ -22,8 +22,8 @@
       id: 'groq', name: 'Groq', label: 'Free Developer', kind: 'Texte et code',
       description: 'Connecteur rapide compatible OpenAI. Les plafonds dépendent du modèle et de l’organisation ; consulte la page des limites de ton compte.',
       keyUrl: 'https://console.groq.com/keys', keyLabel: 'Créer une clé Groq',
-      secrets: ['GROQ_API_KEY', 'GROQ_FREE_MODEL', 'GROQ_FREE_CONFIRMED'],
-      extra: 'GROQ_FREE_MODEL doit être un identifiant exact d’un modèle autorisé par le quota gratuit de ton compte. Elunea utilise aussi Whisper large-v3-turbo pour la transcription audio, sous les limites Free Developer.'
+      secrets: ['GROQ_API_KEY', 'GROQ_FREE_MODEL', 'GROQ_FREE_CONFIRMED', 'GROQ_FREE_AUDIO_CONFIRMED'],
+      extra: 'GROQ_FREE_MODEL doit être un identifiant exact d’un modèle autorisé par le quota gratuit de ton compte. Pour déverrouiller Whisper, ajoute GROQ_FREE_AUDIO_CONFIRMED=true uniquement après avoir vérifié que ton compte utilise l’offre Free Developer et qu'aucune facturation à l'usage n'est active. Limite Elunea : 3 transcriptions/jour/utilisateur, 12/jour au total.'
     },
     {
       id: 'cloudflare', name: 'Cloudflare Workers AI', label: 'Allocation gratuite limitée', kind: 'Texte et modèles compatibles vision',
