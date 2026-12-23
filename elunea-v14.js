@@ -528,7 +528,7 @@ Règles impératives :
 État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}.
 Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
-    const selectedProvider=document.getElementById('v14ProviderPreference')?.value || 'auto';
+    const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
     if(selectedProvider==='puter' && mode!=='chat') throw new Error('Puter est disponible dans le mode Solo intelligent. Pour l’équipe, le ping-pong et l’analyse, sélectionne Automatique ou un fournisseur serveur.');
     if(mode==='chat') {
       const result=selectedProvider==='puter'
