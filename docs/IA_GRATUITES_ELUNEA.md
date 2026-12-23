@@ -1,18 +1,37 @@
 # Catalogue IA gratuites — Elunea
 
-Elunea utilise une politique « gratuit d'abord » : les routes payantes restent désactivées tant que leur configuration serveur et leur confirmation de facturation ne sont pas présentes.
+Elunea applique une politique « gratuit d’abord ». Les connecteurs déjà pris en charge dans la passerelle ne deviennent actifs qu’après une configuration serveur correcte. Une offre d’essai, un crédit ponctuel ou un modèle open-weight ne signifie pas un accès API gratuit illimité.
 
-## Sources dynamiques
+## Fournisseurs déjà pris en charge
 
-- OpenRouter expose un catalogue public de modèles. Le radar V38 filtre strictement les variantes dont l'identifiant se termine par `:free`, avec prix d'entrée et de sortie égaux à zéro et sortie texte.
-- La route `openrouter/free` choisit un modèle gratuit compatible à chaque appel ; le modèle précis peut changer au fil du temps.
-- AI Horde est un réseau communautaire sans clé obligatoire en mode anonyme ; la disponibilité et la priorité dépendent des workers volontaires.
-- Groq, Gemini, Cloudflare Workers AI, NVIDIA et les autres fournisseurs doivent rester explicitement configurés et confirmés côté serveur. Un essai, un crédit ponctuel ou un modèle open-weight ne signifie pas API gratuite illimitée.
+- **OpenRouter Free** : route `openrouter/free` et modèles gratuits dynamiques. Aucun fallback vers un modèle payant dans Elunea.
+- **Google Gemini** : Free Tier disponible sur certains modèles ; limites selon modèle et compte. Le niveau gratuit peut autoriser l’utilisation du contenu pour améliorer les produits Google.
+- **Groq** : Free Developer ; plafonds variables par modèle et organisation.
+- **Cloudflare Workers AI** : 10 000 Neurons gratuits par jour avec Workers Free ; l’usage au-delà de l’allocation peut devenir payant.
+- **SambaNova Cloud** : accès Free Tier / Preview selon l’éligibilité du compte et les modèles publiés.
+- **Cohere Trial** : essai limité ; l’endpoint Chat a une limite documentée de 20 appels par minute. Les clés Production sont facturées.
+- **AI Horde** : réseau communautaire anonyme sans clé obligatoire ; disponibilité et délai dépendent des workers bénévoles.
 
-## Limites et confidentialité
+Les identifiants de modèles et les conditions peuvent changer. Vérifie l’offre gratuite dans ton compte avant de renseigner le secret `*_FREE_CONFIRMED=true`.
 
-Les fournisseurs imposent leurs propres quotas, politiques de conservation et conditions. Ne transmets pas de données sensibles à un service gratuit sans avoir vérifié ses conditions. Le radar n'envoie aucun prompt et ne fait que lire le catalogue public OpenRouter.
+## Installation dans Elunea
 
-## Vérification
+Le Centre des IA inclut l’assistant V40 avec les liens officiels de création de clés et les noms exacts des secrets requis. Les secrets doivent être ajoutés uniquement dans Supabase → Edge Functions → Secrets :
 
-Le radar n'ajoute pas automatiquement une clé API et ne modifie aucun secret Supabase. Il informe sur les modèles publics disponibles ; l'exécution dans Elunea dépend du fournisseur réellement activé côté serveur.
+- [OpenRouter](https://openrouter.ai/settings/keys)
+- [Gemini AI Studio](https://aistudio.google.com/app/apikey)
+- [Groq](https://console.groq.com/keys)
+- [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers/ai)
+- [SambaNova Cloud](https://cloud.sambanova.ai)
+- [Cohere](https://dashboard.cohere.com/api-keys)
+- [AI Horde](https://aihorde.net) (aucune clé requise)
+
+Après l’ajout des secrets, actualise les statuts dans Elunea puis lance le test du fournisseur. Un fournisseur configuré n’est pas considéré comme fonctionnel tant que son test n’a pas réussi.
+
+## Sécurité et confidentialité
+
+- Ne colle jamais de clé API dans la page Elunea, dans le code source, GitHub ou une conversation.
+- N’ajoute aucun drapeau `*_BILLING_CONFIRMED=true` si l’objectif est de rester en gratuit.
+- Les quotas Elunea comptent les requêtes ; ils ne constituent pas une limite de dépense en euros.
+- N’envoie pas de données sensibles sans avoir vérifié les politiques de conservation et d’utilisation du fournisseur.
+- Le radar V38 lit le catalogue public OpenRouter : il ne lance aucun appel de génération et n’active aucun modèle automatiquement.
