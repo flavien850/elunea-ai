@@ -117,6 +117,7 @@
           '<label>Nom du module<input id="v34CustomName" class="text-control" maxlength="52" placeholder="Ex. Carte relais 4 voies"></label>'+
           '<label>Type<select id="v34CustomType" class="select-control"><option value="sensor">Capteur</option><option value="actuator">Actionneur</option><option value="display">Affichage</option><option value="communication">Communication</option><option value="driver">Driver / alimentation</option><option value="shield">Shield / carte fille</option><option value="component">Autre composant</option></select></label>'+
           '<label>Signaux / broches du module<input id="v34CustomPins" class="text-control" maxlength="100" placeholder="Ex. IN1, IN2, EN, OUT"></label>'+
+          '<div id="v34CustomPortMappings" class="v34-port-grid v34-custom-map-grid"></div>'+
           '<label class="v34-custom-notes">Tension, alimentation et précautions<textarea id="v34CustomNotes" class="large-textarea" rows="2" maxlength="500" placeholder="Indique la référence, les tensions, les drivers requis et les précautions."></textarea></label>'+
         '</div>'+
         '<button type="button" class="btn secondary" id="v34AddCustom">Ajouter mon extension personnalisée</button>'+
@@ -279,8 +280,24 @@
     if($('v34DesignName') && !name)$('v34DesignName').value='Nouveau plan — '+board;
     status('Nouveau plan créé pour '+board+'. Ajoute des extensions puis enregistre-le.','success');
   }
+  function renderCustomPortMappings() {
+    const root=$('v34CustomPortMappings'),raw=safeText($('v34CustomPins')?.value||'',100);
+    if(!root)return;
+    const ports=[...new Set(raw.split(',').map(item=>safeText(item,12).toUpperCase()).filter(Boolean))].slice(0,10);
+    root.replaceChildren();
+    ports.forEach(port=>{
+      const label=document.createElement('label');
+      label.textContent='Broche carte pour '+port;
+      const input=document.createElement('input');
+      input.className='text-control';input.type='text';input.maxLength=12;
+      input.placeholder='Ex. D5 (laisser vide si inconnu)';
+      input.dataset.customModulePort=port;
+      label.append(input);root.append(label);
+    });
+  }
   function bindPanel() {
     $('v34ModuleSelect')?.addEventListener('change',renderModulePorts);
+    $('v34CustomPins')?.addEventListener('input',renderCustomPortMappings);
     $('v34AddModule')?.addEventListener('click',async()=>{
       const item=selectedModule();if(!item)return;
       const assignments={};
@@ -295,7 +312,7 @@
       if(ports.some(port=>!/^[A-Z][A-Z0-9_]{0,11}$/.test(port))){status('Un nom de signal contient des caractères non autorisés.','error');return;}
       const definition={name,type:$('v34CustomType')?.value||'component',ports,notes:safeText($('v34CustomNotes')?.value||'',180),color:'green'};
       const assignments={};
-      ports.forEach(port=>assignments[port]='');
+      $('v34CustomPortMappings')?.querySelectorAll('[data-custom-module-port]').forEach(input=>assignments[input.dataset.customModulePort]=input.value);
       if(appendExtension(definition,assignments,true)){
         $('v34CustomName').value='';$('v34CustomPins').value='';$('v34CustomNotes').value='';
         await saveActiveDesign();
@@ -319,10 +336,14 @@
       await saveActiveDesign();
       status('Extension retirée du plan et de ses liaisons.','success');
     });
-    $('v27BoardSelect')?.addEventListener('change',()=>{
+    $('v27BoardSelect')?.addEventListener('change',async()=>{
       syncBoardInput();
       const plan=getPlan();
-      if(plan && $('v34BoardName')?.value)plan.board=$('v34BoardName').value;
+      if(plan && $('v34BoardName')?.value){
+        plan.board=$('v34BoardName').value;
+        setPlan(plan);
+        if(activeDesignId)await saveActiveDesign();
+      }
     });
   }
   function refreshDesigns() {
