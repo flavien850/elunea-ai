@@ -361,13 +361,18 @@
         'Les commandes moteur restent limitées à ±30 % et nécessitent un driver externe et un arrêt d’urgence matériel.'
       ].join('\n');
       if(window.JSZip){
-        const zip=new window.JSZip();
-        const folder=zip.folder('EluneaUniversalRobot');
-        folder.file('EluneaUniversalRobot.ino',sketch);
-        folder.file('LISEZ-MOI.txt',readme);
-        const blob=await zip.generateAsync({type:'blob'});
-        downloadBlob(blob,'EluneaUniversalRobot-'+board.name.replace(/[^A-Za-z0-9_-]+/g,'-')+'.zip',output);
-        if(output)output.textContent='Archive ZIP prête pour '+board.name+'. Si le téléchargement ne démarre pas automatiquement, utilise le lien « Télécharger le fichier préparé » ci-dessous.';
+        try {
+          const zip=new window.JSZip();
+          const folder=zip.folder('EluneaUniversalRobot');
+          folder.file('EluneaUniversalRobot.ino',sketch);
+          folder.file('LISEZ-MOI.txt',readme);
+          const blob=await zip.generateAsync({type:'blob'});
+          downloadBlob(blob,'EluneaUniversalRobot-'+board.name.replace(/[^A-Za-z0-9_-]+/g,'-')+'.zip',output);
+          if(output)output.textContent='Archive ZIP prête pour '+board.name+'. Si le téléchargement ne démarre pas automatiquement, utilise le lien « Télécharger le fichier préparé » ci-dessous.';
+        } catch(zipError) {
+          downloadBlob(new Blob([sketch],{type:'text/plain;charset=utf-8'}),'EluneaUniversalRobot.ino',output);
+          if(output)output.textContent='La création du ZIP a échoué. Le fichier .ino simple est prêt ; utilise le lien « Télécharger le fichier préparé » ci-dessous.';
+        }
       }else{
         downloadBlob(new Blob([sketch],{type:'text/plain;charset=utf-8'}),'EluneaUniversalRobot.ino',output);
         if(output)output.textContent='Fichier .ino prêt pour '+board.name+'. Si le téléchargement ne démarre pas automatiquement, utilise le lien « Télécharger le fichier préparé » ci-dessous.';
