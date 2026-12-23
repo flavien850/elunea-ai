@@ -192,6 +192,8 @@ static const char *architectureName() {
   return "Renesas";
 #elif defined(ARDUINO_ARCH_ESP32)
   return "ESP32";
+#elif defined(ARDUINO_ARCH_ESP8266)
+  return "ESP8266";
 #elif defined(ARDUINO_ARCH_RP2040)
   return "RP2040";
 #elif defined(ARDUINO_ARCH_STM32)
@@ -209,6 +211,8 @@ static bool safeInputPin(int pin) {
   if (pin < 2) return false;
 #if defined(ARDUINO_ARCH_ESP32)
   return GPIO_IS_VALID_GPIO(pin);
+#elif defined(ARDUINO_ARCH_ESP8266)
+  return pin < NUM_DIGITAL_PINS && !(pin >= 6 && pin <= 11);
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
 #elif defined(PINS_COUNT)
@@ -222,6 +226,8 @@ static bool safeDigitalPin(int pin) {
   if (pin < 2) return false;
 #if defined(ARDUINO_ARCH_ESP32)
   return GPIO_IS_VALID_OUTPUT_GPIO(pin);
+#elif defined(ARDUINO_ARCH_ESP8266)
+  return pin < NUM_DIGITAL_PINS && !(pin >= 6 && pin <= 11);
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
 #elif defined(PINS_COUNT)
@@ -343,6 +349,8 @@ static bool safePwmPin(int pin) {
   return true; // Arduino-ESP32 maps analogWrite to LEDC on valid output GPIOs.
 #elif defined(ARDUINO_ARCH_RP2040)
   return true; // RP2040 Arduino cores expose analogWrite PWM on valid GPIO pins.
+#elif defined(ARDUINO_ARCH_ESP8266)
+  return true; // ESP8266 core implements analogWrite with software PWM on GPIO 0..16.
 #else
   return false; // Fail closed when this core cannot expose PWM capability metadata.
 #endif
