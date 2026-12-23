@@ -35,7 +35,7 @@
     ['ESP32-S3 Dev Module','esp32','esp32','esp32'],
     ['ESP32-C6 Dev Module','esp32','esp32','esp32']
   ].map(([name,packageName,architecture,platformName]) => ({
-    id:'fallback|'+packageName+'|'+architecture+'|'+name,
+    id:[packageName,architecture,platformName,name].join('|'),
     name,packageName,architecture,platformName,maintainer:packageName,
     version:'catalogue de secours',source:'Catalogue intégré'
   }));
