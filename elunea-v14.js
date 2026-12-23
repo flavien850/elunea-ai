@@ -342,7 +342,14 @@ async function gateway(payload) {
   if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
   const {data:{session:currentSession},error} = await supa.auth.getSession();
   if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
-  const v14Payload = {...payload, providerPreference: payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'};
+  const dynamicChatModel = payload.action === 'chat' ? window.eluneaV44ModelCatalog?.getSelectedChat?.() : null;
+  const dynamicImageModel = payload.action === 'aihorde_image_create' ? window.eluneaV44ModelCatalog?.getSelectedImage?.() : null;
+  const v14Payload = {
+    ...payload,
+    ...(dynamicChatModel ? { providerPreference: dynamicChatModel.provider, modelId: dynamicChatModel.id } : {}),
+    ...(dynamicImageModel ? { model: dynamicImageModel.id } : {}),
+    providerPreference: dynamicChatModel?.provider || payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'
+  };
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
   try {
@@ -369,6 +376,7 @@ async function gateway(payload) {
     clearTimeout(timeoutId);
   }
 }
+window.eluneaV44Gateway = gateway;
 async function refreshProviders() {
   if (!user) { renderProviders(); return; }
   try {
@@ -382,6 +390,7 @@ async function refreshProviders() {
       for(const item of data.catalog)if(!CATALOG_FALLBACK.some(fallback=>fallback.id===item.id))catalog.push(item);
     }
     renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
+    window.eluneaV44ModelCatalog?.refresh?.();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
   } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
 }
