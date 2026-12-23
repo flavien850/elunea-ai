@@ -1,4 +1,4 @@
-# Elunea V26 — IA multimodale, 3D, voix et robotique universelle
+# Elunea V27 — voix IA naturelle et Studio multimodal
 
 Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
 
