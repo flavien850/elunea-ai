@@ -89,7 +89,7 @@ jobs:
           assert "v37Advanced" not in v37, "The obsolete advanced-tools button must be removed."
           for item in ("streamSensor:", "stopSensorStream:", "setStepperVelocity:", "elunea:device-response"):
               assert item in serial, f"Missing validated serial/BLE API: {item}"
-          for item in ('"STEPPER_V"', '"STREAM"', '"MOTOR"', 'watchdog_300ms'):
+          for item in ('"STEPPER_V"', '"STREAM"', '"MOTOR"', 'STEPPER_VELOCITY_WATCHDOG_MS = 300', 'MOTOR_TIMEOUT_MS = 2500'):
               assert item in fw, f"Universal firmware missing the live control contract: {item}"
           assert 'id="v45FreeProject"' in v45 and 'id="v27BoardSelect"' in html, "The free project brief and board catalogue must remain available."
           print("V45 free-form Arduino, telemetry, safe teleoperation, and mobile navigation checks passed.")
