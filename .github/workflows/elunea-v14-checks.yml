@@ -462,6 +462,7 @@ jobs:
           node --check elunea-v25.js
           node --check elunea-v27-arduino.js
           node --check elunea-v29-arduino-enhancements.js
+          node --check elunea-v32-arduino-ide.js
           python -m py_compile device-bridge/bridge.py
           python - <<'PY'
           from pathlib import Path
