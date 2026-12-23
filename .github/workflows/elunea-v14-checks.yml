@@ -461,6 +461,7 @@ jobs:
           node --check elunea-v14-serial.js
           node --check elunea-v25.js
           node --check elunea-v27-arduino.js
+          node --check elunea-v29-arduino-enhancements.js
           python -m py_compile device-bridge/bridge.py
           python - <<'PY'
           from pathlib import Path
@@ -484,6 +485,11 @@ jobs:
           assert 'window.eluneaHardware' in serial and 'elunea:device-capabilities' in serial, 'Local board capability API missing.'
           assert '"/api/compile"' in bridge and 'upload_requested' in bridge, 'Compile-only bridge action missing.'
           assert "commandReason" in ui and "window.confirm" in ui and "window.eluneaHardware.write" in ui, 'AI action confirmation/validation missing.'
-          assert 'elunea-v28-arduino-ai-schematic' in sw and 'elunea-v27-arduino.js?v=28.0' in sw, 'V28 service worker cache missing.'
-          print('V28 Arduino: explicit schematic links, real board pin capability checks, compile-only route, and human-confirmed AI actions verified.')
+          assert 'elunea-v29-arduino-multi-ai-export' in sw and 'elunea-v27-arduino.js?v=28.0' in sw and 'elunea-v29-arduino-enhancements.js?v=29.0' in sw, 'V28/V29 service worker cache missing.'
+          enhancement = Path('elunea-v29-arduino-enhancements.js').read_text()
+          for item in ('function drawDemo()', 'function exportSvg()', 'function exportBom()', 'arduinoMultiAi', 'requiresConfirmation:true'):
+              assert item in enhancement or item in html, f'V29 Arduino enhancement missing: {item}'
+          assert 'v27ArduinoDemo' in html and 'v27ArduinoExportSvg' in html and 'v27ArduinoExportBom' in html, 'V29 schematic demo/export controls missing.'
+          assert 'id="arduinoMultiAi"' in html, 'V29 multi-AI analysis option missing.'
+          print('V28/V29 Arduino: explicit schematic links, demo-only starter wiring, multi-model analysis, SVG/CSV exports, real board pin checks, compile-only route and human-confirmed AI actions verified.')
           PY
