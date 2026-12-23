@@ -489,7 +489,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const result=await gateway({action:'chat',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history,taskType:'chat'});
       addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel});
     } else if(mode==='analysis') {
-      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.'+robotPlanSystem,messages:history});
+      const result=await gateway({action:'analysis',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',freeOnly:window.eluneaArduinoFreeOnly===true,system:'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.'+robotPlanSystem,messages:history});
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
       if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
