@@ -18,7 +18,8 @@ Elunea est une application web statique avec conversations, équipe multi-IA, St
 - **Capacités de carte lues dans le firmware** : le firmware universel annonce les broches numériques acceptées, les sorties PWM et les canaux analogiques résolus par le core Arduino actif. Les propositions d'actions sont comparées à cette liste ; les firmwares anciens ou incomplets ne sont pas autorisés à exécuter des actions IA.
 - **Actions IA proposées, jamais exécutées automatiquement** : chaque action candidate est affichée avec la commande exacte, les paramètres, les raisons de blocage et une confirmation utilisateur. Le moteur limite les commandes moteur à ±30 % dans l'interface et conserve l'arrêt automatique du firmware à 2,5 secondes.
 - **Pont local Arduino CLI** : détection des cartes/ports, étape de compilation seule (sans téléversement), puis téléversement séparé. Le pont écoute exclusivement sur 127.0.0.1 et exige un jeton local.
-- **Sécurité matérielle** : aucun moteur directement sur GPIO ; driver externe, alimentation moteur séparée, masse commune, zone dégagée et arrêt d'urgence physique indépendant restent nécessaires. Le STOP logiciel ne remplace pas l'arrêt d'urgence.
+- **Sécurité matérielle** : aucun moteur directement sur GPIO ; driver externe, alimentation moteur séparée, masse commune, zone dégagée et arrêt d'urgence physique indépendant restent nécessaires.
+- **Verrouillage visuel V30** : les boutons PIN/PWM/servo/moteur/pas-à-pas et les lectures capteurs sont désactivés tant qu'une carte connectée n'a pas annoncé les broches et commandes compatibles ; les commandes restent validées une seconde fois côté série. Le STOP logiciel ne remplace pas l'arrêt d'urgence.
 - **Limite d'exécution** : les commandes USB/BLE locales nécessitent le pont ou le navigateur sur l'ordinateur qui possède physiquement la carte. La passerelle distante d'appareils reste réservée aux familles ESP32 explicitement appairées.
 
 ## Ce que contient cette branche
