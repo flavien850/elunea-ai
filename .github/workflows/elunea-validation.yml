@@ -210,7 +210,7 @@ jobs:
             arduino:avr:mega \
             arduino:megaavr:nona4809 \
             arduino:sam:arduino_due_x \
-            arduino:renesas_uno:unor4_minima \
+            arduino:renesas_uno:minima \
             arduino:renesas_uno:unor4wifi \
             arduino:mbed_nano:nano33ble \
             arduino:mbed_nano:nanorp2040connect \
