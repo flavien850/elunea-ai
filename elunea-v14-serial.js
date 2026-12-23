@@ -416,15 +416,44 @@ async function v14Sensor(analog) {
     "Lecture demandée pour " + input + ". Résultat attendu dans la console.";
 }
 
+function v28ValidateHardwareLine(line) {
+  const values=String(line||'').trim().split(':');
+  const integer=(value,min,max)=>/^-?\\d+$/.test(value)&&Number(value)>=min&&Number(value)<=max;
+  const pinOk=pin=>integer(String(pin),2,48);
+  const supported=command=>Array.isArray(v14BoardCaps?.commands)&&v14BoardCaps.commands.includes(command);
+  const digital=pin=>Array.isArray(v14BoardCaps?.digitalPins)&&v14BoardCaps.digitalPins.includes(Number(pin));
+  const pwm=pin=>Array.isArray(v14BoardCaps?.pwmPins)&&v14BoardCaps.pwmPins.includes(Number(pin));
+  const analog=pin=>{
+    if(!Array.isArray(v14BoardCaps?.analogPins))return false;
+    const value=String(pin).toUpperCase();
+    const m=value.match(/^A(\\d{1,2})$/);
+    return m
+      ? v14BoardCaps.analogPins.some(item=>Number(item.channel)===Number(m[1]))
+      : v14BoardCaps.analogPins.some(item=>Number(item.pin)===Number(value));
+  };
+  if(line==='STOP')return;
+  if(line==='PING'||line==='CAPS')return;
+  if(!v14BoardCaps||v14BoardCaps.protocol!=='ELUNEA/2'||
+     !Array.isArray(v14BoardCaps.digitalPins)||!Array.isArray(v14BoardCaps.pwmPins)||
+     !Array.isArray(v14BoardCaps.analogPins)) {
+    throw new Error('Firmware V28 requis : les broches réelles de la carte ne sont pas connues.');
+  }
+  if(values[0]==='PIN'&&values.length===3&&pinOk(values[1])&&integer(values[2],0,1)&&supported('PIN')&&digital(values[1]))return;
+  if(values[0]==='PWM'&&values.length===3&&pinOk(values[1])&&integer(values[2],0,255)&&supported('PWM')&&pwm(values[1]))return;
+  if(values[0]==='SERVO'&&values.length===3&&pinOk(values[1])&&integer(values[2],0,180)&&supported('SERVO')&&v14BoardCaps.servo===true&&digital(values[1]))return;
+  if(values[0]==='MOTOR'&&values.length===4&&pinOk(values[1])&&pinOk(values[2])&&values[1]!==values[2]&&integer(values[3],-30,30)&&supported('MOTOR')&&pwm(values[1])&&digital(values[2]))return;
+  if(values[0]==='STEPPER'&&values.length===6&&pinOk(values[1])&&pinOk(values[2])&&values[1]!==values[2]&&integer(values[3],1,400)&&integer(values[4],-1,1)&&[-1,1].includes(Number(values[4]))&&integer(values[5],800,3000)&&supported('STEPPER')&&digital(values[1])&&digital(values[2]))return;
+  if(values[0]==='READ'&&values.length===2&&pinOk(values[1])&&supported('READ')&&digital(values[1]))return;
+  if(values[0]==='ADC'&&values.length===2&&supported('ADC')&&analog(values[1]))return;
+  throw new Error('Commande refusée : paramètres ou broches non pris en charge par le firmware de cette carte.');
+}
 window.eluneaHardware = {
   isConnected: () => !!(v14SerialWriter || v14BleRx),
   getCapabilities: () => v14BoardCaps ? JSON.parse(JSON.stringify(v14BoardCaps)) : null,
   write: async line => {
     if (!(v14SerialWriter || v14BleRx)) throw new Error("Connecte d’abord la carte en USB ou Bluetooth LE.");
-    const value = String(line || "");
-    if (!/^(?:STOP|PING|CAPS|PIN:\\d{1,2}:[01]|PWM:\\d{1,2}:\\d{1,3}|SERVO:\\d{1,2}:\\d{1,3}|MOTOR:\\d{1,2}:\\d{1,2}:-?\\d{1,3}|STEPPER:\\d{1,2}:\\d{1,2}:\\d{1,3}:-?1:\\d{3,4}|READ:\\d{1,2}|ADC:(?:A\\d{1,2}|\\d{1,2}))$/.test(value)) {
-      throw new Error("Format de commande matériel non autorisé.");
-    }
+    const value = String(line || '').trim();
+    v28ValidateHardwareLine(value);
     await v14Write(value);
   },
   stop: async () => {
