@@ -98,9 +98,12 @@ jobs:
               if item not in designer:
                   raise SystemExit(f"Arduino AI guard missing: {item}")
           enhancement = Path("elunea-v29-arduino-enhancements.js").read_text(encoding="utf-8")
-          for item in ("Analyse structurée", "drawDemo", "exportSvg", "exportBom", "eluneaGetRobotPlan"):
+          for item in ("Analyse structurée", "drawDemo", "exportSvg", "exportBom", "eluneaGetRobotPlan", "eluneaArduinoFreeOnly"):
               if item not in enhancement:
                   raise SystemExit(f"Arduino V29 workflow feature missing: {item}")
+          chat = Path("elunea-v14.js").read_text(encoding="utf-8")
+          if "freeOnly:window.eluneaArduinoFreeOnly===true" not in chat:
+              raise SystemExit("Arduino multi-AI free-only routing flag missing")
           PY
 
   firmware-smoke-test:
