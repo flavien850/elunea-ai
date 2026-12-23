@@ -23,6 +23,9 @@ function v14Log(message) {
 function v14HandleIncomingLine(line) {
   try {
     const packet = JSON.parse(line);
+    if (packet && typeof packet === 'object') {
+      window.dispatchEvent(new CustomEvent('elunea:device-response', {detail: packet}));
+    }
     if (packet && packet.type === "hello" && packet.protocol === "ELUNEA/2") {
       v14BoardCaps = packet;
       window.dispatchEvent(new CustomEvent("elunea:device-capabilities", {detail: packet}));
