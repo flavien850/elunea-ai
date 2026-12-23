@@ -111,7 +111,8 @@ async function reserve(userId:string,id:string){
 function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||p?.name||"").join("\n");return "";}
 function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"||(x.type==="input_file"&&String(x.mimeType||"").startsWith("image/"))));}
 function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="input_file"&&/^(application\/pdf|audio\/|video\/)/i.test(String(x.mimeType||""))));}
-function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
+function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");
+ if(messages.some(m=>Array.isArray(m?.content)&&m.content.some((part:any)=>part?.type==="input_file"&&/^audio\//i.test(String(part.mimeType||"")))))throw new Error("Pour transcrire un fichier audio sans basculer vers un modèle de chat potentiellement facturé, utilise Studio multimédia → Transcription audio.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
 function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
@@ -321,18 +322,91 @@ async function elevenLabsStt(userId:string,body:any){
 }
 async function geminiTranscribe(userId:string,body:any){
  const c=config();
- if(!c.gemini||c.gemini.multimodal!==true||Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"){
-  throw new Error("Transcription audio verrouillée : configure Gemini sur un modèle Free Tier et confirme GEMINI_FREE_CONFIRMED=true et GEMINI_MULTIMODAL_CONFIRMED=true dans Supabase Secrets.");
+ if(!c.gemini||c.gemini.multimodal!==true||
+    Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||
+    Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"||
+    Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")!=="true"){
+  throw new Error("Transcription verrouillée : vérifie que ton projet Gemini est éligible au Free Tier puis confirme GEMINI_FREE_CONFIRMED=true, GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true dans Supabase Secrets.");
  }
  const audioBase64=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
  if(!audioBase64||audioBase64.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
  const mimeType=String(body.mimeType||"audio/mpeg").toLowerCase();
  if(!mimeType.startsWith("audio/"))throw new Error("Seuls les fichiers audio sont acceptés pour cette transcription.");
- const result=await call("gemini",userId,[{role:"user",content:[
-  {type:"text",text:"Transcris intégralement le fichier audio ci-joint dans sa langue d'origine. Ne le résume pas. Conserve les mots, la ponctuation utile et les changements de locuteur quand ils sont perceptibles. Si une partie est inaudible, indique [inaudible] sans inventer."},
-  {type:"input_file",name:String(body.fileName||"audio-upload").slice(0,120),mimeType,data:audioBase64}
- ]}],"Tu es un moteur de transcription fidèle. N'invente aucun passage.","media");
- return {provider:"gemini",model:result.model,text:result.text};
+ const bytes=Uint8Array.from(atob(audioBase64),ch=>ch.charCodeAt(0));
+ if(bytes.length>5*1024*1024)throw new Error("Fichier audio supérieur à la limite Elunea de 5 Mo.");
+ // Fixed to Google's dedicated Gemini Transcribe 1 model: no fallback to GEMINI_MODEL or a paid model.
+ await reserve(userId,"gemini");
+ let uploadedFileName="";
+ try{
+  const displayName=String(body.fileName||"elunea-audio").replace(/[\r\n\0]/g," ").slice(0,100);
+  const started=await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files",{
+   method:"POST",
+   headers:{
+    "x-goog-api-key":c.gemini.key,
+    "X-Goog-Upload-Protocol":"resumable",
+    "X-Goog-Upload-Command":"start",
+    "X-Goog-Upload-Header-Content-Length":String(bytes.length),
+    "X-Goog-Upload-Header-Content-Type":mimeType,
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({file:{display_name:displayName}}),
+   signal:AbortSignal.timeout(30000)
+  });
+  if(!started.ok)throw new Error("Gemini Files API (initialisation) HTTP "+started.status+": "+(await started.text()).slice(0,260));
+  const uploadUrl=started.headers.get("x-goog-upload-url")||"";
+  let parsedUploadUrl:URL;
+  try{parsedUploadUrl=new URL(uploadUrl);}catch{throw new Error("Gemini Files API n'a pas retourné une URL de téléversement valide.");}
+  if(parsedUploadUrl.protocol!=="https:"||parsedUploadUrl.hostname!=="generativelanguage.googleapis.com")throw new Error("URL de téléversement Gemini refusée.");
+  const uploaded=await fetch(parsedUploadUrl.toString(),{
+   method:"POST",
+   headers:{"X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize","Content-Type":mimeType},
+   body:new Blob([bytes],{type:mimeType}),
+   signal:AbortSignal.timeout(60000)
+  });
+  const uploadedRaw=await uploaded.text();
+  if(!uploaded.ok)throw new Error("Gemini Files API (envoi) HTTP "+uploaded.status+": "+uploadedRaw.slice(0,260));
+  const uploadedData=JSON.parse(uploadedRaw),file=uploadedData?.file||uploadedData;
+  uploadedFileName=String(file?.name||"");
+  const fileUri=String(file?.uri||"");
+  if(!/^files\/[a-z0-9-]{1,80}$/i.test(uploadedFileName)||!fileUri.startsWith("https://generativelanguage.googleapis.com/"))throw new Error("Gemini Files API n'a pas retourné de fichier exploitable.");
+  let fileState=String(file.state||"");
+  for(let attempt=0;fileState!=="ACTIVE"&&attempt<12;attempt++){
+   if(fileState==="FAILED")throw new Error("Google n'a pas pu préparer le fichier audio.");
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   const checked=await fetch("https://generativelanguage.googleapis.com/v1beta/"+uploadedFileName,{
+    headers:{"x-goog-api-key":c.gemini.key},signal:AbortSignal.timeout(15000)
+   });
+   if(!checked.ok)throw new Error("Gemini Files API (état) HTTP "+checked.status+": "+(await checked.text()).slice(0,220));
+   const fileData=await checked.json();
+   fileState=String(fileData.state||"");
+  }
+  if(fileState!=="ACTIVE")throw new Error("Le fichier audio est encore en cours de préparation par Google. Réessaie dans un instant.");
+  const interaction=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+   method:"POST",
+   headers:{"x-goog-api-key":c.gemini.key,"Content-Type":"application/json"},
+   body:JSON.stringify({
+    model:"gemini-transcribe-1",
+    input:[{type:"audio",uri:fileUri,mime_type:mimeType}],
+    generation_config:{transcription_config:{language_codes:[],mode:{type:"verbatim",timestamp_granularities:["word"]}}}
+   }),
+   signal:AbortSignal.timeout(90000)
+  });
+  const interactionRaw=await interaction.text();
+  if(!interaction.ok)throw new Error("Gemini Transcribe 1 HTTP "+interaction.status+": "+interactionRaw.slice(0,300));
+  const result=JSON.parse(interactionRaw);
+  const outputParts=Array.isArray(result.outputs)?result.outputs:[];
+  const text=String(result.output_text||outputParts.filter((part:any)=>part?.type==="text").map((part:any)=>String(part.text||"")).join("\n")).trim();
+  if(!text)throw new Error("Gemini Transcribe 1 n'a retourné aucun texte exploitable.");
+  return {provider:"gemini",model:"gemini-transcribe-1",text};
+ }finally{
+  if(uploadedFileName){
+   try{
+    await fetch("https://generativelanguage.googleapis.com/v1beta/"+uploadedFileName,{
+     method:"DELETE",headers:{"x-goog-api-key":c.gemini.key},signal:AbortSignal.timeout(15000)
+    });
+   }catch(error){console.warn("Gemini temporary upload cleanup failed:",error);}
+  }
+ }
 }
 async function aihordeImageCreate(userId:string,body:any){
  const prompt=safePrompt(body.prompt,900);
@@ -489,7 +563,7 @@ async function status(userId:string){
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}

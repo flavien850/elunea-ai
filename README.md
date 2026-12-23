@@ -3,7 +3,7 @@
 ## V43 — images, transcription et voix locales
 
 - **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
-- **Gemini multimodal Free** peut analyser les fichiers audio lorsque le modèle choisi et son quota gratuit le permettent et que les deux confirmations Free/multimédia sont activées. La dictée et la lecture vocale du navigateur restent disponibles sans clé API Elunea.
+- **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Trois confirmations Supabase sont exigées et les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
 - La voix française du navigateur/appareil reste disponible dans Parler sans API vocale.
 - Les modèles texte/code gratuits existants restent présents : OpenRouter Free, Gemini Free Tier selon modèle, Groq, SambaNova selon compte, Cohere Trial, AI Horde chat et Puter avec variantes explicitement gratuites.
 - **Cloudflare FLUX et Whisper ne sont pas inclus dans les connecteurs gratuits V43** : leurs modèles multimédias ont des tarifs propres. Cloudflare reste disponible uniquement pour les capacités déjà configurées, avec les conditions et tarifs de son modèle.
