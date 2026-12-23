@@ -422,7 +422,8 @@ jobs:
           groups = re.findall(r'<section class="nav-group[^\"]*" data-nav-group="([^\"]+)"', html)
           assert groups == ["parler","chat","arduino","settings"], f"Top-level navigation changed: {groups}"
           print("V25: private French voice selection, speed control, dynamic board discovery, custom BLE, PWM/servo/motor controls and firmware upload verified.")
-          PY\n
+          PY
+
       - name: Check V27 natural AI voice providers and safe fallback
         run: |
           node --check elunea-v15.js
