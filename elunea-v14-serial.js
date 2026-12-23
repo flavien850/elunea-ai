@@ -349,8 +349,8 @@ async function v14MotorSend() {
   v14ValidateOutputPin(pwm, "Broche PWM moteur");
   v14ValidateOutputPin(dir, "Broche DIR moteur");
   if (pwm === dir) throw new Error("Les broches PWM et DIR doivent être différentes.");
-  if (!Number.isInteger(speed) || speed < -100 || speed > 100) {
-    throw new Error("La vitesse doit être comprise entre −100 et 100.");
+  if (!Number.isInteger(speed) || speed < -30 || speed > 30) {
+    throw new Error("La vitesse est limitée à −30…30 pour une première commande prudente.");
   }
   v14RequireCommand("MOTOR");
   const line = "MOTOR:" + pwm + ":" + dir + ":" + speed;
