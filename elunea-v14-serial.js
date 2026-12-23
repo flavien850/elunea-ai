@@ -432,7 +432,8 @@ window.eluneaHardware = {
     await v14Write("STOP");
   }
 };
-\nwindow.addEventListener("DOMContentLoaded", () => {
+
+window.addEventListener("DOMContentLoaded", () => {
   const bind = (id, fn) => {
     const element = document.getElementById(id);
     if (element) element.addEventListener("click", () => Promise.resolve(fn()).catch(error => toast(error.message)));
