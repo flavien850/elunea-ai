@@ -456,11 +456,34 @@ async function sendChat() {
     const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
     const robotContext = Boolean(previousRobotPlan) || currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
     const robotPlanSystem = robotContext ? `
-Pour cette demande de robotique/électronique, aide à concevoir un plan visuel basé uniquement sur ce que l'utilisateur a dit et sur tes déductions clairement signalées. Mets à jour l'état complet et cumulatif du montage à partir de toute la conversation pertinente : conserve tous les éléments déjà décrits sauf demande explicite de retrait, intègre les nouvelles modifications, et ne renvoie jamais uniquement le dernier changement. Utilise le plan précédent fourni ci-dessous comme point de départ lorsqu'il existe. À la fin de ta réponse, ajoute exactement un bloc de données complet (sans le montrer comme une commande à exécuter) :
-\`\`\`elunea-robot-plan
-{"board":"Carte à préciser","goal":"objectif bref","components":[{"type":"stepper_motor","name":"Moteur pas à pas A","pins":{"STEP":"à définir","DIR":"à définir"},"notes":"driver à prévoir"}],"actions":[{"type":"stepper","target":"Moteur pas à pas A","description":"mouvement à définir"}],"warnings":["vérifier le driver et l’alimentation"]}
-\`\`\`
-État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}. Types de composants conseillés : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer. N'invente jamais une broche, un composant branché ou une mesure réelle : utilise "à définir" quand l'information manque. Ne prétends pas détecter les composants, ne prétends pas téléverser le programme ni actionner le matériel. Le bloc décrit uniquement le schéma et la simulation visuelle à partir de la conversation.
+Pour cette demande de robotique/électronique, conçois un montage compréhensible, cumulatif et vérifiable. Tu ne connais jamais la carte physique connectée sauf si ses capacités ont été explicitement remontées par l'application. À la fin de ta réponse, ajoute exactement un bloc JSON complet :
+```elunea-robot-plan
+{
+  "board":"Arduino Uno R3 ou Carte à préciser",
+  "goal":"objectif du montage",
+  "components":[
+    {"id":"led1","type":"led","name":"LED rouge","pins":{"anode":"D9","cathode":"GND"},"notes":"résistance série 220 à 330 ohms"}
+  ],
+  "connections":[
+    {"from":{"component":"board","pin":"D9"},"to":{"component":"led1","pin":"anode"},"signal":"PWM","wireColor":"green","note":"via résistance série"},
+    {"from":{"component":"led1","pin":"cathode"},"to":{"component":"board","pin":"GND"},"signal":"GND","wireColor":"black","note":"masse commune"}
+  ],
+  "actions":[
+    {"type":"pwm","target":"LED rouge","description":"allumer à luminosité réduite","command":{"type":"pwm_write","pin":9,"value":80}}
+  ],
+  "warnings":["Vérifier la résistance et la polarité avant alimentation."]
+}
+```
+Règles impératives :
+- Mets à jour l'état complet et cumulatif du montage à partir de toute la conversation : conserve les éléments existants sauf demande explicite de retrait et applique les modifications demandées.
+- Ne fabrique aucune broche, connexion, mesure ou composant prétendument détecté. Si la carte ou une broche n'est pas certaine, écris "à définir", ajoute un avertissement et ne propose aucune commande correspondante.
+- Les connexions sont des liaisons électriques explicites. Une broche de carte doit utiliser component "board" et un nom exact tel que D9, GPIO4, A0, 5V ou GND. Un composant doit utiliser son id déclaré et le nom de sa broche. N'omets pas la résistance LED, le driver moteur, les alimentations adaptées et la masse commune lorsqu'ils sont nécessaires.
+- Pour chaque action physique candidate, utilise uniquement ces types de commande : pin_write, pwm_write, servo_write, motor, stepper, digital_read, analog_read, stop. Renseigne tous les paramètres requis. Ajoute requiresConfirmation:true. Il s'agit d'une proposition, pas d'une commande déjà envoyée.
+- pin_write : pin entier, value 0 ou 1. pwm_write : pin PWM, value 0 à 255. servo_write : pin, angle 0 à 180. motor : pwmPin, dirPin, speed de -30 à 30, driver externe obligatoire. stepper : stepPin, dirPin, steps 1 à 400, direction 1 ou -1, delayUs 800 à 3000. digital_read : pin. analog_read : channel ou pin. stop : aucun autre paramètre.
+- N'utilise pas de commande moteur pour un GPIO seul. Ne recommande jamais de brancher un moteur directement à une broche. Prévois driver, alimentation séparée, masse commune, zone dégagée et arrêt d'urgence matériel indépendant. Une commande moteur doit être brève et prudente.
+- La sélection réelle des broches doit être comparée aux capacités annoncées par le firmware de la carte. Ne dis jamais que la commande, la compilation ou le téléversement a réussi sans résultat réel.
+État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}.
+Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
     if(mode==='chat') {
       const result=await gateway({action:'chat',providerPreference:document.getElementById('v14ProviderPreference')?.value || 'auto',system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history,taskType:'chat'});
