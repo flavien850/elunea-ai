@@ -36,7 +36,7 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
 
 // V29: only allow providers with a dedicated no-billing configuration.
 const FREE_PROVIDER_IDS = new Set(["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"]);
-const FREE_ONLY_BLOCKED_ACTIONS = new Set(["elevenlabs_tts","elevenlabs_stt","runway_create","meshy_create","fal_create","replicate_create","tripo_create"]);
+const FREE_ONLY_BLOCKED_ACTIONS = new Set(["elevenlabs_tts","elevenlabs_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
  cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants.",integrated:true},
