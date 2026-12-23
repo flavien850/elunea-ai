@@ -35,6 +35,7 @@ jobs:
           node --check elunea-v27-arduino.js
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v32-arduino-ide.js
+          node --check elunea-v33-live-control.js
           node --check elunea-v19.js
           node --check elunea-v14.js
       - name: Check Python bridge syntax
@@ -51,7 +52,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.1"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.1", "elunea-v33-live-control.js?v=33.0"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
