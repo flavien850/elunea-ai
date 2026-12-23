@@ -2,22 +2,29 @@
 
 Ce guide distingue les connecteurs API configurés dans Supabase des fournisseurs utilisant un compte personnel.
 
-## Option la plus simple : Puter avec ton compte
+## Option Puter : catalogue personnel de modèles gratuits
 
 1. Dans le Centre des IA, trouve la carte **Puter**.
 2. Clique sur **Connecter mon compte Puter** et connecte-toi dans la fenêtre officielle.
-3. Lance le test sans crédit.
-4. Dans les options du chat, choisis **Puter · allocation gratuite mensuelle**.
-5. Le mode pris en charge est le chat individuel. Les modes équipe, ping-pong et analyse structurée continuent d’utiliser les fournisseurs serveur Elunea.
+3. Clique sur **Actualiser les modèles gratuits**.
+4. Elunea filtre le catalogue en direct : variante `:free`, prix d'entrée et de sortie explicitement présents et égaux à zéro ; si les modalités de sortie sont déclarées, le modèle doit produire du texte.
+5. Choisis l'un des modèles listés.
+6. Clique sur **Tester sans consommer de crédit** : le test utilise le paramètre officiel `testMode=true`.
+7. Consulte **Actualiser mon allocation** pour lire le compteur mensuel de ton compte Puter.
+8. Dans les options du chat, choisis **Puter · modèles explicitement gratuits**.
 
-Puter fournit une allocation gratuite mensuelle à chaque compte. Elle est limitée. Quand l’allocation est épuisée, Puter demande à l’utilisateur s’il souhaite passer à une offre payante. Elunea ne paie pas les requêtes Puter et ne peut pas les facturer au propriétaire Elunea. Vérifie tes usages depuis [le tableau de bord Puter](https://puter.com/dashboard).
+Si aucun modèle ne satisfait les critères, Elunea n'en sélectionne aucun à la place et bloque l'envoi Puter. Le catalogue et les variantes gratuites peuvent changer ou disparaître ; actualise-les avant utilisation.
+
+Puter fournit une allocation mensuelle au compte, partagée avec les autres applications et services utilisés sur ce compte. La sélection d'une variante `:free` ne consomme pas de tarif par jeton selon le catalogue, mais ses propres limites d'utilisation s'appliquent. L'épuisement de l'allocation mensuelle peut affecter d'autres services Puter.
 
 Les messages que tu envoies avec Puter sélectionné sont transmis directement à Puter. N’utilise pas cette route pour les contenus confidentiels sans avoir examiné les conditions de confidentialité du service.
 
 Documentation officielle :
 - [Puter.js — chat](https://docs.puter.com/AI/chat/)
-- [Puter — modèle User-Pays](https://docs.puter.com/user-pays-model/)
+- [Puter.js — catalogue et tarifs des modèles](https://docs.puter.com/AI/listModels/)
+- [Puter — allocation et modèle User-Pays](https://docs.puter.com/user-pays-model/)
 - [Puter — connexion](https://docs.puter.com/Auth/signIn/)
+- [Puter — consommation mensuelle](https://docs.puter.com/Auth/getMonthlyUsage/)
 
 ## Fournisseurs API : secrets Supabase
 
