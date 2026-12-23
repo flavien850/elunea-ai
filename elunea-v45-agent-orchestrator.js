@@ -302,15 +302,18 @@ async function generateFirmware(){
  var task=tasks.find(function(x){return x.id===state.task;}),items=selectedModules(),b=board();
  var objective=String($('v45FreeProject').value||'').trim()||(task&&task.prompt)||'';
  if(!objective)throw new Error('Décris d’abord le projet que tu veux programmer.');
- if(!b.name||b.name==='Carte à préciser')throw new Error('Choisis d’abord le modèle exact de ta carte cible.');
+ if(!$('v27BoardSelect')||!$('v27BoardSelect').value)throw new Error('Choisis d’abord le modèle exact de ta carte cible.');
  var caps=b.caps?JSON.stringify({board:b.caps.board,architecture:b.caps.architecture,digitalPins:b.caps.digitalPins,pwmPins:b.caps.pwmPins,analogPins:b.caps.analogPins,commands:b.caps.commands}):'Carte sélectionnée mais non connectée ; broches à confirmer.';
  var modulesText=items.map(function(x){return x.name+' : '+(x.ports||[]).join(', ')+' — '+x.notes;}).join('\n')||'Extensions à identifier dans la description.';
  $('v45FirmwareStatus').textContent='Les IA gratuites préparent et croisent le firmware…';$('v45GenerateFirmware').disabled=true;
  try{
   var result=await api()({action:'analysis',providerPreference:'auto',freeOnly:true,system:'Tu es une équipe d’ingénieurs embarqués Arduino/C++. Génère un firmware autonome complet pour le projet décrit. Retourne une seule synthèse finale en français contenant exactement un bloc de code .ino (cpp) complet prêt à enregistrer, puis une liste très courte des bibliothèques et branchements. Cible : '+b.name+'. Capacités de carte connues : '+caps+'. Extensions : '+modulesText+'. Contraintes obligatoires : ne jamais inventer une broche ou une bibliothèque non justifiée ; les ports manquants doivent être des constantes clairement identifiées et signalées. Pour le contrôle rapide d’un pendule/robot, la boucle PD/PID doit s’exécuter localement dans le microcontrôleur à période fixe, avec capteur de retour (IMU/encodeur) ; n’utilise ni API cloud ni caméra du navigateur dans la boucle critique. Ajoute calibration, butées, limite de commande, watchdog, arrêt sûr si capteur perdu ou angle dangereux, et commentaires. Pour un moteur pas à pas, génère les impulsions depuis le microcontrôleur à l’aide d’une méthode non bloquante ou d’un timer adapté à la carte. N’affirme pas que le code a été compilé ou testé physiquement. Si une information essentielle manque, indique-la explicitement avant le code et n’invente pas la valeur.',messages:[{role:'user',content:'Projet à programmer librement :\n'+objective+'\n\nGénère le firmware adapté et explique le câblage sûr.'}]});
   var raw=String(result.synthesis||((result.outputs||[]).filter(function(x){return x.text;}).map(function(x){return x.text;}).join('\n\n'))||'');
-  var fence=String.fromCharCode(96).repeat(3),pattern=new RegExp(fence+'(?:cpp|c\\+\\+|ino|arduino)?\\s*([\\s\\S]*?)'+fence,'i'),match=raw.match(pattern),code=match?match[1].trim():(/#include|void\s+setup\s*\(/.test(raw)?raw.trim():'');
-  if(!code||(!/void\s+setup\s*\(/.test(code)&&!/setup\s*\(/.test(code)))throw new Error('Les IA n’ont pas retourné de sketch .ino complet. Consulte le résultat dans le Chat et complète les informations manquantes.');
+  var fence=String.fromCharCode(96).repeat(3),pattern=new RegExp(fence+'(?:cpp|c\\+\\+|ino|arduino)?\\s*([\\s\\S]*?)'+fence,'i'),match=raw.match(pattern),code=match?match[1].trim():'';
+  if(!code||!/void\\s+setup\\s*\\(/.test(code)||!/void\\s+loop\\s*\\(/.test(code)){
+   $('v45FirmwareResult').hidden=false;$('v45FirmwareResult').textContent=raw.slice(0,6000);
+   throw new Error('Le résultat ne contient pas un sketch .ino complet avec setup() et loop(). Consulte le résultat affiché et précise les éléments manquants dans ta demande.');
+  }
   var blob=new Blob([code+'\n'],{type:'text/x-arduino; charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='elunea-projet-personnalise.ino';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
   $('v45FirmwareStatus').textContent='Firmware .ino téléchargé. Il reste à vérifier les broches, les bibliothèques et à compiler dans Arduino IDE avant le téléversement.';
