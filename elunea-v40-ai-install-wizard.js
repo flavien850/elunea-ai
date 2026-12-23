@@ -15,7 +15,7 @@
       id: 'gemini', name: 'Google Gemini', label: 'Free Tier selon le modèle', kind: 'Texte et vision',
       description: 'Certains modèles Gemini sont disponibles dans le niveau gratuit. Sélectionne un modèle explicitement indiqué Free Tier dans AI Studio.',
       keyUrl: 'https://aistudio.google.com/app/apikey', keyLabel: 'Créer une clé Gemini',
-      secrets: ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FREE_CONFIRMED'],
+      secrets: ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FREE_CONFIRMED', 'GEMINI_MULTIMODAL_CONFIRMED'],
       extra: 'Pour les images et fichiers multimédias, ajoute GEMINI_MULTIMODAL_CONFIRMED=true seulement après avoir vérifié que le modèle choisi et ton quota l’autorisent. Les données envoyées au niveau gratuit peuvent être utilisées pour améliorer les produits Google : évite les informations sensibles.'
     },
     {
