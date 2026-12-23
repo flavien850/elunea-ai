@@ -439,6 +439,10 @@ jobs:
           assert 'id="quickVoiceType"' in html and 'value="cartesia"' in html and 'value="elevenlabs"' in html, "Parler must offer Cartesia and ElevenLabs modes."
           assert 'id="quickVoiceCharacter"' in html and 'id="cartesiaVoiceChoices"' in html, "Cartesia French voice selection missing."
           assert "window.eluneaCartesiaTtsReady" in ui and "window.eluneaElevenLabsTtsReady" in ui, "Voice readiness flags missing."
+          app = Path("elunea-v14.js").read_text()
+          assert "name:'Cartesia Sonic 3.6'" in app and "integrated:true" in app and "CARTESIA_ALLOWED_USER_ID" in app, "Cartesia must be catalogued as an integrated, owner-gated TTS connector."
+          assert "cartesia:data.cartesiaTts?.ready===true" in app, "Provider status must expose Cartesia readiness."
+
           assert "result?.cartesiaTts?.ready" in ui and "result?.elevenlabsVoice?.ready" in ui, "Voice selectors must follow server readiness."
           assert "action: 'voice_tts'" in voice and "quickVoiceCharacter" in voice, "Cartesia quick chat TTS is not connected to the voice chooser."
           assert "action: 'elevenlabs_tts'" in voice and "confirmCost: true" in voice, "ElevenLabs quick chat TTS must use the authenticated and cost-gated backend."
