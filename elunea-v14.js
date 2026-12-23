@@ -280,6 +280,9 @@ window.eluneaWorkspaceSettings = {
     try { return Object.prototype.hasOwnProperty.call(settings,key) ? JSON.parse(JSON.stringify(settings[key])) : null; }
     catch (_) { return null; }
   },
+  scope() {
+    return String(storageScope || 'guest').slice(0,180);
+  },
   async set(key,value) {
     if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(key)) throw new Error('Nom de préférence invalide.');
     let copy;
