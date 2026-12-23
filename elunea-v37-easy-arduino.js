@@ -62,7 +62,7 @@
     const r=recipes[selected];document.querySelectorAll('[data-v37-recipe]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v37Recipe===selected)));
     $('v37Description').textContent=r.short;const host=$('v37Pins');host.replaceChildren();
     r.pins.forEach(p=>{const l=node('label',p.label),i=node('input');i.id='v37Pin_'+p.key;i.className='text-control';i.value=p.value;i.maxLength=4;i.autocomplete='off';i.addEventListener('input',()=>{save();clearGenerated();});l.append(i);host.append(l);});
-    const w=$('v37Wiring');w.replaceChildren(node('b','Branchement à réaliser'));const ol=node('ol');r.wiring.forEach(t=>ol.append(node('li',t)));w.append(ol);if(r.notes.length){const ul=node('ul');r.notes.forEach(t=>ul.append(node('li',t)));w.append(ul);} $('v37Result').hidden=true;save();
+    const w=$('v37Wiring');w.replaceChildren(node('b','Branchement à réaliser'));const ol=node('ol');r.wiring.forEach(t=>ol.append(node('li',t)));w.append(ol);if(r.notes.length){const ul=node('ul');r.notes.forEach(t=>ul.append(node('li',t)));w.append(ul);}const safety=node('p','Contrôle automatique : format des broches, valeurs et doublons. Elunea ne peut pas confirmer que chaque broche existe sur toutes les variantes de cette carte. Vérifie la sérigraphie et la documentation de ton modèle avant de brancher.');safety.className='v37-note';w.append(safety); $('v37Result').hidden=true;save();
   }
   function save(){try{const pins={};recipes[selected].pins.forEach(p=>pins[p.key]=$('v37Pin_'+p.key)?.value||p.value);localStorage.setItem(STORE,JSON.stringify({selected,pins}));}catch(_){}}
   function init(){
