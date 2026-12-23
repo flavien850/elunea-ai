@@ -133,7 +133,8 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
  let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
  if(requestedModel&&id==="openrouter"){
   const modelParts=requestedModel.split("/");
-  if(modelParts.length!==2||!modelParts[0]||!modelParts[1].toLowerCase().endsWith(":free")||/[^A-Za-z0-9._~-]/.test(modelParts[0])||/[^A-Za-z0-9._~-:]/.test(modelParts[1]))throw new Error("Modèle OpenRouter refusé : seule une variante :free valide peut être choisie.");
+  const safePart=(part:string)=>part.length>0&&[...part].every(char=>/[A-Za-z0-9._~]/.test(char)||char==="-");
+  if(modelParts.length!==2||!safePart(modelParts[0])||!modelParts[1].toLowerCase().endsWith(":free")||!safePart(modelParts[1].slice(0,-5)))throw new Error("Modèle OpenRouter refusé : seule une variante :free valide peut être choisie.");
   const catalogResponse=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
   if(!catalogResponse.ok)throw new Error("Impossible de revérifier le catalogue gratuit OpenRouter (HTTP "+catalogResponse.status+").");
   const catalogPayload=await catalogResponse.json(),candidate=(Array.isArray(catalogPayload?.data)?catalogPayload.data:[]).find((item:any)=>String(item?.id||"")===requestedModel);
