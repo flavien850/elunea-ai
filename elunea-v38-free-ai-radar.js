@@ -16,7 +16,8 @@
         completionRaw !== null && completionRaw !== undefined && String(completionRaw).trim() !== '';
       const prompt = Number(promptRaw);
       const completion = Number(completionRaw);
-      const output = String(item?.architecture?.output_modalities || 'text').toLowerCase();
+      const outputRaw = item?.architecture?.output_modalities;
+      const output = Array.isArray(outputRaw) ? outputRaw.map(String).join(',').toLowerCase() : String(outputRaw || '').toLowerCase();
       return id.endsWith(':free') && hasExplicitPrices && prompt === 0 && completion === 0 && output.includes('text');
     }).map(item => ({
       id: String(item.id),
