@@ -405,6 +405,13 @@
         if(compile)compile.disabled=!(window.eluneaBridge?.isConnected?.()&&!!select.value);
       });
     }
+    const fqbnInput=$('v25BridgeFqbn');
+    const syncCompile=()=>{
+      const compile=$('v27FirmwareCompile');
+      if(compile)compile.disabled=!(window.eluneaBridge?.isConnected?.()&&!!fqbnInput?.value.trim());
+    };
+    fqbnInput?.addEventListener('input',syncCompile);
+    fqbnInput?.addEventListener('change',syncCompile);
     const design=$('arduinoAiDesign');
     if(design&&!design.dataset.v28Bound){
       design.dataset.v28Bound='true';
