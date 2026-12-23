@@ -211,6 +211,8 @@ static bool safeInputPin(int pin) {
   return GPIO_IS_VALID_GPIO(pin);
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
+#elif defined(PINS_COUNT)
+  return pin < PINS_COUNT;
 #else
   return false;
 #endif
@@ -222,6 +224,8 @@ static bool safeDigitalPin(int pin) {
   return GPIO_IS_VALID_OUTPUT_GPIO(pin);
 #elif defined(NUM_DIGITAL_PINS)
   return pin < NUM_DIGITAL_PINS;
+#elif defined(PINS_COUNT)
+  return pin < PINS_COUNT;
 #else
   return false;
 #endif
@@ -231,51 +235,83 @@ static int analogPinFromChannel(int channel) {
   switch (channel) {
 #if defined(A0)
     case 0: return A0;
+#elif defined(PIN_A0)
+    case 0: return PIN_A0;
 #endif
 #if defined(A1)
     case 1: return A1;
+#elif defined(PIN_A1)
+    case 1: return PIN_A1;
 #endif
 #if defined(A2)
     case 2: return A2;
+#elif defined(PIN_A2)
+    case 2: return PIN_A2;
 #endif
 #if defined(A3)
     case 3: return A3;
+#elif defined(PIN_A3)
+    case 3: return PIN_A3;
 #endif
 #if defined(A4)
     case 4: return A4;
+#elif defined(PIN_A4)
+    case 4: return PIN_A4;
 #endif
 #if defined(A5)
     case 5: return A5;
+#elif defined(PIN_A5)
+    case 5: return PIN_A5;
 #endif
 #if defined(A6)
     case 6: return A6;
+#elif defined(PIN_A6)
+    case 6: return PIN_A6;
 #endif
 #if defined(A7)
     case 7: return A7;
+#elif defined(PIN_A7)
+    case 7: return PIN_A7;
 #endif
 #if defined(A8)
     case 8: return A8;
+#elif defined(PIN_A8)
+    case 8: return PIN_A8;
 #endif
 #if defined(A9)
     case 9: return A9;
+#elif defined(PIN_A9)
+    case 9: return PIN_A9;
 #endif
 #if defined(A10)
     case 10: return A10;
+#elif defined(PIN_A10)
+    case 10: return PIN_A10;
 #endif
 #if defined(A11)
     case 11: return A11;
+#elif defined(PIN_A11)
+    case 11: return PIN_A11;
 #endif
 #if defined(A12)
     case 12: return A12;
+#elif defined(PIN_A12)
+    case 12: return PIN_A12;
 #endif
 #if defined(A13)
     case 13: return A13;
+#elif defined(PIN_A13)
+    case 13: return PIN_A13;
 #endif
 #if defined(A14)
     case 14: return A14;
+#elif defined(PIN_A14)
+    case 14: return PIN_A14;
 #endif
 #if defined(A15)
     case 15: return A15;
+#elif defined(PIN_A15)
+    case 15: return PIN_A15;
 #endif
     default:
 #if defined(analogInputToDigitalPin) && defined(NUM_ANALOG_INPUTS)
@@ -305,6 +341,8 @@ static bool safePwmPin(int pin) {
   return digitalPinToTimer(pin) != NOT_ON_TIMER;
 #elif defined(ARDUINO_ARCH_ESP32)
   return true; // Arduino-ESP32 maps analogWrite to LEDC on valid output GPIOs.
+#elif defined(ARDUINO_ARCH_RP2040)
+  return true; // RP2040 Arduino cores expose analogWrite PWM on valid GPIO pins.
 #else
   return false; // Fail closed when this core cannot expose PWM capability metadata.
 #endif
@@ -380,6 +418,13 @@ static void sendHello() {
     digitalPins += pin;
     firstDigital = false;
   }
+#elif defined(PINS_COUNT)
+  for (int pin = 2; pin < PINS_COUNT; ++pin) {
+    if (!safeDigitalPin(pin)) continue;
+    if (!firstDigital) digitalPins += ",";
+    digitalPins += pin;
+    firstDigital = false;
+  }
 #elif defined(ARDUINO_ARCH_ESP32)
   for (int pin = 2; pin <= 48; ++pin) {
     if (!safeDigitalPin(pin)) continue;
@@ -394,6 +439,13 @@ static void sendHello() {
   bool firstPwm = true;
 #if defined(NUM_DIGITAL_PINS)
   for (int pin = 2; pin < NUM_DIGITAL_PINS; ++pin) {
+    if (!safePwmPin(pin)) continue;
+    if (!firstPwm) pwmPins += ",";
+    pwmPins += pin;
+    firstPwm = false;
+  }
+#elif defined(PINS_COUNT)
+  for (int pin = 2; pin < PINS_COUNT; ++pin) {
     if (!safePwmPin(pin)) continue;
     if (!firstPwm) pwmPins += ",";
     pwmPins += pin;
@@ -436,6 +488,8 @@ static void sendHello() {
   message += "\",\"pinModel\":\"arduino-core\",\"digitalPinCount\":";
 #if defined(NUM_DIGITAL_PINS)
   message += NUM_DIGITAL_PINS;
+#elif defined(PINS_COUNT)
+  message += PINS_COUNT;
 #else
   message += "null";
 #endif
@@ -489,7 +543,7 @@ static void startMotor(int pwmPin, int dirPin, int speed) {
   pinMode(pwmPin, OUTPUT);
   pinMode(dirPin, OUTPUT);
   digitalWrite(dirPin, speed >= 0 ? HIGH : LOW);
-  analogWrite(pwmPin, map(abs(speed), 0, 100, 0, 255));
+  analogWrite(pwmPin, map(abs(speed), 0, 30, 0, 255));
   motors[index].pwmPin = pwmPin;
   motors[index].dirPin = dirPin;
   motors[index].stopAt = speed == 0 ? 0 : millis() + MOTOR_TIMEOUT_MS;
@@ -553,7 +607,7 @@ static void handleLine(String command) {
   }
 
   if (sscanf(command.c_str(), "MOTOR:%d:%d:%d", &a, &b, &c) == 3) {
-    if (!safePwmPin(a) || !safeDigitalPin(b) || a == b || c < -100 || c > 100) {
+    if (!safePwmPin(a) || !safeDigitalPin(b) || a == b || c < -30 || c > 30) {
       reply("error", false, "motor_pin_or_speed_not_supported"); return;
     }
     startMotor(a, b, c);
