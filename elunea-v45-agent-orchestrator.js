@@ -219,6 +219,7 @@ function onDeviceResponse(event){
 }
 async function armReactiveRule(){
  if(!state.telemetry.active)throw new Error('Démarre d’abord le flux d’un capteur.');
+ if(state.telemetry.interval>100)throw new Error('Pour une réaction plus suivie, règle le flux capteur sur 50 ou 100 ms. Cela reste une automatisation non déterministe de navigateur, pas une boucle d’équilibrage.');
  if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Aucune carte connectée.');
  var caps=capabilities(),step=Number($('v45RuleStep').value),dir=Number($('v45RuleDir').value),speed=Number($('v45RuleSpeed').value),threshold=Number($('v45RuleThreshold').value);
  if(!caps||(caps.commands||[]).indexOf('STEPPER_V')<0)throw new Error('Ce firmware ne prend pas en charge le pilotage continu du pas à pas.');
@@ -257,7 +258,7 @@ async function processReactiveRule(value,now){
 function drivePins(){return {lp:Number($('v45LeftPwm').value),ld:Number($('v45LeftDir').value),rp:Number($('v45RightPwm').value),rd:Number($('v45RightDir').value)};}
 async function sendDrive(left,right){
  var p=drivePins();if(!window.eluneaHardware||!window.eluneaHardware.isConnected())throw new Error('Carte déconnectée.');
- if(![p.lp,p.ld,p.rp,p.rd].every(Number.isInteger)||p.lp===p.rp||p.ld===p.rd||p.lp===p.ld||p.rp===p.rd)throw new Error('Choisis quatre broches distinctes compatibles avec tes drivers.');
+ if(![p.lp,p.ld,p.rp,p.rd].every(Number.isInteger)||new Set([p.lp,p.ld,p.rp,p.rd]).size!==4)throw new Error('Choisis quatre broches distinctes compatibles avec tes drivers.');
  await window.eluneaHardware.write('MOTOR:'+p.lp+':'+p.ld+':'+left);
  await window.eluneaHardware.write('MOTOR:'+p.rp+':'+p.rd+':'+right);
 }
