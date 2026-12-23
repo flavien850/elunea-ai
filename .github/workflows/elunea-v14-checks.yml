@@ -18,6 +18,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check elunea-v14.js
+          node --check elunea-v45-agent-orchestrator.js
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v14-serial.js
           node --check elunea-v14-voice-camera.js
@@ -69,6 +70,29 @@ jobs:
           assert "loadScopedState(guestScope)" in app, "Startup must restore the current guest scope."
           assert "user=session?.user || null" in app, "An unverified sign-up without a session must not activate a signed-in workspace."
           print("V14 serial, camera lifecycle, and rounds checks passed.")
+          PY
+      - name: Check V45 free-form Arduino and live control contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
+          v37 = Path("elunea-v37-easy-arduino.js").read_text(encoding="utf-8")
+          serial = Path("elunea-v14-serial.js").read_text(encoding="utf-8")
+          fw = Path("firmware/universal_robot/universal_robot.ino").read_text(encoding="utf-8")
+          html = Path("index.html").read_text(encoding="utf-8")
+          for item in ("v45FreeProject", "Générer le firmware .ino", "v45TelemetryStart",
+                       "streamSensor", "stopSensorStream", "elunea:device-response",
+                       "v45RuleEnable", "setStepperVelocity", "v45DriveStop",
+                       "MOTOR:", "pointerup", "v45MobileNav", "window.eluneaV45Orchestrator"):
+              assert item in v45, f"V45 workbench integration missing: {item}"
+          assert "if (oldWizard)oldWizard.remove();" in v37 or "if(oldWizard)oldWizard.remove();" in v37, "The old five-recipe wizard must not render."
+          assert "v37Advanced" not in v37, "The obsolete advanced-tools button must be removed."
+          for item in ("streamSensor:", "stopSensorStream:", "setStepperVelocity:", "elunea:device-response"):
+              assert item in serial, f"Missing validated serial/BLE API: {item}"
+          for item in ('"STEPPER_V"', '"STREAM"', '"MOTOR"', 'watchdog_300ms'):
+              assert item in fw, f"Universal firmware missing the live control contract: {item}"
+          assert 'id="v45FreeProject"' in v45 and 'id="v27BoardSelect"' in html, "The free project brief and board catalogue must remain available."
+          print("V45 free-form Arduino, telemetry, safe teleoperation, and mobile navigation checks passed.")
           PY
       - name: Check V26 multimodal provider and Studio contracts
         run: |
