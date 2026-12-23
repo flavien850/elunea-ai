@@ -135,8 +135,19 @@ jobs:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
           if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
               raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
-          if "GEMINI_MULTIMODAL_CONFIRMED" not in gateway or "GEMINI_MULTIMODAL_CONFIRMED" not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
-              raise SystemExit("Gemini audio transcription must require its explicit multimodal Free Tier confirmation")
+          for item in ("gemini-transcribe-1", "GEMINI_FREE_AUDIO_CONFIRMED", "GEMINI_MULTIMODAL_CONFIRMED", "v1beta/interactions", "X-Goog-Upload-Command", "method:\"DELETE\""):
+              if item not in gateway and item not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
+                  raise SystemExit(f"Gemini Transcribe 1 free-tier guard missing: {item}")
+          if "gemini-transcribe-1" not in gateway or "GEMINI_FREE_AUDIO_CONFIRMED" not in gateway:
+              raise SystemExit("Gemini audio must use the dedicated zero-priced Free Tier transcription model and gate")
+          if "GEMINI_FREE_AUDIO_CONFIRMED" not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
+              raise SystemExit("Gemini audio confirmation secret missing from the install wizard")
+          if 'GEMINI_FREE_AUDIO_CONFIRMED' not in gateway.split('gemini:{category:', 1)[1].split('cohere:{category:', 1)[0]:
+              raise SystemExit("Gemini provider catalog is missing the dedicated audio Free Tier confirmation")
+          if "Whisper multilingue pour transcription audio" in gateway or "CLOUDFLARE_FREE_ACCOUNT_CONFIRMED" in gateway:
+              raise SystemExit("Paid/free-tier-mismatched audio or Cloudflare media notes remain in the server catalog")
+          if 'if(m.messages' in gateway and "gemini-transcribe-1" not in gateway:
+              raise SystemExit("Dedicated audio transcription route is missing")
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",
