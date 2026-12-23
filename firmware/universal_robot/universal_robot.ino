@@ -277,7 +277,11 @@ static int analogPinFromChannel(int channel) {
 #if defined(A15)
     case 15: return A15;
 #endif
-    default: return -1;
+    default:
+#if defined(analogInputToDigitalPin) && defined(NUM_ANALOG_INPUTS)
+      if (channel >= 0 && channel < NUM_ANALOG_INPUTS) return analogInputToDigitalPin(channel);
+#endif
+      return -1;
   }
 }
 
@@ -365,6 +369,65 @@ static void sendHello() {
 #if defined(ELUNEA_ENABLE_EXTERNAL_UART) && ELUNEA_ENABLE_EXTERNAL_UART
   transports += ",\"uart-external\"";
 #endif
+
+  // Publish only pins that the active Arduino core itself reports as usable.
+  String digitalPins = "[";
+  bool firstDigital = true;
+#if defined(NUM_DIGITAL_PINS)
+  for (int pin = 2; pin < NUM_DIGITAL_PINS; ++pin) {
+    if (!safeDigitalPin(pin)) continue;
+    if (!firstDigital) digitalPins += ",";
+    digitalPins += pin;
+    firstDigital = false;
+  }
+#elif defined(ARDUINO_ARCH_ESP32)
+  for (int pin = 2; pin <= 48; ++pin) {
+    if (!safeDigitalPin(pin)) continue;
+    if (!firstDigital) digitalPins += ",";
+    digitalPins += pin;
+    firstDigital = false;
+  }
+#endif
+  digitalPins += "]";
+
+  String pwmPins = "[";
+  bool firstPwm = true;
+#if defined(NUM_DIGITAL_PINS)
+  for (int pin = 2; pin < NUM_DIGITAL_PINS; ++pin) {
+    if (!safePwmPin(pin)) continue;
+    if (!firstPwm) pwmPins += ",";
+    pwmPins += pin;
+    firstPwm = false;
+  }
+#elif defined(ARDUINO_ARCH_ESP32)
+  for (int pin = 2; pin <= 48; ++pin) {
+    if (!safePwmPin(pin)) continue;
+    if (!firstPwm) pwmPins += ",";
+    pwmPins += pin;
+    firstPwm = false;
+  }
+#endif
+  pwmPins += "]";
+
+  String analogPins = "[";
+  bool firstAnalog = true;
+  int analogLimit = 16;
+#if defined(NUM_ANALOG_INPUTS)
+  if (NUM_ANALOG_INPUTS > analogLimit) analogLimit = NUM_ANALOG_INPUTS;
+#endif
+  for (int channel = 0; channel < analogLimit; ++channel) {
+    int pin = analogPinFromChannel(channel);
+    if (pin < 0 || !safeAnalogPin(pin)) continue;
+    if (!firstAnalog) analogPins += ",";
+    analogPins += "{\"channel\":";
+    analogPins += channel;
+    analogPins += ",\"pin\":";
+    analogPins += pin;
+    analogPins += "}";
+    firstAnalog = false;
+  }
+  analogPins += "]";
+
   String message = "{\"type\":\"hello\",\"ok\":true,\"protocol\":\"ELUNEA/2\",";
   message += "\"board\":\"";
   message += boardName();
@@ -376,6 +439,12 @@ static void sendHello() {
 #else
   message += "null";
 #endif
+  message += ",\"digitalPins\":";
+  message += digitalPins;
+  message += ",\"pwmPins\":";
+  message += pwmPins;
+  message += ",\"analogPins\":";
+  message += analogPins;
   message += ",\"analogChannels\":";
 #if defined(NUM_ANALOG_INPUTS)
   message += NUM_ANALOG_INPUTS;
