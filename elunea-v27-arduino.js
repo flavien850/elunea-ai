@@ -77,6 +77,50 @@
     const n=pinNumber(value);
     return n===null?null:(capabilities?.analogPins||[]).find(item=>Number(item.pin)===n)||null;
   }
+  function syncPhysicalControls() {
+    const ready=actualConnected&&capabilitiesReady();
+    const supports=key=>(capabilities?.commands||[]).includes(key);
+    const set=(id,enabled)=>{
+      const node=$(id);
+      if(node)node.disabled=!enabled;
+    };
+    const number=id=>Number($(id)?.value);
+    const digital=pin=>Number.isInteger(pin)&&hasDigital(pin);
+    const pwm=pin=>Number.isInteger(pin)&&hasPwm(pin);
+    const pin=number('v14Pin');
+    const pwmPin=number('v14PwmPin');
+    const servoPin=number('v14ServoPin');
+    const motorPwm=number('v14MotorPwm'),motorDir=number('v14MotorDir'),motorSpeed=number('v14MotorSpeed');
+    const stepPin=number('v14StepPin'),dirPin=number('v14DirPin');
+    const steps=number('v14Steps'),delay=number('v14Delay');
+    const sensor=text($('v14SensorPin')?.value).trim().toUpperCase();
+    const sensorNumber=pinNumber(sensor);
+    set('v14PinSend',ready&&supports('PIN')&&digital(pin)&&[0,1].includes(number('v14PinValue')));
+    set('v14PwmSend',ready&&supports('PWM')&&pwm(pwmPin)&&Number.isInteger(number('v14PwmValue'))&&number('v14PwmValue')>=0&&number('v14PwmValue')<=255);
+    set('v14ServoSend',ready&&supports('SERVO')&&capabilities.servo===true&&digital(servoPin)&&Number.isInteger(number('v14ServoAngle'))&&number('v14ServoAngle')>=0&&number('v14ServoAngle')<=180);
+    set('v14MotorSend',ready&&supports('MOTOR')&&pwm(motorPwm)&&digital(motorDir)&&motorPwm!==motorDir&&Number.isInteger(motorSpeed)&&motorSpeed>=-30&&motorSpeed<=30);
+    set('v14StepperSend',ready&&supports('STEPPER')&&digital(stepPin)&&digital(dirPin)&&stepPin!==dirPin&&Number.isInteger(steps)&&steps>=1&&steps<=400&&Number.isInteger(delay)&&delay>=800&&delay<=3000);
+    set('v14Stop',actualConnected&&!!(capabilities?.commands||[]).includes('STOP'));
+    set('v14ReadDigital',ready&&supports('READ')&&digital(sensorNumber));
+    set('v14ReadAnalog',ready&&supports('ADC')&&!!analogPin(sensor));
+    const note=$('v14SensorStatus');
+    if(note&&!ready)note.textContent='Connecte une carte avec le firmware universel Elunea V28 pour activer les lectures et vérifier ses broches.';
+    else if(note&&ready)note.textContent='Carte vérifiée · broches numériques et analogiques contrôlées par le firmware connecté.';
+  }
+  function bindPhysicalControlRefresh() {
+    ['v14Pin','v14PinValue','v14PwmPin','v14PwmValue','v14ServoPin','v14ServoAngle',
+     'v14MotorPwm','v14MotorDir','v14MotorSpeed','v14StepPin','v14DirPin','v14Steps','v14Delay','v14SensorPin']
+      .forEach(id=>{
+        const node=$(id);
+        if(node&&!node.dataset.v28SafetyRefresh){
+          node.dataset.v28SafetyRefresh='true';
+          node.addEventListener('input',syncPhysicalControls);
+          node.addEventListener('change',syncPhysicalControls);
+        }
+      });
+    syncPhysicalControls();
+  }
+
   function commandReason(command) {
     if(!command || typeof command!=='object')return 'Aucune commande structurée n’a été proposée par l’IA.';
     if(!actualConnected)return 'Connecte une carte en USB ou Bluetooth LE.';
@@ -393,12 +437,14 @@
     capabilities=event.detail||null;
     actualConnected=!!(capabilities&&capabilities.protocol==='ELUNEA/2');
     currentPlanSignature='';
+    syncPhysicalControls();
     scheduleRender();
   }
   function handleDeviceStatus(event){
     actualConnected=event.detail?.connected===true;
     if(!actualConnected)capabilities=null;
     currentPlanSignature='';
+    syncPhysicalControls();
     scheduleRender();
   }
   function bindDesigner(){
@@ -441,6 +487,7 @@
   }
   function init(){
     bindDesigner();
+    bindPhysicalControlRefresh();
     window.addEventListener('elunea:boards-detected',handleBoards);
     window.addEventListener('elunea:device-capabilities',handleCapabilities);
     window.addEventListener('elunea:device-status',handleDeviceStatus);
