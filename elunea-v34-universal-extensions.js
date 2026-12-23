@@ -373,6 +373,31 @@
     if(sync && state.needsSync && $('authDot')?.classList.contains('ok'))void writeStoredState();
   }
 
+  function accountShortcut() {
+    const host=document.querySelector('.top-actions');
+    if(!host || $('v34AccountShortcut')) return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn secondary';
+    button.id='v34AccountShortcut';
+    button.setAttribute('aria-label','Ouvrir la connexion et le compte Elunea');
+    const syncLabel=()=>{button.textContent=$('authDot')?.classList.contains('ok')?'Mon compte':'Connexion';};
+    syncLabel();
+    button.addEventListener('click',()=>{
+      if(typeof window.showView==='function')window.showView('settings');
+      else document.querySelector('[data-view="settings"]')?.click();
+      document.querySelector('[data-settings-tab="account"]')?.click();
+      $('authEmail')?.focus();
+    });
+    host.insertBefore(button,$('v34InstallApp')||$('topSettings')||null);
+    if(typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(syncLabel);
+      const label=$('userLabel'),dot=$('authDot');
+      if(label)observer.observe(label,{childList:true,characterData:true,subtree:true});
+      if(dot)observer.observe(dot,{attributes:true,attributeFilter:['class']});
+      window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+    }
+  }
   function isStandalone() {
     return (window.matchMedia?.('(display-mode: standalone)')?.matches) || navigator.standalone === true;
   }
