@@ -54,6 +54,7 @@
   <script defer src="./elunea-v27-arduino.js?v=28.0"></script>
   <script defer src="./elunea-v29-arduino-enhancements.js?v=29.0"></script>
   <script defer src="./elunea-v32-arduino-ide.js?v=32.1"></script>
+  <script defer src="./elunea-v33-live-control.js?v=33.0"></script>
   <script type="module" src="./elunea-v22-3d.js?v=22.0"></script>
 </head>
 <body>
@@ -282,6 +283,7 @@
         <p class="tiny-note">Les fils ne sont tracés que lorsque l’IA a donné les deux extrémités d’une liaison. Les broches sont ensuite comparées aux capacités du firmware de la carte connectée. Le dessin ne remplace pas la vérification électrique du montage.</p>
       </article>
       <article class="panel v27-arduino-designer" id="v27ArduinoDesigner">
+        <p class="tiny-note">Un firmware universel Elunea se téléverse une seule fois depuis Arduino IDE. Ensuite, les actions de l’IA sont envoyées directement sur USB/Bluetooth LE, en temps réel, sans recompiler ni re-téléverser entre les commandes. Un nouveau téléversement reste nécessaire uniquement pour remplacer le programme embarqué.</p>
         <div class="panel-head"><div><span class="eyebrow">CONCEPTION ASSISTÉE PAR IA · ELUNEA V32</span><h3>Décrire un montage ou une action</h3><p class="tiny-note">Elunea prépare le schéma, les connexions et des commandes candidates. Rien n’est envoyé à la carte sans ta confirmation.</p></div></div>
         <label>Carte cible<select id="v27BoardSelect" class="select-control"><option value="">Chargement du catalogue Arduino IDE…</option></select></label>
         <div class="v32-board-catalog-tools">
