@@ -1,4 +1,23 @@
-# Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
+# Elunea V43 — IA gratuites multi-usages et démarrage accéléré
+
+## V43 — images, transcription et voix locales
+
+- **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
+- **Gemini multimodal Free** peut analyser les fichiers audio lorsque le modèle choisi et son quota gratuit le permettent et que les deux confirmations Free/multimédia sont activées. La dictée et la lecture vocale du navigateur restent disponibles sans clé API Elunea.
+- La voix française du navigateur/appareil reste disponible dans Parler sans API vocale.
+- Les modèles texte/code gratuits existants restent présents : OpenRouter Free, Gemini Free Tier selon modèle, Groq, SambaNova selon compte, Cohere Trial, AI Horde chat et Puter avec variantes explicitement gratuites.
+- **Cloudflare FLUX et Whisper ne sont pas inclus dans les connecteurs gratuits V43** : leurs modèles multimédias ont des tarifs propres. Cloudflare reste disponible uniquement pour les capacités déjà configurées, avec les conditions et tarifs de son modèle.
+- Les générations vidéo et 3D en ligne restent soumises à crédits ou facturation ; aucun fallback payant automatique.
+
+## V42 — démarrage plus rapide et visualiseur 3D à la demande
+
+- Le SDK Supabase est différé et les bibliothèques 3D sont chargées uniquement lors de l'ouverture des fonctions qui en ont besoin.
+- Le rendu 3D s'arrête lorsque l'aperçu est caché ou que le navigateur passe en arrière-plan ; les ressources sont libérées à la fermeture.
+- Le Service Worker installe progressivement le noyau essentiel tout en conservant V20/V25 et le firmware Arduino pour le fonctionnement hors ligne.
+
+Voir le [guide d’installation](docs/INSTALLER_LES_IA_ELUNEA.md) et le [catalogue gratuit](docs/IA_GRATUITES_ELUNEA.md).
+
+## Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
 
 ## V41.1 — catalogue Puter et compteur d'allocation
 

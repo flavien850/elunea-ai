@@ -15,7 +15,7 @@
       id: 'gemini', name: 'Google Gemini', label: 'Free Tier selon le modèle', kind: 'Texte et vision',
       description: 'Certains modèles Gemini sont disponibles dans le niveau gratuit. Sélectionne un modèle explicitement indiqué Free Tier dans AI Studio.',
       keyUrl: 'https://aistudio.google.com/app/apikey', keyLabel: 'Créer une clé Gemini',
-      secrets: ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FREE_CONFIRMED'],
+      secrets: ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FREE_CONFIRMED', 'GEMINI_MULTIMODAL_CONFIRMED'],
       extra: 'Pour les images et fichiers multimédias, ajoute GEMINI_MULTIMODAL_CONFIRMED=true seulement après avoir vérifié que le modèle choisi et ton quota l’autorisent. Les données envoyées au niveau gratuit peuvent être utilisées pour améliorer les produits Google : évite les informations sensibles.'
     },
     {
@@ -23,14 +23,14 @@
       description: 'Connecteur rapide compatible OpenAI. Les plafonds dépendent du modèle et de l’organisation ; consulte la page des limites de ton compte.',
       keyUrl: 'https://console.groq.com/keys', keyLabel: 'Créer une clé Groq',
       secrets: ['GROQ_API_KEY', 'GROQ_FREE_MODEL', 'GROQ_FREE_CONFIRMED'],
-      extra: 'GROQ_FREE_MODEL doit être un identifiant exact d’un modèle autorisé par le quota gratuit de ton compte.'
+      extra: 'GROQ_FREE_MODEL doit être un identifiant exact d’un modèle autorisé par le quota gratuit de ton compte. La transcription Whisper Groq a un tarif horaire distinct et n’est pas incluse dans les options gratuites Elunea.'
     },
     {
       id: 'cloudflare', name: 'Cloudflare Workers AI', label: 'Allocation gratuite limitée', kind: 'Texte et modèles compatibles vision',
       description: 'Le forfait Workers Free comprend une allocation de 10 000 Neurons par jour. Choisis un modèle admissible au niveau gratuit.',
       keyUrl: 'https://dash.cloudflare.com/?to=/:account/workers/ai', keyLabel: 'Ouvrir Workers AI',
       secrets: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_MODEL', 'CLOUDFLARE_FREE_CONFIRMED'],
-      extra: 'Au-delà de l’allocation, l’usage peut nécessiter Workers Paid et être facturé. Vérifie le plan et le modèle avant de connecter le fournisseur.'
+      extra: 'Le plan Free et ses 10 000 Neurons/jour dépendent de l’éligibilité du modèle et du compte. Les modèles multimédias Cloudflare ont des tarifs propres ; Elunea ne les active pas comme routes gratuites. Vérifie le prix courant du modèle dans ton tableau de bord avant toute utilisation.'
     },
     {
       id: 'sambanova', name: 'SambaNova Cloud', label: 'Free Tier / Preview selon le compte', kind: 'Texte et raisonnement',
@@ -48,10 +48,16 @@
     },
     {
       id: 'aihorde', name: 'AI Horde', label: 'Gratuit · sans clé', kind: 'Réseau communautaire',
-      description: 'Déjà intégré dans Elunea et utilisable en mode anonyme. Des bénévoles fournissent les capacités de calcul.',
+      description: 'Chat et génération d’images par des workers bénévoles, sans clé en mode anonyme. La disponibilité varie selon la file et les workers en ligne.',
       keyUrl: 'https://aihorde.net', keyLabel: 'Voir AI Horde',
       secrets: [],
-      extra: 'Aucune clé à ajouter. Les temps d’attente, la priorité et les modèles disponibles dépendent des workers en ligne.'
+      extra: 'Aucune clé à ajouter. Les temps d’attente, la priorité et les modèles disponibles dépendent des workers en ligne. Les images se lancent dans le Studio multimédia.'
+    },
+    {
+      id: 'pollinations', name: 'Pollinations Classic', label: 'Sans clé · images', kind: 'Image · modèle Sana',
+      description: 'Génération d’images depuis le Studio Elunea sans compte, sans clé API et sans solde à configurer.',
+      keyUrl: 'https://image.pollinations.ai', keyLabel: 'Voir le service Pollinations', secrets: [],
+      extra: 'Résolution 768×768, attente d’environ 45 secondes entre les demandes par adresse IP. Un filigrane peut apparaître et le service peut être temporairement saturé.'
     }
   ];
 

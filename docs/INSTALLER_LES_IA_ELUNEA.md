@@ -1,4 +1,4 @@
-# Installer et connecter les IA dans Elunea — V41
+# Installer et connecter les IA dans Elunea — V43
 
 Ce guide distingue les connecteurs API configurés dans Supabase des fournisseurs utilisant un compte personnel.
 
@@ -39,3 +39,18 @@ Ne colle jamais une clé dans le navigateur, le code source, GitHub ou une conve
 - Le mode gratuit de Mistral ne fournit pas d’utilisation API.
 
 Il vaut mieux ne pas les présenter comme des API gratuites permanentes.
+
+
+## V43 : images, transcription et voix gratuites
+
+### Images sans clé
+- **Pollinations Classic** : sélectionne Pollinations dans Studio → Image. Aucun compte ou secret. Résolution 768×768 ; limite de service d’environ 45 secondes entre deux demandes par adresse IP ; un filigrane peut apparaître. La disponibilité peut varier.
+- **AI Horde Images** : sélectionne AI Horde dans Studio → Image. Aucun secret à ajouter : les tâches sont calculées par des workers bénévoles et peuvent attendre dans une file.
+
+### Transcription audio gratuite
+- **Gemini multimodal Free** : choisis un modèle couvert par le Free Tier dans AI Studio et ajoute `GEMINI_FREE_CONFIRMED=true` et `GEMINI_MULTIMODAL_CONFIRMED=true` après vérification de son accès audio et de son quota. Tu peux alors joindre le fichier audio dans Parler/Chat et demander une transcription, ou utiliser le panneau Transcription du Studio.
+- **Groq Whisper** et **ElevenLabs Scribe** ne sont pas présentés comme gratuits : Groq publie un prix par heure de transcription ; ElevenLabs reste payant et demande une confirmation avant l’appel.
+
+La lecture vocale française du navigateur dans Parler reste l’option gratuite locale. Elle utilise les voix installées sur l’appareil.
+
+La génération de vidéo et les maillages 3D génératifs en ligne restent des connecteurs payants/à crédits dans le Studio ; ils ne sont pas présentés comme gratuits. Le générateur OpenSCAD local et le visualiseur 3D restent disponibles sans facturation d’API.

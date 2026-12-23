@@ -47,3 +47,15 @@ Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur 
 - Les quotas Elunea comptent les requêtes ; ils ne constituent pas une limite de dépense en euros.
 - N’envoie pas de données sensibles sans avoir vérifié les politiques de conservation et d’utilisation du fournisseur.
 - Le radar V38 lit le catalogue public OpenRouter : il ne lance aucun appel de génération et n’active aucun modèle automatiquement.
+
+
+## V43 — capacités gratuites supplémentaires
+
+- **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, une image toutes les 45 secondes par IP ; le logo Pollinations est intégré au rendu ; disponibilité de service non garantie.
+- **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
+- **Gemini multimodal (audio)** : peut analyser des fichiers audio via le chat lorsque le modèle choisi prend en charge l’audio et que `GEMINI_FREE_CONFIRMED=true` et `GEMINI_MULTIMODAL_CONFIRMED=true` ont été confirmés pour ce compte. La disponibilité dépend du modèle et du quota.
+
+La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.
+
+
+Note de tarification : Cloudflare FLUX.2 Klein et Whisper ainsi que Groq Whisper ne sont pas inclus dans les connecteurs gratuits V43. Les documentations fournisseurs affichent des tarifs propres pour ces usages ; ils restent exclus de la sélection gratuite.

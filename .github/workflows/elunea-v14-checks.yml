@@ -313,7 +313,10 @@ jobs:
           sw = Path("sw.js").read_text()
           edge = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
           assert 'content="v22-universal-files-3d"' in html, "V22 build marker missing."
-          assert './elunea-v22.css' in html and './elunea-v22.js?v=22.0' in html and './elunea-v22-3d.js?v=22.0' in html, "V22 frontend assets are not linked."
+          assert './elunea-v22.css' in html and './elunea-v22.js?v=22.0' in html and 'elunea-v42-performance.js?v=42.0' in html, "V22 frontend assets or V42 progressive loader are not linked."
+          performance = Path("elunea-v42-performance.js").read_text()
+          assert "new URL('./elunea-v22-3d.js?v=22.0'" in performance and "import(moduleUrl)" in performance, "3D module must load dynamically on demand."
+          assert 'type="module" src="./elunea-v22-3d.js?v=22.0"' not in html, "The heavy 3D module must not load during initial startup."
           assert 'id="chatFileInput"' in html and 'accept="*"' in html, "Chat must accept user-selected file types."
           for control in ('tripo3dPrompt','tripo3dGenerate','tripo3dModelViewer','eluneaAssetViewer','eluneaUniversal3DViewer'):
               assert f'id="{control}"' in html, f"Missing V22 UI control: {control}"
@@ -326,7 +329,9 @@ jobs:
           assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
-          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v22-3d.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
+          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
+          assert "Promise.allSettled(CORE.map" in sw and "addAll(FILES)" not in sw, "The service worker must install the essential shell progressively."
+          assert "elunea-v22-3d.js?v=22.0" in performance, "The 3D module must remain available for on-demand loading."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
           print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
