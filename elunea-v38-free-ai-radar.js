@@ -10,10 +10,14 @@
     const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
     return rows.filter(item => {
       const id = String(item?.id || '').toLowerCase();
-      const prompt = Number(item?.pricing?.prompt);
-      const completion = Number(item?.pricing?.completion);
+      const promptRaw = item?.pricing?.prompt;
+      const completionRaw = item?.pricing?.completion;
+      const hasExplicitPrices = promptRaw !== null && promptRaw !== undefined && String(promptRaw).trim() !== '' &&
+        completionRaw !== null && completionRaw !== undefined && String(completionRaw).trim() !== '';
+      const prompt = Number(promptRaw);
+      const completion = Number(completionRaw);
       const output = String(item?.architecture?.output_modalities || 'text').toLowerCase();
-      return id.endsWith(':free') && prompt === 0 && completion === 0 && output.includes('text');
+      return id.endsWith(':free') && hasExplicitPrices && prompt === 0 && completion === 0 && output.includes('text');
     }).map(item => ({
       id: String(item.id),
       name: String(item.name || item.id),
