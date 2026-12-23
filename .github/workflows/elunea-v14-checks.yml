@@ -18,6 +18,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check elunea-v14.js
+          node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v14-serial.js
           node --check elunea-v14-voice-camera.js
           node --check elunea-v14-research.js
@@ -523,6 +524,8 @@ jobs:
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
           assert 'catalogue=mergeBoards([FALLBACK])' in arduino_ide and 'Promise.allSettled' in arduino_ide, 'Fallback boards must be available before slow manufacturer indexes finish.'
           assert 'v32ExportDownloadLink' in arduino_ide and 'Télécharger le fichier préparé' in arduino_ide, 'A visible manual download link must remain after firmware export.'
+          assert 'v36UniversalDownloadLink' in app and 'Télécharger :' in app, 'Studio, chat and library exports must expose a reusable manual download link.'
+          assert 'v29ExportDownloadLink' in enhancement and 'Télécharger le dernier export' in enhancement, 'Arduino SVG/CSV exports must expose a reusable manual download link.'
           assert 'catch(zipError)' in arduino_ide and "'EluneaUniversalRobot.ino'" in arduino_ide, 'Failed ZIP creation must fall back to a plain .ino download.'
           for item in ('elunea-simple-mode','v35ModeToggle','v35StartPanel','v35ParlerGuide','v35ArduinoHelp','Mode simple','Mode avancé','v36OpenAccount','v36OpenProviders','v36ExportPlan','v36PlanDownloadLink','eluneaGetRobotPlan'):
               assert item in onboarding, f'V35 beginner-first navigation is missing {item}.'
