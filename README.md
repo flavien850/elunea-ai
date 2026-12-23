@@ -1,4 +1,17 @@
-# Elunea V40 — assistant d’installation IA, IA gratuites et Arduino guidé
+# Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
+
+## V41.1 — catalogue Puter et compteur d'allocation
+
+Puter est maintenant filtré à partir de `puter.ai.listModels()` : seules les variantes `:free` dont les coûts entrée/sortie sont présents et égaux à zéro sont sélectionnables. Elunea lit aussi `puter.auth.getMonthlyUsage()` pour afficher l'allocation mensuelle du compte. Aucun modèle payant n'est choisi en remplacement si le catalogue gratuit est vide. Test en mode officiel `testMode=true`. Voir le [guide Puter](docs/INSTALLER_LES_IA_ELUNEA.md).
+
+
+## V41 — fournisseur Puter par compte personnel
+
+Le Centre des IA ajoute Puter.js comme route de chat individuel en complément des API serveur. Chaque utilisateur se connecte à son propre compte Puter ; aucun secret ni jeton Puter n’est enregistré dans Supabase ou Git. Puter fournit une allocation gratuite mensuelle ; au-delà, l’utilisateur peut accepter lui-même une offre payante. Le mode équipe, ping-pong et analyse reste sur les connecteurs serveur. Voir [le guide V41](docs/INSTALLER_LES_IA_ELUNEA.md).
+
+GitHub Models n’a pas été ajouté : le service a été retiré le 30 juillet 2026. Cerebras n’est qu’un crédit d’essai temporaire et Mistral Free n’inclut pas l’API.
+
+## Elunea V40 — assistant d’installation IA, IA gratuites et Arduino guidé
 
 ## V40 — connecter les fournisseurs IA
 

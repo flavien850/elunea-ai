@@ -1,58 +1,41 @@
-# Installer et connecter les IA dans Elunea — V40
+# Installer et connecter les IA dans Elunea — V41
 
-Ce guide connecte des fournisseurs déjà pris en charge par la passerelle Elunea. Il ne télécharge pas les poids des modèles sur ton ordinateur : les réponses sont générées par les API hébergées des fournisseurs.
+Ce guide distingue les connecteurs API configurés dans Supabase des fournisseurs utilisant un compte personnel.
 
-## Avant de commencer
+## Option Puter : catalogue personnel de modèles gratuits
 
-- Connecte-toi à Elunea avec ton compte.
-- Ouvre un compte chez le fournisseur choisi et crée une clé API depuis son site officiel.
-- Ne colle jamais la clé dans le navigateur Elunea, le code source, GitHub ou une conversation.
-- Ouvre [les secrets des Edge Functions Supabase du projet Elunea](https://supabase.com/dashboard/project/hfosegnpsqdpadtsrdcf/functions/secrets). Enregistre les valeurs uniquement ici.
+1. Dans le Centre des IA, trouve la carte **Puter**.
+2. Clique sur **Connecter mon compte Puter** et connecte-toi dans la fenêtre officielle.
+3. Clique sur **Actualiser les modèles gratuits**.
+4. Elunea filtre le catalogue en direct : variante `:free`, prix d'entrée et de sortie explicitement présents et égaux à zéro ; si les modalités de sortie sont déclarées, le modèle doit produire du texte.
+5. Choisis l'un des modèles listés.
+6. Clique sur **Tester sans consommer de crédit** : le test utilise le paramètre officiel `testMode=true`.
+7. Consulte **Actualiser mon allocation** pour lire le compteur mensuel de ton compte Puter.
+8. Dans les options du chat, choisis **Puter · modèles explicitement gratuits**.
 
-## Fournisseurs gratuits ou à quota gratuit
+Si aucun modèle ne satisfait les critères, Elunea n'en sélectionne aucun à la place et bloque l'envoi Puter. Le catalogue et les variantes gratuites peuvent changer ou disparaître ; actualise-les avant utilisation.
 
-| Fournisseur | Situation | Secrets à enregistrer |
-|---|---|---|
-| OpenRouter Free | Route gratuite dédiée ; aucun fallback payant dans Elunea | `OPENROUTER_API_KEY` |
-| Google Gemini | Free Tier sur certains modèles ; limites par modèle | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FREE_CONFIRMED=true` |
-| Groq | Free Developer, limites qui dépendent du modèle et du compte | `GROQ_API_KEY`, `GROQ_FREE_MODEL`, `GROQ_FREE_CONFIRMED=true` |
-| Cloudflare Workers AI | Allocation gratuite de 10 000 Neurons/jour sur Workers Free ; au-delà, risque de facturation selon le plan | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_MODEL`, `CLOUDFLARE_FREE_CONFIRMED=true` |
-| SambaNova Cloud | Free Tier / Preview selon compte et modèles éligibles | `SAMBANOVA_API_KEY`, `SAMBANOVA_MODEL`, `SAMBANOVA_FREE_CONFIRMED=true` |
-| Cohere Trial | Essai limité ; Chat : 20 appels/minute ; Production est facturé | `COHERE_API_KEY`, `COHERE_MODEL`, `COHERE_FREE_CONFIRMED=true` |
-| AI Horde | Réseau communautaire gratuit, mode anonyme | Aucun secret nécessaire |
+Puter fournit une allocation mensuelle au compte, partagée avec les autres applications et services utilisés sur ce compte. La sélection d'une variante `:free` ne consomme pas de tarif par jeton selon le catalogue, mais ses propres limites d'utilisation s'appliquent. L'épuisement de l'allocation mensuelle peut affecter d'autres services Puter.
 
-### Liens officiels pour créer les clés
+Les messages que tu envoies avec Puter sélectionné sont transmis directement à Puter. N’utilise pas cette route pour les contenus confidentiels sans avoir examiné les conditions de confidentialité du service.
 
-- [OpenRouter](https://openrouter.ai/settings/keys)
-- [Google AI Studio / Gemini](https://aistudio.google.com/app/apikey)
-- [Groq](https://console.groq.com/keys)
-- [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers/ai)
-- [SambaNova Cloud](https://cloud.sambanova.ai)
-- [Cohere](https://dashboard.cohere.com/api-keys)
-- [AI Horde](https://aihorde.net)
+Documentation officielle :
+- [Puter.js — chat](https://docs.puter.com/AI/chat/)
+- [Puter.js — catalogue et tarifs des modèles](https://docs.puter.com/AI/listModels/)
+- [Puter — allocation et modèle User-Pays](https://docs.puter.com/user-pays-model/)
+- [Puter — connexion](https://docs.puter.com/Auth/signIn/)
+- [Puter — consommation mensuelle](https://docs.puter.com/Auth/getMonthlyUsage/)
 
-## Étapes d’installation
+## Fournisseurs API : secrets Supabase
 
-1. Dans le tableau ci-dessus, choisis un fournisseur et crée une clé depuis son site officiel.
-2. Dans Supabase → Edge Functions → Secrets, ajoute chaque nom requis exactement comme écrit.
-3. Pour chaque fournisseur avec le drapeau `*_FREE_CONFIRMED`, définis sa valeur à `true` uniquement après avoir vérifié que ton compte et le modèle choisi sont bien dans l’offre gratuite.
-4. Renseigne un identifiant de modèle exact dans les champs `*_MODEL`. Pour Cloudflare, choisis un modèle compatible Workers AI et inclus dans ton plan gratuit.
-5. Pour Gemini multimodal uniquement, ajoute `GEMINI_MULTIMODAL_CONFIRMED=true après avoir vérifié que l’accès vision/fichiers est disponible dans ton niveau de compte.
-6. Recharge Elunea, ouvre **Centre des IA**, clique sur **Actualiser les statuts**, puis sur **Tester cette IA** pour le fournisseur connecté.
+Pour OpenRouter Free, Gemini, Groq, Cloudflare Workers AI, SambaNova, Cohere et les autres connecteurs serveur, suis la [procédure V40](https://github.com/flavien850/elunea-ai/blob/main/docs/INSTALLER_LES_IA_ELUNEA.md). Les clés API de ces services doivent être enregistrées uniquement dans [Supabase Edge Function Secrets](https://supabase.com/dashboard/project/hfosegnpsqdpadtsrdcf/functions/secrets).
 
-## Rester en gratuit
+Ne colle jamais une clé dans le navigateur, le code source, GitHub ou une conversation. Les drapeaux `*_FREE_CONFIRMED=true` sont réservés aux offres gratuites vérifiées. Ne définis aucun drapeau `*_BILLING_CONFIRMED=true` si tu souhaites rester en gratuit.
 
-- Ne définis aucun secret `*_BILLING_CONFIRMED=true`. Ces drapeaux sont réservés aux services payants et sont distincts des drapeaux `*_FREE_CONFIRMED`.
-- OpenRouter utilise la route `openrouter/free` dans Elunea. Le catalogue des modèles gratuits est dynamique et peut changer.
-- Les limites Groq, Gemini, SambaNova et AI Horde varient selon le compte, le modèle et la disponibilité.
-- Cloudflare Workers AI offre 10 000 Neurons gratuits par jour sur Workers Free ; ne passe pas à Workers Paid si tu veux éviter une facturation.
-- Cohere Trial a des limites d’endpoint ; une clé Production n’est pas une clé gratuite.
-- Sur Gemini Free Tier, Google indique que les données peuvent être utilisées pour améliorer ses produits ; n’envoie pas de contenu confidentiel sans examiner les conditions.
+## Services examinés mais non ajoutés comme fournisseurs gratuits
 
-Les limites Elunea sont des plafonds de requêtes, pas des plafonds monétaires. Vérifie toujours les tarifs, quotas et conditions dans le compte du fournisseur avant activation.
+- GitHub Models a été retiré le 30 juillet 2026.
+- Cerebras propose un crédit d’essai de 5 $ qui expire après 30 jours et nécessite un moyen de paiement vérifié ; ce n’est pas un accès gratuit permanent.
+- Le mode gratuit de Mistral ne fournit pas d’utilisation API.
 
-## Ce qui est déjà ajouté dans Elunea
-
-Les connecteurs OpenRouter Free, Gemini, Groq, Cloudflare Workers AI, SambaNova, Cohere et AI Horde sont déjà présents dans la passerelle V39. V40 ajoute un assistant d’installation dans le Centre des IA, les liens d’inscription, la liste des secrets à copier et le parcours de validation. Cela évite de déployer une nouvelle passerelle ou de modifier la base de données simplement pour connecter ces services.
-
-Aucune clé n’est créée, stockée ou transmise automatiquement par l’assistant V40. Les clés restent dans Supabase Secrets.
+Il vaut mieux ne pas les présenter comme des API gratuites permanentes.
