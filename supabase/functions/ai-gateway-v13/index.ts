@@ -611,7 +611,7 @@ async function modelCatalog(_userId:string){
   }
  }catch(error){errors.push("OpenRouter: "+String((error as Error).message||error).slice(0,180));}
  try{
-  const response=await fetch("https://oai.ai-horde.net/v1/models",{signal:AbortSignal.timeout(20000)});
+  const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(20000)});
   if(!response.ok)throw new Error("AI Horde chat HTTP "+response.status);
   const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
   const online=rows.filter((model:any)=>{
