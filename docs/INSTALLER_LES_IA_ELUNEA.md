@@ -37,7 +37,7 @@ Ce guide connecte des fournisseurs déjà pris en charge par la passerelle Elune
 2. Dans Supabase → Edge Functions → Secrets, ajoute chaque nom requis exactement comme écrit.
 3. Pour chaque fournisseur avec le drapeau `*_FREE_CONFIRMED`, définis sa valeur à `true` uniquement après avoir vérifié que ton compte et le modèle choisi sont bien dans l’offre gratuite.
 4. Renseigne un identifiant de modèle exact dans les champs `*_MODEL`. Pour Cloudflare, choisis un modèle compatible Workers AI et inclus dans ton plan gratuit.
-5. Pour Gemini multimodal uniquement, ajoute `GEMINI_MULTIMODAL_CONFIRMED=true) après avoir vérifié que l’accès vision/fichiers est disponible dans ton niveau de compte.
+5. Pour Gemini multimodal uniquement, ajoute `GEMINI_MULTIMODAL_CONFIRMED=true après avoir vérifié que l’accès vision/fichiers est disponible dans ton niveau de compte.
 6. Recharge Elunea, ouvre **Centre des IA**, clique sur **Actualiser les statuts**, puis sur **Tester cette IA** pour le fournisseur connecté.
 
 ## Rester en gratuit
