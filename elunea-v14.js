@@ -179,7 +179,7 @@ function showStudioTab(name) {
   document.querySelectorAll('.studio-pane').forEach(node => node.classList.toggle('active', node.id===`studio-${name}`));
 }
 function markdownToHTML(text) {
-  const visibleText = String(text ?? '').replace(/```elunea-robot-plan[\s\S]*?```/gi, '');
+  const visibleText = String(text ?? '').replace(/\`\`\`elunea-robot-plan[\s\S]*?```/gi, '');
   let safe = escapeHTML(visibleText);
   safe = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_m, lang, body) => `<pre><code>${body}</code></pre>`);
   safe = safe.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>');
@@ -473,7 +473,7 @@ Pour cette demande de robotique/électronique, conçois un montage compréhensib
   ],
   "warnings":["Vérifier la résistance et la polarité avant alimentation."]
 }
-```
+\`\`\`
 Règles impératives :
 - Mets à jour l'état complet et cumulatif du montage à partir de toute la conversation : conserve les éléments existants sauf demande explicite de retrait et applique les modifications demandées.
 - Ne fabrique aucune broche, connexion, mesure ou composant prétendument détecté. Si la carte ou une broche n'est pas certaine, écris "à définir", ajoute un avertissement et ne propose aucune commande correspondante.
