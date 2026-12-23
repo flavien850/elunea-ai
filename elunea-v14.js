@@ -263,14 +263,38 @@ async function loadCloudWorkspace() {
     saveLocal(); renderMessages(); renderAgents(); renderProjects(); renderSettingsAgents();
     setStatus('workspaceStatus','Espace synchronisé avec Supabase.');
     $('lastSync').textContent = `Synchronisé · ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+    window.dispatchEvent(new CustomEvent('elunea:workspace-loaded'));
   } catch (error) { console.warn('Workspace sync:',error); toast(`Synchronisation partielle : ${error.message}`); }
 }
 async function saveWorkspace() {
   saveLocal();
-  if (!supa || !user) { setStatus('workspaceStatus','Enregistré sur cet appareil. Connectez-vous pour synchroniser.'); return; }
+  if (!supa || !user) { setStatus('workspaceStatus','Enregistré sur cet appareil. Connectez-vous pour synchroniser.'); return false; }
   const {error} = await supa.from('user_workspaces').upsert({user_id:user.id,roles,projects,settings,team_settings:teamSettings,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if (error) setStatus('workspaceStatus',error.message,true); else setStatus('workspaceStatus','Préférences synchronisées.');
+  if (error) { setStatus('workspaceStatus',error.message,true); return false; }
+  setStatus('workspaceStatus','Préférences synchronisées.');
+  return true;
 }
+window.eluneaWorkspaceSettings = {
+  get(key) {
+    if (typeof key !== 'string' || !key || !settings || typeof settings !== 'object') return null;
+    try { return Object.prototype.hasOwnProperty.call(settings,key) ? JSON.parse(JSON.stringify(settings[key])) : null; }
+    catch (_) { return null; }
+  },
+  async set(key,value) {
+    if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(key)) throw new Error('Nom de préférence invalide.');
+    let copy;
+    try {
+      const serialized=JSON.stringify(value);
+      if (!serialized || serialized.length > 150000) throw new Error('La sauvegarde dépasse la limite autorisée.');
+      copy=JSON.parse(serialized);
+    } catch (error) { throw new Error(error.message || 'Données non enregistrables.'); }
+    settings={...settings,[key]:copy};
+    saveLocal();
+    const cloud=await saveWorkspace();
+    window.dispatchEvent(new CustomEvent('elunea:workspace-settings-changed',{detail:{key}}));
+    return {cloud:cloud===true};
+  }
+};
 async function initSupabase() {
   if (!window.supabase?.createClient) { setStatus('authStatus','La bibliothèque Supabase ne s’est pas chargée.',true); return; }
   supa = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
