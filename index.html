@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v25-universal-hardware-and-voice">
-  <meta name="elunea-build-v26" content="v26-multimodal-ai-studio">
+  <meta name="elunea-build-current" content="v27-natural-voice-ai-tts">
+  <meta name="elunea-build-v26" content="v26-multimodal-ai-studio">\n  <meta name="elunea-build-v27" content="v27-natural-voice-ai-tts">
   <meta name="elunea-build-v22" content="v22-universal-files-3d">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./favicon.ico" sizes="any">
@@ -149,9 +149,17 @@
           <summary>Options vocales</summary>
           <label><input id="quickVoiceReply" type="checkbox" checked> Réponse vocale automatique</label>
           <label class="quick-voice-type">Moteur vocal
-            <select id="quickVoiceType" class="select-control"><option value="browser">Voix installées sur cet appareil · gratuite</option><option value="cartesia" disabled>Voix IA française · indisponible sur ce projet</option></select>
+            <select id="quickVoiceType" class="select-control"><option value="browser">Voix de cet appareil · gratuite</option><option value="cartesia" disabled>Cartesia · voix IA française</option><option value="elevenlabs" disabled>ElevenLabs · voix IA naturelle</option></select>
           </label>
-          <label class="quick-voice-type">Voix française
+          <div id="cartesiaVoiceChoices" class="cartesia-voice-choices" hidden>
+            <label for="quickVoiceCharacter">Voix IA française Cartesia</label>
+            <select id="quickVoiceCharacter" class="select-control">
+              <option value="ines">Inès · français de France</option>
+              <option value="etienne">Étienne · français canadien</option>
+            </select>
+            <small>Ce choix s’applique uniquement à Cartesia. Pour ElevenLabs, la voix est définie par l’identifiant configuré dans Supabase.</small>
+          </div>
+          <label class="quick-voice-type">Voix française de l’appareil
             <select id="quickVoiceName" class="select-control"><option value="">Sélection automatique</option></select>
           </label>
           <label class="quick-voice-type">Vitesse de parole
