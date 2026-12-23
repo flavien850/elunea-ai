@@ -38,6 +38,44 @@ jobs:
           node --check elunea-v33-live-control.js
           node --check elunea-v19.js
           node --check elunea-v14.js
+          node --check elunea-v37-easy-arduino.js
+          node --check elunea-v38-free-ai-radar.js
+          node --check elunea-v39-first-visit-guide.js
+
+      - name: Test V37 beginner Arduino sketch templates
+        run: |
+          node - <<'NODE'
+          global.document = { readyState: "loading", addEventListener() {} };
+          global.window = { addEventListener() {} };
+          require("./elunea-v37-easy-arduino.js");
+          const api = window.eluneaV37ArduinoWizard;
+          const examples = {
+            led: { led: "13" },
+            button: { button: "2", led: "13" },
+            distance: { trig: "9", echo: "10" },
+            potentiometer: { analog: "A0" },
+            buzzer: { buzzer: "8" }
+          };
+          for (const id of api.recipes) {
+            const code = api.buildSketch(id, examples[id], "Arduino Uno");
+            if (!code.includes("void setup()") || !code.includes("void loop()"))
+              throw new Error("Invalid sketch template: " + id);
+          }
+          for (const [id, pins] of [
+            ["button", { button: "2", led: "2" }],
+            ["distance", { trig: "9", echo: "9" }],
+            ["led", { led: "999" }],
+            ["led", { led: "invalid" }]
+          ]) {
+            let rejected = false;
+            try { api.buildSketch(id, pins, "Arduino Uno"); } catch { rejected = true; }
+            if (!rejected) throw new Error("Invalid pin assignment accepted: " + id);
+          }
+          let rejected = false;
+          try { api.buildSketch("led", examples.led, ""); } catch { rejected = true; }
+          if (!rejected) throw new Error("Missing board accepted");
+          console.log("V37: five Arduino sketches and validation guards OK");
+          NODE
       - name: Check Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
       - name: Check integration assets
@@ -52,7 +90,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -67,7 +105,7 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
                         "elunea-v26.js?v=26.0", "elunea-v26.css",
-                        "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2",
+                        "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0",
                         "firmware/universal_robot/universal_robot.ino"):
               if asset not in sw:
                   raise SystemExit(f"Service worker does not cache {asset}")
@@ -134,6 +172,40 @@ jobs:
             --output-dir "$RUNNER_TEMP/elunea-uno-build" \
             firmware/universal_robot
           test -n "$(find "$RUNNER_TEMP/elunea-uno-build" -type f -print -quit)"
+
+      - name: Set up Node for beginner sketch generation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate and compile all five beginner sketches
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          global.document = { readyState: "loading", addEventListener() {} };
+          global.window = { addEventListener() {} };
+          require("./elunea-v37-easy-arduino.js");
+          const api = window.eluneaV37ArduinoWizard;
+          const examples = {
+            led: { led: "13" },
+            button: { button: "2", led: "13" },
+            distance: { trig: "9", echo: "10" },
+            potentiometer: { analog: "A0" },
+            buzzer: { buzzer: "8" }
+          };
+          for (const id of api.recipes) {
+            const folder = path.join(process.env.RUNNER_TEMP, "elunea-v37-" + id);
+            fs.mkdirSync(folder, { recursive: true });
+            fs.writeFileSync(path.join(folder, "elunea-v37-" + id + ".ino"),
+              api.buildSketch(id, examples[id], "Arduino Uno"));
+          }
+          NODE
+          for sketch in "$RUNNER_TEMP"/elunea-v37-*; do
+            echo "=== Compile beginner sketch: $sketch ==="
+            arduino-cli compile --fqbn arduino:avr:uno "$sketch"
+          done
 
   firmware-samd-ble-test:
     name: Compile BLE firmware for Arduino Nano 33 IoT
@@ -281,3 +353,34 @@ jobs:
           arduino-cli core install esp8266:esp8266
       - name: Compile ESP8266 NodeMCU
         run: arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 firmware/universal_robot
+
+      - name: Test V38 free AI model catalogue filter
+        run: |
+          node - <<'NODE'
+          global.window = {};
+          require("./elunea-v38-free-ai-radar.js");
+          const filter = window.eluneaV38FreeAiRadar.filterModels;
+          const rows = filter({data:[
+            {id:"vendor/free-chat:free",name:"Free Chat",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["text"]},context_length:32000},
+            {id:"vendor/paid-chat",name:"Paid Chat",pricing:{prompt:"0.1",completion:"0.2"},architecture:{output_modalities:["text"]}},
+            {id:"vendor/free-image:free",name:"Free Image",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["image"]}},
+            {id:"vendor/free-missing-price:free",name:"Unknown Price",pricing:{},architecture:{output_modalities:["text"]}}
+          ]});
+          if(rows.length!==1 || rows[0].id!=="vendor/free-chat:free") throw new Error("V38 free model filter accepted an unsafe model");
+          console.log("V38: only zero-cost :free text models are listed");
+          NODE
+
+      - name: Test V39 first-use journey content
+        run: |
+          node - <<'NODE'
+          global.document = { readyState: "loading", addEventListener() {} };
+          global.window = {};
+          require("./elunea-v39-first-visit-guide.js");
+          const api = window.eluneaV39Onboarding;
+          const expected = ["account", "providers", "write", "arduino"];
+          if (JSON.stringify(api.steps.map(step => step.id)) !== JSON.stringify(expected))
+            throw new Error("V39 first-use steps are missing or out of order");
+          if (api.steps.some(step => !step.title || !step.description))
+            throw new Error("V39 first-use step has no explanatory copy");
+          console.log("V39: four first-use actions present and ordered");
+          NODE
