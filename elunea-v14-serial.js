@@ -421,7 +421,7 @@ async function v14Sensor(analog) {
 function v28ValidateHardwareLine(line) {
   const values=String(line||'').trim().split(':');
   const integer=(value,min,max)=>/^-?\d+$/.test(value)&&Number(value)>=min&&Number(value)<=max;
-  const pinOk=pin=>integer(String(pin),2,48);
+  const pinOk=pin=>integer(String(pin),2,255);
   const supported=command=>Array.isArray(v14BoardCaps?.commands)&&v14BoardCaps.commands.includes(command);
   const digital=pin=>Array.isArray(v14BoardCaps?.digitalPins)&&v14BoardCaps.digitalPins.includes(Number(pin));
   const pwm=pin=>Array.isArray(v14BoardCaps?.pwmPins)&&v14BoardCaps.pwmPins.includes(Number(pin));
