@@ -34,6 +34,7 @@ jobs:
           node --check elunea-v26.js
           node --check elunea-v27-arduino.js
           node --check elunea-v29-arduino-enhancements.js
+          node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v19.js
           node --check elunea-v14.js
       - name: Check Python bridge syntax
@@ -85,9 +86,15 @@ jobs:
               raise SystemExit("Approved optional BLE library installation is missing")
           if '"/api/compile"' not in bridge and '"/api/compile"' not in bridge.replace("\\", ""):
               raise SystemExit("Compile-only endpoint is missing")
-          for item in ("digitalPins", "pwmPins", "analogPins", "safeDigitalPin", "safePwmPin", "safeAnalogPin"):
-              if item not in Path("firmware/universal_robot/universal_robot.ino").read_text(encoding="utf-8"):
-                  raise SystemExit(f"Firmware capability discovery missing: {item}")
+          firmware_source = Path("firmware/universal_robot/universal_robot.ino").read_text(encoding="utf-8")
+          for item in ("digitalPins", "pwmPins", "analogPins", "safeDigitalPin", "safePwmPin", "safeAnalogPin", "PIN_A0", "ARDUINO_ARCH_RP2040", "PINS_COUNT", "c < -30 || c > 30"):
+              if item not in firmware_source:
+                  raise SystemExit(f"Firmware capability / board compatibility missing: {item}")
+          serial_source = Path("elunea-v14-serial.js").read_text(encoding="utf-8")
+          if "const pinOk=pin=>integer(String(pin),2,255);" not in serial_source:
+              raise SystemExit("Hardware validator still hardcodes a narrow digital pin ceiling")
+          if r"\\d{1,3}" not in Path("elunea-v27-arduino.js").read_text(encoding="utf-8"):
+              raise SystemExit("Arduino drawing/parser cannot represent three-digit pin identifiers")
           serial = Path("elunea-v14-serial.js").read_text(encoding="utf-8")
           if "window.eluneaHardware" not in serial or "elunea:device-capabilities" not in serial:
               raise SystemExit("Validated local hardware API/capability event missing")
@@ -164,3 +171,79 @@ jobs:
           arduino-cli compile --fqbn esp32:esp32:esp32c3 \
             --build-property "compiler.cpp.extra_flags=-DELUNEA_ENABLE_BLE_NUS=1" \
             firmware/universal_robot
+
+
+  firmware-expanded-board-matrix:
+    name: Compile universal firmware across Arduino core families
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install official Arduino platforms
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr arduino:megaavr arduino:sam arduino:renesas_uno arduino:mbed_nano arduino:mbed_giga
+      - name: Compile common and 32-bit boards
+        shell: bash
+        run: |
+          set -euo pipefail
+          for fqbn in \
+            arduino:avr:nano \
+            arduino:avr:mega \
+            arduino:megaavr:nona4809 \
+            arduino:sam:arduino_due_x \
+            arduino:renesas_uno:unor4_minima \
+            arduino:renesas_uno:unor4wifi \
+            arduino:mbed_nano:nano33ble \
+            arduino:mbed_nano:nanorp2040connect \
+            arduino:mbed_giga:giga
+          do
+            echo "=== Compiling $fqbn ==="
+            arduino-cli compile --fqbn "$fqbn" firmware/universal_robot
+          done
+
+  firmware-arduino-ble-matrix:
+    name: Compile ArduinoBLE transport on supported boards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install Arduino BLE-capable platforms and library
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:mbed_nano arduino:renesas_uno
+          arduino-cli lib install ArduinoBLE
+      - name: Compile BLE NUS variants
+        shell: bash
+        run: |
+          set -euo pipefail
+          for fqbn in \
+            arduino:mbed_nano:nano33ble \
+            arduino:mbed_nano:nanorp2040connect \
+            arduino:renesas_uno:unor4wifi
+          do
+            echo "=== Compiling ArduinoBLE on $fqbn ==="
+            arduino-cli compile --fqbn "$fqbn" \
+              --build-property "compiler.cpp.extra_flags=-DELUNEA_ENABLE_ARDUINO_BLE_NUS=1" \
+              firmware/universal_robot
+          done
+
+  firmware-rp2040-pico:
+    name: Compile generic Raspberry Pi Pico Arduino core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install Earle Philhower RP2040 core
+        run: |
+          arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+          arduino-cli core update-index
+          arduino-cli core install rp2040:rp2040
+      - name: Compile Raspberry Pi Pico
+        run: arduino-cli compile --fqbn rp2040:rp2040:rpipico firmware/universal_robot
