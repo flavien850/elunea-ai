@@ -1,4 +1,9 @@
-# Elunea V41 — Puter, installation IA et Arduino guidé
+# Elunea V41 — Puter, catalogue gratuit dynamique et installation IA
+
+## V41.1 — catalogue Puter et compteur d'allocation
+
+Puter est maintenant filtré à partir de `puter.ai.listModels()` : seules les variantes `:free` dont les coûts entrée/sortie sont présents et égaux à zéro sont sélectionnables. Elunea lit aussi `puter.auth.getMonthlyUsage()` pour afficher l'allocation mensuelle du compte. Aucun modèle payant n'est choisi en remplacement si le catalogue gratuit est vide. Test en mode officiel `testMode=true`. Voir le [guide Puter](docs/INSTALLER_LES_IA_ELUNEA.md).
+
 
 ## V41 — fournisseur Puter par compte personnel
 
