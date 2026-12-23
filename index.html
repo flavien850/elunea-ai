@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Elunea">
   <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v27-natural-voice-ai-tts">
+  <meta name="elunea-build-current" content="v28-arduino-ai-schematic-and-safe-control">
   <meta name="elunea-build-v28" content="v28-arduino-ai-schematic-and-safe-control">
   <meta name="elunea-build-v26" content="v26-multimodal-ai-studio">\n  <meta name="elunea-build-v25" content="v25-universal-hardware-and-voice">\n  <meta name="elunea-build-v27" content="v27-natural-voice-ai-tts">
   <meta name="elunea-build-v22" content="v22-universal-files-3d">
@@ -264,18 +264,18 @@
     </section>
 
 
-    <section class="screen" id="screen-devices">
+    <section class="screen" id="screen-devices" data-elunea-build="v28">
       <div class="screen-intro"><span class="eyebrow">ROBOTIQUE · IOT · VISION</span><h1>Robotique & appareils</h1><p>Commandes USB locales, capteurs, caméra et préparation de mouvements avec validation humaine. La connexion dépend des droits du navigateur et du matériel.</p></div>
       <div class="device-warning"><b>⚠ Sécurité :</b> Ne branche jamais un moteur directement sur une broche GPIO. Utilise un driver adapté, une alimentation séparée et un arrêt d’urgence matériel indépendant.</div>
       <article class="panel arduino-visual-panel" id="arduinoPlanPanel">
-        <div class="panel-head"><div><span class="eyebrow">SCHÉMA ÉLECTRIQUE · IA</span><h3>Plan de câblage et composants</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>
+        <div class="panel-head"><div><span class="eyebrow">SCHÉMA ÉLECTRIQUE · IA · ELUNEA V28</span><h3>Plan de câblage et composants</h3><p class="tiny-note" id="arduinoPlanMeta">Décris ta carte et ton projet dans le Chat : ce schéma se mettra à jour avec le plan d’Elunea.</p></div><button type="button" class="btn secondary" id="arduinoPlanPlay" disabled="disabled" aria-disabled="true">Animer le scénario</button></div>
         <p class="arduino-plan-goal" id="arduinoPlanGoal">Aucune consigne robotique reçue.</p>
         <div class="arduino-schematic-wrap"><div class="arduino-schematic" id="arduinoSchematic"></div></div>
         <div class="arduino-plan-foot"><div><b>Actions prévues</b><ul id="arduinoPlanActions"><li>Les mouvements apparaîtront à partir de la conversation.</li></ul></div><div><b>À vérifier</b><ul id="arduinoPlanWarnings"><li>Les broches non précisées restent à définir.</li></ul></div></div>
         <p class="tiny-note">Les fils ne sont tracés que lorsque l’IA a donné les deux extrémités d’une liaison. Les broches sont ensuite comparées aux capacités du firmware de la carte connectée. Le dessin ne remplace pas la vérification électrique du montage.</p>
       </article>
       <article class="panel v27-arduino-designer" id="v27ArduinoDesigner">
-        <div class="panel-head"><div><span class="eyebrow">CONCEPTION ASSISTÉE PAR IA</span><h3>Décrire un montage ou une action</h3><p class="tiny-note">Elunea prépare le schéma, les connexions et des commandes candidates. Rien n’est envoyé à la carte sans ta confirmation.</p></div></div>
+        <div class="panel-head"><div><span class="eyebrow">CONCEPTION ASSISTÉE PAR IA · ELUNEA V28</span><h3>Décrire un montage ou une action</h3><p class="tiny-note">Elunea prépare le schéma, les connexions et des commandes candidates. Rien n’est envoyé à la carte sans ta confirmation.</p></div></div>
         <label>Carte cible détectée<select id="v27BoardSelect" class="select-control"><option value="">Choisir après détection Arduino CLI</option></select></label>
         <label>Ce que tu veux construire ou faire<textarea id="arduinoAiBrief" class="large-textarea" rows="3" placeholder="Exemple : Arduino Uno, une LED sur D9 avec résistance 220 Ω vers GND. Prépare le schéma et une commande PWM douce pour l’allumer."></textarea></label>
         <div class="button-row v27-arduino-actions">
