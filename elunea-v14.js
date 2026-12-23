@@ -55,7 +55,8 @@ const CATALOG_FALLBACK = [
   {id:'runway',name:'Runway Dev',type:'Image / vidéo / audio / maillage 3D',category:'multimodal',status:'pending',detail:'Passerelle multimodale vers un catalogue de modèles de plusieurs laboratoires : image, vidéo et génération de maillages.',note:'RUNWAY_API_KEY, RUNWAY_ALLOWED_USER_ID et RUNWAY_BILLING_CONFIRMED=true. Compte propriétaire uniquement ; confirmation requise par génération.',integrated:true,requiredSecrets:['RUNWAY_API_KEY','RUNWAY_ALLOWED_USER_ID','RUNWAY_BILLING_CONFIRMED']},
   {id:'meshy',name:'Meshy',type:'Texte / image vers 3D',category:'multimodal',status:'pending',detail:'Génération de maillages 3D, textures et export GLB via API v2.',note:'MESHY_API_KEY, MESHY_ALLOWED_USER_ID et MESHY_BILLING_CONFIRMED=true. Compte propriétaire uniquement.',integrated:true,requiredSecrets:['MESHY_API_KEY','MESHY_ALLOWED_USER_ID','MESHY_BILLING_CONFIRMED']},
   {id:'falai',name:'fal.ai',type:'Image / vidéo / audio / 3D · catalogue de modèles',category:'multimodal',status:'pending',detail:'Passerelle asynchrone intégrée. Configure un modèle fal.ai distinct pour chaque capacité et son objet JSON d’entrée si nécessaire.',note:'FAL_API_KEY, FAL_ALLOWED_USER_ID, FAL_BILLING_CONFIRMED=true et les identifiants FAL_IMAGE_MODEL / FAL_VIDEO_MODEL / FAL_AUDIO_MODEL / FAL_3D_MODEL souhaités.',integrated:true,requiredSecrets:['FAL_API_KEY','FAL_ALLOWED_USER_ID','FAL_BILLING_CONFIRMED']},
-  {id:'replicate',name:'Replicate',type:'Image / vidéo / audio / 3D · catalogue de modèles',category:'multimodal',status:'pending',detail:'Prédictions asynchrones intégrées. Configure un identifiant owner/model ou owner/model:version et le schéma d’entrée correspondant.',note:'REPLICATE_API_TOKEN, REPLICATE_ALLOWED_USER_ID, REPLICATE_BILLING_CONFIRMED=true et les identifiants REPLICATE_IMAGE_MODEL / REPLICATE_VIDEO_MODEL / REPLICATE_AUDIO_MODEL / REPLICATE_3D_MODEL souhaités.',integrated:true,requiredSecrets:['REPLICATE_API_TOKEN','REPLICATE_ALLOWED_USER_ID','REPLICATE_BILLING_CONFIRMED']}
+  {id:'replicate',name:'Replicate',type:'Image / vidéo / audio / 3D · catalogue de modèles',category:'multimodal',status:'pending',detail:'Prédictions asynchrones intégrées. Configure un identifiant owner/model ou owner/model:version et le schéma d’entrée correspondant.',note:'REPLICATE_API_TOKEN, REPLICATE_ALLOWED_USER_ID, REPLICATE_BILLING_CONFIRMED=true et les identifiants REPLICATE_IMAGE_MODEL / REPLICATE_VIDEO_MODEL / REPLICATE_AUDIO_MODEL / REPLICATE_3D_MODEL souhaités.',integrated:true,requiredSecrets:['REPLICATE_API_TOKEN','REPLICATE_ALLOWED_USER_ID','REPLICATE_BILLING_CONFIRMED']},
+  {id:'ollama-local',name:'Ollama Local',type:'Modèles ouverts · sur cet appareil',category:'text',status:'off',detail:'Exécute un modèle téléchargé sur ton ordinateur, sans clé API ni inférence cloud.',note:'Ollama doit tourner sur cet appareil et autoriser https://flavien850.github.io via OLLAMA_ORIGINS. La vitesse dépend du matériel.',integrated:true,requiredSecrets:[]},
 ];
 
 const $ = id => document.getElementById(id);
@@ -309,11 +310,121 @@ async function authenticate(mode) {
     setStatus('authStatus',`Connexion impossible : ${error?.message || 'erreur réseau inconnue'}`,true);
   }
 }
+const OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
+let ollamaState = {ready:false,models:[],model:'',message:'Ollama non détecté sur cet appareil.'};
+
+function selectedOllamaModel(){
+  const selector=$('ollamaLocalModel');
+  const requested=selector?.value||ollamaState.model||'';
+  return ollamaState.models.includes(requested)?requested:(ollamaState.models[0]||'');
+}
+async function refreshOllama(){
+  const controller=new AbortController();
+  const timeoutId=setTimeout(()=>controller.abort(),3000);
+  try{
+    const response=await fetch(OLLAMA_BASE_URL+'/api/tags',{headers:{'Accept':'application/json'},signal:controller.signal});
+    if(!response.ok)throw new Error('Ollama HTTP '+response.status);
+    const data=await response.json();
+    const models=Array.isArray(data.models)?data.models.map(item=>String(item.name||item.model||'').trim()).filter(Boolean):[];
+    if(!models.length)throw new Error('Ollama répond, mais aucun modèle n’est téléchargé.');
+    const selector=$('ollamaLocalModel'),requested=selector?.value||ollamaState.model;
+    ollamaState={ready:true,models,model:models.includes(requested)?requested:models[0],message:models.length+' modèle(s) local(aux) disponible(s).'};
+    if(selector){
+      selector.replaceChildren();
+      for(const model of models){const option=document.createElement('option');option.value=model;option.textContent=model;selector.append(option);}
+      selector.value=ollamaState.model;
+    }
+  }catch(error){
+    ollamaState={ready:false,models:[],model:'',message:error?.name==='AbortError'?'Ollama ne répond pas sur cet appareil.':(error?.message||'Ollama inaccessible. Vérifie son installation et OLLAMA_ORIGINS.')};
+    const selector=$('ollamaLocalModel');
+    if(selector){selector.replaceChildren();const option=document.createElement('option');option.value='';option.textContent='Aucun modèle local détecté';selector.append(option);}
+  }finally{
+    clearTimeout(timeoutId);
+    providersState['ollama-local']=ollamaState.ready;
+    const local=catalog.find(item=>item.id==='ollama-local');
+    if(local)local.status=ollamaState.ready?'configured':'off';
+  }
+  return ollamaState;
+}
+async function askOllama(messages,system=''){
+  if(!ollamaState.ready)await refreshOllama();
+  if(!ollamaState.ready)throw new Error('Ollama Local indisponible : '+ollamaState.message);
+  if(!Array.isArray(messages)||!messages.every(message=>typeof message?.content==='string'))throw new Error('Ollama Local prend actuellement en charge les conversations textuelles uniquement.');
+  const model=selectedOllamaModel();
+  if(!model)throw new Error('Aucun modèle Ollama local n’est sélectionné.');
+  const payloadMessages=[];
+  if(system)payloadMessages.push({role:'system',content:String(system)});
+  for(const message of messages)payloadMessages.push({role:message.role==='assistant'?'assistant':message.role==='system'?'system':'user',content:String(message.content||'')});
+  const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),150000);
+  try{
+    const response=await fetch(OLLAMA_BASE_URL+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({model,messages:payloadMessages,stream:false,options:{temperature:0.6}}),signal:controller.signal});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'Ollama HTTP '+response.status);
+    const text=String(data.message?.content||'').trim();
+    if(!text)throw new Error('Ollama a retourné une réponse vide.');
+    return {text,model:String(data.model||model),provider:'ollama-local',providerLabel:'Ollama Local'};
+  }catch(error){
+    if(error?.name==='AbortError')throw new Error('Le modèle local a dépassé 150 secondes. Essaie un modèle plus léger.');
+    if(error instanceof TypeError)throw new Error('Connexion locale bloquée. Vérifie OLLAMA_ORIGINS et autorise https://flavien850.github.io.');
+    throw error;
+  }finally{clearTimeout(timeoutId);}
+}
+async function runOllamaAction(payload){
+  const action=payload.action;
+  if(action==='test_provider'){
+    const result=await askOllama([{role:'user',content:'Réponds uniquement OK pour confirmer le fonctionnement d’Ollama Local.'}],'Tu es le test de connexion d’Elunea. Réponds uniquement OK.');
+    return {...result,reply:result.text.slice(0,120),ok:true,testedAt:new Date().toISOString()};
+  }
+  if(action==='chat')return await askOllama(payload.messages,payload.system||'');
+  if(action==='analysis'){
+    const result=await askOllama(payload.messages,(payload.system||'')+'\nEffectue une analyse structurée, précise et vérifiable.');
+    return {provider:result.provider,providerLabel:result.providerLabel,model:result.model,text:result.text,outputs:[{provider:result.provider,providerLabel:result.providerLabel,model:result.model,text:result.text}],synthesis:null};
+  }
+  if(action==='team'){
+    const members=Array.isArray(payload.team)?payload.team.slice(0,5):[];
+    if(!members.length)throw new Error('Aucun spécialiste local sélectionné.');
+    const outputs=[];
+    for(const member of members){
+      const result=await askOllama(payload.messages,(payload.system||'')+'\nRôle : '+String(member.roleName||member.roleKey||'Spécialiste')+'.\nMission : '+String(member.rolePrompt||'Apporte une contribution utile et vérifiable.'));
+      outputs.push({...result,roleKey:member.roleKey,roleName:member.roleName||member.roleKey});
+    }
+    let synthesis='';
+    if(payload.synthesize!==false){
+      const source=outputs.map(item=>'### '+item.roleName+'\n'+item.text).join('\n\n');
+      const final=await askOllama([{role:'user',content:'Synthétise les contributions ci-dessous. Identifie les convergences, désaccords, limites et recommandations.\n\n'+source}],(payload.system||'')+'\nTu es la coordinatrice de l’équipe Elunea.');
+      synthesis=final.text;
+    }
+    return {outputs,synthesis,synthesisProvider:'ollama-local',synthesisModel:selectedOllamaModel(),provider:'ollama-local',providerLabel:'Ollama Local'};
+  }
+  if(action==='pingpong'){
+    const participants=Array.isArray(payload.participants)?payload.participants.slice(0,4):[];
+    if(participants.length<2)throw new Error('Le débat local nécessite au moins deux rôles.');
+    const rounds=Math.max(2,Math.min(5,Number(payload.rounds)||2)),turns=[],dialogue=[];
+    for(let round=1;round<=rounds;round++){
+      for(const participant of participants){
+        const context=dialogue.slice(-6).map(turn=>turn.roleName+' : '+turn.text).join('\n\n');
+        const result=await askOllama([...payload.messages,{role:'user',content:'Échange précédent :\n'+(context||'Début du débat')+'\n\nPropose ta contribution pour ce tour.'}],(payload.system||'')+'\nTu joues le rôle de '+String(participant.roleName||participant.roleKey||'Participant')+'.\n'+String(participant.rolePrompt||'Argumente avec précision et réponds aux autres points de vue.'));
+        const turn={...result,roleKey:participant.roleKey,roleName:participant.roleName||participant.roleKey,round};
+        turns.push(turn);dialogue.push(turn);
+      }
+    }
+    let synthesis='';
+    if(payload.synthesize!==false){
+      const source=dialogue.map(turn=>'### '+turn.roleName+' · tour '+turn.round+'\n'+turn.text).join('\n\n');
+      const final=await askOllama([{role:'user',content:'Conclue ce débat. Distingue les accords, désaccords et recommandations.\n\n'+source}],(payload.system||'')+'\nTu es le modérateur et le synthétiseur d’Elunea.');
+      synthesis=final.text;
+    }
+    return {turns,synthesis,synthesisProvider:'ollama-local',synthesisModel:selectedOllamaModel(),provider:'ollama-local',providerLabel:'Ollama Local'};
+  }
+  throw new Error('Cette fonction n’est pas encore prise en charge par Ollama Local.');
+}
 async function gateway(payload) {
   if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
   const {data:{session:currentSession},error} = await supa.auth.getSession();
   if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
   const v14Payload = {...payload, providerPreference: payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'};
+  if(v14Payload.action==='test_provider' && v14Payload.provider==='ollama-local')return await runOllamaAction(v14Payload);
+  if(v14Payload.providerPreference==='ollama-local')return await runOllamaAction(v14Payload);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
   try {
@@ -352,6 +463,7 @@ async function refreshProviders() {
       catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}));
       for(const item of data.catalog)if(!CATALOG_FALLBACK.some(fallback=>fallback.id===item.id))catalog.push(item);
     }
+    await refreshOllama();
     renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
   } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
@@ -359,7 +471,7 @@ async function refreshProviders() {
 function providerStatus(provider) { return providersState[provider]===true; }
 function renderHomeProviders() {
   const root=$('homeProviderList'); if(!root)return;
-  const main=['openrouter','groq','aihorde'];
+  const main=['openrouter','groq','aihorde','ollama-local'];
   root.innerHTML=main.map(id=>{
     const item=catalog.find(provider=>provider.id===id) || {name:id};
     const active=providerStatus(id);
@@ -396,15 +508,15 @@ function renderProviders() {
     const usage=providerUsage[item.id];
     const usageLine=usage?`<div class="provider-quota"><b>Quota Elunea</b><span>${usage.used_requests}/${usage.daily_limit} aujourd’hui · ${usage.remaining} restant(s)</span></div>`:'';
     const required=Array.isArray(item.requiredSecrets)?item.requiredSecrets:[];
-    const secretLine=!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
+    const secretLine=item.id==='ollama-local'?'<div class="provider-secrets"><b>Configuration locale</b><span>Ollama doit tourner sur cet appareil. Autorise uniquement https://flavien850.github.io avec OLLAMA_ORIGINS, puis télécharge un modèle.</span></div>':!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
     const test=providerTests[item.id]||{state:'idle'};
     const testMessage=test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
-    const canTest=integrated&&connected&&!!user&&quotaTracking&&test.state!=='loading';
+    const canTest=integrated&&connected&&!!user&&(item.id==='ollama-local'||quotaTracking)&&test.state!=='loading';
     return `<article class="provider-card v20-provider-card" data-provider-card="${escapeHTML(item.id)}">
       <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
       <p>${escapeHTML(item.detail||item.description||'')}</p>
       <div class="provider-meta"><span class="provider-kind">${escapeHTML(item.type||item.category||'Connecteur')}</span><p>${escapeHTML(item.note||'')}</p></div>
-      ${secretLine}${usageLine}
+      ${secretLine}${item.id==='ollama-local'?'<div class="provider-quota"><b>État local</b><span>'+escapeHTML(ollamaState.message)+'</span></div>':''}${usageLine}
       <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${test.state}" role="status" aria-live="polite">${testMessage}</span></div>
     </article>`;
   }).join('');
@@ -413,7 +525,7 @@ function renderProviders() {
 async function testProvider(id) {
   if(!user){toast('Connecte-toi dans Paramètres pour tester les fournisseurs IA.');return;}
   if(providersState[id]!==true){toast('Ce fournisseur doit être configuré avant le test.');return;}
-  if(!quotaTracking){toast('Le compteur de quotas n’est pas vérifié : test bloqué par sécurité.');return;}
+  if(id!=='ollama-local'&&!quotaTracking){toast('Le compteur de quotas n’est pas vérifié : test bloqué par sécurité.');return;}
   providerTests[id]={state:'loading'};
   renderProviders();
   const started=Date.now();
