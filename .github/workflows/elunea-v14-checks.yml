@@ -264,7 +264,7 @@ jobs:
           assert 'env(safe-area-inset-bottom)' in css and 'prefers-reduced-motion:reduce' in css, "Phone safe area or reduced motion support missing."
           assert '.sidebar-overlay' in css and 'body.sidebar-open .sidebar-overlay' in css, "Accessible mobile/tablet drawer overlay missing."
           assert 'id="arduinoPlanPanel"' in html and 'id="arduinoPlanPlay" disabled="disabled" aria-disabled="true"' in html, "Arduino schematic must start disabled in the initial HTML."
-          assert 'SCHÉMA LIÉ À LA CONVERSATION' in html and 'pas une détection de composants' in html, "Arduino plan disclaimer missing."
+          assert 'SCHÉMA ÉLECTRIQUE · IA' in html and 'Les fils ne sont tracés que lorsque' in html, "Arduino wiring plan verification notice missing."
           assert "V19_BUILD_ID = '19.1'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
