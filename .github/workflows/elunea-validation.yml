@@ -39,6 +39,7 @@ jobs:
           node --check elunea-v19.js
           node --check elunea-v14.js
           node --check elunea-v37-easy-arduino.js
+          node --check elunea-v38-free-ai-radar.js
 
       - name: Test V37 beginner Arduino sketch templates
         run: |
@@ -351,3 +352,19 @@ jobs:
           arduino-cli core install esp8266:esp8266
       - name: Compile ESP8266 NodeMCU
         run: arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 firmware/universal_robot
+
+      - name: Test V38 free AI model catalogue filter
+        run: |
+          node - <<'NODE'
+          global.window = {};
+          require("./elunea-v38-free-ai-radar.js");
+          const filter = window.eluneaV38FreeAiRadar.filterModels;
+          const rows = filter({data:[
+            {id:"vendor/free-chat:free",name:"Free Chat",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["text"]},context_length:32000},
+            {id:"vendor/paid-chat",name:"Paid Chat",pricing:{prompt:"0.1",completion:"0.2"},architecture:{output_modalities:["text"]}},
+            {id:"vendor/free-image:free",name:"Free Image",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["image"]}},
+            {id:"vendor/free-missing-price:free",name:"Unknown Price",pricing:{},architecture:{output_modalities:["text"]}}
+          ]});
+          if(rows.length!==1 || rows[0].id!=="vendor/free-chat:free") throw new Error("V38 free model filter accepted an unsafe model");
+          console.log("V38: only zero-cost :free text models are listed");
+          NODE
