@@ -338,7 +338,7 @@ async function geminiTranscribe(userId:string,body:any){
  await reserve(userId,"gemini");
  let uploadedFileName="";
  try{
-  const displayName=String(body.fileName||"elunea-audio").replace(/[\\r\\n\\0]/g," ").slice(0,100);
+  const displayName=String(body.fileName||"elunea-audio").replace(/[\r\n\0]/g," ").slice(0,100);
   const started=await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files",{
    method:"POST",
    headers:{
@@ -368,7 +368,7 @@ async function geminiTranscribe(userId:string,body:any){
   const uploadedData=JSON.parse(uploadedRaw),file=uploadedData?.file||uploadedData;
   uploadedFileName=String(file?.name||"");
   const fileUri=String(file?.uri||"");
-  if(!/^files\\/[a-z0-9-]{1,80}$/i.test(uploadedFileName)||!fileUri.startsWith("https://generativelanguage.googleapis.com/"))throw new Error("Gemini Files API n'a pas retourné de fichier exploitable.");
+  if(!/^files\/[a-z0-9-]{1,80}$/i.test(uploadedFileName)||!fileUri.startsWith("https://generativelanguage.googleapis.com/"))throw new Error("Gemini Files API n'a pas retourné de fichier exploitable.");
   let fileState=String(file.state||"");
   for(let attempt=0;fileState!=="ACTIVE"&&attempt<12;attempt++){
    if(fileState==="FAILED")throw new Error("Google n'a pas pu préparer le fichier audio.");
@@ -395,7 +395,7 @@ async function geminiTranscribe(userId:string,body:any){
   if(!interaction.ok)throw new Error("Gemini Transcribe 1 HTTP "+interaction.status+": "+interactionRaw.slice(0,300));
   const result=JSON.parse(interactionRaw);
   const outputParts=Array.isArray(result.outputs)?result.outputs:[];
-  const text=String(result.output_text||outputParts.filter((part:any)=>part?.type==="text").map((part:any)=>String(part.text||"")).join("\\n")).trim();
+  const text=String(result.output_text||outputParts.filter((part:any)=>part?.type==="text").map((part:any)=>String(part.text||"")).join("\n")).trim();
   if(!text)throw new Error("Gemini Transcribe 1 n'a retourné aucun texte exploitable.");
   return {provider:"gemini",model:"gemini-transcribe-1",text};
  }finally{
