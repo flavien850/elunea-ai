@@ -342,13 +342,15 @@ async function gateway(payload) {
   if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
   const {data:{session:currentSession},error} = await supa.auth.getSession();
   if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
-  const dynamicChatModel = payload.action === 'chat' ? window.eluneaV44ModelCatalog?.getSelectedChat?.() : null;
+  const requestedPreference = payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto';
+  const candidateChatModel = payload.action === 'chat' ? window.eluneaV44ModelCatalog?.getSelectedChat?.() : null;
+  const dynamicChatModel = candidateChatModel && requestedPreference === candidateChatModel.provider ? candidateChatModel : null;
   const dynamicImageModel = payload.action === 'aihorde_image_create' ? window.eluneaV44ModelCatalog?.getSelectedImage?.() : null;
   const v14Payload = {
     ...payload,
     ...(dynamicChatModel ? { providerPreference: dynamicChatModel.provider, modelId: dynamicChatModel.id } : {}),
     ...(dynamicImageModel ? { model: dynamicImageModel.id } : {}),
-    providerPreference: dynamicChatModel?.provider || payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto'
+    providerPreference: dynamicChatModel?.provider || requestedPreference
   };
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
