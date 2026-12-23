@@ -70,6 +70,7 @@
   let catalogue = [];
   let sourcesLoaded = [];
   let loading = false;
+  let preparedDownloadUrl = null;
 
   function status(message,tone='info') {
     const node=byId('v32BoardCatalogStatus');
@@ -121,12 +122,21 @@
   }
 
   async function fetchIndex(source) {
-    const response=await fetch(source.url,{method:'GET',mode:'cors',cache:'no-store',credentials:'omit'});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const data=await response.json();
-    const boards=boardsFromIndex(data,source.label);
-    if(!boards.length)throw new Error('aucune carte décrite dans cet index');
-    return boards;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    try {
+      const response=await fetch(source.url,{method:'GET',mode:'cors',cache:'no-store',credentials:'omit',signal:controller.signal});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      const boards=boardsFromIndex(data,source.label);
+      if(!boards.length)throw new Error('aucune carte décrite dans cet index');
+      return boards;
+    } catch(error) {
+      if(error?.name==='AbortError')throw new Error('délai dépassé après 12 secondes');
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   function mergeBoards(groups) {
@@ -222,8 +232,10 @@
     const search=byId('v32BoardSearch');
     const refresh=byId('v32RefreshCatalog');
     if(refresh)refresh.disabled=true;
-    if(search)search.disabled=true;
-    status('Chargement des catalogues Arduino et fabricants…');
+    if(search)search.disabled=false;
+    catalogue=mergeBoards([FALLBACK]);
+    renderBoards();
+    status('Catalogue de base prêt ('+catalogue.length+' cartes). Chargement des catalogues fabricants en arrière-plan…');
     const sources=[...SOURCES,...extraSources];
     const results=await Promise.allSettled(sources.map(fetchIndex));
     const groups=[];
@@ -285,16 +297,24 @@
     }
   }
 
-  function downloadBlob(blob,filename) {
-    const url=URL.createObjectURL(blob);
-    const anchor=document.createElement('a');
-    anchor.href=url;
+  function downloadBlob(blob,filename,output) {
+    if(preparedDownloadUrl)URL.revokeObjectURL(preparedDownloadUrl);
+    preparedDownloadUrl=URL.createObjectURL(blob);
+    let anchor=byId('v32ExportDownloadLink');
+    if(!anchor) {
+      anchor=document.createElement('a');
+      anchor.id='v32ExportDownloadLink';
+      anchor.className='btn secondary';
+      anchor.style.display='inline-flex';
+      if(output)output.insertAdjacentElement('afterend',anchor);
+      else byId('v32ExportFirmware')?.insertAdjacentElement('afterend',anchor);
+    }
+    anchor.href=preparedDownloadUrl;
     anchor.download=filename;
-    anchor.style.display='none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    anchor.textContent='Télécharger le fichier préparé';
+    anchor.hidden=false;
+    try{anchor.click();}catch(_){}
+    return anchor;
   }
 
   async function exportFirmware() {
@@ -341,16 +361,21 @@
         'Les commandes moteur restent limitées à ±30 % et nécessitent un driver externe et un arrêt d’urgence matériel.'
       ].join('\n');
       if(window.JSZip){
-        const zip=new window.JSZip();
-        const folder=zip.folder('EluneaUniversalRobot');
-        folder.file('EluneaUniversalRobot.ino',sketch);
-        folder.file('LISEZ-MOI.txt',readme);
-        const blob=await zip.generateAsync({type:'blob'});
-        downloadBlob(blob,'EluneaUniversalRobot-'+board.name.replace(/[^A-Za-z0-9_-]+/g,'-')+'.zip');
-        if(output)output.textContent='Sketch ZIP préparé pour '+board.name+'. Extrais le dossier puis ouvre le fichier .ino dans Arduino IDE.';
+        try {
+          const zip=new window.JSZip();
+          const folder=zip.folder('EluneaUniversalRobot');
+          folder.file('EluneaUniversalRobot.ino',sketch);
+          folder.file('LISEZ-MOI.txt',readme);
+          const blob=await zip.generateAsync({type:'blob'});
+          downloadBlob(blob,'EluneaUniversalRobot-'+board.name.replace(/[^A-Za-z0-9_-]+/g,'-')+'.zip',output);
+          if(output)output.textContent='Archive ZIP prête pour '+board.name+'. Si le téléchargement ne démarre pas automatiquement, utilise le lien « Télécharger le fichier préparé » ci-dessous.';
+        } catch(zipError) {
+          downloadBlob(new Blob([sketch],{type:'text/plain;charset=utf-8'}),'EluneaUniversalRobot.ino',output);
+          if(output)output.textContent='La création du ZIP a échoué. Le fichier .ino simple est prêt ; utilise le lien « Télécharger le fichier préparé » ci-dessous.';
+        }
       }else{
-        downloadBlob(new Blob([sketch],{type:'text/plain;charset=utf-8'}),'EluneaUniversalRobot.ino');
-        if(output)output.textContent='Fichier .ino préparé pour '+board.name+'. Ouvre-le dans Arduino IDE.';
+        downloadBlob(new Blob([sketch],{type:'text/plain;charset=utf-8'}),'EluneaUniversalRobot.ino',output);
+        if(output)output.textContent='Fichier .ino prêt pour '+board.name+'. Si le téléchargement ne démarre pas automatiquement, utilise le lien « Télécharger le fichier préparé » ci-dessous.';
       }
       status('Firmware exporté pour '+board.name+'. La compilation et le téléversement se font directement dans Arduino IDE.','success');
     }finally{
@@ -369,6 +394,8 @@
       status(error.message,'error');
     }));
     select()?.addEventListener('change',()=>{
+      if(preparedDownloadUrl){URL.revokeObjectURL(preparedDownloadUrl);preparedDownloadUrl=null;}
+      byId('v32ExportDownloadLink')?.remove();
       updateExportButton();
       const board=selectedBoard();
       const output=byId('v32ExportStatus');

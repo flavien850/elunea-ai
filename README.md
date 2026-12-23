@@ -125,3 +125,11 @@ Dans la rubrique Arduino, le guide distingue explicitement trois choses :
 - Le premier téléversement du firmware, ou le remplacement du programme embarqué, reste effectué avec Arduino IDE. Le pont local Arduino CLI est facultatif et sert uniquement à piloter la compilation / le téléversement depuis Elunea.
 
 La compatibilité de la connexion directe dépend des API USB/Bluetooth prises en charge par le navigateur, du système et du firmware de la carte. Les extensions matérielles restent soumises à la vérification des tensions, du courant, des drivers et du brochage.
+
+## V36 — téléchargement Arduino plus robuste et parcours IA explicite
+
+Le catalogue Arduino affiche immédiatement un jeu de cartes de secours puis enrichit la liste avec les index fabricants. Chaque index réseau dispose d’un délai maximal de 12 secondes afin qu’un serveur tiers lent ne bloque pas tout le parcours. La recherche reste utilisable pendant le chargement.
+
+Après l’export du firmware, un lien « Télécharger le fichier préparé » reste visible si le navigateur bloque le téléchargement automatique. Si la création du ZIP échoue, Elunea propose le sketch `.ino` simple en solution de repli.
+
+Le guide Arduino explique la connexion obligatoire au compte Elunea et la nécessité d’au moins un fournisseur IA actif. Il distingue clairement les services IA hébergés (qui ne se téléchargent pas comme un fichier dans la version web actuelle) du firmware universel Arduino exportable. Il ajoute également l’export JSON du plan IA ; les exports SVG et CSV restent disponibles séparément.

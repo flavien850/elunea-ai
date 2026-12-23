@@ -635,8 +635,29 @@ function renderTasks() {
   const root=$('taskList'); if(!root)return;
   root.innerHTML=tasks.length?tasks.map(task=>`<article class="task-row"><span class="task-mark">✓</span><div class="task-info"><b>${escapeHTML(task.title)}</b><p>${escapeHTML(task.detail)} · ${new Date(task.at).toLocaleString('fr-FR')}</p></div><span class="state-tag ${task.status==='Réussie'?'active':'pending'}">${escapeHTML(task.status)}</span></article>`).join(''):'<div class="empty-state">Aucune tâche enregistrée.</div>';
 }
+let v36DownloadUrl=null;
 function downloadData(filename, data, mime='text/plain;charset=utf-8') {
-  const blob=data instanceof Blob?data:new Blob([data],{type:mime});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=safeFilename(filename);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});
+  if(v36DownloadUrl)URL.revokeObjectURL(v36DownloadUrl);
+  v36DownloadUrl=URL.createObjectURL(blob);
+  let link=$('v36UniversalDownloadLink');
+  if(!link){
+    link=document.createElement('a');
+    link.id='v36UniversalDownloadLink';
+    link.className='btn secondary';
+    link.style.cssText='position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:inline-flex;max-width:min(92vw,420px);white-space:normal;box-shadow:0 8px 28px rgba(0,0,0,.32)';
+    link.setAttribute('aria-label','Télécharger le dernier fichier préparé');
+    (document.querySelector('.main-area')||document.body).append(link);
+  }
+  link.href=v36DownloadUrl;
+  link.download=safeFilename(filename);
+  link.textContent='Télécharger : '+safeFilename(filename);
+  link.hidden=false;
+  try{link.click();}catch(_){}
+  if(!window.__eluneaV36DownloadCleanup){
+    window.__eluneaV36DownloadCleanup=true;
+    window.addEventListener('pagehide',()=>{if(v36DownloadUrl)URL.revokeObjectURL(v36DownloadUrl);},{once:true});
+  }
 }
 function currentArtifact() {
   const ext=$('artifactType').value; const title=safeFilename($('artifactTitle').value || 'creation');
