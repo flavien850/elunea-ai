@@ -1,3 +1,13 @@
+# Elunea V32 — Arduino IDE sans installation supplémentaire
+
+## Parcours Arduino sans pont local
+
+- Elunea charge le catalogue officiel Arduino Boards Manager et plusieurs index publics de fabricants (ESP32, ESP8266, RP2040, STM32, Adafruit, Seeed, SparkFun).
+- Les URL supplémentaires de Boards Manager peuvent être ajoutées depuis les préférences d'Arduino IDE.
+- Elunea exporte un ZIP contenant le sketch universel `.ino` et un guide ; l'utilisateur l'ouvre avec son Arduino IDE existant pour vérifier et téléverser.
+- Aucun Python, Arduino CLI séparé, pont local, cœur ou bibliothèque n'est installé par Elunea.
+- Une carte peut apparaître dans le catalogue même si son cœur n'est pas encore présent dans l'IDE ; il faut que ce cœur soit déjà disponible pour compiler.
+
 # Elunea V31 — compatibilité étendue des cartes
 
 La V31 élargit la compatibilité du firmware Arduino :
@@ -29,7 +39,7 @@ Elunea est une application web statique avec conversations, équipe multi-IA, St
 - **Schéma électrique explicite** : le plan IA conserve les composants, leurs broches et les liaisons (extrémité source, extrémité cible, signal, couleur). Le visualiseur ne trace pas un fil quand une extrémité manque ou ne correspond pas à un composant déclaré.
 - **Capacités de carte lues dans le firmware** : le firmware universel annonce les broches numériques acceptées, les sorties PWM et les canaux analogiques résolus par le core Arduino actif. Les propositions d'actions sont comparées à cette liste ; les firmwares anciens ou incomplets ne sont pas autorisés à exécuter des actions IA.
 - **Actions IA proposées, jamais exécutées automatiquement** : chaque action candidate est affichée avec la commande exacte, les paramètres, les raisons de blocage et une confirmation utilisateur. Le moteur limite les commandes moteur à ±30 % dans l'interface et conserve l'arrêt automatique du firmware à 2,5 secondes.
-- **Pont local Arduino CLI** : détection des cartes/ports, étape de compilation seule (sans téléversement), puis téléversement séparé. Le pont écoute exclusivement sur 127.0.0.1 et exige un jeton local.
+- **Ancien pont local Arduino CLI** : conservé dans le dépôt pour référence, mais masqué et non requis dans le parcours utilisateur V32.
 - **Sécurité matérielle** : aucun moteur directement sur GPIO ; driver externe, alimentation moteur séparée, masse commune, zone dégagée et arrêt d'urgence physique indépendant restent nécessaires.
 - **Verrouillage visuel V30** : les boutons PIN/PWM/servo/moteur/pas-à-pas et les lectures capteurs sont désactivés tant qu'une carte connectée n'a pas annoncé les broches et commandes compatibles ; les commandes restent validées une seconde fois côté série. Le STOP logiciel ne remplace pas l'arrêt d'urgence.
 - **Limite d'exécution** : les commandes USB/BLE locales nécessitent le pont ou le navigateur sur l'ordinateur qui possède physiquement la carte. La passerelle distante d'appareils reste réservée aux familles ESP32 explicitement appairées.
@@ -50,10 +60,10 @@ La V26 ajoute un Studio multimodal pour la création d’images, vidéos et mod�
 - Pièces jointes du chat bornées à cinq fichiers, 250 Ko cumulés et 9 000 caractères de contexte.
 - Libération des URL temporaires à la fermeture ou au rechargement des aperçus média et bibliothèque.
 - Contrôles vocaux avec préférences locales, sélection de voix, débit ajustable et arrêt de lecture ; aucune clé vocale ni fournisseur payant n’est nécessaire pour le moteur du navigateur.
-- Robotique multi-cartes : firmware fondé sur l’API Arduino et les informations du core, USB/UART, Web Bluetooth LE NUS ou profil GATT personnalisé ; choix du transport (USB/UART, NimBLE BLE, ArduinoBLE ou Bluetooth Classic ESP32) directement avant téléversement, avec installation contrôlée des bibliothèques BLE facultatives.
+- Robotique multi-cartes : firmware fondé sur l’API Arduino et les informations du core, USB/UART, Web Bluetooth LE NUS ou profil GATT personnalisé. Le sketch exporté utilise USB/UART sans bibliothèque supplémentaire ; le BLE facultatif requiert ses bibliothèques déjà présentes dans Arduino IDE.
 - Recherche Wikipédia, revue de code par IA, simulation numérique et générateur OpenSCAD.
 - Firmwares d'exemple Arduino, ESP32 et ESP32-CAM.
-- Pont local Python pour Arduino CLI : découverte dynamique des FQBN et ports, compilation et téléversement du firmware universel depuis l’écran Robotique.
+- Ancien pont local Python pour Arduino CLI conservé comme code historique ; il n'est pas nécessaire pour utiliser le catalogue ou exporter un sketch dans V32.
 
 ## Fournisseurs avancés et contrôle des coûts
 
@@ -75,7 +85,7 @@ Les deux migrations de quotas sont déjà appliquées sur le projet Supabase rel
 - Web Serial, microphone et caméra nécessitent HTTPS, l'autorisation du navigateur et une compatibilité non bloquée par l'administrateur du Chromebook.
 - La reconnaissance Web Speech peut être traitée par le service vocal du navigateur ; elle n'est pas garantie hors ligne.
 - Le mode caméra utilise une capture ponctuelle, pas une surveillance vidéo continue.
-- Le navigateur ne compile pas lui-même les sketches Arduino. Le pont local exige Python, Arduino CLI, le core correspondant installé et l'accès USB ; le téléversement requiert une confirmation dans l’interface.
+- Le navigateur ne compile pas lui-même les sketches Arduino. Le parcours V32 exporte un sketch à ouvrir dans Arduino IDE, qui effectue la compilation et le téléversement. Aucun pont ni outil supplémentaire n'est requis.
 - La compatibilité réelle dépend de la présence d’un core Arduino et des bibliothèques nécessaires. Les cartes non reconnues par le protocole peuvent nécessiter un firmware ou adaptateur spécifique ; le FQBN n’est plus limité à une liste codée en dur.
 - Le Bluetooth LE peut utiliser le service UART NUS par défaut ou des UUID GATT personnalisés ; le périphérique doit fournir une caractéristique RX inscriptible et une TX avec notifications/indications. Bluetooth Classic SPP passe par un port série/COM du système.
 - Les commandes STEP/DIR sont bornées et exécutées sans bloquer la boucle principale, mais sans fin de course, accélération ni retour de position. Utiliser un driver, une alimentation moteur séparée et un arrêt d'urgence physique indépendant.
@@ -90,5 +100,5 @@ Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil,
 - supabase/functions : passerelles IA et appareils.
 - supabase/migrations : schéma et quotas V13/V14.
 - firmware : exemples pour cartes physiques, dont firmware/universal_robot/universal_robot.ino.
-- device-bridge : serveur local Arduino CLI avec découverte dynamique des cartes par Arduino CLI.
+- device-bridge : ancien serveur local Arduino CLI, conservé mais non requis par le parcours Arduino IDE V32.
 - docs : guides d'installation, fournisseurs, validation et compatibilité cartes/transports (docs/COMPATIBILITE_CARTES_ARDUINO_FR.md).
