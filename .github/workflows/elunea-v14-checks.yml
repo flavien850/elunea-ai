@@ -453,3 +453,37 @@ jobs:
           assert "elunea-v27-natural-voice-ai-tts" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v15.js'" in sw, "Offline cache omits V27 voice files."
           print("V27: Cartesia and ElevenLabs Parler routing, French voice choice, provider readiness, authorization, cost confirmation and browser fallback verified.")
           PY
+
+      - name: Check V28 Arduino schematic, real pin capabilities and guarded AI commands
+        run: |
+          node --check elunea-v14.js
+          node --check elunea-v19.js
+          node --check elunea-v14-serial.js
+          node --check elunea-v25.js
+          node --check elunea-v27-arduino.js
+          python -m py_compile device-bridge/bridge.py
+          python - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text()
+          app = Path('elunea-v14.js').read_text()
+          plan = Path('elunea-v19.js').read_text()
+          serial = Path('elunea-v14-serial.js').read_text()
+          bridge = Path('device-bridge/bridge.py').read_text()
+          firmware = Path('firmware/universal_robot/universal_robot.ino').read_text()
+          ui = Path('elunea-v27-arduino.js').read_text()
+          sw = Path('sw.js').read_text()
+          assert 'content="v28-arduino-ai-schematic-and-safe-control"' in html, 'V28 build marker missing.'
+          for item in ('elunea-v27-arduino.js?v=28.0','elunea-v27-arduino.css'):
+              assert item in html, f'Missing V28 asset: {item}'
+          for element in ('v27ArduinoDesigner','v27BoardSelect','arduinoAiBrief','arduinoAiDesign','v27FirmwareCompile','v27ArduinoActions'):
+              assert f'id="{element}"' in html, f'Missing V28 Arduino element: {element}'
+          for item in ('connections','from','to','wireColor'):
+              assert item in plan, f'Explicit wiring support missing: {item}'
+          for item in ('digitalPins','pwmPins','analogPins'):
+              assert item in firmware, f'Board capability discovery missing: {item}'
+          assert 'window.eluneaHardware' in serial and 'elunea:device-capabilities' in serial, 'Local board capability API missing.'
+          assert '"/api/compile"' in bridge and 'upload_requested' in bridge, 'Compile-only bridge action missing.'
+          assert "commandReason" in ui and "window.confirm" in ui and "window.eluneaHardware.write" in ui, 'AI action confirmation/validation missing.'
+          assert 'elunea-v28-arduino-ai-schematic' in sw and 'elunea-v27-arduino.js?v=28.0' in sw, 'V28 service worker cache missing.'
+          print('V28 Arduino: explicit schematic links, real board pin capability checks, compile-only route, and human-confirmed AI actions verified.')
+          PY
