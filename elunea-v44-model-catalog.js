@@ -93,6 +93,7 @@
     const chatSelect = $('v44ChatModel');
     const imageSelect = $('v44ImageModel');
     fillSelect(chatSelect, catalog.textModels, selectedChatKey(), 'Automatique · Elunea choisit le meilleur modèle gratuit');
+    fillSelect($('v44ChatModelQuick'), catalog.textModels, selectedChatKey(), 'Automatique · Elunea choisit le meilleur modèle gratuit');
     fillSelect(imageSelect, catalog.imageModels, selectedImageKey(), 'Automatique · choisir le worker image le plus disponible');
     const providerSelect = $('v14ProviderPreference');
     const active = getSelectedChat();
