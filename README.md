@@ -1,4 +1,4 @@
-# Elunea V33 — pilotage IA en direct sans re-téléverser
+# Elunea V39 — prise en main simplifiée, IA gratuites et Arduino guidé
 
 ## Commande matérielle en temps réel
 
