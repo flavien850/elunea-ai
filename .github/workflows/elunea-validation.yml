@@ -43,6 +43,7 @@ jobs:
           node --check elunea-v39-first-visit-guide.js
           node --check elunea-v26.js
           node --check elunea-v42-performance.js
+          node --check elunea-v44-model-catalog.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
@@ -95,7 +96,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -109,7 +110,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           if "elunea-v26-multimodal-creation-studio" not in sw:
@@ -129,12 +130,15 @@ jobs:
           if "/\\.(glb|gltf)$/i" not in performance_loader or "stopImmediatePropagation" not in performance_loader:
               raise SystemExit("3D upload must wait for the viewer custom element before assigning its source")
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          for item in ("aihordeImageCreate", "aihordeImageTask", "geminiTranscribe",
+          for item in ("aihordeImageCreate", "aihordeImageTask", "geminiTranscribe", "modelCatalog", "oai.aihorde.net",
+                       'action==="model_catalog"', 'requestedModel', 'pricing.prompt', 'pricing.completion',
                        'action==="aihorde_image_create"', 'action==="aihorde_image_task"', 'action==="gemini_stt"'):
               if item not in gateway:
                   raise SystemExit(f"Missing free multimodal API route: {item}")
           if "async function cloudflareTranscribe" in gateway or "async function cloudflareImage" in gateway:
               raise SystemExit("Cloudflare paid multimedia models must not be presented as free routes")
+          if "oai.ai-horde.net" in gateway:
+              raise SystemExit("The AI Horde OpenAI-compatible API hostname must not contain a hyphen")
           for item in ("gemini-transcribe-1", "GEMINI_FREE_AUDIO_CONFIRMED", "GEMINI_MULTIMODAL_CONFIRMED", "v1beta/interactions", "X-Goog-Upload-Command", "method:\"DELETE\""):
               if item not in gateway and item not in Path("elunea-v40-ai-install-wizard.js").read_text(encoding="utf-8"):
                   raise SystemExit(f"Gemini Transcribe 1 free-tier guard missing: {item}")

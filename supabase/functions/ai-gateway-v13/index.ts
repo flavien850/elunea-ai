@@ -127,10 +127,25 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
  const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
-async function call(id:string,userId:string,messages:any[],system:string,task:string){
+async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
  let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
+ if(requestedModel&&id==="openrouter"){
+  const modelParts=requestedModel.split("/");
+  const safePart=(part:string)=>part.length>0&&[...part].every(char=>/[A-Za-z0-9._~]/.test(char)||char==="-");
+  if(modelParts.length!==2||!safePart(modelParts[0])||!modelParts[1].toLowerCase().endsWith(":free")||!safePart(modelParts[1].slice(0,-5)))throw new Error("Modèle OpenRouter refusé : seule une variante :free valide peut être choisie.");
+  const catalogResponse=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!catalogResponse.ok)throw new Error("Impossible de revérifier le catalogue gratuit OpenRouter (HTTP "+catalogResponse.status+").");
+  const catalogPayload=await catalogResponse.json(),candidate=(Array.isArray(catalogPayload?.data)?catalogPayload.data:[]).find((item:any)=>String(item?.id||"")===requestedModel);
+  const pricing=candidate?.pricing||{},architecture=candidate?.architecture||{},parameters=Array.isArray(candidate?.supported_parameters)?candidate.supported_parameters.map(String):[];
+  const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
+  const tokenParameter=parameters.includes("max_tokens")?"max_tokens":parameters.includes("max_completion_tokens")?"max_completion_tokens":"";
+  if(!candidate||Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0)||!input.includes("text")||!output.includes("text")||!tokenParameter||!parameters.includes("temperature"))throw new Error("Ce modèle n'est plus confirmé gratuit ou compatible avec le chat. Actualise le catalogue.");
+  body={model:requestedModel,messages:msgs,temperature:.6,[tokenParameter]:1800};
+ }else if(requestedModel&&id!=="aihorde"){
+  throw new Error("La sélection de modèle dynamique n'est autorisée que sur les routes gratuites OpenRouter et AI Horde.");
+ }
  const headers:Record<string,string>={"Authorization":"Bearer "+p.key,"Content-Type":"application/json"};
  if(id==="aihorde"){
   const modelResponse=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(15000)});
@@ -146,9 +161,15 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
    })
    .sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0))
    .slice(0,5);
-  const models=online.map((model:any)=>String(model.id)).filter(Boolean);
+  let models=online.map((model:any)=>String(model.id)).filter(Boolean);
+  if(requestedModel){
+   const chosen=online.find((model:any)=>String(model.id||"")===requestedModel);
+   if(!chosen)throw new Error("Le modèle AI Horde choisi n'a plus de worker texte disponible. Actualise le catalogue ou choisis Automatique.");
+   models=[requestedModel];
+  }
   if(!models.length)throw new Error(wantsImage?"AI Horde : aucun worker en ligne ne prend actuellement en charge les images.":"AI Horde : aucun worker de texte compatible n'est actuellement en ligne.");
-  body={models,messages:msgs,temperature:.6,max_tokens:Math.min(900,...online.map((model:any)=>Number(model?.top_provider?.max_completion_tokens||900)))};
+  const selectedRows=requestedModel?online.filter((model:any)=>String(model.id)===requestedModel):online;
+  body={models,messages:msgs,temperature:.6,max_tokens:Math.min(900,...selectedRows.map((model:any)=>Number(model?.top_provider?.max_completion_tokens||900)))};
   headers["X-Title"]="Elunea";
  }
  await reserve(userId,id);
@@ -181,8 +202,10 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
  return {provider:id,providerLabel:META[id].name,model:data?.model||body.model||"Modèle AI Horde dynamique",text};
 }
 async function chat(userId:string,body:any){
- const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=candidates(c,task,body.providerPreference||"auto",true),errors:string[]=[];
- for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast");}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
+ const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
+ if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
+ const ids=candidates(c,task,preference,true);
+ for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
 async function analysis(userId:string,body:any){
@@ -416,16 +439,19 @@ async function aihordeImageCreate(userId:string,body:any){
  const models=(Array.isArray(catalog)?catalog:[]).filter((model:any)=>Number(model?.count||0)>0&&Number(model?.eta||0)<=300&&String(model?.name||"").trim()&&!/(?:nsfw|hentai|yiff|porn|adult|uncensored)/i.test(String(model?.name||"")))
   .sort((a:any,b:any)=>Number(a.eta||0)-Number(b.eta||0)||Number(b.count||0)-Number(a.count||0));
  if(!models.length)throw new Error("AI Horde : aucun worker image n'est disponible maintenant. Réessaie plus tard.");
+ const requestedImageModel=String(body.model||"").trim();
+ const selectedImageModel=requestedImageModel?models.find((model:any)=>String(model.name||"").trim()===requestedImageModel):models[0];
+ if(requestedImageModel&&!selectedImageModel)throw new Error("Le modèle image choisi n'a plus de worker sûr disponible. Actualise le catalogue ou choisis Automatique.");
  await reserve(userId,"aihorde");
- const response=await fetch("https://aihorde.net/api/v2/generate/async",{method:"POST",headers:{"apikey":"0000000000","Client-Agent":"Elunea:43.0:https://flavien850.github.io/elunea-ai/","Content-Type":"application/json"},body:JSON.stringify({
-  prompt,models:[String(models[0].name)],params:{width:512,height:512,steps:20,n:1,sampler_name:"k_euler",cfg_scale:7},
+ const response=await fetch("https://aihorde.net/api/v2/generate/async",{method:"POST",headers:{"apikey":"0000000000","Client-Agent":"Elunea:44.0:https://flavien850.github.io/elunea-ai/","Content-Type":"application/json"},body:JSON.stringify({
+  prompt,models:[String(selectedImageModel.name)],params:{width:512,height:512,steps:20,n:1,sampler_name:"k_euler",cfg_scale:7},
   nsfw:false,censor_nsfw:true,trusted_workers:false
  }),signal:AbortSignal.timeout(30000)});
  const raw=await response.text();
  if(!response.ok)throw new Error("AI Horde image HTTP "+response.status+": "+raw.slice(0,300));
  const created=JSON.parse(raw),taskId=String(created.id||"");
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(taskId))throw new Error("AI Horde n'a pas retourné d'identifiant de tâche valide.");
- return {provider:"aihorde",kind:"image",model:String(models[0].name),taskId,status:"processing",waitSeconds:Number(created.wait_time||0)};
+ return {provider:"aihorde",kind:"image",model:String(selectedImageModel.name),taskId,status:"processing",waitSeconds:Number(created.wait_time||0)};
 }
 async function aihordeImageTask(userId:string,body:any){
  const taskId=String(body.taskId||"");
@@ -565,6 +591,55 @@ async function status(userId:string){
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
+
+async function modelCatalog(_userId:string){
+ const c=config(),textModels:any[]=[],imageModels:any[]=[],errors:string[]=[];
+ try{
+  const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw new Error("OpenRouter HTTP "+response.status);
+  const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
+  for(const model of rows){
+   const id=String(model?.id||""),pricing=model?.pricing||{},architecture=model?.architecture||{},params=Array.isArray(model?.supported_parameters)?model.supported_parameters.map(String):[];
+   const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[];
+   const output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
+   if(!id.toLowerCase().endsWith(":free"))continue;
+   if(Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0))continue;
+   if(!input.includes("text")||!output.includes("text"))continue;
+   const tokenParameter=params.includes("max_tokens")?"max_tokens":params.includes("max_completion_tokens")?"max_completion_tokens":"";
+   const selectable=!!tokenParameter&&params.includes("temperature")&&!!c.openrouter;
+   textModels.push({id,name:String(model?.name||id),provider:"openrouter",providerLabel:"OpenRouter Free",kind:"text",free:true,ready:!!c.openrouter,selectable,contextLength:Number(model?.context_length||0),inputModalities:input,priceLabel:"0 $/token",note:c.openrouter?"Variante :free vérifiée dans le catalogue public.":"Clé OPENROUTER_API_KEY nécessaire côté Supabase.",tokenParameter});
+  }
+ }catch(error){errors.push("OpenRouter: "+String((error as Error).message||error).slice(0,180));}
+ try{
+  const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw new Error("AI Horde chat HTTP "+response.status);
+  const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
+  const online=rows.filter((model:any)=>{
+   const workers=Number(model?.x_horde?.workers||0),parameters=Array.isArray(model?.supported_parameters)?model.supported_parameters:[];
+   const modalities=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
+   return workers>0&&parameters.includes("max_tokens")&&parameters.includes("temperature")&&modalities.includes("text");
+  });
+  for(const model of online){
+   const id=String(model?.id||"");if(!id)continue;
+   textModels.push({id,name:String(model?.name||id),provider:"aihorde",providerLabel:"AI Horde",kind:"text",free:true,ready:true,selectable:true,contextLength:Number(model?.top_provider?.context_length||model?.context_length||0),workers:Number(model?.x_horde?.workers||0),queued:Number(model?.x_horde?.queued||0),priceLabel:"Gratuit · réseau communautaire",note:"Workers bénévoles en ligne ; disponibilité et files d’attente variables."});
+  }
+ }catch(error){errors.push("AI Horde chat: "+String((error as Error).message||error).slice(0,180));}
+ try{
+  const response=await fetch("https://aihorde.net/api/v2/status/models?type=image",{signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw new Error("AI Horde images HTTP "+response.status);
+  const rows=await response.json();
+  const safe=(Array.isArray(rows)?rows:[]).filter((model:any)=>Number(model?.count||0)>0&&Number(model?.eta||0)<=300&&String(model?.name||"").trim()&&!/(?:nsfw|hentai|yiff|porn|adult|uncensored)/i.test(String(model?.name||"")));
+  safe.sort((a:any,b:any)=>Number(a.eta||0)-Number(b.eta||0)||Number(b.count||0)-Number(a.count||0));
+  for(const model of safe){
+   const id=String(model?.name||"").trim();if(!id)continue;
+   imageModels.push({id,name:id,provider:"aihorde",providerLabel:"AI Horde",kind:"image",free:true,ready:true,selectable:true,workers:Number(model?.count||0),etaSeconds:Number(model?.eta||0),priceLabel:"Gratuit · réseau communautaire",note:"Modèle image avec workers disponibles ; estimation d’attente indicative."});
+  }
+ }catch(error){errors.push("AI Horde images: "+String((error as Error).message||error).slice(0,180));}
+ const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.provider+"::"+item.id,item])).values());
+ const text=unique(textModels),images=unique(imageModels);
+ return {updatedAt:new Date().toISOString(),textModels:text,imageModels:images,counts:{openrouterFree:text.filter(x=>x.provider==="openrouter").length,aiHordeText:text.filter(x=>x.provider==="aihorde").length,aiHordeImages:images.length,textTotal:text.length,imageTotal:images.length,total:text.length+images.length,readyText:text.filter(x=>x.selectable&&x.ready).length,readyImages:images.filter(x=>x.ready).length},errors};
+}
+
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
 async function cartesiaTts(userId:string,body:any){
@@ -619,6 +694,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
   if(action==="providers")return json(await status(user.id));
+  if(action==="model_catalog")return json(await modelCatalog(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
   if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
   if(action==="elevenlabs_tts")return json(await elevenLabsTts(user.id,body));

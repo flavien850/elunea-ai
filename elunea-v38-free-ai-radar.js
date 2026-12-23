@@ -18,7 +18,14 @@
       const completion = Number(completionRaw);
       const outputRaw = item?.architecture?.output_modalities;
       const output = Array.isArray(outputRaw) ? outputRaw.map(String).join(',').toLowerCase() : String(outputRaw || '').toLowerCase();
-      return id.endsWith(':free') && hasExplicitPrices && prompt === 0 && completion === 0 && output.includes('text');
+      const inputRaw = item?.architecture?.input_modalities;
+      const input = Array.isArray(inputRaw) ? inputRaw.map(String).join(',').toLowerCase() : String(inputRaw || '').toLowerCase();
+      const parameters = Array.isArray(item?.supported_parameters) ? item.supported_parameters.map(String) : [];
+      const chatCompatible = parameters.includes('temperature') && (parameters.includes('max_tokens') || parameters.includes('max_completion_tokens'));
+      const requestPrice = item?.pricing?.request;
+      return id.endsWith(':free') && hasExplicitPrices && prompt === 0 && completion === 0 &&
+        (requestPrice === null || requestPrice === undefined || Number(requestPrice) === 0) &&
+        input.includes('text') && output.includes('text') && chatCompatible;
     }).map(item => ({
       id: String(item.id),
       name: String(item.name || item.id),
