@@ -47,7 +47,7 @@
   };
 
   function pinNumber(value) {
-    const match=cleanPin(value).match(/^(?:D|GPIO)?(\d{1,2})$/);
+    const match=cleanPin(value).match(/^(?:D|GPIO)?(\d{1,3})$/);
     return match?Number(match[1]):null;
   }
   function capabilitiesReady() {
