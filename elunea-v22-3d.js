@@ -30,9 +30,49 @@ function fitObject(object,camera,controls){
   camera.near=Math.max(.001,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();
   controls.target.set(0,0,0);controls.update();
 }
+function disposeViewerState(container,state){
+  if(!state)return;
+  if(state.frame)cancelAnimationFrame(state.frame);
+  state.frame=0;
+  state.resizeObserver?.disconnect();
+  state.intersectionObserver?.disconnect();
+  if(state.visibilityChange)document.removeEventListener('visibilitychange',state.visibilityChange);
+  if(state.fallbackClick)document.removeEventListener('click',state.fallbackClick,true);
+  state.controls?.dispose();
+  disposeTree(state.scene);
+  state.renderer?.dispose();
+  state.renderer?.domElement?.remove();
+  state.scene?.clear();
+  state.disposed=true;
+  if(container&&viewers.get(container)===state)viewers.delete(container);
+}
+function updateRenderLoop(container,state){
+  if(state.disposed)return;
+  const visible=container.isConnected&&
+    (state.intersectionObserver?state.visible:!!container.getClientRects().length)&&
+    document.visibilityState!=='hidden';
+  if(!visible){
+    if(state.frame)cancelAnimationFrame(state.frame);
+    state.frame=0;
+    if(!container.isConnected)disposeViewerState(container,state);
+    return;
+  }
+  if(state.frame)return;
+  const render=()=>{
+    state.frame=0;
+    if(state.disposed)return;
+    if(!container.isConnected){disposeViewerState(container,state);return;}
+    const stillVisible=(state.intersectionObserver?state.visible:!!container.getClientRects().length)&&document.visibilityState!=='hidden';
+    if(!stillVisible)return;
+    state.controls.update();
+    state.renderer.render(state.scene,state.camera);
+    state.frame=requestAnimationFrame(render);
+  };
+  state.frame=requestAnimationFrame(render);
+}
 function createViewer(container){
-  let state=viewers.get(container);
-  if(state){state.controls.dispose();state.renderer.dispose();disposeTree(state.object);state.scene.clear();state.renderer.domElement.remove();}
+  const previous=viewers.get(container);
+  if(previous)disposeViewerState(container,previous);
   container.replaceChildren();
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x11182a);
   scene.add(new THREE.HemisphereLight(0xdce6ff,0x35405d,2.1));
@@ -42,16 +82,40 @@ function createViewer(container){
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-  renderer.setSize(Math.max(container.clientWidth,320),Math.max(container.clientHeight,360));
+  renderer.setSize(Math.max(container.clientWidth,1),Math.max(container.clientHeight,1));
   container.append(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;
   controls.minDistance=.01;controls.maxDistance=10000;
   const grid=new THREE.GridHelper(10,20,0x536185,0x28334d);grid.position.y=-.01;scene.add(grid);
-  const stateObj={scene,camera,renderer,controls,grid,object:null,frame:0,observer:null};
-  const resize=()=>{const width=Math.max(1,container.clientWidth),height=Math.max(1,container.clientHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);};
-  stateObj.observer=new ResizeObserver(resize);stateObj.observer.observe(container);
-  const animate=()=>{stateObj.frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);};
-  animate();viewers.set(container,stateObj);return stateObj;
+  const stateObj={scene,camera,renderer,controls,grid,object:null,frame:0,resizeObserver:null,intersectionObserver:null,visibilityChange:null,fallbackClick:null,visible:false,disposed:false};
+  const resize=()=>{
+    if(!container.isConnected){disposeViewerState(container,stateObj);return;}
+    const width=Math.max(1,container.clientWidth),height=Math.max(1,container.clientHeight);
+    camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);
+  };
+  if(typeof ResizeObserver!=='undefined'){
+    stateObj.resizeObserver=new ResizeObserver(resize);
+    stateObj.resizeObserver.observe(container);
+  }
+  if(typeof IntersectionObserver!=='undefined'){
+    stateObj.intersectionObserver=new IntersectionObserver(entries=>{
+      const entry=entries[entries.length-1];
+      if(!container.isConnected){disposeViewerState(container,stateObj);return;}
+      stateObj.visible=!!(entry&&entry.isIntersecting&&entry.intersectionRatio>0);
+      if(stateObj.visible)resize();
+      updateRenderLoop(container,stateObj);
+    },{threshold:0.01});
+    stateObj.intersectionObserver.observe(container);
+  }else{
+    stateObj.visible=!!container.getClientRects().length;
+    stateObj.fallbackClick=()=>updateRenderLoop(container,stateObj);
+    document.addEventListener('click',stateObj.fallbackClick,true);
+  }
+  stateObj.visibilityChange=()=>updateRenderLoop(container,stateObj);
+  document.addEventListener('visibilitychange',stateObj.visibilityChange);
+  viewers.set(container,stateObj);
+  updateRenderLoop(container,stateObj);
+  return stateObj;
 }
 function centerGeometry(geometry){
   geometry.computeVertexNormals?.();
@@ -88,7 +152,7 @@ async function loadFile(file,container){
   const state=createViewer(container);container.dataset.modelName=file.name||'Modèle 3D';
   const notice=document.createElement('div');notice.className='v22-3d-loading';notice.textContent='Chargement et préparation du maillage…';container.append(notice);
   try{
-    const object=await parseFile(file);state.object=object;state.scene.add(object);fitObject(object,state.camera,state.controls);
+    const object=await parseFile(file);if(state.disposed||!container.isConnected)throw new Error('Aperçu fermé pendant le chargement.');state.object=object;state.scene.add(object);fitObject(object,state.camera,state.controls);
     notice.remove();return {name:file.name};
   }catch(error){notice.textContent='Impossible de visualiser ce modèle : '+error.message;throw error;}
 }
@@ -98,6 +162,6 @@ async function loadUrl(url,name,container){
 }
 function clear(container){
   const state=viewers.get(container);if(!state)return;
-  cancelAnimationFrame(state.frame);state.observer?.disconnect();state.controls.dispose();disposeTree(state.object);state.renderer.dispose();state.renderer.domElement.remove();state.scene.clear();viewers.delete(container);container.replaceChildren();
+  disposeViewerState(container,state);container.replaceChildren();
 }
 window.EluneaV22Viewer={loadFile,loadUrl,clear};

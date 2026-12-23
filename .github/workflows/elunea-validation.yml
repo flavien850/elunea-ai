@@ -41,6 +41,8 @@ jobs:
           node --check elunea-v37-easy-arduino.js
           node --check elunea-v38-free-ai-radar.js
           node --check elunea-v39-first-visit-guide.js
+          node --check elunea-v42-performance.js
+          node --input-type=module --check < elunea-v22-3d.js
 
       - name: Test V37 beginner Arduino sketch templates
         run: |
@@ -90,7 +92,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -103,12 +105,15 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
-                        "elunea-v26.js?v=26.0", "elunea-v26.css",
-                        "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0",
-                        "firmware/universal_robot/universal_robot.ino"):
+          for asset in ("index.html", "elunea-v14.js", "elunea-v42-performance.js?v=42.0"):
               if asset not in sw:
-                  raise SystemExit(f"Service worker does not cache {asset}")
+                  raise SystemExit(f"Service worker core cache is missing {asset}")
+          if "Promise.allSettled(CORE.map" not in sw or "addAll(FILES)" in sw:
+              raise SystemExit("Service worker must install the essential shell without blocking on every optional asset")
+          if 'type="module" src="./elunea-v22-3d.js?v=22.0"' in html:
+              raise SystemExit("Heavy 3D module must be loaded on demand")
+          if 'src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"' in html:
+              raise SystemExit("model-viewer must be loaded on demand")
 
           required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
