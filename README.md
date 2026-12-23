@@ -140,3 +140,12 @@ Le guide Arduino explique la connexion obligatoire au compte Elunea et la néces
 Le parcours débutant propose cinq programmes téléchargeables directement en fichiers `.ino` : LED clignotante, bouton + LED, capteur ultrason HC-SR04, potentiomètre et buzzer passif. Il réutilise le catalogue de cartes existant, explique les branchements, valide les broches de base, conserve le choix du modèle et permet de copier le code ou de demander une personnalisation à l’IA.
 
 Ces modèles sont des points de départ ciblés, pas un compilateur universel pour tous les capteurs et toutes les cartes. Il faut vérifier le brochage et les tensions de sa carte physique. Arduino IDE reste nécessaire pour compiler et effectuer le premier téléversement. Les outils de conception, le schéma, les extensions et le firmware universel restent disponibles en mode avancé.
+
+
+## V38 — radar dynamique des IA gratuites
+
+Le Centre des IA affiche un radar qui consulte le catalogue public OpenRouter à la demande. Il ne retient que les variantes conversationnelles `:free` dont les tarifs d'entrée et de sortie sont explicitement à zéro. Le radar ne lance aucune génération et ne rend pas les modèles actifs automatiquement ; l'accès réel dépend de la clé configurée côté serveur et des quotas du fournisseur. Voir `docs/IA_GRATUITES_ELUNEA.md`.
+
+## V39 — prise en main simplifiée
+
+À l'ouverture de l'écran Parler, un guide compact propose quatre actions dans l'ordre : connecter son compte, vérifier les IA gratuites disponibles, écrire une première question ou démarrer un projet Arduino. Le guide affiche l'état de connexion, peut être réduit puis rouvert, et ouvre directement les bons écrans. La voix reste facultative ; aucune clé ni aucun secret n'est demandé dans le navigateur.
