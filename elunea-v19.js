@@ -85,29 +85,66 @@
   }
 
   function normalizePlan(raw, source='chat') {
-    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,4).map((item,index)=>{
+    const safeId=(value,fallback)=>{
+      const id=safeText(value||fallback,36).replace(/[^A-Za-z0-9_-]/g,'-');
+      return id || fallback;
+    };
+    const components=(Array.isArray(raw?.components)?raw.components:[]).slice(0,8).map((item,index)=>{
       const pins={};
       if(item?.pins&&typeof item.pins==='object'&&!Array.isArray(item.pins)){
-        Object.entries(item.pins).slice(0,8).forEach(([key,value])=>{pins[safeText(key,18)]=safeText(value,24)||'à définir';});
+        Object.entries(item.pins).slice(0,12).forEach(([key,value])=>{pins[safeText(key,22)]=safeText(value,28)||'à définir';});
       }
       return {
+        id:safeId(item?.id,'component-'+(index+1)),
         type:safeText(item?.type||'component',28).toLowerCase(),
         name:safeText(item?.name||item?.label||'Composant '+(index+1),52),
         pins,
-        notes:safeText(item?.notes||'',140)
+        notes:safeText(item?.notes||'',180)
       };
     });
-    const actions=(Array.isArray(raw?.actions)?raw.actions:[]).slice(0,10).map(item=>({
-      type:safeText(item?.type||'action',24).toLowerCase(),
-      target:safeText(item?.target||'',48),
-      description:safeText(item?.description||item?.action||'Action à préciser',160)
-    }));
+    const connections=(Array.isArray(raw?.connections)?raw.connections:[]).slice(0,32).map(item=>{
+      const endpoint=value=>({
+        component:safeId(value?.component||value?.componentId||'','unknown'),
+        pin:safeText(value?.pin||'à définir',30)
+      });
+      const from=endpoint(item?.from||{}),to=endpoint(item?.to||{});
+      return {
+        from,to,
+        signal:safeText(item?.signal||'signal',24),
+        wireColor:['red','orange','yellow','green','blue','purple','black','white'].includes(String(item?.wireColor||'').toLowerCase())?String(item.wireColor).toLowerCase():'green',
+        note:safeText(item?.note||'',100)
+      };
+    }).filter(item=>item.from.component!=='unknown'&&item.to.component!=='unknown');
+    const actions=(Array.isArray(raw?.actions)?raw.actions:[]).slice(0,12).map(item=>{
+      const sourceCommand=item?.command&&typeof item.command==='object'&&!Array.isArray(item.command)?item.command:null;
+      let command=null;
+      if(sourceCommand){
+        const type=String(sourceCommand.type||'');
+        const numeric=(key)=>Number.isFinite(Number(sourceCommand[key]))?Number(sourceCommand[key]):null;
+        const allowed=['pin_write','pwm_write','servo_write','motor','stepper','digital_read','analog_read','stop'];
+        if(allowed.includes(type)){
+          command={type,requiresConfirmation:true};
+          for(const key of ['pin','value','angle','pwmPin','dirPin','speed','stepPin','steps','direction','delayUs','channel']){
+            const value=numeric(key);
+            if(value!==null)command[key]=value;
+          }
+          if(sourceCommand.pin!==undefined&&typeof sourceCommand.pin==='string')command.pin=safeText(sourceCommand.pin,12);
+        }
+      }
+      return {
+        type:safeText(item?.type||'action',24).toLowerCase(),
+        target:safeText(item?.target||'',48),
+        description:safeText(item?.description||item?.action||'Action à préciser',160),
+        command
+      };
+    });
     return {
-      board:safeText(raw?.board||'Carte à préciser',48),
-      goal:safeText(raw?.goal||'Plan de montage issu de la conversation',220),
+      board:safeText(raw?.board||'Carte à préciser',64),
+      goal:safeText(raw?.goal||'Plan de montage issu de la conversation',260),
       components,
+      connections,
       actions,
-      warnings:(Array.isArray(raw?.warnings)?raw.warnings:[]).slice(0,6).map(item=>safeText(item,180)),
+      warnings:(Array.isArray(raw?.warnings)?raw.warnings:[]).slice(0,12).map(item=>safeText(item,200)),
       source
     };
   }
