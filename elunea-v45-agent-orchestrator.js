@@ -272,7 +272,7 @@ async function updateDrive(){
  catch(e){await stopDrive();$('v45DriveStatus').textContent='Télécommande arrêtée : '+e.message;}
  finally{state.drive.busy=false;}
 }
-async async function stopDrive(){
+async function stopDrive(){
  var wasArmed=state.drive.armed;
  if(state.drive.timer)clearInterval(state.drive.timer);state.drive.timer=null;state.drive.held=null;
  if(wasArmed&&window.eluneaHardware&&window.eluneaHardware.isConnected()){try{await sendDrive(0,0);}catch(_){try{await window.eluneaHardware.stop();}catch(__){}}}
