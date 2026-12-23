@@ -371,18 +371,18 @@
 
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
     const rawSpoken = String(text || '')
-      .replace(new RegExp("```" + "[\\s\\S]*?" + "```", 'g'), ' bloc de code omis ')
-      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
-      .replace(/^\\s{0,3}#{1,6}\\s+/gm, '')
-      .replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/gm, '')
-      .replace(/`/g, '')
+      .replace(/[\x60]{3}[\s\S]*?[\x60]{3}/g, ' bloc de code omis ')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(/[\x60]/g, '')
       .replace(/[>*_#]/g, '')
-      .replace(/\\s+([,;:!?])/g, '$1')
-      .replace(/\\n{3,}/g, '\\n\\n').trim();
+      .replace(/\s+([,;:!?])/g, '$1')
+      .replace(/\n{3,}/g, '\n\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit
-      ? rawSpoken.slice(0, spokenLimit).replace(/\\s+\\S*$/, '') + '…'
+      ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…'
       : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
 
