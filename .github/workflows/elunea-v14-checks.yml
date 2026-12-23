@@ -483,6 +483,9 @@ jobs:
           for item in ('digitalPins','pwmPins','analogPins'):
               assert item in firmware, f'Board capability discovery missing: {item}'
           assert 'window.eluneaHardware' in serial and 'elunea:device-capabilities' in serial, 'Local board capability API missing.'
+          assert "if (typeof v28ValidateHardwareLine === 'function') v28ValidateHardwareLine(value);" in serial, 'Legacy serial command path must pass through V28 pin validation.'
+          assert 'id="v14MotorSpeed" class="text-control" type="number" min="-30" max="30" value="20"' in html, 'V30 motor speed UI range must stay within ±30%.'
+
           assert '"/api/compile"' in bridge and 'upload_requested' in bridge, 'Compile-only bridge action missing.'
           assert "commandReason" in ui and "window.confirm" in ui and "window.eluneaHardware.write" in ui, 'AI action confirmation/validation missing.'
           for control in ('v14PinSend','v14PwmSend','v14ServoSend','v14MotorSend','v14StepperSend','v14Stop','v14ReadDigital','v14ReadAnalog'):
