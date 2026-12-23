@@ -113,3 +113,15 @@ Ne jamais committer elunea_secrets.h, une clé fournisseur, un jeton d'appareil,
 - firmware : exemples pour cartes physiques, dont firmware/universal_robot/universal_robot.ino.
 - device-bridge : ancien serveur local Arduino CLI, conservé mais non requis par le parcours Arduino IDE V32.
 - docs : guides d'installation, fournisseurs, validation et compatibilité cartes/transports (docs/COMPATIBILITE_CARTES_ARDUINO_FR.md).
+
+## V35 — prise en main simplifiée
+
+La V35 affiche par défaut une navigation débutant : Chat, cartes Arduino et aperçu. Un guide compact est aussi disponible dès l'écran Parler, qui est l'écran d'arrivée. Le bouton « Mode simple / Mode avancé » permet de revenir instantanément à tous les modules sans supprimer de fonction. Une page de démarrage propose trois parcours (discuter, concevoir un montage, ajouter une extension).
+
+Dans la rubrique Arduino, le guide distingue explicitement trois choses :
+
+- La conception du montage et l'ajout d'extensions se font dans le navigateur, sans installation locale.
+- Le contrôle USB/Bluetooth LE direct utilise le firmware universel déjà téléversé et ne nécessite pas le pont local pour les commandes prises en charge.
+- Le premier téléversement du firmware, ou le remplacement du programme embarqué, reste effectué avec Arduino IDE. Le pont local Arduino CLI est facultatif et sert uniquement à piloter la compilation / le téléversement depuis Elunea.
+
+La compatibilité de la connexion directe dépend des API USB/Bluetooth prises en charge par le navigateur, du système et du firmware de la carte. Les extensions matérielles restent soumises à la vérification des tensions, du courant, des drivers et du brochage.
