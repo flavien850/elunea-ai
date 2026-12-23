@@ -132,11 +132,19 @@
       design.addEventListener('click',()=>{
         if(!multi?.checked || !mode)return;
         const previous=mode.value;
+        const preference=$('v14ProviderPreference');
+        const previousPreference=preference?.value;
         const analysisOption=Array.from(mode.options).find(option=>option.value==='analysis');
         if(!analysisOption){setStatus('Le mode Analyse structurée multi-IA n’est pas disponible.','error');return;}
         mode.value='analysis';
-        setStatus('Analyse multi-IA demandée. Elunea compare les moteurs gratuits réellement configurés, puis produit une synthèse.','info');
-        window.setTimeout(()=>{if(mode.value==='analysis')mode.value=previous;},0);
+        if(preference&&Array.from(preference.options).some(option=>option.value==='auto'))preference.value='auto';
+        window.eluneaArduinoFreeOnly=true;
+        setStatus('Analyse multi-IA gratuite demandée. Elunea compare les fournisseurs gratuits configurés, sans appeler les routes payantes.','info');
+        window.setTimeout(()=>{
+          window.eluneaArduinoFreeOnly=false;
+          if(mode.value==='analysis')mode.value=previous;
+          if(preference&&previousPreference!==undefined)preference.value=previousPreference;
+        },0);
       },true);
     }
     const demoButton=$('v27ArduinoDemo');
