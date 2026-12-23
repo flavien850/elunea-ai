@@ -26,3 +26,4 @@
   .quick-voice-card[data-state="listening"] .quick-orb,
   .quick-voice-card[data-state="thinking"] .quick-orb{animation:none!important}
 }
+\n/* V27 — panneau de choix de la voix IA. */\n.quick-voice-type select:disabled{opacity:.55}\n
