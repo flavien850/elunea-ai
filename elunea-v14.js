@@ -37,7 +37,7 @@ const CATALOG_FALLBACK = [
   {id:'aihorde',name:'AI Horde',type:'Texte / modèles communautaires',category:'community',status:'configured',detail:'Réseau de calcul communautaire gratuit, modèles et workers détectés en direct.',note:'Fonctionne sans clé en mode anonyme ; priorité et délai varient selon les workers bénévoles.',integrated:true,requiredSecrets:[]},
   {id:'huggingface',name:'Hugging Face Inference',type:'Texte / code / modèles open-weight',category:'multimodal',status:'pending',detail:'Route chat compatible OpenAI vers le catalogue Inference Providers ; le modèle et le fournisseur d’exécution sont configurables.',note:'Clé HF_TOKEN, HF_CHAT_MODEL et HF_BILLING_CONFIRMED=true ; facturation selon le fournisseur sélectionné.',integrated:true,requiredSecrets:['HF_TOKEN','HF_CHAT_MODEL','HF_BILLING_CONFIRMED']},
   {id:'elevenlabs',name:'ElevenLabs',type:'Voix / audio / transcription',category:'voice',status:'pending',detail:'Synthèse vocale MP3 et transcription Scribe intégrées au Studio.',note:'Nécessite une clé, un UUID propriétaire, un ID de voix et ELEVENLABS_BILLING_CONFIRMED=true.',integrated:true,requiredSecrets:['ELEVENLABS_API_KEY','ELEVENLABS_ALLOWED_USER_ID','ELEVENLABS_BILLING_CONFIRMED','ELEVENLABS_VOICE_ID']},
-  {id:'cartesia',name:'Cartesia',type:'Voix / audio',category:'voice',status:'experimental',detail:'Piste de synthèse vocale non intégrée à la passerelle actuelle.',note:'À évaluer séparément avant activation.',integrated:false,requiredSecrets:[]},
+  {id:'cartesia',name:'Cartesia Sonic 3.6',type:'Voix IA française / synthèse vocale',category:'voice',status:'pending',detail:'Synthèse vocale française reliée au mode Parler ; voix Inès (fr-FR) et Étienne (fr-CA).',note:'Nécessite CARTESIA_API_KEY, CARTESIA_ALLOWED_USER_ID et CARTESIA_FREE_TIER_CONFIRMED=true. Le statut réel dépend du compte propriétaire.',integrated:true,requiredSecrets:['CARTESIA_API_KEY','CARTESIA_ALLOWED_USER_ID','CARTESIA_FREE_TIER_CONFIRMED']},
   {id:'deepgram',name:'Deepgram',type:'Transcription / audio',category:'voice',status:'experimental',detail:'Piste de transcription non intégrée à la passerelle actuelle.',note:'À évaluer séparément ; un crédit d’essai n’est pas une réserve permanente.',integrated:false,requiredSecrets:[]},
   {id:'stability',name:'Stability AI',type:'Image / audio',category:'multimodal',status:'off',detail:'Pas de route active dans la passerelle Elunea.',note:'Désactivé pour éviter toute facturation involontaire.',integrated:false,requiredSecrets:[]},
   {id:'cerebras',name:'Cerebras Inference',type:'Texte / raisonnement haute vitesse',category:'text',status:'pending',detail:'Inférence rapide sur modèles ouverts et modèles de raisonnement.',note:'Essais/crédits non permanents ; nécessite CEREBRAS_API_KEY, CEREBRAS_MODEL et CEREBRAS_BILLING_CONFIRMED=true.',integrated:true,requiredSecrets:['CEREBRAS_API_KEY','CEREBRAS_MODEL','CEREBRAS_BILLING_CONFIRMED']},
@@ -344,7 +344,7 @@ async function refreshProviders() {
   if (!user) { renderProviders(); return; }
   try {
     const data = await gateway({action:'providers'});
-    providersState=data.providers || {};
+    providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true};
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     if(Array.isArray(data.catalog)){
