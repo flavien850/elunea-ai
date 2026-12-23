@@ -402,11 +402,15 @@ jobs:
           global.window = {};
           require("./elunea-v38-free-ai-radar.js");
           const filter = window.eluneaV38FreeAiRadar.filterModels;
+          const chatArchitecture = {input_modalities:["text"],output_modalities:["text"]};
+          const chatParameters = ["max_tokens","temperature"];
           const rows = filter({data:[
-            {id:"vendor/free-chat:free",name:"Free Chat",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["text"]},context_length:32000},
-            {id:"vendor/paid-chat",name:"Paid Chat",pricing:{prompt:"0.1",completion:"0.2"},architecture:{output_modalities:["text"]}},
-            {id:"vendor/free-image:free",name:"Free Image",pricing:{prompt:"0",completion:"0"},architecture:{output_modalities:["image"]}},
-            {id:"vendor/free-missing-price:free",name:"Unknown Price",pricing:{},architecture:{output_modalities:["text"]}}
+            {id:"vendor/free-chat:free",name:"Free Chat",pricing:{prompt:"0",completion:"0",request:"0"},architecture:chatArchitecture,supported_parameters:chatParameters,context_length:32000},
+            {id:"vendor/paid-chat",name:"Paid Chat",pricing:{prompt:"0.1",completion:"0.2",request:"0"},architecture:chatArchitecture,supported_parameters:chatParameters},
+            {id:"vendor/free-image:free",name:"Free Image",pricing:{prompt:"0",completion:"0",request:"0"},architecture:{input_modalities:["text"],output_modalities:["image"]},supported_parameters:chatParameters},
+            {id:"vendor/free-request-fee:free",name:"Request Fee",pricing:{prompt:"0",completion:"0",request:"0.001"},architecture:chatArchitecture,supported_parameters:chatParameters},
+            {id:"vendor/free-missing-chat-params:free",name:"Missing Chat Params",pricing:{prompt:"0",completion:"0",request:"0"},architecture:chatArchitecture,supported_parameters:["temperature"]},
+            {id:"vendor/free-missing-price:free",name:"Unknown Price",pricing:{},architecture:chatArchitecture,supported_parameters:chatParameters}
           ]});
           if(rows.length!==1 || rows[0].id!=="vendor/free-chat:free") throw new Error("V38 free model filter accepted an unsafe model");
           console.log("V38: only zero-cost :free text models are listed");
