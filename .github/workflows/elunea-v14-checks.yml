@@ -519,7 +519,7 @@ jobs:
           assert "async function runOllamaAction(payload)" in app and all(x in app for x in ("action==='chat'","action==='analysis'","action==='team'","action==='pingpong'")), 'Ollama chat/team/analysis/debate adapters missing.'
           assert 'id="ollamaLocalModel"' in html and 'data-provider-filter="tools"' in html, 'Ollama model selection or the tools filter is missing.'
           assert all(x in app for x in ("id:'tinyfish-tools'","id:'github-tools'","id:'elunea-qa'","id:'supabase-backend'")), 'Specialized tool connector catalogue is incomplete.'
-          assert "item.category!=='tools'&&integrated" in app, 'Tool cards must not be sent through provider inference tests.'
+          assert "item.category!=='tools'&&!blockedByFreeMode&&item.id!=='cartesia'&&integrated" in app, 'Tool and paid-provider cards must not be sent through provider inference tests.'
           assert 'const FREE_PROVIDER_IDS = new Set' in edge and 'const FREE_ONLY_BLOCKED_ACTIONS = new Set' in edge, 'Server allowlist or paid-media block is missing.'
           assert 'order.filter(id=>FREE_PROVIDER_IDS.has(id)&&c[id])' in edge, 'Automatic provider routing must use the free allowlist only.'
           assert 'if(!FREE_PROVIDER_IDS.has(id))' in edge, 'Individual model calls must re-check the free allowlist.'
