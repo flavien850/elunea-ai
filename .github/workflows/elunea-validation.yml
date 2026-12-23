@@ -32,6 +32,9 @@ jobs:
           node --check elunea-v15.js
           node --check elunea-v25.js
           node --check elunea-v26.js
+          node --check elunea-v27-arduino.js
+          node --check elunea-v19.js
+          node --check elunea-v14.js
       - name: Check Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
       - name: Check integration assets
@@ -46,7 +49,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v27-arduino.css"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -61,11 +64,12 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css",
                         "elunea-v26.js?v=26.0", "elunea-v26.css",
+                        "elunea-v27-arduino.js?v=28.0", "elunea-v27-arduino.css",
                         "firmware/universal_robot/universal_robot.ino"):
               if asset not in sw:
                   raise SystemExit(f"Service worker does not cache {asset}")
 
-          required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload",
+          required = ("v25BridgeToken", "v25BridgeConnect", "v25BridgeUpload", "arduinoAiBrief", "arduinoAiDesign", "v27BoardSelect", "v27FirmwareCompile",
                       "quickVoiceName", "quickVoiceRate", "quickVoiceStop",
                       "v14BleServiceUuid", "v14BleRxUuid", "v14BleTxUuid",
                       "v25FirmwareTransport")
@@ -78,6 +82,20 @@ jobs:
               raise SystemExit("A hard-coded FQBN allowlist was reintroduced")
           if "ALLOWED_BLE_LIBRARIES" not in bridge or '[cli, "lib", "install", library]' not in bridge:
               raise SystemExit("Approved optional BLE library installation is missing")
+          if '"/api/compile"' not in bridge and '"/api/compile"' not in bridge.replace("\\", ""):
+              raise SystemExit("Compile-only endpoint is missing")
+          for item in ("digitalPins", "pwmPins", "analogPins", "safeDigitalPin", "safePwmPin", "safeAnalogPin"):
+              if item not in Path("firmware/universal_robot/universal_robot.ino").read_text(encoding="utf-8"):
+                  raise SystemExit(f"Firmware capability discovery missing: {item}")
+          serial = Path("elunea-v14-serial.js").read_text(encoding="utf-8")
+          if "window.eluneaHardware" not in serial or "elunea:device-capabilities" not in serial:
+              raise SystemExit("Validated local hardware API/capability event missing")
+          if "connections" not in Path("elunea-v19.js").read_text(encoding="utf-8"):
+              raise SystemExit("Explicit schematic connections missing")
+          designer = Path("elunea-v27-arduino.js").read_text(encoding="utf-8")
+          for item in ("commandReason", "elunea:device-capabilities", "window.eluneaHardware.write", "window.confirm", "pwmPins", "digitalPins"):
+              if item not in designer:
+                  raise SystemExit(f"Arduino AI guard missing: {item}")
           PY
 
   firmware-smoke-test:
