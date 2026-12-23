@@ -255,8 +255,8 @@
             <p class="tiny-note" id="elevenTtsStatus">Voix non configurée.</p>
           </article>
           <article class="panel">
-            <h3>Transcription audio</h3><p class="tiny-note">Groq Whisper est utilisable sous le quota gratuit de Groq. ElevenLabs Scribe reste payant. Limite Elunea : 5 Mo.</p>
-            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="groq">Groq Whisper · gratuit sous quota</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
+            <h3>Transcription audio</h3><p class="tiny-note">Gemini multimodal Free peut transcrire un fichier audio si le modèle choisi et son quota gratuit le permettent. ElevenLabs Scribe est payant. Limite Elunea : 5 Mo.</p>
+            <label for="v43SttProvider">Moteur de transcription<select id="v43SttProvider" class="select-control"><option value="gemini">Gemini multimodal · Free confirmé</option><option value="elevenlabs">ElevenLabs Scribe · payant</option></select></label>
             <input id="elevenSttFile" type="file" accept="audio/*,video/*">
             <button type="button" class="btn secondary" id="elevenSttRun" disabled>Transcrire le fichier</button>
             <textarea id="elevenSttText" class="large-textarea" rows="4" readonly placeholder="La transcription apparaîtra ici…"></textarea>

@@ -108,11 +108,6 @@ async function reserve(userId:string,id:string){
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
 }
-async function reserveLimited(userId:string,id:string,dailyLimit:number,globalLimit:number){
- const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
- const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:dailyLimit,p_global_daily_limit:globalLimit});
- if(error||data!==true)throw new Error("Quota Elunea atteint ou compteur indisponible pour "+META[id].name+".");
-}
 function plain(x:any):string{if(typeof x==="string")return x;if(Array.isArray(x))return x.map((p:any)=>p?.text||p?.name||"").join("\n");return "";}
 function hasImage(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="image_url"||(x.type==="input_file"&&String(x.mimeType||"").startsWith("image/"))));}
 function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.content)&&m.content.some((x:any)=>x.type==="input_file"&&/^(application\/pdf|audio\/|video\/)/i.test(String(x.mimeType||""))));}
@@ -324,31 +319,20 @@ async function elevenLabsStt(userId:string,body:any){
  const data=await response.json();
  return {provider:"elevenlabs",model:p.sttModel,text:String(data.text||""),languageCode:data.language_code||null};
 }
-function decodeAudioPayload(body:any){
- const encoded=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
- if(!encoded||encoded.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
- const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
- if(bytes.length>5*1024*1024)throw new Error("Fichier audio supérieur à la limite Elunea de 5 Mo.");
- const mime=String(body.mimeType||"audio/mpeg").toLowerCase();
- if(!mime.startsWith("audio/"))throw new Error("Ce moteur prend en charge les fichiers audio, pas la vidéo.");
- return {encoded,bytes,mime};
-}
-async function groqTranscribe(userId:string,body:any){
- const p=config().groq;
- if(!p)throw new Error("Groq Whisper indisponible : configure GROQ_API_KEY, GROQ_FREE_MODEL et GROQ_FREE_CONFIRMED=true avec le plan Free.");
- if(Deno.env.get("GROQ_FREE_AUDIO_CONFIRMED")!=="true")throw new Error("La transcription est verrouillée. Configure GROQ_FREE_AUDIO_CONFIRMED=true uniquement après avoir vérifié que ton compte Groq est sur l'offre Free Developer sans facturation à l'usage.");
- const audio=decodeAudioPayload(body);
- await reserveLimited(userId,"groq",3,12);
- const form=new FormData();
- form.append("file",new Blob([audio.bytes],{type:audio.mime}),String(body.fileName||"audio-upload").slice(0,120));
- form.append("model","whisper-large-v3-turbo");
- form.append("response_format","verbose_json");
- const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+p.key},body:form,signal:AbortSignal.timeout(90000)});
- const raw=await response.text();
- if(!response.ok)throw new Error("Groq Whisper HTTP "+response.status+": "+raw.slice(0,300));
- const data=JSON.parse(raw),text=String(data.text||"").trim();
- if(!text)throw new Error("Groq Whisper n'a retourné aucun texte.");
- return {provider:"groq",model:"whisper-large-v3-turbo",text,languageCode:data.language||null};
+async function geminiTranscribe(userId:string,body:any){
+ const c=config();
+ if(!c.gemini||c.gemini.multimodal!==true||Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"){
+  throw new Error("Transcription audio verrouillée : configure Gemini sur un modèle Free Tier et confirme GEMINI_FREE_CONFIRMED=true et GEMINI_MULTIMODAL_CONFIRMED=true dans Supabase Secrets.");
+ }
+ const audioBase64=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
+ if(!audioBase64||audioBase64.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
+ const mimeType=String(body.mimeType||"audio/mpeg").toLowerCase();
+ if(!mimeType.startsWith("audio/"))throw new Error("Seuls les fichiers audio sont acceptés pour cette transcription.");
+ const result=await call("gemini",userId,[{role:"user",content:[
+  {type:"text",text:"Transcris intégralement le fichier audio ci-joint dans sa langue d'origine. Ne le résume pas. Conserve les mots, la ponctuation utile et les changements de locuteur quand ils sont perceptibles. Si une partie est inaudible, indique [inaudible] sans inventer."},
+  {type:"input_file",name:String(body.fileName||"audio-upload").slice(0,120),mimeType,data:audioBase64}
+ ]}],"Tu es un moteur de transcription fidèle. N'invente aucun passage.","media");
+ return {provider:"gemini",model:result.model,text:result.text};
 }
 async function aihordeImageCreate(userId:string,body:any){
  const prompt=safePrompt(body.prompt,900);
@@ -505,7 +489,7 @@ async function status(userId:string){
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,groqFreeMedia:{transcription:!!c.groq&&Deno.env.get("GROQ_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
@@ -565,7 +549,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
   if(action==="elevenlabs_tts")return json(await elevenLabsTts(user.id,body));
   if(action==="elevenlabs_stt")return json(await elevenLabsStt(user.id,body));
-  if(action==="groq_stt")return json(await groqTranscribe(user.id,body));
+  if(action==="gemini_stt")return json(await geminiTranscribe(user.id,body));
   if(action==="aihorde_image_create")return json(await aihordeImageCreate(user.id,body));
   if(action==="aihorde_image_task")return json(await aihordeImageTask(user.id,body));
   if(action==="runway_create")return json(await runwayGenerate(user.id,body));

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = { runway:false, meshy:false, elevenlabs:false, falai:false, replicate:false, aihorde:false, groqStt:false, falModels:{}, replicateModels:{}, busy:false, audioUrl:'' };
+  const state = { runway:false, meshy:false, elevenlabs:false, falai:false, replicate:false, aihorde:false, geminiStt:false, falModels:{}, replicateModels:{}, busy:false, audioUrl:'' };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const gateway = async payload => {
     if(typeof window.gateway!=='function') throw new Error('La passerelle Elunea ne répond pas. Recharge la page et reconnecte-toi.');
@@ -43,10 +43,10 @@
     if($('elevenTtsGenerate'))$('elevenTtsGenerate').disabled=!state.elevenlabs||state.busy;
     const stt=$('v43SttProvider');
     if(stt){
-      for(const option of stt.options)option.disabled=option.value==='groq'?!state.groqStt:option.value==='elevenlabs'?!state.elevenlabs:false;
-      if(stt.value==='groq'&&!state.groqStt){const next=[...stt.options].find(option=>!option.disabled&&option.value!=='elevenlabs');if(next)stt.value=next.value;}
+      for(const option of stt.options)option.disabled=option.value==='gemini'?!state.geminiStt:option.value==='elevenlabs'?!state.elevenlabs:false;
+      if(stt.value==='gemini'&&!state.geminiStt){const next=[...stt.options].find(option=>!option.disabled&&option.value!=='elevenlabs');if(next)stt.value=next.value;}
     }
-    const selected=stt?.value||'groq',sttReady=selected==='groq'?state.groqStt:state.elevenlabs;
+    const selected=stt?.value||'gemini',sttReady=selected==='gemini'?state.geminiStt:state.elevenlabs;
     if($('elevenSttRun'))$('elevenSttRun').disabled=!sttReady||state.busy||!$('elevenSttFile')?.files?.length;
   }
   async function refreshStatus(){
@@ -58,14 +58,14 @@
       state.falai=data.falMedia?.ready===true;
       state.replicate=data.replicateMedia?.ready===true;
       state.aihorde=data.providers?.aihorde===true;
-      state.groqStt=data.groqFreeMedia?.transcription===true;
+      state.geminiStt=data.geminiFreeMedia?.transcription===true;
       state.falModels=data.falMedia?.models||{};
       state.replicateModels=data.replicateMedia?.models||{};
       statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / autres modèles configurés');
       statusTag('mediaVideoStatus',providerReady('runway','video')||providerReady('falai','video')||providerReady('replicate','video'),'Runway / fal.ai / Replicate');
       statusTag('mediaMeshStatus',providerReady('runway','mesh')||providerReady('meshy','mesh')||providerReady('falai','mesh')||providerReady('replicate','mesh'),'Runway / Meshy / fal.ai / Replicate');
       if($('elevenTtsStatus'))$('elevenTtsStatus').textContent=state.elevenlabs?'ElevenLabs prêt · '+(data.elevenlabsVoice?.ttsModel||'modèle configuré')+' · coût selon le compte':'Ajoute les secrets ElevenLabs et l’UUID propriétaire dans Supabase.';
-      if($('elevenSttStatus'))$('elevenSttStatus').textContent=(state.groqStt?'Groq Whisper prêt · ':'')+(state.elevenlabs?'ElevenLabs Scribe (payant) prêt · ':'')+((state.groqStt||state.elevenlabs)?'audio ≤ 5 Mo':'Configure Groq Free ; ElevenLabs reste payant.');
+      if($('elevenSttStatus'))$('elevenSttStatus').textContent=(state.geminiStt?'Gemini multimodal prêt · ':'')+(state.elevenlabs?'ElevenLabs Scribe (payant) prêt · ':'')+((state.geminiStt||state.elevenlabs)?'audio ≤ 5 Mo':'Configure Gemini Free avec le multimédia confirmé ; ElevenLabs reste payant.');
       if($('mediaGenerationProgress'))$('mediaGenerationProgress').textContent=state.runway||state.meshy||state.falai||state.replicate?'Choisis une capacité et un moteur disponible. Le tarif dépend du modèle choisi et du compte fournisseur.':'Aucun moteur de création n’est activé pour ce compte. Configure Runway, Meshy, fal.ai ou Replicate dans les secrets Supabase.';
     }catch(error){
       if($('mediaGatewayStatus')){$('mediaGatewayStatus').textContent='Connexion requise';$('mediaGatewayStatus').className='state-tag pending';}
@@ -197,13 +197,13 @@
     if(state.busy)return;
     const file=$('elevenSttFile')?.files?.[0];if(!file)return;
     if(file.size>5*1024*1024){$('elevenSttStatus').textContent='Fichier trop volumineux : limite 5 Mo.';return;}
-    const provider=$('v43SttProvider')?.value||'groq';
+    const provider=$('v43SttProvider')?.value||'gemini';
     if(provider==='elevenlabs'&&!window.confirm('Confirmer la transcription avec ElevenLabs Scribe ? Cette opération peut consommer des crédits ou être facturée selon le forfait.'))return;
     if(provider!=='elevenlabs'&&!String(file.type||'').startsWith('audio/')){$('elevenSttStatus').textContent='Ce moteur gratuit accepte les fichiers audio uniquement ; choisis un fichier audio (pas une vidéo).';return;}
     setBusy(true);$('elevenSttStatus').textContent='Envoi et transcription avec '+provider+'…';
     try{
       const dataUrl=await fileToDataUrl(file),payload={audioBase64:dataUrl.split(',')[1],mimeType:file.type||'audio/mpeg',fileName:file.name};
-      const action=provider==='groq'?'groq_stt':'elevenlabs_stt';
+      const action=provider==='gemini'?'gemini_stt':'elevenlabs_stt';
       const result=await gateway({...payload,action,...(provider==='elevenlabs'?{confirmCost:true}:{})});
       $('elevenSttText').value=result.text||'';
       $('elevenSttStatus').textContent='Transcription terminée · '+(result.languageCode||'langue détectée')+' · '+result.provider+' · '+result.model;
