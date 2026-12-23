@@ -133,3 +133,10 @@ Le catalogue Arduino affiche immédiatement un jeu de cartes de secours puis enr
 Après l’export du firmware, un lien « Télécharger le fichier préparé » reste visible si le navigateur bloque le téléchargement automatique. Si la création du ZIP échoue, Elunea propose le sketch `.ino` simple en solution de repli.
 
 Le guide Arduino explique la connexion obligatoire au compte Elunea et la nécessité d’au moins un fournisseur IA actif. Il distingue clairement les services IA hébergés (qui ne se téléchargent pas comme un fichier dans la version web actuelle) du firmware universel Arduino exportable. Il ajoute également l’export JSON du plan IA ; les exports SVG et CSV restent disponibles séparément.
+
+
+## V37 — parcours Arduino guidé
+
+Le parcours débutant propose cinq programmes téléchargeables directement en fichiers `.ino` : LED clignotante, bouton + LED, capteur ultrason HC-SR04, potentiomètre et buzzer passif. Il réutilise le catalogue de cartes existant, explique les branchements, valide les broches de base, conserve le choix du modèle et permet de copier le code ou de demander une personnalisation à l’IA.
+
+Ces modèles sont des points de départ ciblés, pas un compilateur universel pour tous les capteurs et toutes les cartes. Il faut vérifier le brochage et les tensions de sa carte physique. Arduino IDE reste nécessaire pour compiler et effectuer le premier téléversement. Les outils de conception, le schéma, les extensions et le firmware universel restent disponibles en mode avancé.
