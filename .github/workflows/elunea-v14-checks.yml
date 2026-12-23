@@ -464,6 +464,7 @@ jobs:
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v32-arduino-ide.js
           node --check elunea-v33-live-control.js
+          node --check elunea-v34-universal-extensions.js
           python -m py_compile device-bridge/bridge.py
           python - <<'PY'
           from pathlib import Path
@@ -507,11 +508,21 @@ jobs:
           assert 'v27ArduinoDemo' in html and 'v27ArduinoExportSvg' in html and 'v27ArduinoExportBom' in html, 'V29 schematic demo/export controls missing.'
           assert 'id="arduinoMultiAi"' in html, 'V29 multi-AI analysis option missing.'
           live = Path('elunea-v33-live-control.js').read_text()
+          extensions = Path('elunea-v34-universal-extensions.js').read_text()
           assert 'elunea-v33-live-control.js?v=33.0' in html and 'elunea-v33-live-control.js?v=33.0' in sw, 'V33 live-control script must be linked and cached.'
           assert 'elunea:device-response' in serial, 'Firmware replies must be exposed to the live AI panel.'
           for item in ('MAX_ACTIONS = 12', 'window.confirm(prompt)', 'window.eluneaHardware.write', 'window.eluneaHardware.stop', "commandReason(item.command)"):
               assert item in live, f'V33 live-control safety contract missing: {item}'
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
+          assert 'elunea-v34-universal-extensions.js?v=34.0' in html and 'elunea-v34-universal-extensions.js?v=34.0' in sw, 'V34 extension manager must be linked and cached.'
+          assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
+          assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
+          assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
+          assert 'eluneaWorkspaceSettings' in app and 'arduino_extension_designs_v1' in extensions, 'Arduino designs must save to the authenticated workspace settings.'
+          for module in ('HC-SR04','DHT22','BME280','A4988','L298N','SSD1306'):
+              assert module in extensions, f'V34 hardware extension catalogue missing {module}.'
+          for item in ("component:'BOARD'","à définir","window.eluneaSetRobotPlan","v34AddCustom","v34LoadDesign"):
+              assert item in extensions, f'V34 extension safety/design capability missing: {item}.'
           print('V33: validated AI command sequences stream over the connected USB/BLE firmware without reflashing; batch confirmation, board capability checks, sensor replies and emergency STOP verified.')
           print('V28/V29 Arduino: explicit schematic links, demo-only starter wiring, multi-model analysis, SVG/CSV exports, real board pin checks, compile-only route and human-confirmed AI actions verified.')
           PY
