@@ -1,4 +1,4 @@
-# Installer et connecter les IA dans Elunea — V41
+# Installer et connecter les IA dans Elunea — V43
 
 Ce guide distingue les connecteurs API configurés dans Supabase des fournisseurs utilisant un compte personnel.
 

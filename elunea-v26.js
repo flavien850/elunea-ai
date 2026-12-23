@@ -61,7 +61,7 @@
       state.groqStt=data.groqFreeMedia?.transcription===true;
       state.falModels=data.falMedia?.models||{};
       state.replicateModels=data.replicateMedia?.models||{};
-      statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / Cloudflare / autres modèles');
+      statusTag('mediaImageStatus',providerReady('pollinations','image')||providerReady('aihorde','image')||providerReady('runway','image')||providerReady('falai','image')||providerReady('replicate','image'),'Pollinations / AI Horde / autres modèles configurés');
       statusTag('mediaVideoStatus',providerReady('runway','video')||providerReady('falai','video')||providerReady('replicate','video'),'Runway / fal.ai / Replicate');
       statusTag('mediaMeshStatus',providerReady('runway','mesh')||providerReady('meshy','mesh')||providerReady('falai','mesh')||providerReady('replicate','mesh'),'Runway / Meshy / fal.ai / Replicate');
       if($('elevenTtsStatus'))$('elevenTtsStatus').textContent=state.elevenlabs?'ElevenLabs prêt · '+(data.elevenlabsVoice?.ttsModel||'modèle configuré')+' · coût selon le compte':'Ajoute les secrets ElevenLabs et l’UUID propriétaire dans Supabase.';

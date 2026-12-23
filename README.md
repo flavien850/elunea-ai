@@ -1,13 +1,19 @@
 # Elunea V43 — IA gratuites multi-usages et démarrage accéléré
 
-## V43 — images communautaires, transcription gratuite et voix locale
+## V43 — images, transcription et voix locales
 
-- Pollinations Classic et AI Horde Images ajoutent deux routes de génération d’images sans clé.
-- Groq Whisper et Cloudflare Whisper ajoutent la transcription audio sous leurs quotas gratuits.
-- Cloudflare FLUX.2 Klein est optionnel, verrouillé derrière une confirmation du compte Workers Free sans facturation et une limite Elunea de 1 image/utilisateur/jour, 3 requêtes Cloudflare globales/jour.
-- La voix française du navigateur reste l’option locale sans frais API. Les connecteurs vidéo et 3D en ligne restent signalés comme payants/à crédits.
-- Le chargement initial est allégé : Supabase est différé et les moteurs 3D ne sont chargés qu'à l'ouverture des fonctions qui en ont besoin. Le visualiseur suspend son rendu lorsqu'il est caché.
-- Le Service Worker installe d'abord le noyau essentiel avec tolérance aux échecs individuels, puis met en cache les ressources à leur première utilisation.
+- **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
+- **Groq Whisper** ajoute la transcription audio sous les limites Free Developer. Elle reste verrouillée tant que `GROQ_FREE_AUDIO_CONFIRMED=true` n’a pas été ajouté dans Supabase Secrets après vérification du forfait sans facturation à l’usage. Elunea limite à 3 transcriptions/jour/utilisateur et 12/jour au total.
+- La voix française du navigateur/appareil reste disponible dans Parler sans API vocale.
+- Les modèles texte/code gratuits existants restent présents : OpenRouter Free, Gemini Free Tier selon modèle, Groq, SambaNova selon compte, Cohere Trial, AI Horde chat et Puter avec variantes explicitement gratuites.
+- **Cloudflare FLUX et Whisper ne sont pas inclus dans les connecteurs gratuits V43** : leurs modèles multimédias ont des tarifs propres. Cloudflare reste disponible uniquement pour les capacités déjà configurées, avec les conditions et tarifs de son modèle.
+- Les générations vidéo et 3D en ligne restent soumises à crédits ou facturation ; aucun fallback payant automatique.
+
+## V42 — démarrage plus rapide et visualiseur 3D à la demande
+
+- Le SDK Supabase est différé et les bibliothèques 3D sont chargées uniquement lors de l'ouverture des fonctions qui en ont besoin.
+- Le rendu 3D s'arrête lorsque l'aperçu est caché ou que le navigateur passe en arrière-plan ; les ressources sont libérées à la fermeture.
+- Le Service Worker installe progressivement le noyau essentiel tout en conservant V20/V25 et le firmware Arduino pour le fonctionnement hors ligne.
 
 Voir le [guide d’installation](docs/INSTALLER_LES_IA_ELUNEA.md) et le [catalogue gratuit](docs/IA_GRATUITES_ELUNEA.md).
 

@@ -53,7 +53,7 @@ Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur 
 
 - **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, environ une requête toutes les 45 secondes par IP, filigrane possible ; disponibilité de service non garantie.
 - **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
-- **Groq Whisper (transcription)** : transcription audio multilingue avec le plan Free Developer, sous les limites du compte.
+- **Groq Whisper (transcription)** : transcription audio multilingue avec le plan Free Developer. L’usage est verrouillé jusqu’à l’ajout de `GROQ_FREE_AUDIO_CONFIRMED=true` dans Supabase Secrets après confirmation que le compte est bien sur le plan gratuit sans facturation à l’usage. Plafond Elunea : 3 transcriptions/jour/utilisateur et 12/jour au total.
 
 La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.
 
