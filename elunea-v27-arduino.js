@@ -82,7 +82,7 @@
     const supports=key=>(capabilities?.commands||[]).includes(key);
     const set=(id,enabled)=>{
       const node=$(id);
-      if(node)node.disabled=!enabled;
+      if(node){node.disabled=!enabled;node.setAttribute('aria-disabled',enabled?'false':'true');}
     };
     const number=id=>Number($(id)?.value);
     const digital=pin=>Number.isInteger(pin)&&hasDigital(pin);
