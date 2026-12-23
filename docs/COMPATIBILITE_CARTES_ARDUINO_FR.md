@@ -22,6 +22,22 @@ Le périmètre validé automatiquement s'élargit par familles : AVR (Uno/Nano/M
 
 Les cœurs tiers peuvent être utilisés quand Arduino CLI les installe et que le firmware compile. Une carte inconnue doit être testée avec son FQBN exact ; si le cœur n'expose ni NUM_DIGITAL_PINS/PINS_COUNT, ni les informations PWM/analogiques nécessaires, Elunea échoue volontairement en mode fermé plutôt que d'inventer un brochage. Les pins au-delà de D48 sont acceptées par la validation série, puis limitées par la liste annoncée par le firmware connecté.
 
+## Pilotage IA en direct sans re-téléversement — V33
+
+Le firmware universel Elunea expose le protocole ELUNEA/2 sur USB/UART et, lorsque le transport est activé dans le firmware, Bluetooth LE UART/NUS. Après le premier téléversement du sketch universel depuis Arduino IDE, Elunea n'a pas besoin de recompiler ni de re-téléverser le programme pour chaque action.
+
+Le flux est le suivant :
+1. Ouvrir le sketch universel dans Arduino IDE, sélectionner la carte et le port, puis faire Vérifier et Téléverser une seule fois.
+2. Connecter la carte à la page Elunea par USB/UART ou par un module BLE UART compatible NUS.
+3. Le firmware répond à PING/CAPS avec ses broches numériques, PWM, analogiques et commandes prises en charge.
+4. Le Chat IA produit un bloc de plan structuré. Les commandes candidates sont contrôlées contre les capacités réelles de la carte.
+5. Le panneau V33 peut envoyer la séquence des commandes valides après une confirmation humaine. Les commandes passent directement par le port série ou BLE déjà connecté ; aucune compilation ou écriture de flash n'a lieu.
+6. Les réponses firmware et lectures capteurs sont renvoyées à l'interface et à la console. STOP interrompt une séquence et envoie l'arrêt logiciel.
+
+Le validateur et le firmware appliquent des limites : moteur DC ±30 % et arrêt automatique après 2,5 s ; stepper limité à 400 pas. Les commandes ne peuvent utiliser que les broches annoncées par le firmware connecté. Les actions de mouvement nécessitent un driver adapté, une alimentation séparée, une zone dégagée et un arrêt d'urgence physique indépendant. Le STOP logiciel ne remplace jamais cet arrêt matériel.
+
+La page web ne peut pas déclencher ni contrôler directement l'application Arduino IDE du système d'exploitation. Le sketch initial ou un nouveau programme personnalisé doit donc être ouvert, vérifié et téléversé dans Arduino IDE. Le pilotage direct après ce premier téléversement est indépendant du cycle compilation/téléversement.
+
 ## Catalogue et programmation depuis Arduino IDE — V32
 
 Le parcours normal d'Elunea n'exige aucun logiciel supplémentaire : pas de Python, pas d'Arduino CLI séparé, pas de pont local et aucune installation automatique de cœur ou de bibliothèque.
