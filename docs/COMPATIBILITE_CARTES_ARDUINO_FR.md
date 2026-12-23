@@ -1,10 +1,12 @@
 # Compatibilité des cartes Arduino pour Elunea
 
+# Compatibilité des cartes Arduino pour Elunea
+
 ## Objectif
 
 Elunea utilise un protocole de commandes commun : une ligne texte terminée par un retour à la ligne, à 115200 bauds par défaut. L'application n'a donc pas besoin de connaître les détails électriques de chaque carte pour envoyer PING, STOP, PIN, PWM, READ, ADC, SERVO, MOTOR ou STEPPER.
 
-Le firmware adapte les broches et les transports au microcontrôleur. Le firmware universel est firmware/universal_robot/universal_robot.ino. L'ancien firmware V14 reste disponible pour les anciens montages Uno/Nano/Mega.
+Le firmware adapte les broches et les transports au microcontrôleur. Le firmware universel est firmware/universal_robot/universal_robot.ino. Il vise les cartes dotées d'un cœur Arduino compatible (API Arduino standard setup/loop, GPIO et Stream/Serial) ; il n'est pas un binaire unique pour toutes les cartes et chaque FQBN produit sa propre compilation.
 
 ## Compatibilité sans liste prédéfinie
 
@@ -15,6 +17,10 @@ Cela ne signifie pas qu'un microcontrôleur quelconque peut exécuter le même b
 La détection du port USB et l'identification du modèle sont deux opérations distinctes. Si le système ou le bootloader ne fournit pas d'identifiant exploitable, Elunea demande le FQBN ou laisse Arduino CLI diagnostiquer la cible. Le modèle n'est jamais deviné à partir du seul nom du port.
 
 Le protocole de communication reste commun, mais les capacités physiques (PWM, ADC, servo, BLE, UART disponibles) et le brochage sont propres à chaque carte. Elunea doit lire les capacités déclarées par le firmware et ne doit pas supposer que toutes les broches ou tous les transports existent.
+
+Le périmètre validé automatiquement s'élargit par familles : AVR (Uno/Nano/Mega), megaAVR (Nano Every), SAM (Due), SAMD (Nano 33 IoT), Renesas (UNO R4 Minima/WiFi), Mbed (Nano 33 BLE, Nano RP2040 Connect, GIGA) et RP2040 via le core Raspberry Pi Pico. Les cœurs ESP32 sont également testés sur plusieurs variantes dans les workflows dédiés. Ces essais de compilation confirment la compatibilité logicielle de ces cibles, pas le brochage d'un montage concret ni la présence de capteurs.
+
+Les cœurs tiers peuvent être utilisés quand Arduino CLI les installe et que le firmware compile. Une carte inconnue doit être testée avec son FQBN exact ; si le cœur n'expose ni NUM_DIGITAL_PINS/PINS_COUNT, ni les informations PWM/analogiques nécessaires, Elunea échoue volontairement en mode fermé plutôt que d'inventer un brochage. Les pins au-delà de D48 sont acceptées par la validation série, puis limitées par la liste annoncée par le firmware connecté.
 
 ## Découverte et téléversement par Arduino CLI
 
@@ -89,7 +95,7 @@ Le bouton BLE d'Elunea utilise le Nordic UART Service (NUS) par défaut. Il acce
 
 Depuis le panneau de téléversement Elunea, choisir « Bluetooth LE NUS · ESP32 avec NimBLE » : le sketch active ELUNEA_ENABLE_BLE_NUS et le pont installe la bibliothèque NimBLE-Arduino 2.x sur l'ordinateur local.
 
-Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), choisir « Bluetooth LE NUS · carte compatible ArduinoBLE ». Elunea active ELUNEA_ENABLE_ARDUINO_BLE_NUS et installe ArduinoBLE automatiquement. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch. Le Nano RP2040 Connect dispose aussi d'un module radio BLE, mais vérifier la prise en charge du core et de la bibliothèque avant compilation. Les deux options BLE natives sont mutuellement exclusives dans ce sketch.
+Pour les cartes Arduino prises en charge par la bibliothèque officielle ArduinoBLE (par exemple Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, Uno WiFi Rev2, Nicla Sense ME et UNO R4 WiFi), choisir « Bluetooth LE NUS · carte compatible ArduinoBLE ». Elunea active ELUNEA_ENABLE_ARDUINO_BLE_NUS et installe ArduinoBLE automatiquement. Le Nano RP2040 Connect est également couvert par les compilations ArduinoBLE. La bibliothèque ArduinoBLE liste aussi Nano 33 BLE, Nano 33 IoT, MKR WiFi 1010, UNO WiFi Rev2, UNO R4 WiFi, GIGA R1 et Portenta H7 ; la disponibilité dépend du core et de la version de bibliothèque installés. Les deux options BLE natives (NimBLE et ArduinoBLE) sont mutuellement exclusives dans ce sketch.
 
 L'ESP32-S2 ne possède pas de radio BLE intégrée. Les familles C3 et S3 prennent en charge le BLE, mais pas le Bluetooth Classic SPP dans le core Arduino standard.
 
@@ -105,7 +111,7 @@ Un module SPP externe (HC-05/HC-06 selon la version) peut communiquer avec la ca
 
 Les alias analogiques A0, A1, etc. ne correspondent pas aux mêmes numéros GPIO selon les cartes. Le firmware accepte les alias analogiques A0 à A15 lorsqu'ils sont définis par le core Arduino et les résout en numéros de broches de la variante active. Il expose aussi le nombre de broches/canaux lorsque le core fournit les constantes correspondantes. Vérifier le schéma officiel avant toute utilisation d'ADC, PWM ou MOTOR. Certains pins sont réservés au flash, au boot, à l'USB/JTAG, à la mémoire ou au convertisseur série.
 
-Le firmware utilise NUM_DIGITAL_PINS, NUM_ANALOG_INPUTS, les alias A0…A15 et, sur ESP32, les macros de validité GPIO du SoC. Il refuse les broches dont la validité ne peut pas être déterminée. Ces contrôles ne remplacent pas le schéma de la carte : des broches peuvent être réservées au boot, à la mémoire, au bus USB ou à d'autres périphériques. Ne jamais déduire le brochage du seul nom commercial d'une famille.
+Le firmware utilise NUM_DIGITAL_PINS ou PINS_COUNT, NUM_ANALOG_INPUTS, les alias A0…A15 ou PIN_A0…PIN_A15, les métadonnées digitalPinHasPWM/digitalPinToTimer du cœur et les macros de validité GPIO des SoC ESP32. Le core RP2040 expose analogWrite sur les broches GPIO valides ; le firmware inclut donc cette capacité dans la liste PWM. Il refuse les broches dont la validité ne peut pas être déterminée. Ces contrôles ne remplacent pas le schéma de la carte : des broches peuvent être réservées au boot, à la mémoire, au bus USB ou à d'autres périphériques. Ne jamais déduire le brochage du seul nom commercial d'une famille.
 
 ## Limites fonctionnelles
 
