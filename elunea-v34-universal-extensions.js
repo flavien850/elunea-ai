@@ -44,29 +44,45 @@
   const blankPlan = () => ({board:getBoardName() || 'Carte à préciser',goal:'Montage électronique enregistré dans Elunea.',components:[],connections:[],actions:[],warnings:[],source:'extension'});
 
   function readStoredState() {
+    let remote=null, local=null;
     try {
-      const remote = window.eluneaWorkspaceSettings?.get?.(STORE_KEY);
-      if (remote && typeof remote === 'object' && Array.isArray(remote.designs)) return remote;
+      const value=window.eluneaWorkspaceSettings?.get?.(STORE_KEY);
+      if(value && typeof value==='object' && Array.isArray(value.designs)) remote=value;
     } catch (_) {}
     try {
-      const local = JSON.parse(localStorage.getItem(localStorageKey()) || 'null');
-      if (local && Array.isArray(local.designs)) return local;
+      const value=JSON.parse(localStorage.getItem(localStorageKey()) || 'null');
+      if(value && typeof value==='object' && Array.isArray(value.designs)) local=value;
     } catch (_) {}
-    return {version:1,designs:[],activeId:''};
+    const remoteDesigns=Array.isArray(remote?.designs)?remote.designs:[];
+    const localDesigns=Array.isArray(local?.designs)?local.designs:[];
+    const merged=new Map();
+    for(const item of [...remoteDesigns,...localDesigns]){
+      if(!item || !item.id || !item.plan)continue;
+      const previous=merged.get(item.id);
+      if(!previous || Date.parse(item.updatedAt||0)>=Date.parse(previous.updatedAt||0))merged.set(item.id,item);
+    }
+    const designs=[...merged.values()].slice(-30);
+    const activeId=(local?.activeId && merged.has(local.activeId))?local.activeId:
+      (remote?.activeId && merged.has(remote.activeId))?remote.activeId:'';
+    const needsSync=localDesigns.some(item=>{
+      const cloud=remoteDesigns.find(entry=>entry.id===item.id);
+      return !cloud || Date.parse(item.updatedAt||0)>Date.parse(cloud.updatedAt||0);
+    });
+    return {version:1,designs,activeId,needsSync};
   }
   async function writeStoredState() {
-    const payload = {version:1,designs:designs.slice(-30),activeId:activeDesignId};
+    const payload={version:1,designs:designs.slice(-30),activeId:activeDesignId};
+    try { localStorage.setItem(localStorageKey(),JSON.stringify(payload)); }
+    catch (_) { status('Stockage local indisponible sur cet appareil.','error'); }
     try {
-      if (window.eluneaWorkspaceSettings?.set) {
-        const result = await window.eluneaWorkspaceSettings.set(STORE_KEY,payload);
-        try { localStorage.setItem(localStorageKey(),JSON.stringify(payload)); } catch (_) {}
-        return result?.cloud === true;
+      if(window.eluneaWorkspaceSettings?.set){
+        const result=await window.eluneaWorkspaceSettings.set(STORE_KEY,payload);
+        return result?.cloud===true;
       }
-    } catch (error) {
-      status('Sauvegarde impossible : ' + (error?.message || 'erreur inconnue'),'error');
+    } catch(error) {
+      status('Copie locale conservée. Synchronisation du compte à rétablir : '+(error?.message||'erreur inconnue'),'info');
       return false;
     }
-    try { localStorage.setItem('elunea_arduino_extension_designs',JSON.stringify(payload)); } catch (_) {}
     return false;
   }
   function status(message,tone='info') {
