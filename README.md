@@ -8,6 +8,16 @@ La V29 complète le mode Robotique sans activer de nouveaux fournisseurs payants
 - **Commandes physiques inchangées** : aucune commande n’est envoyée par l’exemple. Une action IA réelle reste bloquée tant que la carte connectée et les capacités de ses broches ne sont pas vérifiées, puis nécessite une confirmation manuelle.
 - **Préparer un achat** : le CSV aide à constituer une liste de composants, mais les références, quantités, compatibilités et prix doivent être confirmés avant tout achat.
 
+## V29 — mode gratuit strict, Ollama Local et outils spécialisés
+
+- **Routage gratuit strict côté serveur** : allowlist centrale pour NVIDIA NIM, Cloudflare Workers AI, OpenRouter Free, Groq, SambaNova, Gemini Free Tier, Cohere Trial et AI Horde. Les choix manuels, analyses, équipes et débats refusent les routes non autorisées.
+- **Désactivation des appels médias facturants** : les créations et vérifications de tâches Runway, Meshy, fal.ai, Replicate et Tripo, ainsi que les appels ElevenLabs TTS/STT, sont bloqués dans le mode gratuit strict. Cartesia reste possible uniquement avec confirmation explicite de l'offre gratuite et autorisation propriétaire.
+- **Ollama Local** : découverte des modèles installés sur l'ordinateur, sélection dans le Chat et exécution locale pour les conversations textuelles, analyses, équipes et débats. Ce connecteur nécessite Ollama sur le même appareil et une origine CORS limitée à `https://flavien850.github.io` ; il n'est pas activé automatiquement.
+- **Outils spécialisés séparés des moteurs** : le Centre des IA distingue les moteurs de génération de TinyFish (recherche/automatisation web), GitHub (dépôts et pull requests), Elunea AI Admin & QA (assurance qualité) et Supabase (backend déjà utilisé). TinyFish et GitHub restent à connecter côté serveur ; aucune clé n'est incluse dans le dépôt.
+- **Tests** : le workflow GitHub Actions vérifie la syntaxe JS, le typage de la passerelle, les contrats d'intégration locale et les garde-fous du mode gratuit.
+- **Documentation** : voir `docs/V29_MODE_GRATUIT.md` et `docs/V29_OLLAMA_LOCAL_FR.md` pour les limites, la configuration et les actions restantes.
+
+Le travail V29 est préparé sur une branche de développement. Il ne devient actif sur GitHub Pages et Supabase qu'après revue, fusion, tests authentifiés et déploiement explicite.
 # Elunea V28 — schéma Arduino IA et commandes vérifiées
 
 Elunea est une application web statique avec conversations, équipe multi-IA, Studio de fichiers et modules V14 pour la voix, la recherche, la 3D paramétrique et la robotique.
