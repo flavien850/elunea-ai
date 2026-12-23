@@ -96,7 +96,9 @@ function v14InstallBleControls() {
 }
 
 async function v14Write(line) {
-  const bytes = new TextEncoder().encode(line+'\n');
+  const value = String(line || '').trim();
+  if (typeof v28ValidateHardwareLine === 'function') v28ValidateHardwareLine(value);
+  const bytes = new TextEncoder().encode(value+'\n');
 
   if (v14SerialWriter) {
     await v14SerialWriter.write(bytes);
