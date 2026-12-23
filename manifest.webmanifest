@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Elunea V14 — Pôle multi-IA, voix & robotique",
+  "name": "Elunea — Assistant multi-IA et atelier électronique",
   "short_name": "Elunea",
-  "description": "Assistant multi-IA avec voix, atelier électronique, vision, recherche et robotique.",
+  "description": "Assistant multi-IA, studio de création, atelier Arduino et extensions électroniques, synchronisés entre appareils.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
