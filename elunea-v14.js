@@ -26,6 +26,7 @@ const DEFAULT_AGENTS = [
   {id:'sonar', name:'Sonar', title:'Audio & voix', prompt:'Prépare la conception sonore, la narration, les bruitages, le mixage et les sous-titres.', enabled:false},
   {id:'critic', name:'Sentinel', title:'Critique & contrôle qualité', prompt:'Recherche les erreurs, contradictions, risques, oublis et moyens de tester le résultat.', enabled:false}
 ];
+const V29_FREE_PROVIDER_IDS = new Set(['nvidia','cloudflare','openrouter','groq','sambanova','gemini','cohere','aihorde','ollama-local']);
 const CATALOG_FALLBACK = [
   {id:'openrouter',name:'OpenRouter Free',type:'Texte / multi-modèles',category:'text',status:'pending',detail:'Route openrouter/free pour tester plusieurs modèles gratuits.',note:'Les modèles et quotas gratuits varient. Aucun fallback vers un modèle payant.',integrated:true,requiredSecrets:['OPENROUTER_API_KEY']},
   {id:'groq',name:'Groq',type:'Texte / code / transcription',category:'text',status:'pending',detail:'Modèles rapides avec quota gratuit selon le modèle et le compte.',note:'Limites exactes visibles dans le compte Groq.',integrated:true,requiredSecrets:['GROQ_API_KEY','GROQ_FREE_MODEL','GROQ_FREE_CONFIRMED']},
@@ -509,22 +510,23 @@ function renderProviders() {
   if(!visible.length){root.innerHTML='<div class="empty-state">Aucun fournisseur ne correspond à ce filtre. Essaie une autre catégorie ou efface la recherche.</div>';return;}
   root.innerHTML=visible.map(item=>{
     const connected=providersState[item.id]===true;
-    const state=connected?'active':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending');
+    const state=connected?'active':(item.category!=='tools'&&!V29_FREE_PROVIDER_IDS.has(item.id)&&item.id!=='cartesia'?'off':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending'));
     const integrated=item.integrated!==false;
-    const label=item.category==='tools'?(connected?'Backend utilisé':'À intégrer'):connected?'Configuré':!integrated?'À intégrer':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
+    const blockedByFreeMode=item.category!=='tools'&&!V29_FREE_PROVIDER_IDS.has(item.id)&&item.id!=='cartesia';
+    const label=item.category==='tools'?(connected?'Backend utilisé':'À intégrer'):blockedByFreeMode?'Bloqué · mode gratuit':connected?'Configuré':!integrated?'À intégrer':state==='experimental'?'Expérimental':state==='off'?'Désactivé':'À configurer';
     const usage=providerUsage[item.id];
     const usageLine=usage?`<div class="provider-quota"><b>Quota Elunea</b><span>${usage.used_requests}/${usage.daily_limit} aujourd’hui · ${usage.remaining} restant(s)</span></div>`:'';
     const required=Array.isArray(item.requiredSecrets)?item.requiredSecrets:[];
     const secretLine=item.category==='tools'?'<div class="provider-secrets"><b>Type d’intégration</b><span>'+escapeHTML(item.id==='supabase-backend'?'Backend existant utilisé par Elunea.':item.id==='elunea-qa'?'Scénarios et contrôles qualité, sans API de modèle.':'Connecteur externe futur ; ne place aucune clé dans le navigateur.')+'</span></div>':item.id==='ollama-local'?'<div class="provider-secrets"><b>Configuration locale</b><span>Ollama doit tourner sur cet appareil. Autorise uniquement https://flavien850.github.io avec OLLAMA_ORIGINS, puis télécharge un modèle.</span></div>':!integrated?'<div class="provider-secrets"><b>État</b><span>Connecteur non intégré à la passerelle ; aucune clé ne peut encore l’activer.</span></div>':required.length?`<div class="provider-secrets"><b>Noms des secrets à renseigner dans Supabase</b><div>${required.map(name=>'<code>'+escapeHTML(name)+'</code>').join('')}</div></div>`:'<div class="provider-secrets"><b>Configuration</b><span>Aucune clé nécessaire · mode anonyme gratuit</span></div>';
     const test=providerTests[item.id]||{state:'idle'};
-    const testMessage=item.category==='tools'?(connected?'Connecteur utilisé par l’application':'Connexion non activée'):test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
-    const canTest=item.category!=='tools'&&integrated&&connected&&!!user&&(item.id==='ollama-local'||quotaTracking)&&test.state!=='loading';
+    const testMessage=item.category==='tools'?(connected?'Connecteur utilisé par l’application':'Connexion non activée'):blockedByFreeMode?'Appels payants désactivés dans V29':item.id==='cartesia'?'Test vocal depuis Parler':test.state==='success'?`Test réussi · ${escapeHTML(test.model||'modèle testé')} · ${escapeHTML(test.elapsed||'')}`:test.state==='error'?`Échec du test · ${escapeHTML(test.message||'erreur inconnue')}`:test.state==='loading'?'Test en cours…':'Aucun test lancé';
+    const canTest=item.category!=='tools'&&!blockedByFreeMode&&item.id!=='cartesia'&&integrated&&connected&&!!user&&(item.id==='ollama-local'||quotaTracking)&&test.state!=='loading';
     return `<article class="provider-card v20-provider-card" data-provider-card="${escapeHTML(item.id)}">
       <div class="provider-card-head"><span class="provider-logo">${escapeHTML(item.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())}</span><b>${escapeHTML(item.name)}</b><span class="state-tag ${state}">${label}</span></div>
       <p>${escapeHTML(item.detail||item.description||'')}</p>
       <div class="provider-meta"><span class="provider-kind">${escapeHTML(item.type||item.category||'Connecteur')}</span><p>${escapeHTML(item.note||'')}</p></div>
       ${secretLine}${item.id==='ollama-local'?'<div class="provider-quota"><b>État local</b><span>'+escapeHTML(ollamaState.message)+'</span></div>':''}${usageLine}
-      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${item.category==='tools'?(connected?'Déjà utilisé':'À intégrer'):test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${item.category==='tools'?(connected?'success':'idle'):test.state}" role="status" aria-live="polite">${testMessage}</span></div>
+      <div class="provider-test-row"><button type="button" class="btn secondary provider-test-btn" data-test-provider="${escapeHTML(item.id)}" ${canTest?'':'disabled'}>${item.category==='tools'?(connected?'Déjà utilisé':'À intégrer'):blockedByFreeMode?'Bloqué · budget gratuit':item.id==='cartesia'?'Voix dans Parler':test.state==='loading'?'Test en cours…':!integrated?'À intégrer':'Tester cette IA'}</button><span class="provider-test-status ${item.category==='tools'?(connected?'success':'idle'):test.state}" role="status" aria-live="polite">${testMessage}</span></div>
     </article>`;
   }).join('');
   renderHomeProviders(); updateMetrics();
