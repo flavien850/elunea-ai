@@ -33,6 +33,10 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  falai:{name:"fal.ai · catalogue multimodal",daily:3,global:20},
  replicate:{name:"Replicate · catalogue multimodal",daily:3,global:20}
 };
+
+// Elunea V29: only providers with a dedicated no-billing route may be selected.
+const FREE_PROVIDER_IDS = new Set(["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"]);
+const FREE_ONLY_BLOCKED_ACTIONS = new Set(["elevenlabs_tts","elevenlabs_stt","runway_create","meshy_create","fal_create","replicate_create","tripo_create"]);
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
  cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"10 000 Neurons/jour gratuits ; au-delà, les requêtes s'arrêtent en Free. Certains modèles sont payants.",integrated:true},
@@ -115,18 +119,27 @@ function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)t
 function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
-  if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
+  if(!FREE_PROVIDER_IDS.has(preference))throw new Error("Mode gratuit Elunea : le fournisseur "+preference+" est bloqué car sa gratuité permanente n'est pas garantie.");
+  if(!c[preference])throw new Error("Le fournisseur gratuit "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
   if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
   if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
   if(task==="vision"&& !["nvidia","aihorde","gemini"].includes(preference))throw new Error("La vision est indisponible sur ce fournisseur.");
   return [preference];
  }
  if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
- const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
- return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
+ const order=task==="vision"
+  ?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]
+  :task==="coding"
+   ?["nvidia","groq","sambanova","openrouter","gemini","cloudflare","cohere","aihorde"]
+   :task==="writing"
+    ?["gemini","cohere","openrouter","groq","sambanova","nvidia","cloudflare","aihorde"]
+    :task==="research"
+     ?["gemini","openrouter","cloudflare","groq","sambanova","cohere","nvidia","aihorde"]
+     :["openrouter","nvidia","groq","gemini","cloudflare","sambanova","cohere","aihorde"];
+ return order.filter(id=>FREE_PROVIDER_IDS.has(id)&&c[id]).slice(0,all?order.length:3);
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string){
+ if(!FREE_PROVIDER_IDS.has(id))throw new Error("Mode gratuit Elunea : appel bloqué pour le fournisseur "+id+".");
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
  let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
@@ -432,7 +445,7 @@ async function replicateTask(userId:string,body:any){
 }
 
 async function status(userId:string){
- const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=false; providers.meshy=false; providers.elevenlabs=false; providers.falai=false; providers.replicate=false;
+ const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_PROVIDER_IDS.has(id)&&!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=false; providers.meshy=false; providers.elevenlabs=false; providers.falai=false; providers.replicate=false;
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
@@ -440,8 +453,8 @@ async function status(userId:string){
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
  const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
- const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ const configuredPaidProviders=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].filter(id=>!!c[id]);
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error,freeOnly:true,freeOnlyEnforced:true,paidRoutesBlocked:true,configuredPaidProviders,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
@@ -497,6 +510,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
+  if(FREE_ONLY_BLOCKED_ACTIONS.has(action))throw new Error("Mode gratuit Elunea V29 : cette génération est bloquée car le fournisseur peut facturer. Utilisez les outils gratuits du navigateur ou Gemini Free Tier si configuré.");
   if(action==="providers")return json(await status(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
   if(action==="voice_tts")return json(await cartesiaTts(user.id,body));
