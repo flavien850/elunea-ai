@@ -43,13 +43,14 @@
   let selected = 'led', latestCode = '', downloadUrl = '';
   const safeFile = s => String(s || 'projet-arduino').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48) || 'projet-arduino';
   const boardName = () => { const s=$('v27BoardSelect'),o=s?.selectedOptions?.[0]; return s?.value && o ? String(o.dataset.boardName || o.textContent || s.value).trim() : ''; };
+  function clearGenerated(){latestCode='';const result=$('v37Result');if(result)result.hidden=true;if(downloadUrl){URL.revokeObjectURL(downloadUrl);downloadUrl='';}}
   function sketch(id,pins,board) {
     const r=recipes[id]; if(!r) throw Error('Modèle inconnu.');
     if(!board) throw Error('Choisis d’abord le modèle exact de ta carte.');
     for(const pin of r.pins){const v=String(pins?.[pin.key]||'').trim().toUpperCase();const ok=pin.kind==='analog'?/^(A\d{1,2}|\d{1,3})$/.test(v):/^\d{1,3}$/.test(v);if(!ok)throw Error('Broche invalide : '+pin.label+'.');const number=/^\d+$/.test(v)?Number(v):null;if(number!==null&&number>255)throw Error('Numéro de broche hors limites : '+pin.label+'.');}
     const vals=r.pins.map(x=>String(pins[x.key]).trim().toUpperCase());
     if(new Set(vals).size!==vals.length)throw Error('Deux fonctions utilisent la même broche. Choisis des broches différentes.');
-    return '// Carte selectionnee dans Elunea : '+String(board).replace(/[^\x20-\x7E]/g,' ').replace(/[\r\n]/g,' ').slice(0,100)+'\n'+r.code(pins);
+    return '// Carte selectionnee dans Elunea : '+String(board).replace(/[^a-zA-Z0-9 _.:/-]/g,' ').replace(/[\r\n]/g,' ').slice(0,100)+'\n'+r.code(pins);
   }
   function style(){
     if($('v37Styles'))return; const s=document.createElement('style');s.id='v37Styles';s.textContent=''
@@ -57,9 +58,10 @@
   }
   function node(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n;}
   function render(){
+    clearGenerated();
     const r=recipes[selected];document.querySelectorAll('[data-v37-recipe]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v37Recipe===selected)));
     $('v37Description').textContent=r.short;const host=$('v37Pins');host.replaceChildren();
-    r.pins.forEach(p=>{const l=node('label',p.label),i=node('input');i.id='v37Pin_'+p.key;i.className='text-control';i.value=p.value;i.maxLength=4;i.autocomplete='off';i.addEventListener('input',save);l.append(i);host.append(l);});
+    r.pins.forEach(p=>{const l=node('label',p.label),i=node('input');i.id='v37Pin_'+p.key;i.className='text-control';i.value=p.value;i.maxLength=4;i.autocomplete='off';i.addEventListener('input',()=>{save();clearGenerated();});l.append(i);host.append(l);});
     const w=$('v37Wiring');w.replaceChildren(node('b','Branchement à réaliser'));const ol=node('ol');r.wiring.forEach(t=>ol.append(node('li',t)));w.append(ol);if(r.notes.length){const ul=node('ul');r.notes.forEach(t=>ul.append(node('li',t)));w.append(ul);} $('v37Result').hidden=true;save();
   }
   function save(){try{const pins={};recipes[selected].pins.forEach(p=>pins[p.key]=$('v37Pin_'+p.key)?.value||p.value);localStorage.setItem(STORE,JSON.stringify({selected,pins}));}catch(_){}}
@@ -69,7 +71,7 @@
     const intro=screen.querySelector('.screen-intro');if(intro)intro.insertAdjacentElement('afterend',root);else screen.prepend(root);
     const select=$('v27BoardSelect'),label=select?.closest('label');if(label){label.classList.add('v37-board-control');$('v37BoardHost').append(label);}else $('v37BoardHost').textContent='Sélecteur de cartes indisponible. Recharge la page.';
     root.querySelectorAll('[data-v37-recipe]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.v37Recipe;render();}));
-    select?.addEventListener('change',()=>{$('v37BoardHint').textContent=boardName()?'Carte sélectionnée : '+boardName()+'. Vérifie que le brochage correspond à ta carte physique.':'Choisis le modèle exact de ta carte.';save();});
+    select?.addEventListener('change',()=>{$('v37BoardHint').textContent=boardName()?'Carte sélectionnée : '+boardName()+'. Vérifie que le brochage correspond à ta carte physique.':'Choisis le modèle exact de ta carte.';save();clearGenerated();});
     $('v37Generate').addEventListener('click',()=>{try{const board=boardName();if(!board)throw Error('Sélectionne ta carte dans la liste avant de créer le programme.');const pins={};recipes[selected].pins.forEach(p=>pins[p.key]=$('v37Pin_'+p.key)?.value.trim().toUpperCase());latestCode=sketch(selected,pins,board);const blob=new Blob([latestCode],{type:'text/x-arduino; charset=utf-8'});if(downloadUrl)URL.revokeObjectURL(downloadUrl);downloadUrl=URL.createObjectURL(blob);const file='elunea-'+safeFile(selected==='led'?'led-clignotante':recipes[selected].title)+'.ino';const a=$('v37Download');a.href=downloadUrl;a.download=file;$('v37Code').textContent=latestCode;$('v37BoardSummary').textContent='Programme prêt pour '+board+'. Le code ne téléverse rien automatiquement.';$('v37Result').hidden=false;a.click();$('v37Status').textContent='Fichier prêt : '+file+'. Le lien de téléchargement reste visible ci-dessus.';save();}catch(e){$('v37Status').textContent=e.message;}});
     $('v37Copy').addEventListener('click',async()=>{if(!latestCode)return;try{await navigator.clipboard.writeText(latestCode);$('v37Status').textContent='Code copié dans le presse-papiers.';}catch(_){const p=$('v37Code');const range=document.createRange();range.selectNodeContents(p);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);$('v37Status').textContent='Code sélectionné : utilise Copier dans le menu de ton appareil.';}});
     $('v37AskAi').addEventListener('click',()=>{const brief=$('arduinoAiBrief'),button=$('arduinoAiDesign');if(!boardName())return $('v37Status').textContent='Choisis d’abord ta carte.';const pins={};try{recipes[selected].pins.forEach(p=>pins[p.key]=$('v37Pin_'+p.key)?.value.trim().toUpperCase());sketch(selected,pins,boardName());}catch(e){return $('v37Status').textContent=e.message;}if(!brief||!button)return $('v37Status').textContent='Le module IA est indisponible. Tu peux quand même télécharger le programme simple.';brief.value='Je veux réaliser : '+recipes[selected].title+'. Carte exacte : '+boardName()+'. Broches : '+Object.entries(pins).map(([k,v])=>k+'='+v).join(', ')+'. Prépare un sketch Arduino .ino et explique le câblage, les tensions et les limites. Ne téléverse rien et ne commande aucune sortie matérielle.';brief.dispatchEvent(new Event('input',{bubbles:true}));window.eluneaOnboarding?.showAdvanced?.();if(typeof window.showView==='function')window.showView('devices');designer.scrollIntoView({behavior:'smooth',block:'start'});button.click();});
