@@ -111,6 +111,7 @@
         '\n\nPORTS DÉTECTÉS\n' +
         (portLines.join('\n') || 'Aucun port détecté. Branche la carte avec un câble USB de données.');
     }
+    window.dispatchEvent(new CustomEvent('elunea:boards-detected', {detail:{boards:lastBoards,ports:lastPorts}}));
   }
 
   async function refreshBridge() {
@@ -177,6 +178,42 @@
     return {sketch, libraries, label: selected.label};
   }
 
+  async function compileUniversalFirmware() {
+    const fqbn = byId('v25BridgeFqbn')?.value.trim();
+    const transportChoice = byId('v25FirmwareTransport')?.value || 'serial';
+    const compile = byId('v27FirmwareCompile');
+    if (!token) throw new Error('Relie d’abord le pont Arduino CLI.');
+    if (!fqbn) throw new Error('Sélectionne le FQBN exact de la carte.');
+    const firmwareResponse = await fetch('./firmware/universal_robot/universal_robot.ino', {
+      cache: 'no-store',
+      credentials: 'same-origin'
+    });
+    if (!firmwareResponse.ok) throw new Error('Firmware introuvable sur le site (HTTP ' + firmwareResponse.status + ').');
+    const source = await firmwareResponse.text();
+    const configured = configureFirmwareTransport(source, transportChoice);
+    if (compile) { compile.disabled = true; compile.textContent = 'Compilation en cours…'; }
+    setStatus('Compilation de vérification · ' + configured.label + '…');
+    try {
+      const result = await bridgeRequest('/api/compile', {
+        method: 'POST',
+        body: JSON.stringify({
+          fqbn,
+          sketch: configured.sketch,
+          libraries: configured.libraries,
+          filename: 'EluneaUniversalRobot'
+        })
+      });
+      const view = byId('v25BridgeDetected');
+      if (view) view.textContent = String(result.output || 'Compilation terminée.');
+      if (!result.ok || result.compiled !== true) throw new Error('La compilation n’a pas abouti. Consulte le journal.');
+      setStatus('Compilation réussie pour ' + fqbn + '. Aucun téléversement n’a été effectué.', 'success');
+      if (typeof toast === 'function') toast('Firmware compilé. La carte n’a pas été modifiée.');
+      return result;
+    } finally {
+      if (compile) { compile.disabled = !token; compile.textContent = 'Compiler et vérifier'; }
+    }
+  }
+
   async function uploadUniversalFirmware() {
     const fqbn = byId('v25BridgeFqbn')?.value.trim();
     const port = byId('v25BridgePort')?.value.trim();
@@ -222,6 +259,13 @@
     }
   }
 
+  window.eluneaBridge = {
+    isConnected: () => !!token,
+    refresh: refreshBridge,
+    getBoards: () => lastBoards.slice(),
+    getPorts: () => lastPorts.map(item => ({...item}))
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     const fqbn = byId('v25BridgeFqbn');
     if (fqbn && !byId('v25BoardOptions')) {
@@ -239,6 +283,9 @@
       refreshBridge().catch(error => setStatus(error.message, 'error')));
     if (upload) upload.addEventListener('click', () =>
       uploadUniversalFirmware().catch(error => setStatus(error.message, 'error')));
+    const compile = byId('v27FirmwareCompile');
+    if (compile) compile.addEventListener('click', () =>
+      compileUniversalFirmware().catch(error => setStatus(error.message, 'error')));
     const tokenInput = byId('v25BridgeToken');
     if (tokenInput) tokenInput.addEventListener('input', () => {
       token = '';
