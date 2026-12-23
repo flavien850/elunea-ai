@@ -494,7 +494,11 @@ jobs:
           assert 'motorSpeed>=-30&&motorSpeed<=30' in ui, 'V30 UI motor speed guard missing.'
           assert 'speed < -30 || speed > 30' in Path('elunea-v14-serial.js').read_text(), 'V30 legacy motor command guard missing.'
 
-          assert 'elunea-v30-arduino-hardware-controls-locked' in sw and 'elunea-v27-arduino.js?v=28.0' in sw and 'elunea-v29-arduino-enhancements.js?v=29.0' in sw, 'V28/V29 service worker cache missing.'
+          assert 'elunea-v31-expanded-arduino-board-support' in sw and 'elunea-v27-arduino.js?v=28.0' in sw and 'elunea-v29-arduino-enhancements.js?v=29.0' in sw, 'V31/V29 service worker cache missing.'
+          assert 'ARDUINO_ARCH_ESP8266' in firmware and 'pin >= 6 && pin <= 11' in firmware, 'ESP8266 flash GPIO pins must be excluded.'
+          assert 'ARDUINO_ARCH_RP2040' in firmware and 'PIN_A0' in firmware and 'PINS_COUNT' in firmware, 'Broad Arduino core pin discovery missing.'
+          assert 'c < -30 || c > 30' in firmware, 'Firmware motor command must enforce ±30%.'
+
           enhancement = Path('elunea-v29-arduino-enhancements.js').read_text()
           for item in ('function drawDemo()', 'function exportSvg()', 'function exportBom()', 'arduinoMultiAi', 'requiresConfirmation:true'):
               assert item in enhancement or item in html, f'V29 Arduino enhancement missing: {item}'
