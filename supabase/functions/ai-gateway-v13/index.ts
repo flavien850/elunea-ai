@@ -432,7 +432,7 @@ async function replicateTask(userId:string,body:any){
 }
 
 async function status(userId:string){
- const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId; providers.falai=!!c.falai&&!!falOwner&&falOwner===userId; providers.replicate=!!c.replicate&&!!replicateOwner&&replicateOwner===userId;
+ const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=false; providers.meshy=false; providers.elevenlabs=false; providers.falai=false; providers.replicate=false;
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
@@ -488,6 +488,7 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
+ if(!FREE_PROVIDER_IDS.has(id))throw new Error("Mode gratuit Elunea V29 : test bloqué pour un fournisseur payant ou non garanti gratuit.");
  if(["runway","meshy","elevenlabs","falai","replicate"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
