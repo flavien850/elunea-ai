@@ -293,7 +293,7 @@ jobs:
           for provider in advanced:
               assert f"'{provider}'" in migration, f"Missing quota allowlist migration for {provider}"
           assert "OPENAI_API_KEY" not in html and "ANTHROPIC_API_KEY" not in html, "Provider secrets must never be embedded in public HTML."
-          assert 'candidates(c,task,body.providerPreference||"auto",true)' in app_edge, "Analysis/team must use all eligible configured providers."
+          assert 'function selectedCandidates(c:Record<string,any>,task:string,body:any)' in app_edge and 'FREE_ONLY_PROVIDER_IDS' in app_edge and 'selectedCandidates(c,task,body)' in app_edge, "Analysis/team must use the free-only eligible provider orchestrator."
           assert "function rebuildPlanFromCurrentChat()" in js and "new MutationObserver" in js, "Arduino plan must follow the selected conversation."
           assert "window.eluneaGetRobotPlan" in js and "const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;" in app, "The current Arduino plan must carry over between chat turns."
           assert "état complet et cumulatif" in app and "JSON.stringify(previousRobotPlan)" in app, "Robot plan updates must preserve the cumulative conversation state."
