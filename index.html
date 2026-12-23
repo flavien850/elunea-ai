@@ -6,9 +6,21 @@
   <meta name="theme-color" content="#090b16">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
-  <meta name="description" content="Elunea — espace de travail multi-IA, collaboration et création.">
+  <meta name="description" content="Elunea : assistant multi-IA, studio de création et atelier Arduino. Discute, conçois tes projets électroniques, ajoute des capteurs et extensions, puis retrouve ton espace sur tous tes appareils.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://flavien850.github.io/elunea-ai/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Elunea">
+  <meta property="og:title" content="Elunea — Assistant multi-IA et atelier électronique">
+  <meta property="og:description" content="Un espace multi-IA pour créer, programmer et enrichir tes projets Arduino avec des extensions matérielles.">
+  <meta property="og:url" content="https://flavien850.github.io/elunea-ai/">
+  <meta property="og:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Elunea — Assistant multi-IA et atelier électronique">
+  <meta name="twitter:description" content="Discute avec plusieurs IA, conçois des montages Arduino et synchronise tes projets entre appareils.">
+  <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v32-arduino-ide-zero-install-catalog">
+  <meta name="elunea-build-current" content="v34-cross-device-pwa-seo-arduino-extensions">
   <meta name="elunea-build-v32" content="v32-arduino-ide-zero-install-catalog">
   <meta name="elunea-build-v31" content="v31-expanded-arduino-board-support">
   <meta name="elunea-build-v29" content="v29-arduino-multi-ai-schematic-export">
@@ -31,7 +43,10 @@
   <link rel="stylesheet" href="./elunea-v25.css">
   <link rel="stylesheet" href="./elunea-v26.css">
   <link rel="stylesheet" href="./elunea-v27-arduino.css">
-  <title>Elunea — Studio multi-IA</title>
+  <title>Elunea — Assistant multi-IA et atelier Arduino</title>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Elunea","url":"https://flavien850.github.io/elunea-ai/","description":"Assistant multi-IA, studio de création et atelier électronique pour concevoir des projets Arduino et ajouter des extensions matérielles.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Navigateur moderne avec JavaScript activé"}
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -55,6 +70,7 @@
   <script defer src="./elunea-v29-arduino-enhancements.js?v=29.0"></script>
   <script defer src="./elunea-v32-arduino-ide.js?v=32.1"></script>
   <script defer src="./elunea-v33-live-control.js?v=33.0"></script>
+  <script defer src="./elunea-v34-universal-extensions.js?v=34.0"></script>
   <script type="module" src="./elunea-v22-3d.js?v=22.0"></script>
 </head>
 <body>
@@ -375,7 +391,7 @@
       <button class="settings-subnav-item" type="button" data-settings-tab="policy" role="tab" aria-selected="false">Fonctionnement</button>
       <button class="settings-subnav-item" type="button" data-settings-tab="agents" role="tab" aria-selected="false">Équipe IA</button>
       <button class="settings-subnav-item" type="button" data-settings-tab="data" role="tab" aria-selected="false">Données</button>
-    </div><div class="settings-grid"><article class="panel settings-panel" data-settings-panel="account"><h3>Compte Elunea</h3><p>La connexion permet de synchroniser les conversations, l'espace de travail et les créations.</p><input id="authEmail" class="text-control" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="authPassword" class="text-control" type="password" autocomplete="current-password" placeholder="Mot de passe"><div class="button-row"><button class="btn primary" id="signIn">Se connecter</button><button class="btn secondary" id="signUp">Créer un compte</button><button class="btn danger hidden" id="signOut">Déconnexion</button></div><p class="tiny-note" id="authStatus">Non connecté. Données locales uniquement.</p></article><article class="panel settings-panel" data-settings-panel="policy" hidden><h3>Fonctionnement et dépenses</h3><div class="policy-row"><span>Fournisseurs payants</span><b class="state-tag off">Bloqués</b></div><div class="policy-row"><span>Images Cloudflare</span><b class="state-tag pending">Désactivées</b></div><div class="policy-row"><span>Fallback gratuit</span><b class="state-tag active">Activé</b></div><div class="policy-row"><span>Clés API</span><b class="state-tag active">Serveur uniquement</b></div><p class="tiny-note">Ne placez jamais de clé secrète dans cette page ou dans le dépôt GitHub. Les secrets sont ajoutés exclusivement dans Supabase Edge Function Secrets.</p></article><article class="panel settings-panel" data-settings-panel="agents" hidden><h3>Équipe de spécialistes</h3><p>Les profils définissent des missions. Plusieurs profils peuvent s'appuyer sur un même modèle si le nombre de fournisseurs disponibles est limité.</p><div id="settingsAgents" class="settings-agents"></div><button class="btn secondary" id="saveWorkspace">Enregistrer l'espace de travail</button><p class="tiny-note" id="workspaceStatus"></p></article><article class="panel settings-panel" data-settings-panel="data" hidden><h3>Données et sauvegardes</h3><p>Exporter les paramètres, rôles, projets et conversations de cet appareil.</p><div class="button-row"><button class="btn secondary" id="exportBackup">Télécharger une sauvegarde</button><button class="btn secondary" id="importBackup">Restaurer une sauvegarde</button></div><input type="file" id="importBackupFile" accept="application/json,.json" hidden></article><article class="panel settings-panel" data-settings-panel="ai" hidden>
+    </div><div class="settings-grid"><article class="panel settings-panel" data-settings-panel="account"><h3>Compte Elunea</h3><p>Connecte-toi avec le même compte sur tes appareils pour retrouver tes conversations, projets, réglages et plans Arduino enregistrés.</p><input id="authEmail" class="text-control" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="authPassword" class="text-control" type="password" autocomplete="current-password" placeholder="Mot de passe"><div class="button-row"><button class="btn primary" id="signIn">Se connecter</button><button class="btn secondary" id="signUp">Créer un compte</button><button class="btn danger hidden" id="signOut">Déconnexion</button></div><p class="tiny-note" id="authStatus">Non connecté. Données locales uniquement.</p></article><article class="panel settings-panel" data-settings-panel="policy" hidden><h3>Fonctionnement et dépenses</h3><div class="policy-row"><span>Fournisseurs payants</span><b class="state-tag off">Bloqués</b></div><div class="policy-row"><span>Images Cloudflare</span><b class="state-tag pending">Désactivées</b></div><div class="policy-row"><span>Fallback gratuit</span><b class="state-tag active">Activé</b></div><div class="policy-row"><span>Clés API</span><b class="state-tag active">Serveur uniquement</b></div><p class="tiny-note">Ne placez jamais de clé secrète dans cette page ou dans le dépôt GitHub. Les secrets sont ajoutés exclusivement dans Supabase Edge Function Secrets.</p></article><article class="panel settings-panel" data-settings-panel="agents" hidden><h3>Équipe de spécialistes</h3><p>Les profils définissent des missions. Plusieurs profils peuvent s'appuyer sur un même modèle si le nombre de fournisseurs disponibles est limité.</p><div id="settingsAgents" class="settings-agents"></div><button class="btn secondary" id="saveWorkspace">Enregistrer l'espace de travail</button><p class="tiny-note" id="workspaceStatus"></p></article><article class="panel settings-panel" data-settings-panel="data" hidden><h3>Données et sauvegardes</h3><p>Exporter les paramètres, rôles, projets et conversations de cet appareil.</p><div class="button-row"><button class="btn secondary" id="exportBackup">Télécharger une sauvegarde</button><button class="btn secondary" id="importBackup">Restaurer une sauvegarde</button></div><input type="file" id="importBackupFile" accept="application/json,.json" hidden></article><article class="panel settings-panel" data-settings-panel="ai" hidden>
       <h3>IA et réponses</h3>
       <label class="settings-option"><span><b>Fournisseur préféré</b><small>Ce choix est repris dans le Chat intelligent. Automatique laisse Elunea choisir un moteur disponible.</small></span><select id="settingsDefaultProvider" class="select-control"><option value="auto">Automatique</option><option value="nvidia">NVIDIA</option><option value="cloudflare">Cloudflare Workers AI</option><option value="openrouter">OpenRouter Free</option><option value="groq">Groq</option><option value="sambanova">SambaNova</option><option value="gemini">Gemini</option><option value="cohere">Cohere</option><option value="aihorde">AI Horde</option><option value="openrouter_paid">OpenRouter Premium</option><option value="huggingface">Hugging Face</option><option value="novita">Novita AI</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="mistral">Mistral AI</option><option value="deepseek">DeepSeek</option><option value="xai">xAI Grok</option><option value="cerebras">Cerebras</option><option value="fireworks">Fireworks AI</option><option value="together">Together AI</option><option value="deepinfra">DeepInfra</option><option value="perplexity">Perplexity</option></select></label>
       <label class="settings-option"><span><b>Mode de chat par défaut</b><small>Le Chat intelligent s’ouvrira sur le mode choisi.</small></span><select id="settingsDefaultChatMode" class="select-control"><option value="chat">Solo intelligent</option><option value="team">Équipe multi-IA</option><option value="pingpong">Ping-pong entre IA</option><option value="analysis">Analyse structurée</option></select></label>
