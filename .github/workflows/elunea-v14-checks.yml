@@ -49,8 +49,8 @@ jobs:
           bindings = Path("elunea-v14-bindings.js").read_text()
           html = Path("index.html").read_text()
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
-          assert "line+'\\n'" in serial, "Serial writes must terminate with a real newline escape."
-          assert "line+'\\\\n'" not in serial, "Serial writes must not send a literal backslash-n."
+          assert "value+'\\n'" in serial, "Validated serial writes must terminate with a real newline escape."
+          assert "value+'\\\\n'" not in serial, "Serial writes must not send a literal backslash-n."
           assert "buffer.split(/\\r?\\n/)" in serial, "Serial reader must split real line endings."
           assert "buffer.split(/\\\\r?\\\\n/)" not in serial, "Serial reader must not split on literal backslashes."
           assert "Number.isInteger(p)" in serial, "Sensor pin parsing must reject NaN and fractional values."
