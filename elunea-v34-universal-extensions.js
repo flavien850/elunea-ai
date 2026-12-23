@@ -34,6 +34,7 @@
 
   const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
   const safeText = (value, limit=180) => String(value ?? '').replace(/[<>]/g,'').trim().slice(0,limit);
+  const localStorageKey = () => 'elunea_arduino_extension_designs:' + safeText(window.eluneaWorkspaceSettings?.scope?.() || 'guest',180);
   const makeId = prefix => prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7);
   const getPlan = () => {
     try { return typeof window.eluneaGetRobotPlan === 'function' ? window.eluneaGetRobotPlan() : null; }
@@ -48,7 +49,7 @@
       if (remote && typeof remote === 'object' && Array.isArray(remote.designs)) return remote;
     } catch (_) {}
     try {
-      const local = JSON.parse(localStorage.getItem('elunea_arduino_extension_designs') || 'null');
+      const local = JSON.parse(localStorage.getItem(localStorageKey()) || 'null');
       if (local && Array.isArray(local.designs)) return local;
     } catch (_) {}
     return {version:1,designs:[],activeId:''};
@@ -58,7 +59,7 @@
     try {
       if (window.eluneaWorkspaceSettings?.set) {
         const result = await window.eluneaWorkspaceSettings.set(STORE_KEY,payload);
-        try { localStorage.setItem('elunea_arduino_extension_designs',JSON.stringify(payload)); } catch (_) {}
+        try { localStorage.setItem(localStorageKey(),JSON.stringify(payload)); } catch (_) {}
         return result?.cloud === true;
       }
     } catch (error) {
