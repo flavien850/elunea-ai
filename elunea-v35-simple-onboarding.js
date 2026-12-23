@@ -9,6 +9,7 @@
   };
   let mode = isAdvanced() ? 'advanced' : 'simple';
   let modeButton = null;
+  let planDownloadUrl = null;
 
   function setMode(next, announce=true) {
     mode = next === 'advanced' ? 'advanced' : 'simple';
@@ -56,6 +57,10 @@
       '.v35-arduino-help summary{cursor:pointer;font-weight:600}',
       '.v35-arduino-note{color:var(--muted,#aab4c8);font-size:.87rem;line-height:1.5}',
       '.v35-start-foot{margin-top:14px;color:var(--muted,#aab4c8);font-size:.8rem;line-height:1.5}',
+      '.v36-arduino-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}',
+      '.v36-arduino-actions button{flex:1;min-width:190px;white-space:normal}',
+      '.v36-ai-note{margin:10px 0;padding:12px;border:1px solid var(--line,#30394d);border-radius:12px;line-height:1.5}',
+      '#v36PlanDownloadLink{margin:8px 8px 8px 0}',
       'html.elunea-simple-mode #nav-group-chat [data-view="team"],html.elunea-simple-mode #nav-group-chat [data-view="studio"],html.elunea-simple-mode #nav-group-chat [data-view="library"],html.elunea-simple-mode #nav-group-chat [data-view="projects"],html.elunea-simple-mode #nav-group-chat [data-view="tasks"],html.elunea-simple-mode #nav-group-arduino [data-view="atelier"],html.elunea-simple-mode #nav-group-settings [data-view="providers"],html.elunea-simple-mode #nav-group-settings [data-view="settings"]{display:none!important}',
       'html.elunea-simple-mode #screen-devices .device-grid>.device-panel:not(:first-child),html.elunea-simple-mode #screen-devices>.device-panel:not(#v27ArduinoDesigner),html.elunea-simple-mode #screen-devices .v27-multi-ai-option,html.elunea-simple-mode #screen-devices .v32-board-catalog-tools details{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v25BridgePanel{display:none!important}',
@@ -171,6 +176,17 @@
         '<li><b>Programme la carte une première fois :</b> ouvre le firmware universel dans l’Arduino IDE que tu possèdes déjà, puis compile et téléverse-le.</li>' +
         '<li><b>Utilise Elunea :</b> reconnecte la carte en USB ou Bluetooth LE. Les commandes prises en charge n’exigent pas de recompiler entre chaque action.</li>' +
       '</ol>' +
+      '<div class="v36-arduino-actions">' +
+        '<button type="button" class="btn secondary" id="v36OpenAccount">Connexion / compte Elunea</button>' +
+        '<button type="button" class="btn secondary" id="v36OpenProviders">Voir les IA disponibles</button>' +
+        '<button type="button" class="btn secondary" id="v36ExportPlan">Télécharger le plan IA (.json)</button>' +
+      '</div>' +
+      '<p class="v36-ai-note" id="v36AiStatus" role="status">Pour utiliser la conception IA, connecte-toi à ton compte Elunea et vérifie qu’au moins un fournisseur est actif dans le Centre des IA.</p>' +
+      '<details><summary>IA et téléchargements : quelle est la différence ?</summary>' +
+        '<p class="v35-arduino-note">Les IA affichées dans Elunea sont des services hébergés appelés par Internet. Dans cette version, Elunea ne télécharge pas les poids d’un modèle IA sur ton ordinateur ou ton téléphone et ne l’installe pas localement. Un modèle local nécessiterait un moteur local installé et configuré, ce qui n’est pas inclus dans la version web actuelle.</p>' +
+        '<p class="v35-arduino-note">Le bouton « Préparer le firmware pour Arduino IDE » télécharge le firmware universel Elunea (ZIP ou fichier .ino). Ce fichier n’est pas le modèle IA et ne constitue pas un sketch personnalisé complet pour chaque capteur. Le schéma SVG, la nomenclature CSV et le plan IA JSON sont des exports distincts.</p>' +
+        '<p class="v35-arduino-note">Le bouton « Concevoir et faire vérifier par plusieurs IA » envoie ta description au Chat. Le résultat revient dans la conversation et met à jour le schéma lorsqu’il contient un plan Elunea valide.</p>' +
+      '</details>' +
       '<details><summary>Pourquoi existe-t-il un pont local Arduino ?</summary>' +
         '<p class="v35-arduino-note">Le pont local est facultatif. Il sert uniquement à demander depuis Elunea la compilation ou le téléversement sur cet ordinateur. Il nécessite un programme local et Arduino CLI configuré. Tu peux l’ignorer et utiliser l’Arduino IDE manuellement, sans installer ce pont.</p>' +
       '</details>' +
@@ -183,12 +199,82 @@
     else designer.prepend(section);
   }
 
+  function bindArduinoActions() {
+    const accountButton=$('v36OpenAccount');
+    const providersButton=$('v36OpenProviders');
+    const planButton=$('v36ExportPlan');
+    const status=$('v36AiStatus');
+    const refreshStatus=()=>{
+      const connected=$('authDot')?.classList.contains('ok')===true;
+      if(accountButton)accountButton.textContent=connected?'Gérer mon compte Elunea':'Se connecter pour utiliser l’IA';
+      if(status)status.textContent=connected
+        ? 'Compte Elunea connecté. Ouvre le Centre des IA et vérifie qu’au moins un fournisseur est marqué comme configuré et disponible.'
+        : 'Connexion requise : les demandes IA ne fonctionnent pas en mode invité. Connecte-toi, puis vérifie qu’au moins un fournisseur est configuré dans le Centre des IA.';
+    };
+    accountButton?.addEventListener('click',()=>{
+      setMode('advanced');
+      if(typeof window.showView==='function')window.showView('settings');
+      else document.querySelector('[data-view="settings"]')?.click();
+      document.querySelector('[data-settings-tab="account"]')?.click();
+      $('authEmail')?.focus();
+    });
+    providersButton?.addEventListener('click',()=>{
+      setMode('advanced');
+      if(typeof window.showView==='function')window.showView('providers');
+      else document.querySelector('[data-view="providers"]')?.click();
+    });
+    planButton?.addEventListener('click',()=>{
+      let plan=null;
+      try{plan=typeof window.eluneaGetRobotPlan==='function'?window.eluneaGetRobotPlan():null;}catch(_){}
+      const hasContent=plan&&(
+        (Array.isArray(plan.components)&&plan.components.length>0)||
+        (Array.isArray(plan.connections)&&plan.connections.length>0)||
+        (Array.isArray(plan.actions)&&plan.actions.length>0)
+      );
+      if(!hasContent){if(status)status.textContent='Aucun plan IA à télécharger pour le moment. Choisis une carte, décris ton montage puis lance « Concevoir et faire vérifier par plusieurs IA ». ';return;}
+      if(planDownloadUrl)URL.revokeObjectURL(planDownloadUrl);
+      const blob=new Blob([JSON.stringify(plan,null,2)],{type:'application/json;charset=utf-8'});
+      planDownloadUrl=URL.createObjectURL(blob);
+      let link=$('v36PlanDownloadLink');
+      if(!link){
+        link=document.createElement('a');
+        link.id='v36PlanDownloadLink';
+        link.className='btn secondary';
+        link.style.display='inline-flex';
+        $('v36AiStatus')?.insertAdjacentElement('afterend',link);
+      }
+      const board=String(plan.board||'elunea').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'elunea';
+      link.href=planDownloadUrl;
+      link.download='plan-arduino-'+board+'.json';
+      link.textContent='Télécharger le plan JSON';
+      link.hidden=false;
+      try{link.click();}catch(_){}
+      if(status)status.textContent='Plan JSON préparé. Si le téléchargement ne démarre pas, utilise le lien « Télécharger le plan JSON » qui reste affiché.';
+    });
+    const resetPlanLink=()=>{
+      if(planDownloadUrl)URL.revokeObjectURL(planDownloadUrl);
+      planDownloadUrl=null;
+      $('v36PlanDownloadLink')?.remove();
+    };
+    window.addEventListener('elunea:robot-plan-updated',resetPlanLink);
+    window.addEventListener('elunea:workspace-loaded',refreshStatus);
+    const authDot=$('authDot');
+    if(authDot&&typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(refreshStatus);
+      observer.observe(authDot,{attributes:true,attributeFilter:['class']});
+      window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+    }
+    window.addEventListener('pagehide',()=>{if(planDownloadUrl)URL.revokeObjectURL(planDownloadUrl);},{once:true});
+    refreshStatus();
+  }
+
   function init() {
     addStyles();
     addModeToggle();
     addStartPanel();
     addParlerGuide();
     addArduinoExplainer();
+    bindArduinoActions();
     setMode(mode, false);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
@@ -197,6 +283,9 @@
     getMode: () => mode,
     setMode: value => setMode(value),
     showAdvanced: () => setMode('advanced'),
-    showSimple: () => setMode('simple')
+    showSimple: () => setMode('simple'),
+    openProviders: () => {setMode('advanced'); if(typeof window.showView==='function')window.showView('providers');},
+    openAccount: () => {setMode('advanced'); if(typeof window.showView==='function')window.showView('settings'); document.querySelector('[data-settings-tab="account"]')?.click();}
+
   };
 })();
