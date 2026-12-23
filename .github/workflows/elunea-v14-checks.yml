@@ -487,6 +487,7 @@ jobs:
           assert "commandReason" in ui and "window.confirm" in ui and "window.eluneaHardware.write" in ui, 'AI action confirmation/validation missing.'
           for control in ('v14PinSend','v14PwmSend','v14ServoSend','v14MotorSend','v14StepperSend','v14Stop','v14ReadDigital','v14ReadAnalog'):
               assert f"set('{control}'" in ui, f'V30 must disable {control} when the board is not verified.'
+              assert f'id="{control}" disabled aria-disabled="true"' in html, f'{control} must start disabled before board verification.'
           assert 'motorSpeed>=-30&&motorSpeed<=30' in ui, 'V30 UI motor speed guard missing.'
           assert 'speed < -30 || speed > 30' in Path('elunea-v14-serial.js').read_text(), 'V30 legacy motor command guard missing.'
 
