@@ -14,7 +14,7 @@ Elunea applique une politique « gratuit d’abord ». Certains fournisseurs uti
 
 ## Fournisseur supplémentaire avec compte personnel
 
-- **Puter** : accès à plus de 500 modèles via Puter.js, sans clé API à installer dans Elunea. Chaque utilisateur connecte son propre compte Puter. Une allocation gratuite mensuelle est fournie au départ ; elle est partagée avec les autres usages du compte et n'est pas une garantie de gratuité pour chaque modèle. Lorsque celle-ci est épuisée, Puter propose à l’utilisateur de passer à une offre payante. Elunea ne reçoit aucune clé et n’active aucun paiement. Le choix du fournisseur Puter est explicite et limité au mode de chat individuel. Les messages sont envoyés directement à Puter.
+- **Puter** : catalogue dynamique de modèles via Puter.js, sans clé API dans Elunea. Chaque utilisateur connecte son propre compte. Elunea utilise `puter.ai.listModels()` et ne rend sélectionnables que les variantes `:free` dont les prix d'entrée et de sortie sont explicitement renseignés à zéro. Le solde de l'allocation mensuelle du compte est lu via `puter.auth.getMonthlyUsage()`. Cette allocation est partagée avec les autres usages du compte ; elle ne rend pas les modèles tarifés gratuits. Aucun modèle payant n'est sélectionné automatiquement.
 
 ## Services non ajoutés comme « gratuits permanents »
 
