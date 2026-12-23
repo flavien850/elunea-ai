@@ -88,11 +88,25 @@
   function fileName(value) {
     return String(value || 'montage').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42) || 'montage';
   }
+  let exportDownloadUrl=null;
   function download(name, content, mime) {
-    const url=URL.createObjectURL(new Blob([content],{type:mime}));
-    const anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.hidden=true;
-    document.body.append(anchor);anchor.click();anchor.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(url),1200);
+    if(exportDownloadUrl)URL.revokeObjectURL(exportDownloadUrl);
+    exportDownloadUrl=URL.createObjectURL(new Blob([content],{type:mime}));
+    let anchor=$('v29ExportDownloadLink');
+    if(!anchor){
+      anchor=document.createElement('a');
+      anchor.id='v29ExportDownloadLink';
+      anchor.className='btn secondary';
+      anchor.style.display='inline-flex';
+      anchor.style.margin='8px 0';
+      $('v27ArduinoStatus')?.insertAdjacentElement('afterend',anchor);
+    }
+    anchor.href=exportDownloadUrl;
+    anchor.download=name;
+    anchor.textContent='Télécharger le dernier export ('+name+')';
+    anchor.hidden=false;
+    try{anchor.click();}catch(_){}
+    return anchor;
   }
   function exportSvg() {
     const source=$('arduinoSchematic')?.querySelector('svg');
@@ -166,6 +180,7 @@
     }
     if(!livePlan())drawDemo();
   }
+  window.addEventListener('pagehide',()=>{if(exportDownloadUrl)URL.revokeObjectURL(exportDownloadUrl);},{once:true});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
   else bind();
   window.eluneaV29Arduino={exportSvg,exportBom,showDemo:drawDemo};
