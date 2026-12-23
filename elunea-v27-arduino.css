@@ -36,3 +36,13 @@
   .v27-command-heading{align-items:flex-start}
   .v27-arduino-actions button{flex:1 1 190px}
 }
+
+
+/* V29 — multi-model design controls and downloadable schematic assets. */
+.v27-multi-ai-option{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:flex-start!important;gap:10px!important;padding:10px 12px;border:1px solid rgba(103,170,231,.24);border-radius:11px;background:rgba(78,133,190,.08)}
+.v27-multi-ai-option input{margin:2px 0 0;accent-color:#70b9ee}
+.v27-multi-ai-option span{display:grid;gap:3px;line-height:1.45}
+.v27-multi-ai-option small{color:var(--muted);font-size:10px;font-weight:450}
+.v27-arduino-exports{display:flex;flex-wrap:wrap;gap:9px}
+.v27-arduino-exports button{flex:1 1 190px}
+.v27-arduino-designer [hidden]{display:none!important}
