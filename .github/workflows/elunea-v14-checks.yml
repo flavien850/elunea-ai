@@ -422,4 +422,29 @@ jobs:
           groups = re.findall(r'<section class="nav-group[^\"]*" data-nav-group="([^\"]+)"', html)
           assert groups == ["parler","chat","arduino","settings"], f"Top-level navigation changed: {groups}"
           print("V25: private French voice selection, speed control, dynamic board discovery, custom BLE, PWM/servo/motor controls and firmware upload verified.")
+          PY\n
+      - name: Check V27 natural AI voice providers and safe fallback
+        run: |
+          node --check elunea-v15.js
+          node --check elunea-v24.js
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          voice = Path("elunea-v15.js").read_text()
+          ui = Path("elunea-v24.js").read_text()
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
+          sw = Path("sw.js").read_text()
+          assert 'content="v27-natural-voice-ai-tts"' in html, "V27 build marker missing."
+          assert 'id="quickVoiceType"' in html and 'value="cartesia"' in html and 'value="elevenlabs"' in html, "Parler must offer Cartesia and ElevenLabs modes."
+          assert 'id="quickVoiceCharacter"' in html and 'id="cartesiaVoiceChoices"' in html, "Cartesia French voice selection missing."
+          assert "window.eluneaCartesiaTtsReady" in ui and "window.eluneaElevenLabsTtsReady" in ui, "Voice readiness flags missing."
+          assert "result?.cartesiaTts?.ready" in ui and "result?.elevenlabsVoice?.ready" in ui, "Voice selectors must follow server readiness."
+          assert "action: 'voice_tts'" in voice and "quickVoiceCharacter" in voice, "Cartesia quick chat TTS is not connected to the voice chooser."
+          assert "action: 'elevenlabs_tts'" in voice and "confirmCost: true" in voice, "ElevenLabs quick chat TTS must use the authenticated and cost-gated backend."
+          assert "selectedFrenchVoice()" in voice and "speechSynthesis.speak(utterance)" in voice, "Browser speech fallback is missing."
+          assert "playRemoteAudio" in voice and "quickVoiceStop" in voice, "Cloud voice playback and stop control are missing."
+          assert "CARTESIA_ALLOWED_USER_ID" in gateway and "ELEVENLABS_ALLOWED_USER_ID" in gateway, "Owner-only voice authorization missing."
+          assert "ELEVENLABS_BILLING_CONFIRMED" in gateway and "CARTESIA_FREE_TIER_CONFIRMED" in gateway, "Provider consent gates missing."
+          assert "elunea-v27-natural-voice-ai-tts" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v15.js'" in sw, "Offline cache omits V27 voice files."
+          print("V27: Cartesia and ElevenLabs Parler routing, French voice choice, provider readiness, authorization, cost confirmation and browser fallback verified.")
           PY
