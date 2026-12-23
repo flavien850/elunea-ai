@@ -438,10 +438,26 @@
     window.addEventListener('elunea:boards-detected',handleBoards);
     window.addEventListener('elunea:device-capabilities',handleCapabilities);
     window.addEventListener('elunea:device-status',handleDeviceStatus);
-    const root=$('arduinoSchematic');
-    if(root&&typeof MutationObserver!=='undefined'){
-      const observer=new MutationObserver(()=>{currentPlanSignature='';scheduleRender();});
-      observer.observe(root,{childList:true,subtree:true});
+    const originalReceive=window.eluneaReceiveChatMessage;
+    if(typeof originalReceive==='function'&&!originalReceive.__v28Wrapped){
+      const wrapped=function(role,content){
+        const result=originalReceive.call(this,role,content);
+        currentPlanSignature='';
+        scheduleRender();
+        return result;
+      };
+      wrapped.__v28Wrapped=true;
+      window.eluneaReceiveChatMessage=wrapped;
+    }
+    const chatTitle=$('chatTitle');
+    if(chatTitle&&typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(()=>{
+        setTimeout(()=>{
+          currentPlanSignature='';
+          scheduleRender();
+        },0);
+      });
+      observer.observe(chatTitle,{childList:true,characterData:true,subtree:true});
       window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
     }
     scheduleRender();
