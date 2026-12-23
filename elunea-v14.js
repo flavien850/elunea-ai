@@ -457,7 +457,7 @@ async function sendChat() {
     const robotContext = Boolean(previousRobotPlan) || currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
     const robotPlanSystem = robotContext ? `
 Pour cette demande de robotique/électronique, conçois un montage compréhensible, cumulatif et vérifiable. Tu ne connais jamais la carte physique connectée sauf si ses capacités ont été explicitement remontées par l'application. À la fin de ta réponse, ajoute exactement un bloc JSON complet :
-```elunea-robot-plan
+\```elunea-robot-plan
 {
   "board":"Arduino Uno R3 ou Carte à préciser",
   "goal":"objectif du montage",
