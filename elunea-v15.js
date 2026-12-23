@@ -372,17 +372,17 @@
   async function speakQuickReply(text, sessionVersion = privateSessionVersion) {
     const rawSpoken = String(text || '')
       .replace(new RegExp("```" + "[\\s\\S]*?" + "```", 'g'), ' bloc de code omis ')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
-      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1')
+      .replace(/^\\s{0,3}#{1,6}\\s+/gm, '')
+      .replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/gm, '')
       .replace(/`/g, '')
       .replace(/[>*_#]/g, '')
-      .replace(/\s+([,;:!?])/g, '$1')
-      .replace(/\n{3,}/g, '\n\n').trim();
+      .replace(/\\s+([,;:!?])/g, '$1')
+      .replace(/\\n{3,}/g, '\\n\\n').trim();
     const mode = document.getElementById('quickResponseLength')?.value || readQuickPreference(QUICK_PREFS.length, 'short');
     const spokenLimit = mode === 'short' ? 1100 : mode === 'normal' ? 2200 : 3200;
     const spoken = rawSpoken.length > spokenLimit
-      ? rawSpoken.slice(0, spokenLimit).replace(/\s+\S*$/, '') + '…'
+      ? rawSpoken.slice(0, spokenLimit).replace(/\\s+\\S*$/, '') + '…'
       : rawSpoken;
     const voiceType = document.getElementById('quickVoiceType')?.value || readQuickPreference(QUICK_PREFS.voiceType, 'browser');
 
@@ -392,28 +392,51 @@
     }
     if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl = null; }
 
+    const playRemoteAudio = async (result, label) => {
+      if (sessionVersion !== privateSessionVersion) return;
+      if (!result?.audioBase64) throw new Error('Le fournisseur vocal n’a pas retourné de fichier audio.');
+      const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
+      quickAudioUrl = URL.createObjectURL(new Blob([bytes], {type: result.contentType || 'audio/mpeg'}));
+      quickAudio = new Audio(quickAudioUrl);
+      quickAudio.preload = 'auto';
+      quickAudio.onplay = () => setVoiceState('speaking', 'Elunea vous répond avec la voix IA ' + label);
+      quickAudio.onended = () => {
+        if (sessionVersion === privateSessionVersion) setVoiceState('idle', 'Réponse terminée · conversation privée');
+        const stop = document.getElementById('quickVoiceStop');
+        if (stop) stop.disabled = true;
+      };
+      quickAudio.onerror = () => setVoiceState('idle', 'Lecture audio interrompue');
+      const stop = document.getElementById('quickVoiceStop');
+      if (stop) stop.disabled = false;
+      await quickAudio.play();
+    };
+
     if (voiceType === 'cartesia' && window.eluneaCartesiaTtsReady && typeof gateway === 'function') {
       try {
-        setVoiceState('thinking', 'La voix naturelle prépare votre réponse…');
-        const result = await gateway({action:'voice_tts',text:spoken,voice:'ines'});
-        if (sessionVersion !== privateSessionVersion) return;
-        if (!result?.audioBase64) throw new Error('Audio absent.');
-        const bytes = Uint8Array.from(atob(result.audioBase64), char => char.charCodeAt(0));
-        quickAudioUrl = URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
-        quickAudio = new Audio(quickAudioUrl);
-        quickAudio.preload = 'auto';
-        quickAudio.onplay = () => setVoiceState('speaking','Elunea vous répond avec sa voix naturelle');
-        quickAudio.onended = () => {
-          if (sessionVersion === privateSessionVersion) setVoiceState('idle','Réponse terminée · conversation privée');
-          const stop = document.getElementById('quickVoiceStop'); if (stop) stop.disabled = true;
-        };
-        quickAudio.onerror = () => setVoiceState('idle','Lecture audio interrompue');
-        const stop = document.getElementById('quickVoiceStop'); if (stop) stop.disabled = false;
-        await quickAudio.play();
+        setVoiceState('thinking', 'Cartesia prépare une voix française naturelle…');
+        const character = document.getElementById('quickVoiceCharacter')?.value || 'ines';
+        const result = await gateway({action: 'voice_tts', text: spoken, voice: character});
+        await playRemoteAudio(result, 'Cartesia');
         return;
       } catch (error) {
         if (sessionVersion !== privateSessionVersion) return;
-        console.warn('TTS distant indisponible :', error);
+        console.warn('Voix Cartesia indisponible, retour à la voix de l’appareil :', error);
+        if (quickAudio) { quickAudio.pause(); quickAudio.src = ''; quickAudio = null; }
+        if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl = null; }
+      }
+    }
+
+    if (voiceType === 'elevenlabs' && window.eluneaElevenLabsTtsReady && typeof gateway === 'function') {
+      try {
+        setVoiceState('thinking', 'ElevenLabs prépare une voix IA naturelle…');
+        const result = await gateway({action: 'elevenlabs_tts', text: spoken, confirmCost: true});
+        await playRemoteAudio(result, 'ElevenLabs');
+        return;
+      } catch (error) {
+        if (sessionVersion !== privateSessionVersion) return;
+        console.warn('Voix ElevenLabs indisponible, retour à la voix de l’appareil :', error);
+        if (quickAudio) { quickAudio.pause(); quickAudio.src = ''; quickAudio = null; }
+        if (quickAudioUrl) { URL.revokeObjectURL(quickAudioUrl); quickAudioUrl = null; }
       }
     }
 
