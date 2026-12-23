@@ -196,7 +196,7 @@ jobs:
           for (const id of api.recipes) {
             const folder = path.join(process.env.RUNNER_TEMP, "elunea-v37-" + id);
             fs.mkdirSync(folder, { recursive: true });
-            fs.writeFileSync(path.join(folder, id + ".ino"),
+            fs.writeFileSync(path.join(folder, "elunea-v37-" + id + ".ino"),
               api.buildSketch(id, examples[id], "Arduino Uno"));
           }
           NODE
