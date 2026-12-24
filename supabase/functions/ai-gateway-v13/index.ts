@@ -222,7 +222,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
     if(seenOwners.has(owner))continue;
     seenOwners.add(owner);
     targets.push({provider:"openrouter",id,name:String(model.name||id)});
-    if(targets.filter(x=>x.provider==="openrouter").length>=3)break;
+    if(targets.filter(x=>x.provider==="openrouter").length>=4)break;
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
@@ -238,7 +238,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
    valid.slice(0,1).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
  }
- return targets.slice(0,4);
+ return targets.slice(0,5);
 }
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
@@ -255,7 +255,7 @@ async function analysis(userId:string,body:any){
  const synthesisInput=ok.map((x:any,index)=>"ANALYSE "+(index+1)+" · "+(x.modelLabel||x.providerLabel)+" :\n"+x.text).join("\n\n").slice(0,26000);
  const synthesisPrompt="Compare les analyses indépendantes ci-dessous. Identifie les accords, les contradictions, les erreurs possibles et les angles morts. Ne fais pas de moyenne artificielle : tranche uniquement quand les éléments le permettent. Corrige les affirmations non étayées, indique ce qui reste incertain, puis livre une réponse unique, précise et directement utile. N'invente aucune citation ni vérification externe. Pour les informations récentes ou qui exigent une source, indique qu'elles restent à vérifier. Termine par « À vérifier » uniquement si nécessaire.\n\n"+synthesisInput;
  try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:synthesisPrompt}],(body.system||"Tu es Elunea, rédactrice finale et arbitre.")+"\nProduis une synthèse rigoureuse et concise, sans raisonnement privé détaillé.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions individuelles restent disponibles."; }
- return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,precisionVersion:"2"};
+ return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,precisionVersion:"3"};
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,8);
