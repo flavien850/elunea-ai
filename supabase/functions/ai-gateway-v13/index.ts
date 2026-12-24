@@ -71,7 +71,7 @@ function config(){
  // It is enabled only after all three project-specific Free Tier confirmations.
  const gemini=e.get("GEMINI_API_KEY");
  if(gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"){
-  c.gemini={key:gemini,multimodal:true,model:"gemini-transcribe-1"};
+  c.gemini={key:gemini,transcription:true,model:"gemini-transcribe-1"};
  }
  return c;
 }
@@ -393,7 +393,7 @@ async function elevenLabsStt(userId:string,body:any){
 }
 async function geminiTranscribe(userId:string,body:any){
  const c=config();
- if(!c.gemini||c.gemini.multimodal!==true||
+ if(!c.gemini||c.gemini.transcription!==true||
     Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")!=="true"){
@@ -628,7 +628,7 @@ async function replicateTask(userId:string,body:any){
 }
 
 async function status(userId:string){
- const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId; providers.falai=!!c.falai&&!!falOwner&&falOwner===userId; providers.replicate=!!c.replicate&&!!replicateOwner&&replicateOwner===userId;
+ const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; providers.gemini=false; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId; providers.falai=!!c.falai&&!!falOwner&&falOwner===userId; providers.replicate=!!c.replicate&&!!replicateOwner&&replicateOwner===userId;
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
@@ -637,7 +637,7 @@ async function status(userId:string){
  const tripoKey=false,tripoOwner="";
  const cartesiaKey=false,cartesiaOwner="",cartesiaFree=false;
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:false,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 
 async function modelCatalog(_userId:string){
