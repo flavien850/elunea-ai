@@ -1,4 +1,4 @@
-/* Elunea V45.1 — AI-driven Arduino form configuration and supervised controls. */
+/* Elunea V45.2 — clear Arduino-first prompt and AI-guided setup. */
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);},state={task:null,vision:false,timer:null,fileBusy:false,stopFile:false,improved:'',telemetry:{active:false,pin:null,mode:'A',interval:100,history:[],lastAt:0},rule:{armed:false,running:false,busy:false,lastSent:0,watchdog:null},drive:{armed:false,held:null,timer:null,busy:false,lastVector:{left:0,right:0}}};
