@@ -194,6 +194,13 @@ jobs:
           if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
               raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
 
+          media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
+          media_chat = media_source.split("async function processChatFiles", 1)[1].split("function openAsset", 1)[0]
+          if "else if(mime.startsWith('audio/'))" not in media_chat or "les fichiers audio ne sont pas analysés dans le chat" not in media_chat:
+              raise SystemExit("V49 must direct chat audio attachments to the dedicated transcription tool")
+          if "const audioSkipped=processed.filter(item=>item.kind==='audio')" not in media_chat:
+              raise SystemExit("V49 audio guidance toast is missing")
+
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
           for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
               if item.lower() not in v14_chat.lower():
