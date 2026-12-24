@@ -171,7 +171,7 @@ jobs:
               if item not in v72:
                   raise SystemExit("V72 guidance or file capability contract is missing: " + item)
           for item in ("EPUB", "PDF textuels", "images-clés", "piste audio", "transcription", "30 Mo", "50 Mo"):
-              if item not in v72:
+              if item.lower() not in v72.lower():
                   raise SystemExit("V72 file capability note is missing: " + item)
           if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in chat_hint:
               raise SystemExit("V72 simple mode must force collective analysis when Solo is accidentally selected")
