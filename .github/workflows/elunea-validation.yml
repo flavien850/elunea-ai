@@ -158,7 +158,7 @@ jobs:
           click_at = guided.find("trigger.click();", observe_at)
           if observe_at < 0 or click_at < 0 or observe_at > click_at:
               raise SystemExit("V71 must observe the Arduino configurator status before launching it")
-          for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v71-start-step:nth-child(3)"):
+          for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
           if "elunea-build-current\" content=\"v71-simple-guided-assistant" not in html:
