@@ -651,7 +651,9 @@ jobs:
               assert item in html, f'V56 must retain every sidebar destination in the HTML: {item}.'
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
-          assert '<h1>Elunea' in html and 'atelier Arduino' in html and 'ordinateur, une tablette ou un téléphone' in html, 'Search-facing Elunea description is missing.'
+          landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
+          assert '<h1>Elunea' in html and 'plusieurs IA, une réponse réunie.' in html and 'href="./assistant-ia-gratuit.html"' in html, 'V70 home must explain the multi-AI value and link to the public introduction.'
+          assert '<h1>Un assistant IA gratuit' in landing and 'atelier Arduino' in landing, 'The public landing page must describe the target search topic and Arduino capabilities.'
           assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
           assert 'v34AccountShortcut' in extensions and 'Mon compte' in extensions and 'Connexion' in extensions, 'Cross-device account shortcut missing.'
           assert 'v34CustomPortMappings' in extensions and 'data-custom-module-port' in extensions, 'Custom hardware signal-to-board pin mapping missing.'
