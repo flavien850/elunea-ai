@@ -208,7 +208,7 @@
             content='FICHIER AUDIO '+file.name+' : transcription automatique indisponible. Le Free Tier Gemini Transcribe 1 doit être confirmé dans Supabase ; aucun fournisseur payant ne sera appelé automatiquement.';
           }else if(file.size>5*1024*1024){
             content='FICHIER AUDIO '+file.name+' : dépasse la limite de transcription de 5 Mo. Réduis le fichier ou utilise Studio multimédia avec un fichier compatible.';
-          }else if(!window.confirm('Transcrire '+file.name+' avec Gemini Transcribe 1 ? Seul le modèle dédié Free Tier sera utilisé, sans repli payant. Le fichier est envoyé temporairement à Google puis supprimé par Elunea après le traitement.')){
+          }else if(!window.confirm('Transcrire '+file.name+' avec Gemini Transcribe 1 ? Seul le modèle dédié Free Tier sera utilisé, sans repli payant. Le fichier est envoyé temporairement à Google puis supprimé par Elunea après le traitement. Selon les conditions du Free Tier Google, les données peuvent être utilisées par Google pour améliorer ses produits.')){
             content='FICHIER AUDIO '+file.name+' : transcription non lancée. Aucun envoi à Gemini n’a été effectué.';
           }else{
             if($('chatStatus'))$('chatStatus').textContent='Transcription audio en cours · '+file.name+'…';
