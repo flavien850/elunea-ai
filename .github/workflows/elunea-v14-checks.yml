@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v70-onboarding-seo-multi-ai' in html, "V69.1 chat file and artifact build marker is missing."
-          assert "elunea-v70-onboarding-seo-multi-ai" in sw and "'./elunea-v22.js?v=69.1'" in sw and "'./elunea-v45-agent-orchestrator.js?v=69.1'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V69.1 offline cache is missing current file input/output assets."
+          assert 'elunea-build-current" content="v70-onboarding-seo-multi-ai' in html, "V70 beginner-first onboarding and SEO build marker is missing."
+          assert "elunea-v70-onboarding-seo-multi-ai" in sw and "'./elunea-v22.js?v=69.1'" in sw and "'./elunea-v45-agent-orchestrator.js?v=69.1'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V70 offline cache is missing current file input/output assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -618,6 +618,8 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
+           assert 'class="screen active" id="screen-overview"' in html and 'data-view="overview" aria-current="page"' in html, 'V70 must open on the overview screen.'
+           assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
           assert 'elunea-v35-simple-onboarding.js?v=70.0' in html and 'elunea-v35-simple-onboarding.js?v=70.0' in sw, 'V70 simple-first onboarding script must be linked and cached.'
           v15_nav_css = Path("elunea-v15.css").read_text()
           v18_nav_css = Path("elunea-v18.css").read_text()
