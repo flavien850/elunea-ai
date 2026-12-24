@@ -23,14 +23,9 @@
   const navItems = [
     {view:'overview',icon:'⌂',label:'Accueil'},
     {view:'chat',icon:'✧',label:'Assistant IA'},
-    {view:'parler',icon:'🎙',label:'Parler'},
-    {view:'team',icon:'◎',label:'Collaboration IA'},
     {view:'studio',icon:'▧',label:'Créer'},
     {view:'devices',icon:'⌘',label:'Arduino'},
-    {view:'atelier',icon:'✦',label:'Atelier'},
     {view:'projects',icon:'◇',label:'Mes projets'},
-    {view:'library',icon:'▤',label:'Bibliothèque'},
-    {view:'tasks',icon:'◷',label:'Historique'},
     {view:'settings',icon:'⚙',label:'Mon compte'}
   ];
 
@@ -105,6 +100,13 @@
       '.v71-guide p{max-width:780px;color:var(--muted,#aab4c8);line-height:1.55}',
       '.v71-guide-action{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}',
       '.v71-guide-action .btn{min-height:46px}',
+      '.v71-account-hint{margin-top:12px;padding:12px 14px;border:1px solid var(--line,#30394d);border-radius:13px;background:rgba(100,120,160,.06)}',
+      '.v71-account-hint p{margin:0 0 9px;font-size:.84rem;line-height:1.5}',
+      '.v71-account-hint .btn{min-height:40px}',
+      'html.elunea-simple-mode #screen-overview .hero-actions,html.elunea-simple-mode #screen-overview .hero-copy>.text-btn{display:none!important}',
+      'html.elunea-simple-mode #screen-overview>.section-heading,html.elunea-simple-mode #screen-overview>.metric-grid,html.elunea-simple-mode #screen-overview>.notice-line,html.elunea-simple-mode #screen-overview .v71-technical-home{display:none!important}',
+      'html.elunea-simple-mode #screen-overview .quick-grid [data-go="chat"]{display:none!important}',
+      'html.elunea-simple-mode #screen-overview .v35-start-grid .v35-start-step:nth-child(3){display:none!important}',
       '.v71-arduino{display:grid;gap:16px}',
       '.v71-step{padding:15px;border:1px solid var(--line,#30394d);border-radius:15px;background:var(--panel-soft,rgba(100,120,160,.045))}',
       '.v71-step h3{margin:2px 0 6px;font-size:1.06rem}',
@@ -235,6 +237,37 @@
       if (anchor) anchor.insertAdjacentElement('beforebegin',panel);
       else screen.prepend(panel);
     });
+  }
+
+  function addSimpleHome() {
+    const panel = $('v35StartPanel');
+    const providerList = $('homeProviderList');
+    providerList?.closest('article')?.classList.add('v71-technical-home');
+    if (!panel || $('v71AccountHint')) return;
+    const hint = document.createElement('section');
+    hint.id = 'v71AccountHint';
+    hint.className = 'v71-guide v71-account-hint';
+    hint.dataset.v71SimpleOnly = 'true';
+    hint.innerHTML = '<p>Pour utiliser les fonctions IA et synchroniser ton espace, connecte-toi à ton compte. Les créations locales restent disponibles.</p>';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn secondary';
+    button.textContent = 'Se connecter à mon compte';
+    button.addEventListener('click',() => {
+      go('settings');
+      document.querySelector('[data-settings-tab="account"]')?.click();
+      $('authEmail')?.focus();
+    });
+    hint.append(button);
+    panel.append(hint);
+    const dot = $('authDot');
+    const update = () => { hint.hidden = !!dot?.classList.contains('ok'); };
+    update();
+    if (dot && typeof MutationObserver !== 'undefined') {
+      const observer = new MutationObserver(update);
+      observer.observe(dot,{attributes:true,attributeFilter:['class']});
+      window.addEventListener('pagehide',() => observer.disconnect(),{once:true});
+    }
   }
 
   function addArduinoGuide() {
@@ -755,6 +788,7 @@
     addStyles();
     createNav();
     addGenericGuides();
+    addSimpleHome();
     addArduinoGuide();
     bindGenericGuides();
     updateChatWelcome();
