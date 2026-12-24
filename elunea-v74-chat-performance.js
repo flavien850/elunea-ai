@@ -223,6 +223,13 @@
       build.textContent = 'Préparation en cours…';
       if (visibleStatus) visibleStatus.textContent = 'Elunea analyse ton idée et prépare une première proposition. Cela peut prendre un moment ; aucune action physique ne sera lancée.';
       const legacyStatus = $('v45AutoFillStatus');
+      if (legacyStatus) legacyStatus.textContent = '';
+      if (trigger.disabled) {
+        build.disabled = false;
+        build.textContent = 'Réessayer la préparation';
+        if (visibleStatus) visibleStatus.textContent = 'Une préparation est déjà en cours. Attends son résultat avant de relancer.';
+        return;
+      }
       let lastStatus = '';
       const syncStatus = () => {
         const current = String(legacyStatus?.textContent || '');
@@ -253,7 +260,7 @@
               visibleStatus.textContent = 'La préparation n’a pas confirmé de résultat. Vérifie ton compte et les IA disponibles avant de relancer.';
             }
           }
-        }, 125000);
+        }, 160000);
       } catch (error) {
         if (observer) observer.disconnect();
         build.disabled = false;
