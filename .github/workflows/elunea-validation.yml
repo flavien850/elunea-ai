@@ -147,6 +147,20 @@ jobs:
           for item in ("data-v71-launch", "askNext", "submitAnswer", "showView"):
               if item not in guided:
                   raise SystemExit("V71 guided section launcher is missing: " + item)
+          for item in ("{view:'overview'", "{view:'chat'", "{view:'studio'", "{view:'devices'", "{view:'projects'", "{view:'settings'"):
+              if item not in guided:
+                  raise SystemExit("V71 simple navigation is missing a primary destination: " + item)
+          if "{view:'parler'" in guided or "{view:'team'" in guided or "{view:'library'" in guided or "{view:'tasks'" in guided:
+              raise SystemExit("V71 simple navigation still exposes advanced destinations as primary items")
+          if "boardSelectorPlacement = {node:boardLabel,parent:boardLabel.parentNode,next:boardLabel.nextSibling}" not in guided or "syncBoardSelector(simple)" not in guided:
+              raise SystemExit("V71 must restore the original Arduino selector in advanced mode")
+          observe_at = guided.find("if (statusNode) observer.observe(statusNode")
+          click_at = guided.find("trigger.click();", observe_at)
+          if observe_at < 0 or click_at < 0 or observe_at > click_at:
+              raise SystemExit("V71 must observe the Arduino configurator status before launching it")
+          for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v71-start-step:nth-child(3)"):
+              if item not in guided:
+                  raise SystemExit("V71 simplified home is missing: " + item)
           if "elunea-build-current\" content=\"v71-simple-guided-assistant" not in html:
               raise SystemExit("V71 guided simple-mode build marker is missing")
 
