@@ -103,6 +103,11 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
+          arduino = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
+          if 'id="v45ShowExample"' not in arduino or 'id="v45PlanCard" class="v45-plan-card" hidden' not in arduino:
+              raise SystemExit("V46 Arduino first-run disclosure is incomplete")
+          if 'class="device-warning v45-safety-note"' not in arduino:
+              raise SystemExit("V46 must preserve a visible hardware safety warning")
           guide = Path("elunea-v39-first-visit-guide.js").read_text(encoding="utf-8")
           if "Créer un fichier" not in guide or "Disponible sans connexion" not in guide:
               raise SystemExit("V46 local-first onboarding guide is incomplete")
