@@ -1,0 +1,33 @@
+/* Elunea V52 — conversation-first UX, clearer states and calmer first-run screens. */
+.chat-account-notice{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin:12px 0 8px;padding:14px 16px;border:1px solid rgba(173,157,255,.2);
+  border-radius:14px;background:linear-gradient(115deg,rgba(117,96,206,.13),rgba(40,143,169,.08));
+}
+.chat-account-notice[hidden]{display:none!important}
+.chat-account-notice strong{display:block;color:var(--text,#eef1ff);font-size:13px;line-height:1.45}
+.chat-account-notice p{margin:5px 0 0;color:var(--muted,#aab4c8);font-size:12px;line-height:1.55}
+.chat-account-notice .btn{flex:0 0 auto;white-space:nowrap}
+.chat-retention-note{margin:4px 2px 10px;color:var(--muted,#aab4c8);font-size:11px;line-height:1.5}
+.chat-provider-availability{display:block;grid-column:1/-1;margin:-2px 2px 8px;color:var(--muted,#aab4c8);font-size:11px;line-height:1.45}
+.quick-history-link{display:block;width:max-content;max-width:100%;margin:12px auto 4px}
+.preview-empty{
+  min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  padding:24px;text-align:center;border:1px dashed rgba(160,177,230,.22);border-radius:12px;
+  background:rgba(255,255,255,.018);color:var(--muted,#aab4c8)
+}
+.preview-empty[hidden]{display:none!important}
+.preview-empty-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(155,128,243,.12);color:#b6a4ff;font-size:26px}
+.preview-empty strong{color:var(--text,#eef1ff);font-size:14px}
+.preview-empty p{max-width:320px;margin:0;font-size:12px;line-height:1.55}
+.preview-panel iframe[hidden]{display:none!important}
+.preview-panel iframe:not([hidden]){display:block}
+@media(max-width:760px){
+  .chat-account-notice{align-items:stretch;flex-direction:column;gap:10px;padding:13px}
+  .chat-account-notice .btn{width:100%}
+  .studio-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .preview-empty{min-height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-account-notice,.quick-history-link{transition:none!important}
+}
