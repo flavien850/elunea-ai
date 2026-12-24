@@ -575,6 +575,7 @@ async function sendChat() {
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
   setStatus('chatStatus',autoDeepThinking?'Elunea active automatiquement la réflexion approfondie…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
   const started=Date.now();
+  let modelsConsulted=0;
   try {
     const history=activeChat.messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
     const robotContext = Boolean(previousRobotPlan) || activeChat.messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
@@ -616,6 +617,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel},requestChatId);
     } else if(mode==='analysis') {
       const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA. Chaque moteur doit examiner la demande indépendamment, exposer les faits et hypothèses, puis Elunea doit comparer les accords, désaccords, angles morts et limites dans une synthèse en français.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:history});
+      modelsConsulted=Number(result.modelsConsulted)||result.outputs?.filter(output=>output.text).length||0;
       if(autoDeepThinking) {
         const unified=result.synthesis || (result.outputs||[]).filter(output=>output.text).map(output=>output.providerLabel+':\n'+output.text).join('\n\n');
         if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel},requestChatId);
@@ -639,7 +641,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
-    setStatus('chatStatus',autoDeepThinking?'Synthèse terminée après comparaison des modèles gratuits disponibles.':mode==='analysis'?`Comparaison terminée : ${result.modelsConsulted||result.outputs?.filter(output=>output.text).length||0} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
+    setStatus('chatStatus',autoDeepThinking?'Synthèse terminée après comparaison des modèles gratuits disponibles.':mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'},requestChatId);
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
