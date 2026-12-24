@@ -298,7 +298,7 @@ jobs:
 
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
-          assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-overview"' in html, "Parler must remain available while V70 opens the beginner-friendly overview."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
           assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
@@ -326,7 +326,7 @@ jobs:
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
-          print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
+          print("V70: four groups preserved; overview-first; Parler and advanced controls remain available on demand; all existing modules and actions remain available.")
           PY
 
       - name: Check V19 responsive desktop/mobile design and circular Parler logo
