@@ -612,7 +612,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
         if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       }
     } else if(mode==='team') {
-      const selected=getSelectedAgents().slice(0,5); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
+      const selected=getSelectedAgents().slice(0,8); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
       const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model},requestChatId);
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
@@ -642,7 +642,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
 async function runTeamPage() {
   const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décris la mission de l’équipe.');
   if(!user){showView('settings');return toast('Connecte-toi pour lancer les moteurs.');}
-  const selected=getSelectedAgents().slice(0,5); if(!selected.length)return toast('Activez au moins un spécialiste.');
+  const selected=getSelectedAgents().slice(0,8); if(!selected.length)return toast('Activez au moins un spécialiste.');
   const mode=$('teamMode').value, started=Date.now(); $('runTeam').disabled=true; $('teamResults').innerHTML='<div class="empty-state">Elunea distribue les missions aux fournisseurs gratuits…</div>';
   try {
     let result;
