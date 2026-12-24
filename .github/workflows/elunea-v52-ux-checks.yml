@@ -1,0 +1,61 @@
+name: Elunea V52 conversation UX checks
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  conversation-ux:
+    name: Conversation and provider UX regressions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check elunea-v14.js
+          node --check elunea-v41-puter-provider.js
+      - name: Check V52 UX contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          core = Path("elunea-v14.js").read_text()
+          puter = Path("elunea-v41-puter-provider.js").read_text()
+          wizard = Path("elunea-v40-ai-install-wizard.js").read_text()
+          sw = Path("sw.js").read_text()
+          css = Path("elunea-v52-ux.css").read_text()
+
+          assert 'content="v52-conversation-ux"' in html
+          assert '<section class="screen active" id="screen-chat">' in html
+          assert '<section class="screen quick-screen" id="screen-parler">' in html
+          assert 'data-view="chat"><span>✧</span> Chat avec historique' in html
+          assert 'data-view="parler"><span>◉</span> Vocal temporaire' in html
+          assert html.index('data-view="chat"') < html.index('id="newChatBtn"') < html.index('data-view="parler"'), "History-backed chat must appear before new-chat action and temporary voice."
+          assert 'id="chatAccountNotice"' in html and 'Connecter mon compte' in html
+          assert 'id="chatProviderAvailability"' in html
+          assert 'id="artifactPreviewEmpty"' in html and 'id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts" hidden' in html
+          assert 'function syncChatProviderOptions()' in core
+          assert 'if(previous!==nextUser?.id){providersState={};providerUsage={};quotaTracking=false;providerTests={};}' in core
+          assert 'if(previous!==user?.id)renderProviders();' in core
+          assert 'option.hidden=!ready' in core and 'option.disabled=!ready' in core
+          assert "providerFilter = 'configured'" in core
+          assert "function previewArtifact()" in core and 'frame.hidden=false' in core
+          assert "details.open = false" in wizard and "Guide d’installation avancé (facultatif)" in wizard
+          assert 'elunea:puter-models-updated' in puter and 'elunea:puter-models-updated' in core
+          assert "const CACHE='elunea-v52-conversation-ux'" in sw and "'./elunea-v52-ux.css'" in sw
+          assert '.chat-account-notice' in css and '.preview-empty' in css
+          assert 'Vérification du compte…' not in html
+          print("V52 conversation-first navigation, temporary voice label, provider visibility, collapsed setup guide and Studio empty preview verified.")
+          PY

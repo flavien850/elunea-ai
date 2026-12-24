@@ -585,7 +585,7 @@
     }
     originalShowView(name);
     if (name === 'parler') {
-      document.getElementById('pageTitle').textContent = 'Parler avec Elunea';
+      document.getElementById('pageTitle').textContent = 'Vocal temporaire';
       renderQuickHistory();
       const input = document.getElementById('quickInput');
       if (input) setTimeout(() => input.focus({ preventScroll: true }), 40);

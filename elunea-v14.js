@@ -71,7 +71,7 @@ const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringif
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
 let supa = null, user = null, session = null, providersState = {pollinations:true}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
-let providerTests = {}, providerFilter = 'all', providerSearch = '';
+let providerTests = {}, providerFilter = 'configured', providerSearch = '';
 let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
 function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
   const normalized = (Array.isArray(source) ? source : []).filter(agent => agent && typeof agent === 'object').map((agent,index)=>({
@@ -173,7 +173,7 @@ function showView(name) {
       if (toggle) toggle.setAttribute('aria-expanded','true');
     }
   });
-  const labels = {parler:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
+  const labels = {parler:'Vocal temporaire',chat:'Chat avec historique',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
   $('pageTitle').textContent = labels[name] || 'Elunea';
   document.body.classList.remove('sidebar-open');
   if (name==='library') loadLibrary();
@@ -317,7 +317,14 @@ async function initSupabase() {
   session = data?.session || null; user = session?.user || null; switchStorageScope(user); updateAccount();
   if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); }
   supa.auth.onAuthStateChange((_event,next) => {
-    session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
+    session=next;
+    const previous=user?.id;
+    const nextUser=next?.user || null;
+    if(previous!==nextUser?.id){providersState={};providerUsage={};quotaTracking=false;providerTests={};}
+    user=nextUser;
+    const scopeChanged=switchStorageScope(user);
+    updateAccount();
+    if(previous!==user?.id)renderProviders();
     if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
     if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
@@ -325,7 +332,10 @@ async function initSupabase() {
 function updateAccount() {
   const logged = !!user;
   $('userLabel').textContent = logged ? (user.email || 'Compte Elunea') : 'Mode local';
-  $('userSub').textContent = logged ? 'Synchronisation active' : 'IA à connecter · stockage local';
+  $('userSub').textContent = logged ? 'Compte connecté · synchronisation' : 'Compte requis pour les IA · fichiers locaux';
+  const chatAccountNotice=$('chatAccountNotice');
+  if(chatAccountNotice)chatAccountNotice.hidden=logged;
+  syncChatProviderOptions();
   $('userAvatar').textContent = logged ? (user.email?.[0] || 'E').toUpperCase() : 'E';
   $('authDot').classList.toggle('ok',logged);
   $('signOut').classList.toggle('hidden',!logged);
@@ -389,7 +399,7 @@ async function gateway(payload) {
 }
 window.eluneaV44Gateway = gateway;
 async function refreshProviders() {
-  if (!user) { renderProviders(); return; }
+  if (!user) { syncChatProviderOptions(); renderProviders(); return; }
   try {
     const data = await gateway({action:'providers'});
     providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true,pollinations:true,aihorde_image:data.providers?.aihorde===true};
@@ -402,10 +412,37 @@ async function refreshProviders() {
     }
     renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
     window.eluneaV44ModelCatalog?.refresh?.();
+    syncChatProviderOptions();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
   } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
 }
 function providerStatus(provider) { return providersState[provider]===true; }
+function syncChatProviderOptions() {
+  const select=$('v14ProviderPreference');
+  if(!select)return;
+  let active=0;
+  for(const option of select.options){
+    if(option.value==='auto'){option.disabled=false;option.hidden=false;continue;}
+    let ready=false;
+    if(option.value==='puter'){
+      try{ready=!!(window.eluneaV41Puter?.isSignedIn?.() && window.eluneaV41Puter?.selectedModel?.());}catch(_){ready=false;}
+    }else ready=!!user&&providerStatus(option.value);
+    option.disabled=!ready;
+    option.hidden=!ready;
+    if(ready)active++;
+  }
+  const selected=select.selectedOptions?.[0];
+  if(selected&&(selected.disabled||selected.hidden))select.value='auto';
+  const hint=$('chatProviderAvailability');
+  if(hint){
+    hint.textContent=!user
+      ? 'Connecte-toi au compte Elunea. Puter demande aussi son propre compte et un modèle explicitement gratuit.'
+      : active
+        ? `${active} moteur(s) configuré(s) confirmé(s). Les autres restent dans le Centre des IA.`
+        : 'Aucun moteur texte actif n’a été confirmé. Vérifie le Centre des IA puis actualise les statuts.';
+  }
+}
+window.addEventListener('elunea:puter-models-updated',syncChatProviderOptions);
 function renderHomeProviders() {
   const root=$('homeProviderList'); if(!root)return;
   const main=['openrouter','groq','aihorde'];
@@ -436,7 +473,12 @@ function renderProviders() {
     if(['text','multimodal','voice','community'].includes(providerFilter)&&category!==providerFilter)return false;
     return true;
   });
-  if(!visible.length){root.innerHTML='<div class="empty-state">Aucun fournisseur ne correspond à ce filtre. Essaie une autre catégorie ou efface la recherche.</div>';return;}
+  if(!visible.length){
+    const message=providerFilter==='configured'&&!providerSearch
+      ? 'Aucun moteur actif n’a été confirmé. Choisis le filtre « À connecter » pour découvrir les connecteurs disponibles.'
+      : 'Aucun fournisseur ne correspond à ce filtre. Essaie une autre catégorie ou efface la recherche.';
+    root.innerHTML=`<div class="empty-state">${escapeHTML(message)}</div>`;return;
+  }
   root.innerHTML=visible.map(item=>{
     const connected=providersState[item.id]===true;
     const state=connected?'active':(item.status==='experimental'?'experimental':item.status==='off'?'off':'pending');
@@ -718,6 +760,8 @@ function currentArtifact() {
 }
 function previewArtifact() {
   const artifact=currentArtifact(), frame=$('artifactPreview');
+  frame.hidden=false;
+  const emptyPreview=$('artifactPreviewEmpty');if(emptyPreview)emptyPreview.hidden=true;
   if(artifact.ext==='html') frame.srcdoc=artifact.content;
   else if(artifact.ext==='svg') frame.srcdoc=artifact.content;
   else frame.srcdoc=`<!doctype html><meta charset="utf-8"><style>body{font:14px/1.6 system-ui;padding:20px;color:#182033;white-space:pre-wrap}pre{white-space:pre-wrap}</style><pre>${escapeHTML(artifact.content)}</pre>`;
@@ -728,7 +772,7 @@ async function saveCurrentArtifact() {
   setStatus('studioStatus','Fichier sauvegardé ou enregistré en local.');
 }
 function addCurrentToZip() {
-  const file=currentArtifact(); if(!file.content.trim())return toast('Ajoutez du contenu avant de l’ajouter au ZIP.');
+  const file=currentArtifact(); if(!file.content.trim())return toast('Ajoute du contenu avant de l’ajouter au ZIP.');
   zipQueue.push({name:file.filename,content:file.content}); write(STORE.zip,zipQueue); renderZipQueue(); toast(`${file.filename} ajouté au paquet.`);
 }
 function renderZipQueue() { $('zipQueue').textContent=zipQueue.length?zipQueue.map(file=>file.name).join(' · '):'Aucun fichier ajouté au paquet.'; }
