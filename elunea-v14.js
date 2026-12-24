@@ -155,7 +155,7 @@ function showView(name) {
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
-  const groupByView = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
+  const groupByView = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'};
   const activeGroup = groupByView[name];
   document.querySelectorAll('[data-nav-group]').forEach(group => {
     const current = group.dataset.navGroup === activeGroup;
@@ -213,11 +213,11 @@ function renderMessages() {
   const chat = currentChat();
   $('chatTitle').textContent = chat.title || 'Nouvelle conversation';
   if (!chat.messages?.length) {
-    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Posez une question, importez un fichier texte ou demandez à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
+    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Pose une question, importe un fichier texte ou demande à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
     return;
   }
   root.innerHTML = chat.messages.map(message => {
-    if (message.role==='user') return `<article class="message user"><div class="message-head">Vous <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}</article>`;
+    if (message.role==='user') return `<article class="message user"><div class="message-head">Toi <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}</article>`;
     const title = message.agentName || message.providerLabel || 'Elunea';
     const route = [message.provider,message.model].filter(Boolean).join(' · ');
     return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div></article>`;
@@ -270,7 +270,7 @@ async function loadCloudWorkspace() {
 }
 async function saveWorkspace() {
   saveLocal();
-  if (!supa || !user) { setStatus('workspaceStatus','Enregistré sur cet appareil. Connectez-vous pour synchroniser.'); return false; }
+  if (!supa || !user) { setStatus('workspaceStatus','Enregistré sur cet appareil. Connecte-toi pour synchroniser.'); return false; }
   const {error} = await supa.from('user_workspaces').upsert({user_id:user.id,roles,projects,settings,team_settings:teamSettings,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if (error) { setStatus('workspaceStatus',error.message,true); return false; }
   setStatus('workspaceStatus','Préférences synchronisées.');
@@ -316,32 +316,32 @@ async function initSupabase() {
 function updateAccount() {
   const logged = !!user;
   $('userLabel').textContent = logged ? (user.email || 'Compte Elunea') : 'Mode local';
-  $('userSub').textContent = logged ? 'Synchronisation active' : 'Connexion non établie';
+  $('userSub').textContent = logged ? 'Synchronisation active' : 'IA à connecter · stockage local';
   $('userAvatar').textContent = logged ? (user.email?.[0] || 'E').toUpperCase() : 'E';
   $('authDot').classList.toggle('ok',logged);
   $('signOut').classList.toggle('hidden',!logged);
-  setStatus('authStatus',logged ? `Connecté : ${user.email}` : 'Non connecté. Données locales uniquement.');
+  setStatus('authStatus',logged ? `Connecté : ${user.email}` : 'Mode local actif. Tes créations restent sur cet appareil ; connecte-toi pour utiliser les IA et synchroniser.');
 }
 async function authenticate(mode) {
   if (!supa) return setStatus('authStatus','Supabase n’est pas chargé.',true);
   const email=$('authEmail').value.trim(), password=$('authPassword').value;
-  if (!email || password.length<6) return setStatus('authStatus','Saisissez un e-mail et un mot de passe de 6 caractères minimum.',true);
+  if (!email || password.length<6) return setStatus('authStatus','Saisis un e-mail et un mot de passe de 6 caractères minimum.',true);
   setStatus('authStatus',mode==='signup'?'Création du compte…':'Connexion…');
   try {
     const result = mode==='signup' ? await supa.auth.signUp({email,password}) : await supa.auth.signInWithPassword({email,password});
     if (result.error) return setStatus('authStatus',result.error.message,true);
     $('authPassword').value='';
     session=result.data.session || null; user=session?.user || null; switchStorageScope(user); updateAccount();
-    if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirmez votre adresse e-mail puis connectez-vous.');
+    if (mode==='signup' && !session) return setStatus('authStatus','Compte créé. Confirme ton adresse e-mail puis connecte-toi.');
     if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); toast('Connexion Elunea réussie.'); }
   } catch(error) {
     setStatus('authStatus',`Connexion impossible : ${error?.message || 'erreur réseau inconnue'}`,true);
   }
 }
 async function gateway(payload) {
-  if (!supa || !user) throw new Error('Connectez-vous à votre compte Elunea pour utiliser les moteurs IA.');
+  if (!supa || !user) throw new Error('Connecte-toi à ton compte Elunea pour utiliser les moteurs IA.');
   const {data:{session:currentSession},error} = await supa.auth.getSession();
-  if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnectez-vous.');
+  if (error || !currentSession?.access_token) throw new Error('Session Supabase absente ou expirée. Reconnecte-toi.');
   const requestedPreference = payload.providerPreference || document.getElementById('v14ProviderPreference')?.value || 'auto';
   const candidateChatModel = payload.action === 'chat' ? window.eluneaV44ModelCatalog?.getSelectedChat?.() : null;
   const dynamicChatModel = candidateChatModel && requestedPreference === candidateChatModel.provider ? candidateChatModel : null;
@@ -371,8 +371,8 @@ async function gateway(payload) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Format de réponse inattendu de la passerelle.');
     return data;
   } catch (error) {
-    if (error?.name === 'AbortError') throw new Error('La requête a dépassé le délai maximal de 155 secondes. Vérifiez la tâche avant de la relancer.');
-    if (error instanceof TypeError) throw new Error('Impossible de joindre la passerelle Elunea. Vérifiez votre connexion puis réessayez.');
+    if (error?.name === 'AbortError') throw new Error('La requête a dépassé le délai maximal de 155 secondes. Vérifie la tâche avant de la relancer.');
+    if (error instanceof TypeError) throw new Error('Impossible de joindre la passerelle Elunea. Vérifie ta connexion puis réessaie.');
     throw error;
   } finally {
     clearTimeout(timeoutId);
@@ -414,7 +414,7 @@ function renderProviders() {
   const notIntegrated=catalog.filter(item=>item.integrated===false).length;
   const summary=$('providerSummary');
   if(summary)summary.innerHTML=`<span><b>${configured}</b> configuré(s)</span><span><b>${pending}</b> à connecter</span><span><b>${notIntegrated}</b> à intégrer</span><span><b>${tested}</b> testé(s) OK</span>`;
-  if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connectez-vous pour vérifier le compteur global.');
+  if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connecte-toi pour vérifier le compteur global.');
   const visible=catalog.filter(item=>{
     const connected=providersState[item.id]===true;
     const category=item.category||'text';
@@ -482,8 +482,8 @@ function addMessage(role, content, meta={}) { const chat=currentChat(); chat.mes
 async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
-  if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Votre message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartissez-le en plusieurs messages.`);input.focus();return;}
-  if(!user){showView('settings');toast('Connectez-vous avant d’utiliser les IA.');return;}
+  if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Ton message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartissez-le en plusieurs messages.`);input.focus();return;}
+  if(!user){showView('settings');toast('Connecte-toi avant d’utiliser les IA.');return;}
   const requestedMode=$('chatMode').value;
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
@@ -569,13 +569,13 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
     saveCurrentChatToCloud().catch(error=>{
       console.warn('Chat sync:',error);
       setStatus('chatStatus',`Réponse conservée sur cet appareil, mais synchronisation cloud impossible : ${error.message}`,true);
-      toast('Synchronisation de la conversation impossible. Vos données locales sont conservées.');
+      toast('Synchronisation de la conversation impossible. Tes données locales sont conservées.');
     });
   }
 }
 async function runTeamPage() {
-  const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décrivez la mission de l’équipe.');
-  if(!user){showView('settings');return toast('Connectez-vous pour lancer les moteurs.');}
+  const prompt=$('teamPrompt').value.trim(); if(!prompt)return toast('Décris la mission de l’équipe.');
+  if(!user){showView('settings');return toast('Connecte-toi pour lancer les moteurs.');}
   const selected=getSelectedAgents().slice(0,5); if(!selected.length)return toast('Activez au moins un spécialiste.');
   const mode=$('teamMode').value, started=Date.now(); $('runTeam').disabled=true; $('teamResults').innerHTML='<div class="empty-state">Elunea distribue les missions aux fournisseurs gratuits…</div>';
   try {
@@ -616,7 +616,7 @@ async function saveCreation({title,kind,blob,content,fileName,mimeType,previewTe
     } catch(error) { toast(`Archivage cloud impossible : ${error.message}`); return null; }
   }
   if(blob) {
-    if(blob.size>2500000) { toast('Fichier trop volumineux pour le stockage local ; connectez-vous pour l’archiver.'); return null; }
+    if(blob.size>2500000) { toast('Fichier trop volumineux pour le stockage local ; connecte-toi pour l’archiver.'); return null; }
     localItem.content=await blobToDataURL(blob);
   }
   const items=read(STORE.creations,[]); items.unshift(localItem); write(STORE.creations,items); updateMetrics(); toast('Création enregistrée sur cet appareil.'); return id;
@@ -654,7 +654,7 @@ async function loadLibrary() {
 }
 function renderProjects() {
   const root=$('projectGrid'); if(!root)return;
-  if(!projects.length){root.innerHTML='<div class="empty-state">Aucun projet. Créez votre premier espace de travail.</div>';return;}
+  if(!projects.length){root.innerHTML='<div class="empty-state">Aucun projet. Crée ton premier espace de travail.</div>';return;}
   root.innerHTML=projects.map((project,index)=>`<article class="panel"><span class="eyebrow">PROJET ${String(index+1).padStart(2,'0')}</span><h3>${escapeHTML(project.name||'Projet sans titre')}</h3><p>${escapeHTML(project.description||'Espace de travail Elunea.')}</p><div class="button-row"><button class="btn secondary" data-project-rename="${escapeHTML(project.id)}">Renommer</button><button class="btn danger" data-project-delete="${escapeHTML(project.id)}">Supprimer</button></div></article>`).join('');
 }
 function renderTasks() {
@@ -708,7 +708,7 @@ function addCurrentToZip() {
 function renderZipQueue() { $('zipQueue').textContent=zipQueue.length?zipQueue.map(file=>file.name).join(' · '):'Aucun fichier ajouté au paquet.'; }
 async function downloadProjectZip() {
   if(!zipQueue.length)return toast('Ajoutez au moins un fichier au paquet.');
-  if(!window.JSZip)return toast('Le module ZIP n’a pas chargé. Vérifiez la connexion Internet puis rechargez la page.');
+  if(!window.JSZip)return toast('Le module ZIP n’a pas chargé. Vérifie ta connexion Internet puis recharge la page.');
   const zip=new JSZip(); zipQueue.forEach(file=>zip.file(file.name,file.content));
   const blob=await zip.generateAsync({type:'blob'}); downloadData(`${safeFilename($('zipFileName').value||'elunea-projet')}.zip`,blob);
   addTask('Archive de projet créée',`${zipQueue.length} fichier(s)`,'Réussie');
@@ -735,7 +735,7 @@ function loadModelFile(file) {
   showStudioTab('three');
 }
 function renderConversationExport() {
-  const chat=currentChat(); const body=[`# ${chat.title||'Conversation Elunea'}`,'',...(chat.messages||[]).map(message=>`## ${message.role==='user'?'Vous':message.agentName||message.providerLabel||'Elunea'}\n\n${message.content||''}`)].join('\n\n');
+  const chat=currentChat(); const body=[`# ${chat.title||'Conversation Elunea'}`,'',...(chat.messages||[]).map(message=>`## ${message.role==='user'?'Toi':message.agentName||message.providerLabel||'Elunea'}\n\n${message.content||''}`)].join('\n\n');
   downloadData(`${safeFilename(chat.title||'conversation')}.md`,body,'text/markdown;charset=utf-8');
 }
 function exportBackup() {
@@ -782,7 +782,7 @@ function bindEvents() {
   const syncPingRounds=value=>{const normalized=String(Math.max(2,Math.min(5,Number(value)||4)));localStorage.setItem(PING_ROUNDS_KEY,normalized);$('chatPingRounds').value=normalized;$('pingRounds').value=normalized;};
   $('chatPingRounds').onchange=()=>syncPingRounds($('chatPingRounds').value);
   $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
-  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisissez le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Une réponse structurée est demandée au moteur disponible.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
+  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Une réponse structurée est demandée au moteur disponible.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
@@ -817,7 +817,7 @@ function bindEvents() {
   $('addToZip').onclick=addCurrentToZip;$('downloadZip').onclick=downloadProjectZip;
   $('mediaUpload').onchange=async event=>{await handleMediaUpload([...event.target.files]);event.target.value='';};$('modelUpload').onchange=event=>{const file=event.target.files[0];if(file)loadModelFile(file);event.target.value='';};
   $('refreshLibrary').onclick=loadLibrary;$('librarySearch').oninput=loadLibrary;
-  $('createProject').onclick=()=>{const name=$('newProjectName').value.trim();if(!name)return toast('Saisissez un nom de projet.');projects.unshift({id:uid(),name,description:'Espace de travail Elunea',createdAt:new Date().toISOString()});$('newProjectName').value='';saveLocal();renderProjects();saveWorkspace();};
+  $('createProject').onclick=()=>{const name=$('newProjectName').value.trim();if(!name)return toast('Saisis un nom de projet.');projects.unshift({id:uid(),name,description:'Espace de travail Elunea',createdAt:new Date().toISOString()});$('newProjectName').value='';saveLocal();renderProjects();saveWorkspace();};
   $('projectGrid').addEventListener('click',event=>{const rename=event.target.closest('[data-project-rename]');const remove=event.target.closest('[data-project-delete]');if(rename){const item=projects.find(project=>project.id===rename.dataset.projectRename);const name=prompt('Nouveau nom du projet :',item?.name||'');if(name?.trim()){item.name=name.trim();saveLocal();renderProjects();saveWorkspace();}}if(remove){const item=projects.find(project=>project.id===remove.dataset.projectDelete);if(item&&confirm(`Supprimer le projet « ${item.name} » ?`)){projects=projects.filter(project=>project.id!==item.id);saveLocal();renderProjects();saveWorkspace();}}});
   $('refreshProviders').onclick=refreshProviders;
   $('providerGrid').addEventListener('click',event=>{const button=event.target.closest('[data-test-provider]');if(button)testProvider(button.dataset.testProvider);});

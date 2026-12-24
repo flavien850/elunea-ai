@@ -1,4 +1,13 @@
-# Elunea V43 — IA gratuites multi-usages et démarrage accéléré
+# Elunea V46 — assistant multi-IA et atelier Arduino
+
+
+## Démarrer simplement
+
+Le guide utilisateur destiné aux nouveaux visiteurs est disponible sur [aide.html](https://flavien850.github.io/elunea-ai/aide.html). Il explique ce qui fonctionne localement, ce qui demande une session Elunea et les prérequis de l’atelier Arduino.
+
+La navigation V46 regroupe les rubriques en quatre zones : Démarrer, Créer & organiser, Arduino et Plus. Les libellés de l’interface utilisent désormais le tutoiement.
+
+**État : bêta.** Les fonctions IA de la passerelle nécessitent actuellement une session connectée. Le mode invité sans formulaire n’est pas encore activé : il dépend d’un réglage Auth Supabase, d’une protection anti-abus et du durcissement de fonctions SQL historiques. Les mentions légales complètes nécessitent les coordonnées réelles de l’éditeur ; voir [la liste à compléter](docs/MENTIONS_LEGALES_A_COMPLETER.md).
 
 ## V43 — images, transcription et voix locales
 
