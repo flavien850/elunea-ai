@@ -488,6 +488,7 @@ async function sendChat() {
   if(!user){showView('settings');toast('Connecte-toi avant d’utiliser les IA.');return;}
   const activeChat=currentChat();
   const requestChatId=activeChat.id;
+  const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
@@ -571,7 +572,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
   } finally {
     isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();
-    if(Array.isArray(window.__eluneaV22PendingMedia))window.__eluneaV22PendingMedia=[];
+    if(Array.isArray(window.__eluneaV22PendingMedia)&&requestPendingMedia.length)window.__eluneaV22PendingMedia=window.__eluneaV22PendingMedia.filter(item=>!requestPendingMedia.includes(item));
     saveCurrentChatToCloud(requestChatId).catch(error=>{
       console.warn('Chat sync:',error);
       setStatus('chatStatus',`Réponse conservée sur cet appareil, mais synchronisation cloud impossible : ${error.message}`,true);
