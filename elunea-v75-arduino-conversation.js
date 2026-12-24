@@ -112,9 +112,9 @@
       '<div class="v75-actions"><button class="btn secondary" type="button" id="v75DownloadCode">Télécharger le fichier .ino</button><button class="btn secondary" type="button" id="v75CopyCode">Copier le code</button></div>',
       '<div id="v75UploadActions" class="v75-actions" hidden><button class="btn secondary" type="button" id="v75CompileCode">Vérifier la compilation</button><button class="btn primary" type="button" id="v75UploadCode" disabled>Téléverser sur ma carte</button></div>',
       '<p id="v75UploadStatus" class="v75-status" role="status"></p></section>',
-      '<section class="v75-camera-panel"><h4>Observer le résultat avec la caméra</h4><p>La caméra reste éteinte tant que tu ne l’actives pas. Tu peux demander une analyse ponctuelle ou autoriser une capture envoyée aux IA toutes les 20 secondes. Ce n’est pas un flux vidéo continu.</p>',
+      '<section class="v75-camera-panel"><h4>Observer le résultat avec la caméra</h4><p>La caméra reste éteinte tant que tu ne l’actives pas. Tu peux demander une analyse ponctuelle ou autoriser une capture envoyée aux IA toutes les 10 secondes. Ce n’est pas un flux vidéo continu.</p>',
       '<div class="v75-actions"><button class="btn secondary" type="button" id="v75CameraStart">Autoriser et activer la caméra</button><button class="btn secondary" type="button" id="v75CameraAnalyze" disabled>Analyser une image maintenant</button><button class="btn secondary" type="button" id="v75CameraStop" disabled>Arrêter la caméra</button></div>',
-      '<label class="v75-camera-consent"><input type="checkbox" id="v75CameraContinuous" disabled><span>J’autorise l’envoi automatique d’une image aux IA configurées toutes les 20 secondes pour suivre le résultat.</span></label>',
+      '<label class="v75-camera-consent"><input type="checkbox" id="v75CameraContinuous" disabled><span>J’autorise l’envoi automatique d’une image aux IA configurées toutes les 10 secondes pour suivre le résultat.</span></label>',
       '<video id="v75CameraPreview" autoplay playsinline muted hidden></video><p id="v75CameraStatus" class="v75-status" role="status" aria-live="polite">Caméra inactive. Aucune image n’est envoyée.</p><pre id="v75CameraResult" class="v75-code" hidden></pre></section>'
     ].join('');
     panel.insertAdjacentElement('afterend',ui);
@@ -456,12 +456,12 @@
       $('v75CameraStatus').textContent='Active d’abord la caméra, puis autorise le suivi périodique.';
       return;
     }
-    $('v75CameraStatus').textContent='Suivi autorisé : une image sera envoyée aux IA toutes les 20 secondes. Tu peux arrêter à tout moment.';
+    $('v75CameraStatus').textContent='Suivi autorisé : une image sera envoyée aux IA toutes les 10 secondes. Tu peux arrêter à tout moment.';
     analyzeCamera().catch(error=>{if($('v75CameraStatus'))$('v75CameraStatus').textContent='Analyse : '+error.message;});
     state.cameraTimer=window.setInterval(()=>{
       if(!state.cameraStream||!$('v75CameraContinuous')?.checked)return;
       if(!state.cameraBusy)analyzeCamera().catch(error=>{if($('v75CameraStatus'))$('v75CameraStatus').textContent='Analyse : '+error.message;});
-    },20000);
+    },10000);
   }
 
   function downloadCode() {
@@ -523,7 +523,7 @@
     parsePayload:parsePayload,
     extractSketch:extractSketch,
     validateSketch:validateSketch,
-    limits:Object.freeze({turns:MAX_TURNS,contextCharacters:MAX_CONTEXT,visionIntervalMs:20000})
+    limits:Object.freeze({turns:MAX_TURNS,contextCharacters:MAX_CONTEXT,visionIntervalMs:10000})
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
