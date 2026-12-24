@@ -63,11 +63,16 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
 };
 function config(){
  const e=Deno.env,c:Record<string,any>={};
- // The only server API routes permitted in strict free mode:
- // OpenRouter's zero-priced free router and the volunteer-run AI Horde.
+ // Only routes confirmed to have a zero-price/free-tier path are enabled.
  const or=e.get("OPENROUTER_API_KEY");
  if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
  c.aihorde={key:"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
+ // Gemini is deliberately limited to the dedicated transcription path.
+ // It is enabled only after all three project-specific Free Tier confirmations.
+ const gemini=e.get("GEMINI_API_KEY");
+ if(gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"){
+  c.gemini={key:gemini,multimodal:true,model:"gemini-transcribe-1"};
+ }
  return c;
 }
 async function auth(req:Request){
@@ -106,7 +111,7 @@ const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);
 function selectedCandidates(c:Record<string,any>,task:string,body:any){
  const preference=String(body.providerPreference||"auto");
  const visionOnly=(ids:string[])=>task==="vision"
-  ?ids.filter(id=>id==="aihorde"||id==="nvidia"||(id==="gemini"&&!!c.gemini?.multimodal))
+  ?ids.filter(id=>id==="aihorde"||(id==="openrouter"&&!!c.openrouter)||(id==="nvidia"&&!!c.nvidia)||(id==="gemini"&&!!c.gemini?.multimodal))
   :ids;
  if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
   return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
@@ -130,7 +135,7 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   const pricing=candidate?.pricing||{},architecture=candidate?.architecture||{},parameters=Array.isArray(candidate?.supported_parameters)?candidate.supported_parameters.map(String):[];
   const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
   const tokenParameter=parameters.includes("max_tokens")?"max_tokens":parameters.includes("max_completion_tokens")?"max_completion_tokens":"";
-  if(!candidate||Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0)||!input.includes("text")||!output.includes("text")||!tokenParameter||!parameters.includes("temperature"))throw new Error("Ce modèle n'est plus confirmé gratuit ou compatible avec le chat. Actualise le catalogue.");
+  if(!candidate||Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0)||!input.includes("text")||(hasImage(messages)&&!input.includes("image"))||!output.includes("text")||!tokenParameter||!parameters.includes("temperature"))throw new Error("Ce modèle n'est plus confirmé gratuit ou compatible avec le contenu du chat. Actualise le catalogue.");
   body={model:requestedModel,messages:msgs,temperature:.6,[tokenParameter]:1800};
  }else if(requestedModel&&id!=="aihorde"){
   throw new Error("La sélection de modèle dynamique n'est autorisée que sur les routes gratuites OpenRouter et AI Horde.");
@@ -204,8 +209,8 @@ async function chat(userId:string,body:any){
  for(const id of ids){try{return await call(id,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
-async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
- const targets:any[]=[];
+async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string){
+ const targets:any[]=[],needsImage=task==="vision";
  if(ids.includes("openrouter")&&c.openrouter){
   try{
    const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
@@ -214,7 +219,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
    const valid=rows.filter((model:any)=>{
     const id=String(model?.id||""),pricing=model?.pricing||{},architecture=model?.architecture||{},params=Array.isArray(model?.supported_parameters)?model.supported_parameters.map(String):[];
     const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
-    return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
+    return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&(!needsImage||input.includes("image"))&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
    }).sort((a:any,b:any)=>Number(b?.context_length||0)-Number(a?.context_length||0));
    const seenOwners=new Set<string>();
    for(const model of valid){
@@ -226,16 +231,20 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
- if(ids.includes("aihorde")&&c.aihorde){
+ if(ids.includes("aihorde")&&c.aihorde&&targets.length<5){
   try{
    const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(12000)});
    if(!response.ok)throw new Error("AI Horde HTTP "+response.status);
    const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
    const valid=rows.filter((model:any)=>{
-    const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[],output=Array.isArray(model?.architecture?.output_modalities)?model.architecture.output_modalities:[];
-    return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!output.length||output.includes("text"));
-   }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0)).slice(0,5);
-   valid.slice(0,1).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
+    const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
+    return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
+   }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
+   // AI Horde's per-user free quota is five requests/day; reserve one for the final synthesis.
+   const hordeLimit=targets.length?1:4;
+   valid.slice(0,Math.min(hordeLimit,5-targets.length)).forEach((model:any)=>targets.push({
+    provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
+   }));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
  }
  return targets.slice(0,5);
@@ -243,8 +252,8 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
- const targets=await liveAnalysisTargets(c,ids);
- const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande en français. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
+ const targets=await liveAnalysisTargets(c,ids,task);
+ const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande et les pièces jointes réellement transmises en français. Pour une image, décris uniquement ce que les images permettent d'observer ; pour du code ou des documents, appuie-toi sur leur contenu extrait. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
  const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision;
  const outputs=targets.length
   ? await Promise.all(targets.map(async target=>{try{return {...await call(target.provider,userId,messages,analysisSystem,"analysis",target.id),modelLabel:target.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,error:(e as Error).message,text:""};}}))
@@ -729,7 +738,7 @@ async function testProvider(userId:string,body:any){
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
-const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","gemini_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
+const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
