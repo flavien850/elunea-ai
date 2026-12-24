@@ -204,11 +204,9 @@
     const nav = $('v71SimpleNav'),mobile = $('v71MobileNav');
     if (nav) nav.hidden = !simple;
     if (mobile) mobile.hidden = !simple;
-    if (!simple) {
-      document.querySelectorAll('.v71-guide[data-v71-simple-only]').forEach(node => node.hidden = true);
-    } else {
-      document.querySelectorAll('.v71-guide[data-v71-simple-only]').forEach(node => node.hidden = false);
-    }
+    document.querySelectorAll('.v71-guide[data-v71-simple-only]:not(.v71-account-hint)').forEach(node => { node.hidden = !simple; });
+    const accountHint = $('v71AccountHint');
+    if (accountHint) accountHint.hidden = !simple || !!$('authDot')?.classList.contains('ok');
     const active = document.querySelector('.screen.active')?.id || '';
     setNavActive(active.replace(/^screen-/,''));
   }
@@ -261,7 +259,7 @@
     hint.append(button);
     panel.append(hint);
     const dot = $('authDot');
-    const update = () => { hint.hidden = !!dot?.classList.contains('ok'); };
+    const update = () => { hint.hidden = !simpleMode() || !!dot?.classList.contains('ok'); };
     update();
     if (dot && typeof MutationObserver !== 'undefined') {
       const observer = new MutationObserver(update);
