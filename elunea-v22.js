@@ -200,7 +200,7 @@
           if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
           else content+=' [Image conservée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
         }else if(mime.startsWith('audio/')){
-          content='FICHIER AUDIO '+file.name+' : à transcrire dans Studio multimédia → Transcription audio. Le chat ne transmet pas directement l’audio afin d’éviter un routage vers un modèle potentiellement facturé.';
+          content='FICHIER AUDIO '+file.name+' : les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio pour obtenir une transcription avant de l’envoyer au chat.';
         }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
           window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
           content='FICHIER VIDÉO '+file.name+' : transmis à Gemini multimodal pour analyse.';
