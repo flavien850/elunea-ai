@@ -61,7 +61,6 @@
       '.v36-arduino-actions button{flex:1;min-width:190px;white-space:normal}',
       '.v36-ai-note{margin:10px 0;padding:12px;border:1px solid var(--line,#30394d);border-radius:12px;line-height:1.5}',
       '#v36PlanDownloadLink{margin:8px 8px 8px 0}',
-      'html.elunea-simple-mode #nav-group-create [data-view="team"],html.elunea-simple-mode #nav-group-create [data-view="studio"],html.elunea-simple-mode #nav-group-create [data-view="library"],html.elunea-simple-mode #nav-group-create [data-view="projects"],html.elunea-simple-mode #nav-group-create [data-view="tasks"],html.elunea-simple-mode #nav-group-arduino [data-view="atelier"],html.elunea-simple-mode #nav-group-more [data-view="providers"],html.elunea-simple-mode #nav-group-more [data-view="settings"]{display:none!important}',
       'html.elunea-simple-mode #screen-devices .device-grid>.device-panel:not(:first-child),html.elunea-simple-mode #screen-devices>.device-panel:not(#v27ArduinoDesigner),html.elunea-simple-mode #screen-devices .v27-multi-ai-option,html.elunea-simple-mode #screen-devices .v32-board-catalog-tools details{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v25BridgePanel{display:none!important}',
       'html.elunea-simple-mode #sectionToolbar,html.elunea-simple-mode #screen-chat .chat-advanced-disclosure{display:none!important}',
@@ -110,7 +109,7 @@
     panel.innerHTML =
       '<span class="eyebrow">BIENVENUE · PARCOURS DÉBUTANT</span>' +
       '<h2>Que souhaites-tu faire ?</h2>' +
-      '<p class="v35-start-lead">Commence par une action simple. Tu pourras activer le mode avancé à tout moment pour retrouver tous les menus, les modèles IA et les réglages techniques.</p>' +
+      '<p class="v35-start-lead">Tous les raccourcis restent accessibles dans le menu gauche. Le mode avancé affiche en plus les options techniques et les réglages détaillés.</p>' +
       '<div class="v35-start-grid">' +
         '<article class="v35-start-step"><span class="v35-step-number">01 · DISCUTER</span><b>Poser une question</b><p>Parle à Elunea comme à un assistant. Pas de configuration Arduino ni de réglage technique nécessaire.</p><button type="button" class="btn primary" data-v35-go="chat">Ouvrir le Chat</button></article>' +
         '<article class="v35-start-step"><span class="v35-step-number">02 · CRÉER</span><b>Imaginer un projet</b><p>Décris un montage, sélectionne une carte et demande à Elunea de préparer un schéma avec ses composants.</p><button type="button" class="btn secondary" data-v35-go="devices">Créer un montage</button></article>' +
