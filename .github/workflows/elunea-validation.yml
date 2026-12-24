@@ -110,29 +110,6 @@ jobs:
           if 'placeholder="Écrivez à Elunea…' in html:
               raise SystemExit("V47 tutoiement correction did not apply")
 
-      - name: Test V50 chat artifact previews and sandbox
-        run: |
-          node - <<'NODE'
-          global.window = {};
-          global.document = { readyState: "loading", addEventListener() {} };
-          require("./elunea-v50-chat-workspace.js");
-          const api = window.eluneaV50ChatWorkspace;
-          const fence = String.fromCharCode(96).repeat(3);
-          const source = ["Exemple", fence + "html", "<h1>Bonjour</h1>", fence, fence + "css", "h1{color:red}", fence, fence + "js", "alert(1)", fence].join("\n");
-          const blocks = api.extractArtifacts(source);
-          if (blocks.length !== 3 || blocks[0].ext !== "html" || !blocks[0].previewable)
-            throw new Error("V50 artifact extraction failed");
-          const preview = api.buildPreviewDocument(blocks[0], blocks);
-          if (!preview.includes("script-src 'none'") || !preview.includes("connect-src 'none'") || !preview.includes("h1{color:red}"))
-            throw new Error("V50 sandboxed HTML preview security/style integration failed");
-          const svgSource = fence + "svg\n<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"4\"/></svg>\n" + fence;
-          const svg = api.extractArtifacts(svgSource)[0];
-          if (!svg || api.buildPreviewDocument(svg).indexOf("<svg") < 0)
-            throw new Error("V50 SVG preview failed");
-          if (api.safeFilename("Site de démo.HTML", "html") !== "Site-de-demo.html")
-            throw new Error("V50 safe filename generation failed");
-          console.log("V50: artifact extraction, safe HTML/SVG preview, download filename OK");
-          NODE
 
           chat_workspace = Path("elunea-v50-chat-workspace.js").read_text(encoding="utf-8")
           for item in ("eluneaChatWorkspace", "buildPreviewDocument", "script-src 'none'", "connect-src 'none'", 'sandbox=""'):
@@ -328,6 +305,30 @@ jobs:
           if "freeOnly:autoDeepThinking || window.eluneaArduinoFreeOnly===true" not in chat:
               raise SystemExit("Arduino multi-AI free-only routing flag missing")
           PY
+
+      - name: Test V50 chat artifact previews and sandbox
+        run: |
+          node - <<'NODE'
+          global.window = {};
+          global.document = { readyState: "loading", addEventListener() {} };
+          require("./elunea-v50-chat-workspace.js");
+          const api = window.eluneaV50ChatWorkspace;
+          const fence = String.fromCharCode(96).repeat(3);
+          const source = ["Exemple", fence + "html", "<h1>Bonjour</h1>", fence, fence + "css", "h1{color:red}", fence, fence + "js", "alert(1)", fence].join("\n");
+          const blocks = api.extractArtifacts(source);
+          if (blocks.length !== 3 || blocks[0].ext !== "html" || !blocks[0].previewable)
+            throw new Error("V50 artifact extraction failed");
+          const preview = api.buildPreviewDocument(blocks[0], blocks);
+          if (!preview.includes("script-src 'none'") || !preview.includes("connect-src 'none'") || !preview.includes("h1{color:red}"))
+            throw new Error("V50 sandboxed HTML preview security/style integration failed");
+          const svgSource = fence + "svg\n<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"4\"/></svg>\n" + fence;
+          const svg = api.extractArtifacts(svgSource)[0];
+          if (!svg || api.buildPreviewDocument(svg).indexOf("<svg") < 0)
+            throw new Error("V50 SVG preview failed");
+          if (api.safeFilename("Site de démo.HTML", "html") !== "Site-de-demo.html")
+            throw new Error("V50 safe filename generation failed");
+          console.log("V50: artifact extraction, safe HTML/SVG preview, download filename OK");
+          NODE
 
   firmware-smoke-test:
     name: Compile universal firmware for Arduino Uno
