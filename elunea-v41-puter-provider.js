@@ -15,6 +15,7 @@
     catch (_) { return false; }
   }
   function statusText(value) { const status = $('v41PuterStatus'); if (status) status.textContent = value; }
+  function notifyProviderChange() { try { window.dispatchEvent(new Event('elunea:puter-models-updated')); } catch (_) {} }
   function detailText(value) { const node = $('v41PuterAccountDetails'); if (node) node.textContent = value; }
 
   function explicitZero(value) {
@@ -82,10 +83,12 @@
     if (!signedIn()) {
       freeModels = [];
       fillModelSelect();
+      notifyProviderChange();
       statusText('Connecte ton compte Puter pour lire le catalogue personnel des modèles.');
       return;
     }
     if (!window.puter?.ai?.listModels) {
+      notifyProviderChange();
       statusText('La liste de modèles Puter n’est pas disponible dans cette version du SDK.');
       return;
     }
@@ -100,6 +103,7 @@
         .sort((a,b) => b.context - a.context || a.name.localeCompare(b.name))
         .slice(0, MAX_MODELS);
       fillModelSelect();
+      notifyProviderChange();
       if (freeModels.length) {
         statusText(freeModels.length + ' modèle(s) texte vérifié(s) :free · prix entrée/sortie explicitement égaux à zéro. Le catalogue peut évoluer.');
       } else {
@@ -108,6 +112,7 @@
     } catch (error) {
       freeModels = [];
       fillModelSelect();
+      notifyProviderChange();
       statusText('Catalogue Puter indisponible : ' + String(error?.msg || error?.message || error?.error || 'erreur inconnue') + '. Aucun modèle payant ne sera choisi automatiquement.');
     } finally {
       if (button) { button.disabled = false; button.textContent = 'Actualiser les modèles gratuits'; }
@@ -196,6 +201,7 @@
       freeModels = [];
       activeModelId = '';
       fillModelSelect();
+      notifyProviderChange();
       detailText('Connecte-toi pour consulter ton allocation mensuelle Puter.');
       statusText('Compte Puter déconnecté de cet appareil.');
     } catch (error) {
