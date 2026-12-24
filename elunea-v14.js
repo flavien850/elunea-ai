@@ -155,7 +155,7 @@ function showView(name) {
   if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
-  const groupByView = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
+  const groupByView = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'};
   const activeGroup = groupByView[name];
   document.querySelectorAll('[data-nav-group]').forEach(group => {
     const current = group.dataset.navGroup === activeGroup;
