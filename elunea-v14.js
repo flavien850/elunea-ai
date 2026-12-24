@@ -8,9 +8,6 @@ const BUCKET = 'aelys-creations';
 const PING_ROUNDS_KEY = 'elunea_pingpong_rounds_v9';
 const GATEWAY_TIMEOUT_MS = 155000;
 const MAX_CHAT_PROMPT_CHARS = 7000;
-const MAX_CHAT_ATTACHMENT_FILES = 5;
-const MAX_CHAT_ATTACHMENT_BYTES = 250000;
-const MAX_CHAT_ATTACHMENT_CHARS = 9000;
 const STORE = {
   chats: 'mr_chats', current: 'mr_current', roles: 'mr_roles', projects: 'mr_projects',
   settings: 'aelys_settings_v2', team: 'aelys_team_v2', creations: 'aelys_creations_local',
@@ -834,27 +831,6 @@ function bindEvents() {
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
-  $('chatFileInput').onchange=async event=>{
-    const skipped=[];
-    for(const file of [...event.target.files]){
-      if(attachments.length>=MAX_CHAT_ATTACHMENT_FILES){skipped.push(`${file.name} : limite de ${MAX_CHAT_ATTACHMENT_FILES} fichiers`);continue;}
-      if(file.size>500000){skipped.push(`${file.name} : dépasse 500 Ko`);continue;}
-      const usedBytes=attachments.reduce((sum,item)=>sum+(item.size||0),0);
-      if(usedBytes+file.size>MAX_CHAT_ATTACHMENT_BYTES){skipped.push(`${file.name} : limite cumulée de 250 Ko`);continue;}
-      try{
-        const content=await file.text();
-        const usedChars=attachments.reduce((sum,item)=>sum+item.content.length,0);
-        const remaining=Math.max(0,MAX_CHAT_ATTACHMENT_CHARS-usedChars);
-        if(!remaining){skipped.push(`${file.name} : limite de contexte texte atteinte`);continue;}
-        const truncated=content.length>remaining;
-        attachments.push({name:file.name,content:truncated?content.slice(0,remaining):content,size:file.size,truncated});
-        if(truncated)skipped.push(`${file.name} : extrait limité au contexte restant`);
-      }catch(error){skipped.push(`${file.name} : lecture impossible`);console.warn('Attachment read:',error);}
-    }
-    $('attachedFiles').textContent=attachments.length?attachments.map(file=>file.name+(file.truncated?' (extrait)':'')).join(' · '):'';
-    if(skipped.length)toast('Pièces jointes ignorées ou limitées : '+skipped.join(' ; '));
-    event.target.value='';
-  };
   $('exportConversation').onclick=renderConversationExport;
   $('agentGrid').addEventListener('change',event=>{const id=event.target.dataset.agent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderSettingsAgents();saveWorkspace().catch(console.warn);});
   $('settingsAgents').addEventListener('change',event=>{const id=event.target.dataset.settingAgent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=5){event.target.checked=false;return toast('Cinq spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderAgents();saveWorkspace().catch(console.warn);});
