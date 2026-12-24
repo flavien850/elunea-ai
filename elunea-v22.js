@@ -20,7 +20,7 @@
     fbx:'application/octet-stream','3mf':'model/3mf','step':'model/step','stp':'model/step','iges':'model/iges','igs':'model/iges',
     avif:'image/avif',tif:'image/tiff',tiff:'image/tiff',heic:'image/heic',
     mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',flac:'audio/flac',opus:'audio/ogg',aiff:'audio/aiff',
-    mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',avi:'video/x-msvideo',mpeg:'video/mpeg',mpg:'video/mpeg',3gp:'video/3gpp'
+    mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',avi:'video/x-msvideo',mpeg:'video/mpeg',mpg:'video/mpeg','3gp':'video/3gpp'
   })[extOf(file.name)] || 'application/octet-stream';
   const toastV22 = message => { if(typeof toast==='function')toast(message); else console.info(message); };
   const makeUrl = blob => { const url=URL.createObjectURL(blob); objectUrls.add(url); return url; };
