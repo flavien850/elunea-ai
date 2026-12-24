@@ -577,7 +577,11 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'elunea-v35-simple-onboarding.js?v=35.1' in html and 'elunea-v35-simple-onboarding.js?v=35.1' in sw, 'V35 onboarding asset must be linked and cached.'
+          assert 'elunea-v35-simple-onboarding.js?v=54.0' in html and 'elunea-v35-simple-onboarding.js?v=54.0' in sw, 'V54 onboarding navigation selectors must be linked and cached.'
+          sidebar_css = Path('elunea-v15.css').read_text()
+          assert 'data-nav-group="start"' in sidebar_css and 'data-nav-group="chat"' not in sidebar_css, 'V54 responsive history styles must target the current start group.'
+          assert '#nav-group-create' in onboarding and '#nav-group-more' in onboarding, 'V54 simple mode must target current create/more group IDs.'
+          assert '#nav-group-chat' not in onboarding and '#nav-group-settings' not in onboarding, 'Obsolete simple-mode navigation IDs remain.'
           assert 'elunea-v32-arduino-ide.js?v=32.2' in html and 'elunea-v32-arduino-ide.js?v=32.2' in sw, 'V32 Arduino export update must be linked and cached.'
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
           assert 'catalogue=mergeBoards([FALLBACK])' in arduino_ide and 'Promise.allSettled' in arduino_ide, 'Fallback boards must be available before slow manufacturer indexes finish.'
