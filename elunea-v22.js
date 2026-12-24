@@ -125,7 +125,7 @@
         const status=$('chatStatus');
         if(status)status.textContent=message;
       });
-      if(!summary)throw new Error('Analyse annulée ou interrompue avant la synthèse finale.');
+      if(!summary){const cancelled=new Error('Analyse annulée ou interrompue avant la synthèse finale.');cancelled.name='AbortError';throw cancelled;}
       return String(summary).slice(0,16000);
     }finally{
       if(stopButton)stopButton.hidden=true;
@@ -228,6 +228,12 @@
           content+=' Le fichier est conservé comme pièce jointe, mais son contenu binaire n’est pas encore interprétable par les moteurs de chat.';
         }
       }catch(error){
+        if(error?.name==='AbortError'){
+          URL.revokeObjectURL(url);
+          used-=file.size;
+          rejected.push(file.name+' : analyse interrompue, fichier non joint au message');
+          continue;
+        }
         content+=' Analyse du fichier impossible : '+String(error?.message||'erreur de lecture');
         previewText=previewText||'';
       }
