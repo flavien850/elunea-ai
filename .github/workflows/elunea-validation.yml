@@ -201,7 +201,7 @@ jobs:
 
           if 'v55-chat-audio-transcription' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=54.0' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v45-agent-orchestrator.js?v=54.0' not in html:
+          if './elunea-v14.js?v=54.0' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=54.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
           v22_source = Path("elunea-v22.js").read_text(encoding="utf-8")
