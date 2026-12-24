@@ -216,6 +216,10 @@ jobs:
               raise SystemExit("V54 cancellable document analysis control is missing")
           if "const fileContextBudget=10000" not in v14_source or "MAX_CHAT_ATTACHMENT_BYTES" in v14_source:
               raise SystemExit("V54 bounded chat context or removal of legacy attachment handler is missing")
+          if "function libraryKind(kind)" not in v22_source or "return kind==='document'||kind==='archive'?'file':kind;" not in v22_source:
+              raise SystemExit("V54 Office and ZIP library type normalization is missing")
+          if "MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024" not in v22_source:
+              raise SystemExit("V54 private Storage archive bound is missing")
           if 'data-view="parler"' not in html or 'home-nav-item' not in html:
               raise SystemExit("Persistent home navigation button is missing")
           if 'href="#screen-parler" data-go="parler"' not in html:
