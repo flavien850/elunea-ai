@@ -199,8 +199,15 @@ jobs:
           assert "clearTimeout(timeoutId)" in app, "Gateway timeout must always be cleared."
           assert "if (error) throw error;" in app and "upsert(row,{onConflict:'id'})" in app, "Cloud conversation upsert errors must propagate."
           assert "MAX_CHAT_PROMPT_CHARS = 7000" in app, "Chat prompt size guard is missing."
-          assert "MAX_CHAT_ATTACHMENT_FILES = 5" in app and "MAX_CHAT_ATTACHMENT_BYTES = 250000" in app, "Attachment file/byte limits are missing."
-          assert "MAX_CHAT_ATTACHMENT_CHARS = 9000" in app, "Attachment context limit is missing."
+          media = Path("elunea-v22.js").read_text(encoding="utf-8")
+          v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
+          assert "MAX_FILES = 5" in media and "MAX_FILE_BYTES = 30 * 1024 * 1024" in media and "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" in media, "V54 attachment count and size bounds are missing."
+          assert "MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024" in media, "V54 cloud archive limit must match the private Storage bucket."
+          assert "analyzeDocumentInSegments(file)" in media and "window.eluneaV45Orchestrator?.analyzeLargeFile" in media, "V54 chat must route long documents through the segmented analyzer."
+          assert "async function readDocumentText(file,limit)" in v45 and "230000" in v45, "V54 streaming text extraction and document context bound are missing."
+          assert "async function analyzeFile(fileOverride, onProgress)" in v45 and "for(var i=0;i<parts.length;i++)" in v45, "V54 segmented document analysis is missing."
+          assert "MAX_CHAT_ATTACHMENT_BYTES" not in app and "dépasse 500 Ko" not in app, "Obsolete V9 text-only attachment handling must remain removed."
+          assert "const fileContextBudget=10000" in app and "Extrait limité pour préserver le contexte" in app, "V54 chat must prevent silent gateway context truncation."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
