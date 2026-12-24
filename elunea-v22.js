@@ -134,9 +134,11 @@
           const imageBytes=Math.ceil(imageData.length*.75);
           if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
           else content+=' [Image archivée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
-        }else if((mime.startsWith('audio/')||mime.startsWith('video/'))&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
+        }else if(mime.startsWith('audio/')){
+          content='FICHIER AUDIO '+file.name+' : les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio, puis joins le texte obtenu.';
+        }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
           window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
-          content='FICHIER MULTIMÉDIA '+file.name+' : transmis à Gemini pour analyse.';
+          content='FICHIER VIDÉO '+file.name+' : transmis à Gemini multimodal pour analyse.';
         }else if(ext==='zip'){
           try{previewText=await extractZip(file);content='ARCHIVE '+file.name+'\n'+previewText;}catch(error){content+=' '+error.message;}
         }else if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext)){
@@ -154,8 +156,10 @@
       }catch(error){console.warn('V22 library save:',error);}
     }
     if(processed.length){showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];}
-    const skippedNative=processed.filter(item=>['audio','video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
-    if(skippedNative.length&&skippedNative.some(item=>item.kind==='audio'||item.kind==='video'))toastV22('Certains sons/vidéos sont joints mais ne seront pas analysés par l’IA tant que Gemini multimodal n’est pas activé ou si le lot dépasse 3 Mo.');
+    const audioSkipped=processed.filter(item=>item.kind==='audio');
+    if(audioSkipped.length)toastV22('Les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio, puis joins le texte obtenu.');
+    const skippedNative=processed.filter(item=>['video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
+    if(skippedNative.some(item=>item.kind==='video'))toastV22('Certaines vidéos ne seront pas analysées tant que Gemini multimodal n’est pas activé ou si le lot dépasse 3 Mo.');
     if(user&&typeof loadLibrary==='function')loadLibrary();
   }
   function openAsset(name,mime,url,previewText='') {
