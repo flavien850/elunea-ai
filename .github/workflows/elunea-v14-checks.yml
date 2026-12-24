@@ -1,4 +1,4 @@
-name: Elunea V17 Parler-first and V16 runtime checks
+name: Elunea V17 voice mode and V16 runtime checks
 on:
   push:
     branches: [main, elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
@@ -207,7 +207,7 @@ jobs:
           print("V16 runtime safeguards passed.")
           PY
 
-      - name: Check four-section navigation, Parler-first and preserved features
+      - name: Check four-section navigation, chat-history-first and preserved features
         run: |
           python - <<'PY'
           import re
@@ -238,7 +238,10 @@ jobs:
 
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
-          assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
+          assert 'id="screen-chat"' in html and 'class="screen active" id="screen-chat"' in html, "Chat with history must be the initial active screen."
+          assert 'class="screen quick-screen" id="screen-parler"' in html, "Temporary voice must remain inactive until explicitly opened."
+          assert 'data-view="chat"><span>✧</span> Chat avec historique' in html, "The chat-history navigation item must be the default."
+          assert 'data-view="parler"><span>◉</span> Vocal temporaire' in html, "Temporary voice must be clearly labeled."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
           assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
@@ -266,7 +269,8 @@ jobs:
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
-          print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
+          assert "pageTitle').textContent = 'Vocal temporaire'" in voice, "Temporary voice title must remain explicit when opened."
+          print("V17.1: four groups preserved; history-backed chat first; temporary voice remains private and separate; advanced controls stay disclosed.")
           PY
 
       - name: Check V19 responsive desktop/mobile design and circular Parler logo
