@@ -814,7 +814,7 @@ function bindEvents() {
     button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
   });
   activateSettingsTab('ai');
-  document.addEventListener('click', handleNavigationClick);
+  document.addEventListener('click', handleNavigationClick, true);
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
   $('chatList').addEventListener('click',event=>{const open=event.target.closest('[data-open-chat]');const remove=event.target.closest('[data-delete-chat]');if(open){currentChatId=open.dataset.openChat;renderMessages();renderChats();showView('chat');}if(remove)deleteChat(remove.dataset.deleteChat);});
   $('renameConversation').onclick=()=>{const chat=currentChat();const name=prompt('Nom de la conversation :',chat.title||'');if(name?.trim()){chat.title=name.trim().slice(0,90);chat.updatedAt=Date.now();saveLocal();renderMessages();saveCurrentChatToCloud().catch(error=>{console.warn('Rename sync:',error);toast('Nom modifié localement, mais synchronisation cloud impossible.');});}};
