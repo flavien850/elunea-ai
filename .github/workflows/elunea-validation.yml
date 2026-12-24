@@ -194,11 +194,28 @@ jobs:
           media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           if "let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0)" not in media_source:
               raise SystemExit("V48 cumulative attachment size limit is missing")
-          if "if(used+file.size>20*1024*1024)" not in media_source:
-              raise SystemExit("V48 cumulative attachment size guard is missing")
+          if "if(used+file.size>MAX_TOTAL_FILE_BYTES)" not in media_source:
+              raise SystemExit("V54 cumulative attachment size guard is missing")
+          if "MAX_FILE_BYTES = 30 * 1024 * 1024" not in media_source or "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" not in media_source:
+              raise SystemExit("V54 attachment size limits are missing")
 
           if 'v54-chat-document-pipeline' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
+          if './elunea-v14.js?v=54.0' not in html or './elunea-v22.js?v=54.0' not in html or './elunea-v45-agent-orchestrator.js?v=54.0' not in html:
+              raise SystemExit("V54 document pipeline assets must use the current build version")
+          v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
+          v22_source = Path("elunea-v22.js").read_text(encoding="utf-8")
+          v45_source = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
+          for item in ("readDocumentText", "async function analyzeFile(fileOverride, onProgress)", "analyzeLargeFile:analyzeFile", "stopFileAnalysis"):
+              if item not in v45_source:
+                  raise SystemExit("V54 segmented analyzer contract missing: " + item)
+          for item in ("MAX_FILE_BYTES = 30 * 1024 * 1024", "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024", "MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024", "analyzeDocumentInSegments(file)", "MAX_FILES = 5"):
+              if item not in v22_source:
+                  raise SystemExit("V54 chat file pipeline contract missing: " + item)
+          if 'id="chatStopFileAnalysis"' not in html or "stopFileAnalysis()" not in v22_source:
+              raise SystemExit("V54 cancellable document analysis control is missing")
+          if "const fileContextBudget=10000" not in v14_source or "MAX_CHAT_ATTACHMENT_BYTES" in v14_source:
+              raise SystemExit("V54 bounded chat context or removal of legacy attachment handler is missing")
           if 'data-view="parler"' not in html or 'home-nav-item' not in html:
               raise SystemExit("Persistent home navigation button is missing")
           if 'href="#screen-parler" data-go="parler"' not in html:
