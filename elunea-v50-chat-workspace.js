@@ -308,6 +308,7 @@
       buildDocxBlob,
       buildXlsxBlob,
       buildPptxBlob,
+      artifactBlob,
       tableData,
       isPreviewable: extension => PREVIEWABLE.has(String(extension || '').toLowerCase())
     };
