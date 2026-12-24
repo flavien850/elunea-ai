@@ -95,6 +95,9 @@
     if(isTextLike(ext))return 'code';
     return 'file';
   }
+  function libraryKind(kind) {
+    return kind==='document'||kind==='archive'?'file':kind;
+  }
   function showAttached(files) {
     const root=$('attachedFiles');if(!root)return;
     root.replaceChildren();
@@ -233,7 +236,7 @@
       if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText,analysisMode});
       try{
         if(typeof saveCreation==='function'&&user&&file.size<=MAX_CLOUD_ARCHIVE_BYTES){
-          await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+          await saveCreation({title:file.name,kind:libraryKind(kind),blob:file,fileName:file.name,mimeType:mime,previewText});
         }else if(typeof saveCreation==='function'&&!user&&file.size<=2500000){
           await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
         }else if(file.size>MAX_CLOUD_ARCHIVE_BYTES||(!user&&file.size>2500000)){
@@ -330,7 +333,7 @@
     const filename=(typeof safeFilename==='function'?safeFilename(name):'reponse-elunea')+'.'+ext;
     const mime=({html:'text/html',css:'text/css',js:'text/javascript',ts:'text/plain',py:'text/x-python',json:'application/json',csv:'text/csv',sql:'text/plain',xml:'application/xml',svg:'image/svg+xml',md:'text/markdown',yaml:'text/yaml',toml:'text/plain',sh:'text/plain',txt:'text/plain',scad:'text/plain'})[ext]||'text/plain';
     const blob=new Blob([message],{type:mime+';charset=utf-8'});
-    await saveCreation({title:filename,kind:ext==='svg'?'image':'document',blob,fileName:filename,mimeType:mime,previewText:String(message).slice(0,TEXT_LIMIT)});
+    await saveCreation({title:filename,kind:ext==='svg'?'image':'file',blob,fileName:filename,mimeType:mime,previewText:String(message).slice(0,TEXT_LIMIT)});
     if(typeof loadLibrary==='function')await loadLibrary();
     toastV22(filename+' enregistré dans la Bibliothèque.');
   }
