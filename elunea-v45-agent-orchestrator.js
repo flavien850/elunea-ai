@@ -58,7 +58,8 @@ function buildArduino(){
  '<p class="v45-lead">Décris ton invention : l’IA peut choisir une carte dans le catalogue, préparer le schéma et remplir les réglages compatibles avec le matériel connecté.</p>',
  '<div class="v45-cols v45-top-grid"><section class="v45-subpanel"><b>Carte cible</b><div id="v45BoardSlot"></div><p class="v45-note" id="v45BoardStatus">Choisis le modèle exact ; les broches seront vérifiées après connexion.</p></section><section class="v45-subpanel"><b>Connexion de la carte</b><div id="v45ConnectSlot"></div></section></div>',
  '<label class="v45-project-label">Ton idée, sans limites<textarea id="v45FreeProject" rows="4" placeholder="Exemple : je veux faire tenir un bâton vertical sur un axe avec un moteur pas à pas. Utilise un capteur pour mesurer son inclinaison, stabilise-le automatiquement, montre les mesures en direct et laisse-moi superviser avec la caméra. Tu peux aussi décrire un robot, un bras, une serre, un système inventé ou plusieurs extensions ensemble…"></textarea></label>',
- '<div class="v45-actions"><button class="btn primary" type="button" id="v45AutoFill">Laisser l’IA remplir les champs</button><button class="btn secondary" type="button" id="v45PlanProject">Envoyer aussi au Chat IA</button><button class="btn secondary" type="button" id="v45GenerateFirmware">Générer le firmware .ino</button></div>',\n '<p class="v45-status" id="v45AutoFillStatus" role="status">L’IA peut remplir le choix de carte, le schéma, la télémétrie et les broches prises en charge. Connecte la carte pour valider ses vraies capacités.</p>',
+ '<div class="v45-actions"><button class="btn primary" type="button" id="v45AutoFill">Laisser l’IA remplir les champs</button><button class="btn secondary" type="button" id="v45PlanProject">Envoyer aussi au Chat IA</button><button class="btn secondary" type="button" id="v45GenerateFirmware">Générer le firmware .ino</button></div>',
+ '<p class="v45-status" id="v45AutoFillStatus" role="status">L’IA peut remplir le choix de carte, le schéma, la télémétrie et les broches prises en charge. Connecte la carte pour valider ses vraies capacités.</p>',
  '<p class="v45-status" id="v45ArduinoStatus" role="status">La conception est libre. Le firmware généré doit être vérifié et compilé pour ta carte avant tout téléversement.</p><p class="v45-status" id="v45FirmwareStatus" role="status"></p><pre id="v45FirmwareResult" class="v45-out" hidden></pre>',
  '<details class="v45-disclosure"><summary>Exemples pour démarrer (facultatifs)</summary><div id="v45Tasks" class="v45-grid"></div></details>',
  '<details class="v45-disclosure"><summary>Ajouter des extensions à mon projet (facultatif)</summary><p class="v45-note">Tu peux sélectionner plusieurs modules. Pour tout matériel qui n’est pas dans la liste, écris simplement son nom ou sa fiche technique dans la description.</p><div id="v45Modules" class="v45-modules"></div><button class="btn secondary" id="v45AddModules" type="button">Ajouter les modules sélectionnés au schéma</button></details>',
@@ -141,6 +142,7 @@ function applyClosestSelect(id,value){
  select.value=options[0].value;select.dispatchEvent(new Event('change',{bubbles:true}));return true;
 }
 function containsPin(items,value){
+ if(value===undefined||value===null||String(value).trim()==='')return false;
  var pin=Number(value);return Number.isInteger(pin)&&items.some(function(item){return Number(item.value)===pin;});
 }
 function uniquePins(values){
@@ -180,7 +182,7 @@ function applyAiHardwareSettings(settings,caps,applied,waiting){
  var mode=String(settings.telemetryMode||'').toUpperCase();
  if(mode==='A'||mode==='D'){
   if(applyExactSelect('v45TelemetryMode',mode)){applied.push('type de mesure');updateTelemetryPins();}
-  if(settings.telemetryIntervalMs!==undefined&&applyClosestSelect('v45TelemetryRate',settings.telemetryIntervalMs))applied.push('période de télémétrie');
+  if(settings.telemetryIntervalMs!==undefined&&settings.telemetryIntervalMs!==null&&applyClosestSelect('v45TelemetryRate',settings.telemetryIntervalMs))applied.push('période de télémétrie');
   var telemetryPins=mode==='A'?pins.analog:pins.digital;
   if(settings.telemetryPin!==undefined&&settings.telemetryPin!==null){
    if(has('STREAM')&&containsPin(telemetryPins,settings.telemetryPin)&&applyExactSelect('v45TelemetryPin',settings.telemetryPin))applied.push('entrée de télémétrie');
@@ -195,12 +197,12 @@ function applyAiHardwareSettings(settings,caps,applied,waiting){
  if(settings.stepperSpeed!==undefined&&has('STEPPER_V')&&applyNumber('v45RuleSpeed',settings.stepperSpeed,-200,200))applied.push('vitesse de l’axe');
  var step=Number(settings.stepPin),dir=Number(settings.dirPin);
  if((settings.stepPin!==undefined&&settings.stepPin!==null)||(settings.dirPin!==undefined&&settings.dirPin!==null)){
-  if(has('STEPPER_V')&&containsPin(pins.digital,step)&&containsPin(pins.digital,dir)&&step!==dir&&applyExactSelect('v45RuleStep',step)&&applyExactSelect('v45RuleDir',dir))applied.push('broches STEP/DIR');
+  if(settings.stepPin!==undefined&&settings.stepPin!==null&&settings.dirPin!==undefined&&settings.dirPin!==null&&has('STEPPER_V')&&containsPin(pins.digital,step)&&containsPin(pins.digital,dir)&&step!==dir&&applyExactSelect('v45RuleStep',step)&&applyExactSelect('v45RuleDir',dir))applied.push('broches STEP/DIR');
   else waiting.push('broches STEP/DIR : vérification nécessaire avec une carte connectée et compatible STEPPER_V');
  }
  var drive=[settings.leftPwmPin,settings.leftDirPin,settings.rightPwmPin,settings.rightDirPin];
  if(drive.some(function(value){return value!==undefined&&value!==null;})){
-  var valid=has('MOTOR')&&containsPin(pins.pwm,drive[0])&&containsPin(pins.digital,drive[1])&&containsPin(pins.pwm,drive[2])&&containsPin(pins.digital,drive[3])&&uniquePins(drive);
+  var valid=drive.every(function(value){return value!==undefined&&value!==null;})&&has('MOTOR')&&containsPin(pins.pwm,drive[0])&&containsPin(pins.digital,drive[1])&&containsPin(pins.pwm,drive[2])&&containsPin(pins.digital,drive[3])&&uniquePins(drive);
   if(valid&&applyExactSelect('v45LeftPwm',drive[0])&&applyExactSelect('v45LeftDir',drive[1])&&applyExactSelect('v45RightPwm',drive[2])&&applyExactSelect('v45RightDir',drive[3]))applied.push('broches des deux moteurs');
   else waiting.push('broches moteurs : connecte une carte compatible MOTOR pour valider quatre broches distinctes');
  }
@@ -225,7 +227,7 @@ async function autoConfigureArduino(){
   var result=await api()({
    action:'analysis',providerPreference:'auto',freeOnly:true,
    system:'Tu es le configurateur matériel intelligent d’Elunea. Analyse le projet puis renvoie UNIQUEMENT un objet JSON valide, sans Markdown ni commentaire hors JSON. Schéma obligatoire : {"boardId":string|null,"boardName":string,"projectSummary":string,"moduleIds":string[],"components":[{"id":string,"type":string,"name":string,"pins":object,"notes":string}],"connections":[{"from":{"component":string,"pin":string},"to":{"component":string,"pin":string},"signal":string,"wireColor":string,"note":string}],"settings":{"telemetryMode":"A"|"D"|null,"telemetryPin":number|null,"telemetryIntervalMs":number|null,"reactionCondition":"above"|"below"|null,"reactionThreshold":number|null,"stepPin":number|null,"dirPin":number|null,"stepperSpeed":number|null,"leftPwmPin":number|null,"leftDirPin":number|null,"rightPwmPin":number|null,"rightDirPin":number|null,"driveSpeedPercent":number|null},"warnings":string[],"missingInfo":string[]}. Règles impératives : boardId doit être exactement l’un des id du catalogue fourni, sinon null. Si une carte est déjà connectée, conserve-la et n’en propose pas une autre. Préfère la carte déjà sélectionnée lorsque le projet est compatible. N’invente jamais une broche destinée à remplir un sélecteur : les pins de settings doivent être null sauf si elles figurent exactement dans validPinOptions ET si la commande nécessaire est annoncée dans connectedBoard.commands. Télémétrie seulement si STREAM existe ; STEP/DIR seulement si STEPPER_V existe ; moteurs seulement si MOTOR existe. Les quatre broches moteur doivent être distinctes, les deux broches STEP/DIR aussi. Si la carte n’est pas connectée, propose un schéma et des composants, mais laisse les broches settings à null et indique les raccordements à vérifier. Les pins dans le schéma sont des propositions et doivent porter une note de vérification si elles ne sont pas confirmées. N’ajoute aucune action exécutable. N’active jamais une case, ne démarre pas un flux et ne commande aucun moteur : tu ne fais que préparer les champs. Pour un équilibre rapide, la boucle PID doit tourner localement sur la carte avec IMU/encodeur ; ne confie pas la stabilisation à la caméra ou au cloud. Réponds en français dans les textes.',
-   messages:[{role:'user',content:'Projet à configurer :\\n'+objective+'\\n\\nContexte matériel réel et catalogue autorisé :\\n'+JSON.stringify(context)+'\\n\\nConstruis un schéma utile et choisis les réglages uniquement lorsque les capacités sont prouvées.'}]
+   messages:[{role:'user',content:'Projet à configurer :\n'+objective+'\n\nContexte matériel réel et catalogue autorisé :\n'+JSON.stringify(context)+'\\n\\nConstruis un schéma utile et choisis les réglages uniquement lorsque les capacités sont prouvées.'}]
   });
   var raw=analysisText(result),data=parseJSON(raw);
   if(!data||typeof data!=='object')throw new Error('La réponse IA n’est pas un JSON exploitable. Réessaie ou précise le projet.');
