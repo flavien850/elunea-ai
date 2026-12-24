@@ -497,7 +497,7 @@ async function sendChat() {
     const providerSelect=document.getElementById('v14ProviderPreference');
     providerSelect?.closest('details')?.setAttribute('open','');
     providerSelect?.focus();
-    toast('Puter ne reçoit pas les images et fichiers multimédias joints dans ce chat. Choisis IA automatique ou un fournisseur multimodal compatible ; tes pièces jointes restent dans le message.');
+    toast('Puter ne reçoit pas les images et fichiers multimédias joints dans ce chat. Choisis IA automatique ou un fournisseur multimodal compatible ; tes pièces jointes restent prêtes à être envoyées.');
     return;
   }
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
