@@ -73,6 +73,15 @@
     ]
   };
 
+  const guidePrompts = Object.freeze({
+    'screen-studio': 'Je veux créer un livrable dans le Studio Elunea. Agis comme un accompagnateur de création : commence par me demander le résultat que je souhaite obtenir, puis pose une seule question à la fois sur son usage, son format et son contenu. Reformule le besoin avec des mots simples avant de produire. Quand le brief est suffisant, demande une confirmation courte, puis crée le contenu complet. Termine en m’indiquant comment le prévisualiser, le corriger et le télécharger. Ne prétends pas avoir enregistré un fichier si aucune sauvegarde réelle n’a été confirmée.',
+    'screen-team': 'Je veux faire travailler le collectif multi-IA d’Elunea sur un objectif. Commence par demander mon objectif, une seule question à la fois, puis les contraintes réellement utiles. Ne me demande pas de choisir les modèles ou les rôles techniques. Utilise le collectif gratuit disponible, indique le nombre réel de modèles qui ont répondu, distingue les désaccords et les réponses manquantes, puis fournis une synthèse exploitable avec les prochaines actions. N’invente jamais un fournisseur actif.',
+    'screen-projects': 'Je veux construire un projet dans Elunea. Guide-moi une question à la fois pour définir le résultat, les utilisateurs concernés, les contraintes et les grandes étapes. Quand tu as assez d’informations, propose un plan avec étapes, priorités, livrables, risques et critères de réussite. Demande-moi de valider ce plan, puis indique exactement comment créer l’espace et y organiser les éléments. Ne dis pas que le projet a été créé si tu ne l’as pas réellement créé.',
+    'screen-library': 'Je veux retrouver ou réutiliser un élément de ma bibliothèque Elunea. Demande-moi d’abord ce que je cherche, puis le nom, le type ou quelques mots du contenu, une seule question à la fois. Rappelle-moi où utiliser la recherche et les filtres de la bibliothèque. Tu n’as pas accès automatiquement à mes fichiers privés : ne prétends jamais avoir trouvé, ouvert ou lu un document tant que je ne t’ai pas fourni son contenu ou un extrait. Une fois le bon élément ouvert, aide-moi à le comprendre ou à le transformer.',
+    'screen-tasks': 'Je veux comprendre une tâche ou une opération dans Elunea. Demande-moi d’abord laquelle, puis son statut ou le message affiché si nécessaire, une question à la fois. Explique ce qui est terminé, ce qui a échoué et ce qui reste à faire à partir des informations que je fournis. Tu ne peux pas lire tout mon historique privé automatiquement : demande-moi de partager le détail manquant et ne fabrique jamais un état de tâche.',
+    'screen-atelier': 'Je veux réaliser une opération dans l’Atelier Elunea mais je ne connais pas les outils. Demande-moi le résultat recherché, une seule question à la fois, identifie le module approprié et guide-moi vers lui. Explique les prérequis, les limites et le résultat attendu avant de commencer. Demande une confirmation claire avant toute opération externe, coûteuse, destructive ou irréversible. Ne prétends pas qu’une action a été exécutée sans retour réel de l’outil.'
+  });
+
   function addStyles() {
     if ($('v72Styles')) return;
     const style = document.createElement('style');
@@ -179,9 +188,22 @@
     }
   }
 
+  function bindDetailedGuides() {
+    document.addEventListener('click', event => {
+      const button = event.target?.closest?.('[data-v71-launch]');
+      if (!button) return;
+      const prompt = guidePrompts[button.dataset.v71Launch];
+      if (!prompt) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.eluneaGuidedMode?.launchChat?.(prompt);
+    }, true);
+  }
+
   function init() {
     addStyles();
     enhanceGuides();
+    bindDetailedGuides();
     installFileGuide();
     installChatHints();
   }
@@ -189,5 +211,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
   else init();
 
-  window.EluneaV72 = Object.freeze({capabilities, guideSteps, syncChatModeHint});
+  window.EluneaV72 = Object.freeze({capabilities, guideSteps, guidePrompts, syncChatModeHint});
 })();
