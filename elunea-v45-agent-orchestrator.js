@@ -670,7 +670,7 @@ async function analyzeFile(fileOverride, onProgress){
       if(state.stopFile)break;
       report('Analyse du segment '+(i+1)+'/'+parts.length+' · '+file.name,Math.round(i/parts.length*100));
       var result=await api()({action:'chat',providerPreference:'auto',freeOnly:true,system:'Résume fidèlement ce segment en français. Préserve chiffres, dates, noms, étapes et limites. N’invente rien. Signale les références de section ou de page quand elles sont présentes.',messages:[{role:'user',content:'Fichier '+file.name+' · segment '+(i+1)+'/'+parts.length+'\n\n'+parts[i]}]});
-      var summary=String(result.text||'').trim(),summaryExcerpt=summary.slice(0,700);
+      var summary=String(result.text||'').trim(),summaryExcerpt=summary.slice(0,1000);
       summaries.push('Segment '+(i+1)+' · '+(result.providerLabel||result.provider||'IA')+'\n'+(summaryExcerpt||'Aucun résultat retourné.')+(summary.length>summaryExcerpt.length?' [résumé de segment abrégé]':''));
       report('Segment '+(i+1)+'/'+parts.length+' terminé · '+file.name,Math.round((i+1)/parts.length*90));
     }
@@ -678,7 +678,11 @@ async function analyzeFile(fileOverride, onProgress){
     if(!summaries.length)throw new Error('Aucun segment n’a pu être analysé.');
     report('Synthèse croisée du document…',92);
     var final=await api()({action:'analysis',providerPreference:'auto',freeOnly:true,system:'Tu es le coordinateur documentaire d’Elunea. Produis une synthèse fidèle et exploitable : résumé, informations clés, chiffres et dates, décisions, tâches, risques, ambiguïtés et contradictions. Cite les numéros de segments lorsque cela aide à retrouver la source. Distingue clairement les éléments présents dans le document des déductions. N’invente rien.',messages:[{role:'user',content:'Document '+file.name+'\n\n'+summaries.join('\n\n')}]});
-    var finalText=String(final.synthesis||(final.outputs||[]).filter(function(x){return x.text;}).map(function(x){return (x.providerLabel||x.provider||'IA')+':\n'+x.text;}).join('\n\n')||summaries.join('\n\n')).trim();
+    var successfulModels=(final.outputs||[]).filter(function(x){return x.text;}).length;
+    var reviewedModels=Number(final.modelsConsulted)||successfulModels;
+    var finalText=String(final.synthesis||(final.outputs||[]).filter(function(x){return x.text;}).map(function(x){return (x.modelLabel||x.providerLabel||x.provider||'IA')+':\n'+x.text;}).join('\n\n')||summaries.join('\n\n')).trim();
+    if(!finalText)throw new Error('La synthèse finale est vide.');
+    if(reviewedModels)finalText+='\n\nContrôle croisé final : '+reviewedModels+' modèle(s) IA ont contribué à la synthèse du document.';
     if(!finalText)throw new Error('La synthèse finale est vide.');
     if($('v45FileOutput')){$('v45FileOutput').hidden=false;$('v45FileOutput').textContent=finalText;}
     report('Analyse terminée : '+summaries.length+'/'+parts.length+' segments · '+file.name,100);
