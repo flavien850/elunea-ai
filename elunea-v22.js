@@ -488,7 +488,7 @@
     const decodedModes=['multi-segments','text-extracted','office-extracted','pdf-text','image-vision','audio-transcribed','video-frames','scanned-pdf-visual','model-geometry'];
     const decodedCount=processed.filter(item=>decodedModes.includes(item.analysisMode)).length;
     const retainedCount=processed.length-decodedCount;
-    if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+decodedCount+' lu(s) ou préparé(s) pour analyse'+(retainedCount?' · '+retainedCount+' conservé(s) sans analyse':'')+'.
+    if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+decodedCount+' lu(s) ou préparé(s) pour analyse'+(retainedCount?' · '+retainedCount+' conservé(s) sans analyse':'')+'.';
     if(user&&typeof loadLibrary==='function')loadLibrary();
   }
   function openAsset(name,mime,url,previewText='') {
