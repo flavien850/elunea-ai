@@ -5,8 +5,7 @@
   window.__eluneaV19Build = V19_BUILD_ID;
   window.__eluneaV19Initialized = true;
   const $ = id => document.getElementById(id);
-  const groupViews = {parler:'parler',chat:'chat',arduino:'devices',settings:'settings'};
-  const viewGroup = {parler:'parler',chat:'chat',team:'chat',studio:'chat',library:'chat',projects:'chat',tasks:'chat',devices:'arduino',atelier:'arduino',overview:'settings',providers:'settings',settings:'settings'};
+  const viewGroup = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'};
   const safeText = (value, limit=120) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,limit);
   const robotWords = /\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i;
   let activePlan = null;
@@ -29,10 +28,9 @@
     if(create&&chatItems&&!chatItems.contains(create))chatItems.prepend(create);
     if(history&&chatGroup&&!chatGroup.contains(history))chatGroup.append(history);
     bar.replaceChildren();
-    const group=document.querySelector('[data-nav-group].is-current')?.dataset.navGroup;
     const current=activeView();
 
-    if(group==='chat') {
+    if(current==='chat') {
       if(mode) {
         mode.setAttribute('aria-label','Mode de réponse IA');
         const modeLabel=document.createElement('span');modeLabel.className='v20-toolbar-label';modeLabel.textContent='RÉPONSE';
@@ -54,12 +52,12 @@
         const summary=document.createElement('summary');summary.textContent='Conversations';
         details.append(summary,history);bar.append(details);
       }
-    } else if(group==='arduino') {
+    } else if(current==='devices' || current==='atelier') {
       const select=document.createElement('select');select.id='v19ArduinoPages';select.className='select-control';select.setAttribute('aria-label','Espaces Arduino');
       select.innerHTML='<option value="devices">Cartes & schémas</option><option value="atelier">Atelier intelligent</option>';
       select.value=current==='atelier'?'atelier':'devices';
       select.addEventListener('change',()=>window.showView?.(select.value));bar.append(select);
-    } else if(group==='settings') {
+    } else if(current==='overview' || current==='providers' || current==='settings') {
       const select=document.createElement('select');select.id='v19SettingsPages';select.className='select-control';select.setAttribute('aria-label','Pages des paramètres');
       select.innerHTML='<option value="settings">Réglages</option><option value="overview">Vue d’ensemble</option><option value="providers">Centre des IA</option>';
       select.value=['overview','providers'].includes(current)?current:'settings';
@@ -68,13 +66,16 @@
   }
 
   function selectGroup(group) {
-    const view=groupViews[group];if(!view)return;
-    window.showView?.(view);
-    document.querySelectorAll('[data-nav-group]').forEach(node=>node.classList.toggle('is-current',node.dataset.navGroup===group));
-    if(typeof window.showView!=='function')buildToolbar();
-    if(window.matchMedia && window.matchMedia('(max-width: 760px)').matches){
-      document.body.classList.remove('sidebar-open');
-    }
+    const groups=Array.from(document.querySelectorAll('[data-nav-group]'));
+    const selected=groups.find(node=>node.dataset.navGroup===group);
+    if(!selected)return;
+    const shouldOpen=!selected.classList.contains('is-open');
+    groups.forEach(node=>{
+      const isOpen=shouldOpen && node===selected;
+      node.classList.toggle('is-open',isOpen);
+      const button=node.querySelector('[data-nav-toggle]');
+      if(button)button.setAttribute('aria-expanded',String(isOpen));
+    });
   }
 
   function makeSvgElement(tag, attributes={}, text='') {
@@ -349,7 +350,13 @@
     window.showView=function(name){
       originalShowView(name);
       const group=viewGroup[name];
-      if(group)document.querySelectorAll('[data-nav-group]').forEach(node=>node.classList.toggle('is-current',node.dataset.navGroup===group));
+      if(group)document.querySelectorAll('[data-nav-group]').forEach(node=>{
+        const isCurrent=node.dataset.navGroup===group;
+        node.classList.toggle('is-current',isCurrent);
+        node.classList.toggle('is-open',isCurrent);
+        const button=node.querySelector('[data-nav-toggle]');
+        if(button)button.setAttribute('aria-expanded',String(isCurrent));
+      });
       buildToolbar();
     };
   }
