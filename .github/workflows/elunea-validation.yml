@@ -267,9 +267,11 @@ jobs:
               raise SystemExit("V55 audio reminder must only apply to untranscribed audio")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
+          for item in ("autoDeepThinking", "const autoDeepThinking=requestedMode==='analysis';", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
               if item.lower() not in v14_chat.lower():
-                  raise SystemExit(f"Automatic deep-thinking integration missing: {item}")
+                  raise SystemExit(f"V68 default multi-AI chat integration missing: {item}")
+          if 'value="analysis" selected' not in html:
+              raise SystemExit("V68 collective multi-AI mode is not selected by default")
           gateway_v13 = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
           for item in ("FREE_ONLY_PROVIDER_IDS", "function selectedCandidates(", "async function callWithFallback(",
                        "selectedCandidates(c,task,body)", "callWithFallback(order,userId"):
