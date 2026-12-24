@@ -167,7 +167,7 @@ jobs:
 
           v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
           for item in ("screen-studio", "screen-team", "screen-projects", "screen-library", "screen-tasks", "screen-atelier",
-                       "v72FileGuide", "capabilities", "guideSteps", "Jusqu’à cinq"):
+                       "v72FileGuide", "capabilities", "guideSteps", "guidePrompts", "bindDetailedGuides", "Jusqu’à cinq"):
               if item not in v72:
                   raise SystemExit("V72 guidance or file capability contract is missing: " + item)
           for item in ("EPUB", "PDF textuels", "images-clés", "piste audio", "transcription", "30 Mo", "50 Mo"):
