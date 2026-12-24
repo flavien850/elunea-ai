@@ -604,7 +604,7 @@ async function extractFile(file){
    var entries=paths.filter(function(path){return textExtensions.indexOf(String(path).split('.').pop().toLowerCase())>=0;}).slice(0,200);
    for(var zi=0;zi<entries.length&&output.join('\n').length<MAX_TEXT;zi++){
     var zipText=await zip.file(entries[zi]).async('text');
-    if(String(entries[zi]).toLowerCase().endsWith('.rtf'))zipText=zipText.replace(/\\\\[a-z]+-?\\d* ?|[{}]/gi,' ').replace(/\\s+/g,' ');
+    if(String(entries[zi]).toLowerCase().endsWith('.rtf'))zipText=zipText.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
     var current=output.join('\n').length;
     output.push('--- '+entries[zi]+' ---\n'+zipText.slice(0,Math.max(0,MAX_TEXT-current)));
    }
@@ -638,7 +638,7 @@ async function extractFile(file){
  var textExtensions=['txt','md','markdown','csv','json','xml','log','ino','c','h','cpp','hpp','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','html','htm','css','yaml','yml','ini','toml','sh','bash','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf'];
  if(textExtensions.indexOf(ext)>=0||String(file.type||'').indexOf('text/')===0){
   var text=await readDocumentText(file,MAX_TEXT);
-  if(ext==='rtf')text=text.replace(/\\\\[a-z]+-?\\d* ?|[{}]/gi,' ').replace(/\\s+/g,' ');
+  if(ext==='rtf')text=text.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
   return text;
  }
  throw new Error('Format non pris en charge pour l’extraction documentaire : .'+ext+'. Le fichier peut être conservé, mais il n’est pas encore interprétable par le moteur de texte.');
