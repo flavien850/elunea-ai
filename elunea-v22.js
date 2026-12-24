@@ -238,7 +238,7 @@
         if(typeof saveCreation==='function'&&user&&file.size<=MAX_CLOUD_ARCHIVE_BYTES){
           await saveCreation({title:file.name,kind:libraryKind(kind),blob:file,fileName:file.name,mimeType:mime,previewText});
         }else if(typeof saveCreation==='function'&&!user&&file.size<=2500000){
-          await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+          await saveCreation({title:file.name,kind:libraryKind(kind),blob:file,fileName:file.name,mimeType:mime,previewText});
         }else if(file.size>MAX_CLOUD_ARCHIVE_BYTES||(!user&&file.size>2500000)){
           archiveSkipped.push(file.name);
         }
@@ -427,7 +427,7 @@
           else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext))previewText=await extractOffice(file,ext);
           else if(ext==='pdf')previewText=await extractPdf(file);
         }catch(error){previewText='Aperçu du texte indisponible : '+error.message;}
-        if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        if(user&&typeof saveCreation==='function')await saveCreation({title:file.name,kind:libraryKind(kind),blob:file,fileName:file.name,mimeType:mime,previewText});
         const card=document.createElement('div');card.className='media-file v22-media-file';
         const label=document.createElement('span');label.textContent=file.name+' · '+kind;
         const view=document.createElement('button');view.type='button';view.className='btn secondary';view.textContent='Visualiser';view.addEventListener('click',()=>openAsset(file.name,mime,url,previewText));
