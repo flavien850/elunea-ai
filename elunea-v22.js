@@ -17,14 +17,15 @@
     pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',odt:'application/vnd.oasis.opendocument.text',ods:'application/vnd.oasis.opendocument.spreadsheet',odp:'application/vnd.oasis.opendocument.presentation',
     glb:'model/gltf-binary',gltf:'model/gltf+json',obj:'model/obj',stl:'model/stl',ply:'application/octet-stream',
-    fbx:'application/octet-stream',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm'
+    fbx:'application/octet-stream','3mf':'model/3mf','step':'model/step','stp':'model/step','iges':'model/iges','igs':'model/iges',
+    mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm'
   })[extOf(file.name)] || 'application/octet-stream';
   const toastV22 = message => { if(typeof toast==='function')toast(message); else console.info(message); };
   const makeUrl = blob => { const url=URL.createObjectURL(blob); objectUrls.add(url); return url; };
   const dataUrl = blob => new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsDataURL(blob);});
   const base64 = value => String(value).split(',')[1] || '';
   const queuedBytes = () => (window.__eluneaV22PendingMedia||[]).reduce((sum,part)=>sum+(part.type==='image_url'?Math.ceil(String(part.image_url?.url||'').length*.75):Math.ceil(String(part.data||'').length*.75)),0);
-  const isTextLike = ext => ['txt','md','markdown','csv','json','html','htm','css','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','xml','yaml','yml','log','ini','toml','sh','bash','c','h','cpp','hpp','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf'].includes(ext);
+  const isTextLike = ext => ['txt','md','markdown','csv','tsv','json','jsonl','ndjson','html','htm','css','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','xml','yaml','yml','log','ini','toml','sh','bash','c','h','cpp','hpp','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf','eml','ics','vcf','diff','patch','properties','conf','config','scad'].includes(ext);
   const decodeXml = value => {const doc=new DOMParser().parseFromString(value,'application/xml');return [...doc.getElementsByTagName('*')].filter(n=>n.localName==='t').map(n=>n.textContent||'').join(' ');};
   async function extractOffice(file,ext) {
     if(!window.JSZip)throw new Error('Le lecteur Office ne s’est pas chargé.');
@@ -37,6 +38,35 @@
     if(ext==='xlsx')targets=paths.filter(p=>p==='xl/sharedStrings.xml'||/^xl\/worksheets\/sheet\d+\.xml$/.test(p)).sort();
     if(['odt','ods','odp'].includes(ext))targets=paths.filter(p=>p==='content.xml');
     if(!targets.length)throw new Error('Aucun texte Office standard détecté dans ce fichier.');
+    if(ext==='xlsx'){
+      const sharedPath=paths.find(p=>p==='xl/sharedStrings.xml');
+      let shared=[];
+      if(sharedPath){
+        const sharedDoc=new DOMParser().parseFromString(await zip.file(sharedPath).async('text'),'application/xml');
+        shared=Array.from(sharedDoc.getElementsByTagName('*')).filter(node=>node.localName==='si').map(node=>Array.from(node.getElementsByTagName('*')).filter(child=>child.localName==='t').map(child=>child.textContent||'').join(''));
+      }
+      let sheetOutput='';
+      for(const path of targets.filter(p=>/^xl\/worksheets\/sheet\d+\.xml$/.test(p)).slice(0,40)){
+        const doc=new DOMParser().parseFromString(await zip.file(path).async('text'),'application/xml');
+        const rows=Array.from(doc.getElementsByTagName('*')).filter(node=>node.localName==='row');
+        sheetOutput+='\n'+path+':\n';
+        for(const row of rows){
+          const values=Array.from(row.children||[]).filter(cell=>cell.localName==='c').map(cell=>{
+            const valueNode=Array.from(cell.children||[]).find(node=>node.localName==='v');
+            const inlineNode=Array.from(cell.children||[]).find(node=>node.localName==='is');
+            let value=valueNode?.textContent||'';
+            if(cell.getAttribute('t')==='s')value=shared[Number(value)]||'';
+            if(cell.getAttribute('t')==='inlineStr'&&inlineNode)value=Array.from(inlineNode.getElementsByTagName('*')).filter(node=>node.localName==='t').map(node=>node.textContent||'').join('');
+            return String(cell.getAttribute('r')||'?')+'='+String(value).replace(/\s+/g,' ').slice(0,300);
+          });
+          if(values.length)sheetOutput+=values.join(' | ')+'\n';
+          if(sheetOutput.length>=TEXT_LIMIT)break;
+        }
+        if(sheetOutput.length>=TEXT_LIMIT)break;
+      }
+      if(shared.length)sheetOutput='Chaînes partagées : '+shared.length+'\n'+sheetOutput;
+      return sheetOutput.slice(0,TEXT_LIMIT)+(sheetOutput.length>=TEXT_LIMIT?'\n[Feuille Excel tronquée.]':'');
+    }
     let output='',truncated=targets.length>40;
     for(const path of targets.slice(0,40)){
       const xml=await zip.file(path).async('text');
@@ -59,6 +89,127 @@
     }
     if(!text.trim())throw new Error('Aucun texte PDF extractible (document probablement numérisé). Une analyse multimodale est requise.');
     return text.slice(0,TEXT_LIMIT)+(truncated?'\n[Document PDF tronqué : '+processedPages+' pages parcourues sur '+pdf.numPages+'.]':'');
+  }
+  async function extractPdfVisualPages(file) {
+    if(!window.pdfjsLib)throw new Error('Le lecteur PDF ne s’est pas chargé.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    const count=pdf.numPages,indices=[...new Set([1,Math.max(1,Math.round(count/2)),count])],frames=[];
+    for(const pageNumber of indices){
+      const page=await pdf.getPage(pageNumber),base=page.getViewport({scale:1});
+      const scale=Math.min(1.35,1500/Math.max(base.width,base.height));
+      const viewport=page.getViewport({scale}),canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(viewport.width));canvas.height=Math.max(1,Math.round(viewport.height));
+      const context=canvas.getContext('2d',{alpha:false});
+      await page.render({canvasContext:context,viewport}).promise;
+      const data=canvas.toDataURL('image/jpeg',.76);
+      frames.push({page:pageNumber,data});
+      canvas.width=0;canvas.height=0;
+    }
+    return {count,frames};
+  }
+  async function extractVideoFrames(file,url) {
+    const video=document.createElement('video');
+    video.preload='auto';video.muted=true;video.playsInline=true;video.src=url;
+    const wait=(event,timeout=18000)=>new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{cleanup();reject(new Error('Délai dépassé pendant la lecture de la vidéo.'));},timeout);
+      const cleanup=()=>{clearTimeout(timer);video.removeEventListener(event,onReady);video.removeEventListener('error',onError);};
+      const onReady=()=>{cleanup();resolve();},onError=()=>{cleanup();reject(new Error('Format vidéo ou codec non pris en charge par ce navigateur.'));};
+      video.addEventListener(event,onReady,{once:true});video.addEventListener('error',onError,{once:true});
+    });
+    try{
+      await wait('loadedmetadata');
+      const duration=Number.isFinite(video.duration)?video.duration:0;
+      if(!duration||!video.videoWidth||!video.videoHeight)throw new Error('La durée ou les dimensions de la vidéo ne sont pas lisibles.');
+      const ratios=duration<8?[.08,.5,.92]:[.06,.28,.5,.72,.94],frames=[];
+      for(const ratio of ratios){
+        const timestamp=Math.max(0,Math.min(duration-.05,duration*ratio));
+        const seek=wait('seeked',12000);video.currentTime=timestamp;await seek;
+        const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+        const context=canvas.getContext('2d',{alpha:false});context.drawImage(video,0,0,canvas.width,canvas.height);
+        const data=canvas.toDataURL('image/jpeg',.72);
+        frames.push({timestamp:Number(timestamp.toFixed(2)),data});
+        canvas.width=0;canvas.height=0;
+      }
+      return {duration,width:video.videoWidth,height:video.videoHeight,frames};
+    }finally{video.pause();video.removeAttribute('src');video.load();}
+  }
+  async function parseModelFile(file,ext) {
+    const size=(file.size/1048576).toFixed(2)+' Mo';
+    const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)):n;
+    const bounds=(mins,maxs)=>mins.every(Number.isFinite)&&maxs.every(Number.isFinite)
+      ?'\nBoîte englobante échantillonnée : X '+fmt(mins[0])+' à '+fmt(maxs[0])+', Y '+fmt(mins[1])+' à '+fmt(maxs[1])+', Z '+fmt(mins[2])+' à '+fmt(maxs[2])+' (unités du fichier).':'';
+    if(ext==='glb'||ext==='gltf'){
+      let json=null,external=[];
+      if(ext==='gltf')json=JSON.parse(await file.text());
+      else{
+        const buffer=await file.arrayBuffer(),view=new DataView(buffer);
+        if(buffer.byteLength<20||view.getUint32(0,true)!==0x46546c67)throw new Error('En-tête GLB invalide.');
+        const length=view.getUint32(8,true);let offset=12;
+        while(offset+8<=Math.min(length,buffer.byteLength)){
+          const chunkLength=view.getUint32(offset,true),chunkType=view.getUint32(offset+4,true);offset+=8;
+          if(chunkLength>buffer.byteLength-offset)break;
+          if(chunkType===0x4e4f534a){json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,offset,chunkLength)).replace(/\0+$/g,''));break;}
+          offset+=chunkLength;
+        }
+      }
+      if(!json)throw new Error('Le bloc JSON du GLB est absent.');
+      external=(json.buffers||[]).map(b=>b.uri||'buffer embarqué').filter(Boolean);
+      const accessors=json.accessors||[],vec3=accessors.filter(a=>a.type==='VEC3'&&Array.isArray(a.min)&&Array.isArray(a.max));
+      let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      vec3.forEach(a=>{for(let i=0;i<3;i++){min[i]=Math.min(min[i],Number(a.min[i]));max[i]=Math.max(max[i],Number(a.max[i]));}});
+      const meshes=(json.meshes||[]).length,primitives=(json.meshes||[]).reduce((n,m)=>n+(m.primitives||[]).length,0);
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat : '+ext.toUpperCase()+'\nNœuds : '+(json.nodes||[]).length+' · maillages : '+meshes+' · primitives : '+primitives+' · matériaux : '+(json.materials||[]).length+' · textures : '+(json.textures||[]).length+' · accesseurs : '+accessors.length+bounds(min,max)+'\nBuffers externes : '+(external.length?external.join(', '):'aucun URI externe déclaré')+'\nLimite : les maillages complets, textures et dimensions physiques ne sont pas envoyés aux IA ; cette analyse repose sur les métadonnées glTF/GLB.';
+    }
+    if(ext==='obj'){
+      const source=await file.text(),lines=source.split(/\r?\n/);let vertices=0,faces=0,normals=0,uv=0,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],objects=[];
+      for(const line of lines){const t=line.trim();if(t.startsWith('v ')){const p=t.split(/\s+/).slice(1,4).map(Number);if(p.length===3&&p.every(Number.isFinite)){vertices++;for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}}}else if(t.startsWith('f '))faces++;else if(t.startsWith('vn '))normals++;else if(t.startsWith('vt '))uv++;else if(/^(o|g)\s+/.test(t)&&objects.length<30)objects.push(t.slice(2));}
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat OBJ · sommets : '+vertices+' · faces : '+faces+' · normales : '+normals+' · coordonnées UV : '+uv+'\nObjets/groupes : '+(objects.join(', ')||'non nommés')+bounds(min,max)+'\nLimite : les textures externes .mtl et images liées doivent être jointes séparément.';
+    }
+    if(ext==='stl'){
+      const buffer=await file.arrayBuffer(),view=new DataView(buffer);
+      if(buffer.byteLength>=84){
+        const triangles=view.getUint32(80,true),isBinary=triangles>0&&84+triangles*50<=buffer.byteLength;
+        if(isBinary){
+          let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],sample=Math.min(triangles,100000);
+          for(let t=0;t<sample;t++){const base=84+t*50+12;for(let v=0;v<3;v++)for(let axis=0;axis<3;axis++){const n=view.getFloat32(base+(v*3+axis)*4,true);if(Number.isFinite(n)){min[axis]=Math.min(min[axis],n);max[axis]=Math.max(max[axis],n);}}}
+          return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat STL binaire · triangles : '+triangles+(sample<triangles?' · échantillon de '+sample+' triangles':'')+bounds(min,max)+'\nLimite : les normales et le maillage complet ne sont pas transmis aux IA.';
+        }
+      }
+      const text=await file.text(),vertices=[...text.matchAll(/vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/gi)];
+      let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      vertices.forEach(m=>{for(let i=0;i<3;i++){const n=Number(m[i+1]);if(Number.isFinite(n)){min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);}}});
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat STL ASCII · facettes : '+(text.match(/\bfacet\s+normal\b/gi)||[]).length+' · sommets : '+vertices.length+bounds(min,max);
+    }
+    if(ext==='ply'){
+      const buffer=await file.arrayBuffer(),head=new TextDecoder().decode(new Uint8Array(buffer,0,Math.min(buffer.byteLength,8192))),end=head.indexOf('end_header');
+      if(end<0)throw new Error('En-tête PLY invalide ou trop long.');
+      const vertexCount=Number(head.match(/element\s+vertex\s+(\d+)/)?.[1]||0),faceCount=Number(head.match(/element\s+face\s+(\d+)/)?.[1]||0),format=head.match(/format\s+(\S+)/)?.[1]||'inconnu';
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat PLY '+format+' · sommets déclarés : '+vertexCount+' · faces déclarées : '+faceCount+'\nLimite : les propriétés personnalisées et le maillage ne sont pas transmis aux IA.';
+    }
+    if(ext==='3mf'){
+      if(!window.JSZip)throw new Error('Le lecteur 3MF ne s’est pas chargé.');
+      const zip=await JSZip.loadAsync(file),entry=zip.file('3D/3dmodel.model');
+      if(!entry)throw new Error('Le modèle 3MF ne contient pas 3D/3dmodel.model.');
+      const xml=await entry.async('text'),vertices=[...xml.matchAll(/<vertex\b[^>]*\bx="([-+\d.eE]+)"[^>]*\by="([-+\d.eE]+)"[^>]*\bz="([-+\d.eE]+)"/gi)];
+      let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      vertices.forEach(m=>{for(let i=0;i<3;i++){const n=Number(m[i+1]);if(Number.isFinite(n)){min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);}}});
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat 3MF · sommets : '+vertices.length+' · triangles : '+(xml.match(/<triangle\b/gi)||[]).length+bounds(min,max);
+    }
+    if(['step','stp','iges','igs'].includes(ext)){
+      const text=await file.text(),types=['CARTESIAN_POINT','ADVANCED_FACE','EDGE_CURVE','CIRCLE','CYLINDRICAL_SURFACE','SPHERICAL_SURFACE','B_SPLINE_SURFACE','MANIFOLD_SOLID_BREP','CLOSED_SHELL','OPEN_SHELL','PRODUCT'];
+      const counts=types.map(name=>name+': '+(text.match(new RegExp('\\b'+name+'\\b','gi'))||[]).length).filter(x=>!x.endsWith(': 0'));
+      const names=[...text.matchAll(/PRODUCT\s*\(\s*'([^']{1,100})'/gi)].slice(0,12).map(m=>m[1]);
+      return 'MODÈLE CAO '+file.name+' · '+size+'\nFormat '+ext.toUpperCase()+' · entités : '+counts.join(' · ')+'\nProduits : '+(names.join(', ')||'noms non détectés')+'\nLimite : analyse de la structure textuelle STEP/IGES, pas un calcul de solide ni une validation géométrique.';
+    }
+    if(ext==='fbx'){
+      const head=new TextDecoder().decode(await file.slice(0,Math.min(file.size,2000000)).arrayBuffer());
+      if(head.startsWith('Kaydara FBX Binary'))return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat FBX binaire · signature reconnue. Le nombre de sommets, la topologie et les matériaux ne sont pas extraits dans ce navigateur ; convertis en GLB/OBJ/STL pour une analyse structurelle.';
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat FBX texte · objets : '+(head.match(/Geometry::/g)||[]).length+' · sommets : '+(head.match(/Vertices:\s*\*/g)||[]).length+'\nLimite : résumé textuel, pas reconstruction du maillage.';
+    }
+    return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat '+ext.toUpperCase()+' · taille et format reconnus, structure détaillée non prise en charge.';
   }
   async function extractZip(file) {
     if(!window.JSZip)throw new Error('Le lecteur ZIP ne s’est pas chargé.');
@@ -90,7 +241,7 @@
     if(mime.startsWith('video/'))return 'video';
     if(mime.startsWith('audio/'))return 'audio';
     if(ext==='pdf')return 'pdf';
-    if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext))return 'model';
+    if(['glb','gltf','obj','stl','ply','fbx','3mf','step','stp','iges','igs'].includes(ext))return 'model';
     if(['docx','xlsx','pptx','odt','ods','odp','rtf'].includes(ext))return 'document';
     if(ext==='zip')return 'archive';
     if(isTextLike(ext))return 'code';
@@ -104,7 +255,7 @@
     root.replaceChildren();
     for(const item of files){
       const chip=document.createElement('span');chip.className='v22-attachment-chip';
-      chip.textContent=item.name+' · '+item.kind+(item.transcribed?' · transcription disponible':item.analysisMode==='multi-segments'?' · analyse par segments':'');
+      chip.textContent=item.name+' · '+item.kind+(item.transcribed?' · transcription disponible':item.analysisMode==='multi-segments'?' · analyse par segments':item.analysisMode==='video-frames'?' · images vidéo transmises':item.analysisMode==='scanned-pdf-visual'?' · pages scannées transmises':item.analysisMode==='model-geometry'?' · géométrie résumée':'');
       if(item.url){
         const view=document.createElement('button');view.type='button';view.textContent='Voir';
         view.addEventListener('click',()=>openAsset(item.name,item.mime,item.url,item.previewText||''));
@@ -189,14 +340,23 @@
               analysisMode='multi-segments';
             }else content='DOCUMENT PDF '+file.name+'\n'+previewText;
           }catch(error){
-            if(segmentable){
+            if(String(error?.message||'').includes('Aucun texte PDF extractible')){
+              const visual=await extractPdfVisualPages(file),sent=[];
+              for(const frame of visual.frames){
+                const bytes=Math.ceil(frame.data.length*.75);
+                if(queuedBytes()+bytes>MAX_NATIVE_BYTES)break;
+                window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:frame.data}});
+                sent.push(frame.page);
+              }
+              if(!sent.length)throw new Error('PDF scanné détecté, mais les pages rendues dépassent la limite d’images. Divise le document ou joins des pages séparément.');
+              previewText='PDF scanné : '+visual.count+' pages. Images transmises aux IA : '+sent.join(', ')+'. Les autres pages ne sont pas visibles dans ce lot.';
+              content='DOCUMENT PDF SCANNÉ '+file.name+'\n'+previewText;
+              analysisMode='scanned-pdf-visual';
+            }else if(segmentable){
               previewText=await analyzeDocumentInSegments(file);
               content='DOCUMENT PDF '+file.name+' · analyse multi-segments\n'+previewText;
               analysisMode='multi-segments';
             }else throw error;
-          }
-          if(!analysisMode&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
-            window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});
           }
         }else if(mime.startsWith('image/')){
           const imageData=await compressImage(file);
@@ -220,9 +380,18 @@
             content='TRANSCRIPTION AUDIO '+file.name+' · '+(result.model||'Gemini Transcribe 1')+'\n'+previewText;
             analysisMode='transcription';
           }
-        }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
-          window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
-          content='FICHIER VIDÉO '+file.name+' : transmis à Gemini multimodal pour analyse.';
+        }else if(mime.startsWith('video/')){
+          const visual=await extractVideoFrames(file,url),sent=[];
+          for(const frame of visual.frames){
+            const bytes=Math.ceil(frame.data.length*.75);
+            if(queuedBytes()+bytes>MAX_NATIVE_BYTES)break;
+            window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:frame.data}});
+            sent.push(frame.timestamp+' s');
+          }
+          if(!sent.length)throw new Error('Aucune image vidéo ne tient dans la limite multimodale de 3 Mo.');
+          previewText='Vidéo '+visual.duration.toFixed(1)+' s · '+visual.width+'×'+visual.height+' px. Images extraites : '+sent.join(', ')+'. La piste audio n’est pas comprise dans cette analyse visuelle.';
+          content='VIDÉO '+file.name+'\n'+previewText;
+          analysisMode='video-frames';
         }else if(ext==='zip'){
           try{
             previewText=await extractZip(file);
@@ -238,8 +407,10 @@
               analysisMode='multi-segments';
             }else throw error;
           }
-        }else if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext)){
-          content='MODÈLE 3D '+file.name+' : fichier joint et visualisable dans Elunea. À ce stade, le moteur de chat reçoit les métadonnées, pas le maillage complet.';
+        }else if(['glb','gltf','obj','stl','ply','fbx','3mf','step','stp','iges','igs'].includes(ext)){
+          previewText=await parseModelFile(file,ext);
+          content=previewText;
+          analysisMode='model-geometry';
         }else{
           content+=' Le fichier est conservé comme pièce jointe, mais son contenu binaire n’est pas encore interprétable par les moteurs de chat.';
         }
