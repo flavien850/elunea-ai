@@ -492,6 +492,14 @@ async function sendChat() {
   const requestedMode=$('chatMode').value;
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
+  const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
+  if(mode==='chat' && selectedProvider==='puter' && Array.isArray(window.__eluneaV22PendingMedia) && window.__eluneaV22PendingMedia.length){
+    const providerSelect=document.getElementById('v14ProviderPreference');
+    providerSelect?.closest('details')?.setAttribute('open','');
+    providerSelect?.focus();
+    toast('Puter ne reçoit pas les images et fichiers multimédias joints dans ce chat. Choisis IA automatique ou un fournisseur multimodal compatible ; tes pièces jointes restent dans le message.');
+    return;
+  }
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   if(Array.isArray(window.__eluneaV22CurrentFiles))window.__eluneaV22CurrentFiles=[];
@@ -534,7 +542,6 @@ Règles impératives :
 État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}.
 Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
-    const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
     if(selectedProvider==='puter' && mode!=='chat') throw new Error('Puter est disponible dans le mode Solo intelligent. Pour l’équipe, le ping-pong et l’analyse, sélectionne Automatique ou un fournisseur serveur.');
     if(mode==='chat') {
       const result=selectedProvider==='puter'
