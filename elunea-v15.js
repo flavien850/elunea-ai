@@ -515,7 +515,7 @@
     shouldSendAfterVoice = true;
     showTranscript('');
     const transcript = document.getElementById('quickTranscript');
-    if (transcript) transcript.textContent = 'Je t’écoute… votre texte apparaîtra ici.';
+    if (transcript) transcript.textContent = 'Je t’écoute… ton texte apparaîtra ici.';
     try {
       recognition = new SpeechRecognitionAPI();
       recognition.lang = 'fr-FR';
