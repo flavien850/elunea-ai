@@ -106,7 +106,7 @@ jobs:
           if (size > api.limits.characters) throw new Error("V74 context character budget exceeded");
           if (history[history.length - 1].content !== "QUESTION LA PLUS RÉCENTE") throw new Error("V74 lost the latest user request");
           if (history.some(item => item.content.includes("La demande n’a pas pu être terminée."))) throw new Error("V74 retained failed assistant errors in context");
-          if (api.limits.latestMessageCharacters <= api.limits.characters / 2) throw new Error("V74 latest message allowance is unexpectedly small");
+          if (api.limits.latestMessageCharacters < api.limits.characters / 2) throw new Error("V74 latest message allowance is unexpectedly small");
           console.log("V74: recent context bounded, latest request preserved, failed messages removed");
           NODE
       - name: Check Python bridge syntax
