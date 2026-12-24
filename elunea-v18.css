@@ -3,7 +3,7 @@
 .main-nav{gap:9px}
 .nav-group{border:0;background:transparent;padding:0}
 .nav-group-toggle{width:100%;min-height:54px;border-radius:15px;justify-content:flex-start;padding:0 15px}
-.nav-group-toggle .nav-group-chevron,.nav-group-items,.history-section{display:none!important}
+/* Accordion visibility is controlled by V15: closed groups are hidden and .is-open groups are shown. */
 .nav-group.is-current>.nav-group-toggle{background:rgba(151,130,255,.13);box-shadow:inset 3px 0 0 #aa92ff}
 .section-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin-left:auto}
 .section-toolbar:empty{display:none}
