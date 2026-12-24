@@ -288,7 +288,7 @@ jobs:
           v75 = Path("elunea-v75-arduino-conversation.js").read_text(encoding="utf-8")
           v25 = Path("elunea-v25.js").read_text(encoding="utf-8")
           assert "Pose UNE SEULE question à la fois" in v75 and "freeOnly:true" in v75 and "applyHardwareSettings" in v75, "V75 Arduino must guide one question at a time through free AI routing."
-          assert "v75CameraContinuous" in v75 and "getUserMedia" in v75 and "visionIntervalMs" in v75 and "20000" in v75, "V75 camera must require explicit opt-in and use periodic still images."
+          assert "v75CameraContinuous" in v75 and "getUserMedia" in v75 and "visionIntervalMs" in v75 and "10000" in v75, "V75 camera must require explicit opt-in and use periodic still images."
           assert "advanced.hidden=modeIsSimple()" in v75 and "html.elunea-simple-mode #screen-devices #v45HardwareDetails" in v75, "V75 technical parameters must stay hidden in simple mode."
           assert "uploadCustomSketch" in v25 and "compileCustomSketch" in v25 and "'/api/upload'" in v25, "V75 custom sketch compile/upload bridge is missing."
           print("V75 Arduino guided interview, camera consent, advanced-only controls and custom sketch upload checks passed.")
