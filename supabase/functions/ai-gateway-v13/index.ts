@@ -104,7 +104,7 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
  }
  if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
  const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
+ const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"openrouter","aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
 const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);
