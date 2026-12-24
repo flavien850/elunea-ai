@@ -585,7 +585,8 @@ jobs:
           sidebar_css = Path('elunea-v15.css').read_text()
           assert 'data-nav-group="start"' in sidebar_css and 'data-nav-group="chat"' not in sidebar_css, 'V54 responsive history styles must target the current start group.'
           assert '#nav-group-create' not in onboarding and '#nav-group-more' not in onboarding, 'V56 must not hide sidebar shortcuts in simple mode.'
-          assert 'Tous les raccourcis restent accessibles dans le menu gauche.' in onboarding, 'V56 must explain that all sidebar shortcuts remain visible.'
+          assert 'Tous les raccourcis, outils et réglages sont visibles dès le départ.' in onboarding, 'V56 must explain that all sidebar shortcuts remain visible.'
+          assert "const MODE_KEY = 'elunea_interface_mode_v56';" in onboarding and "localStorage.getItem(MODE_KEY) !== 'simple'" in onboarding, 'V56 must default existing users to the full navigation.'
           assert 'html.elunea-simple-mode #nav-group-create' not in onboarding and 'html.elunea-simple-mode #nav-group-more' not in onboarding, 'Simple mode must not hide create/more sidebar navigation items.'
           assert 'elunea-v32-arduino-ide.js?v=32.2' in html and 'elunea-v32-arduino-ide.js?v=32.2' in sw, 'V32 Arduino export update must be linked and cached.'
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
