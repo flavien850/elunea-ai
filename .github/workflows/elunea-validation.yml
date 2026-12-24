@@ -143,7 +143,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=54.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "aide.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=54.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "elunea-v60-sidebar-navigation-fix.css?v=60.0", "aide.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
