@@ -302,7 +302,7 @@ jobs:
               if item not in enhancement:
                   raise SystemExit(f"Arduino V29 workflow feature missing: {item}")
           chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "freeOnly:autoDeepThinking || window.eluneaArduinoFreeOnly===true" not in chat:
+          if "providerPreference:'auto',freeOnly:true" not in chat:
               raise SystemExit("Arduino multi-AI free-only routing flag missing")
           PY
 
