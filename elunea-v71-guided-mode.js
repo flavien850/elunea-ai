@@ -18,6 +18,7 @@
     authObserver: null
   };
   const maxQuestions = 3;
+  let boardSelectorPlacement = null;
 
   const navItems = [
     {view:'overview',icon:'⌂',label:'Accueil'},
@@ -181,8 +182,23 @@
     });
   }
 
+  function syncBoardSelector(simple) {
+    const placement = boardSelectorPlacement;
+    if (!placement || !placement.node || !placement.parent) return;
+    const host = $('v71BoardSelectHost');
+    if (simple) {
+      if (host && placement.node.parentNode !== host) host.append(placement.node);
+      return;
+    }
+    if (placement.node.parentNode !== placement.parent) {
+      const next = placement.next && placement.next.parentNode === placement.parent ? placement.next : null;
+      placement.parent.insertBefore(placement.node,next);
+    }
+  }
+
   function syncMode() {
     const simple = simpleMode();
+    syncBoardSelector(simple);
     const nav = $('v71SimpleNav'),mobile = $('v71MobileNav');
     if (nav) nav.hidden = !simple;
     if (mobile) mobile.hidden = !simple;
@@ -240,7 +256,9 @@
     else workspace.prepend(guide);
 
     const boardLabel = $('v27BoardSelect')?.closest('label');
-    if (boardLabel) $('v71BoardSelectHost').append(boardLabel);
+    if (boardLabel && boardLabel.parentNode) {
+      boardSelectorPlacement = {node:boardLabel,parent:boardLabel.parentNode,next:boardLabel.nextSibling};
+    }
     renderBoardChoices();
     renderProjectChoices();
     bindArduinoGuide();
@@ -615,10 +633,12 @@
     const status = $('v71BuildStatus');
     status.textContent = 'Elunea prépare maintenant le schéma et les composants…';
     $('v71BuildPlan').disabled = true;
-    trigger.click();
+    const statusNode = $('v45AutoFillStatus');
+    let completed = false;
     const observer = new MutationObserver(() => {
-      const current = String($('v45AutoFillStatus')?.textContent || '');
+      const current = String(statusNode?.textContent || '');
       if (current.startsWith('IA :')) {
+        completed = true;
         observer.disconnect();
         status.textContent = 'Le plan est prêt. Vérifie le schéma et les composants affichés ci-dessous avant de générer le programme.';
         const firmware = $('v45GenerateFirmware');
@@ -632,15 +652,44 @@
           $('v71BuildStatus').insertAdjacentElement('afterend',button);
         }
       } else if (current.startsWith('Configuration IA impossible')) {
+        completed = true;
         observer.disconnect();
         status.textContent = current;
         $('v71BuildPlan').disabled = false;
       }
     });
-    if ($('v45AutoFillStatus')) observer.observe($('v45AutoFillStatus'),{childList:true,subtree:true,characterData:true});
+    if (statusNode) observer.observe(statusNode,{childList:true,subtree:true,characterData:true});
+    trigger.click();
+    // The existing configurator updates its status synchronously before its first await.
+    // Observe first, then inspect once to avoid missing fast failures or cached results.
+    const initialStatus = String(statusNode?.textContent || '');
+    if (initialStatus.startsWith('IA :') || initialStatus.startsWith('Configuration IA impossible')) {
+      statusNode.dispatchEvent(new Event('input'));
+      const current = initialStatus;
+      if (current.startsWith('IA :')) {
+        completed = true;
+        observer.disconnect();
+        status.textContent = 'Le plan est prêt. Vérifie le schéma et les composants affichés ci-dessous avant de générer le programme.';
+        const firmware = $('v45GenerateFirmware');
+        if (firmware && !$('v71GenerateFirmware')) {
+          const button = document.createElement('button');
+          button.id = 'v71GenerateFirmware';
+          button.type = 'button';
+          button.className = 'btn secondary';
+          button.textContent = 'Générer le programme Arduino';
+          button.addEventListener('click',() => firmware.click());
+          $('v71BuildStatus').insertAdjacentElement('afterend',button);
+        }
+      } else {
+        completed = true;
+        observer.disconnect();
+        status.textContent = current;
+        $('v71BuildPlan').disabled = false;
+      }
+    }
     window.setTimeout(() => {
-      if (observer) observer.disconnect();
-      if ($('v71BuildPlan') && !$('v71GenerateFirmware')) $('v71BuildPlan').disabled = false;
+      if (!completed) observer.disconnect();
+      if (!completed && $('v71BuildPlan') && !$('v71GenerateFirmware')) $('v71BuildPlan').disabled = false;
     },120000);
   }
 
@@ -677,6 +726,7 @@
     });
     $('v27BoardSelect')?.addEventListener('change',() => {
       const option = $('v27BoardSelect').selectedOptions?.[0];
+      state.boardValue = option && option.value ? option.value : '';
       if (option && option.value) state.board = String(option.dataset.boardName || option.textContent || 'Carte personnalisée');
     });
     $('v71CustomProjectNext').addEventListener('click',chooseCustomProject);
