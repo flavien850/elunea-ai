@@ -227,7 +227,13 @@ jobs:
           assert "libraryPreviewUrls" in app and "mediaPreviewUrls" in app, "Preview object URL tracking is missing."
           assert "URL.revokeObjectURL(url)" in app and "pagehide" in app, "Preview object URLs must be released."
           assert "Connexion impossible :" in app and "$('authPassword').value=''" in app, "Authentication network errors must be handled and password cleared after success."
-          print("V16 runtime safeguards passed.")
+          nav = Path("elunea-v19.js").read_text(encoding="utf-8")
+assert "viewGroup = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'}" in nav, "V62 navigation map does not match the current sidebar groups."
+assert "const shouldOpen=!selected.classList.contains('is-open');" in nav, "V62 sidebar header must toggle its group."
+assert "node.classList.toggle('is-open',isOpen);" in nav and "button.setAttribute('aria-expanded',String(isOpen));" in nav, "V62 sidebar expansion state and aria-expanded must stay synchronized."
+assert "if(current==='chat')" in nav and "current==='overview' || current==='providers' || current==='settings'" in nav, "V62 contextual toolbar must follow the active view."
+print("V62 sidebar group mapping, accordion behavior and toolbar routing verified.")
+print("V16 runtime safeguards passed.")
           PY
 
       - name: Check four-section navigation, Parler-first and preserved features
