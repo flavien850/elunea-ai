@@ -216,7 +216,7 @@ jobs:
               raise SystemExit("V49 audio guidance toast is missing")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
+          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
               if item.lower() not in v14_chat.lower():
                   raise SystemExit(f"Automatic deep-thinking integration missing: {item}")
           gateway_v13 = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
