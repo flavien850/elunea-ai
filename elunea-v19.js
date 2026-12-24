@@ -1,6 +1,6 @@
 /* Elunea V19 — expérience responsive, logo circulaire, Parler au maintien et schéma depuis le chat. */
 (() => {
-  const V19_BUILD_ID = '19.1';
+  const V19_BUILD_ID = '19.2';
   if (window.__eluneaV19Build === V19_BUILD_ID) return;
   window.__eluneaV19Build = V19_BUILD_ID;
   window.__eluneaV19Initialized = true;
