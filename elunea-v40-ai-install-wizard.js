@@ -160,8 +160,8 @@
     const panel = make('section', 'v40-ai-install');
     panel.id = 'v40AiInstallPanel';
     const details = make('details', 'v40-ai-install-details');
-    details.open = true;
-    const summary = make('summary', 'v40-ai-install-summary', 'Assistant d’installation des IA — V40');
+    details.open = false;
+    const summary = make('summary', 'v40-ai-install-summary', 'Guide d’installation avancé (facultatif)');
     details.append(summary);
     details.append(make('p', 'v40-ai-install-intro', 'Choisis une IA ci-dessous. Elunea ne peut pas créer la clé à ta place : ouvre le compte officiel du fournisseur, puis enregistre la clé dans les secrets Supabase. Ne colle jamais une clé dans cette page, dans le code ou dans une conversation.'));
 
