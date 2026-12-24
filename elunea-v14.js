@@ -538,7 +538,7 @@ async function sendChat() {
   const requestChatId=activeChat.id;
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
-  const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
+  const autoDeepThinking=requestedMode==='analysis';
   const mode=autoDeepThinking?'analysis':requestedMode;
   const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
   const puterUnsupportedFiles=(Array.isArray(window.__eluneaV22CurrentFiles)?window.__eluneaV22CurrentFiles:[]).filter(file=>
@@ -573,7 +573,7 @@ async function sendChat() {
   const fullPrompt=prompt || 'Analyse les fichiers joints.';
   addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)},requestChatId);
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
-  setStatus('chatStatus',autoDeepThinking?'Elunea active automatiquement la réflexion approfondie…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
+  setStatus('chatStatus',autoDeepThinking?'Elunea interroge plusieurs IA gratuites puis prépare une synthèse…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
   const started=Date.now();
   let modelsConsulted=0;
   try {
@@ -856,7 +856,7 @@ function bindEvents() {
   const syncPingRounds=value=>{const normalized=String(Math.max(2,Math.min(5,Number(value)||4)));localStorage.setItem(PING_ROUNDS_KEY,normalized);$('chatPingRounds').value=normalized;$('pingRounds').value=normalized;};
   $('chatPingRounds').onchange=()=>syncPingRounds($('chatPingRounds').value);
   $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
-  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Réponse rapide ; Elunea passe automatiquement au collectif multi-IA pour les demandes longues, à plusieurs questions/étapes, techniques ou avec fichiers.',team:'Jusqu’à huit spécialistes peuvent contribuer en parallèle. Les rôles se répartissent les fournisseurs gratuits disponibles ; Elunea compare les contributions et prépare une synthèse.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Jusqu’à cinq modèles gratuits distincts répondent indépendamment (modèles OpenRouter Free et AI Horde disponibles) ; Elunea confronte leurs réponses, repère les désaccords et rédige une synthèse précise.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
+  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Mode individuel : un seul modèle gratuit répond, sans comparaison croisée. Pour le mode recommandé, laisse le Collectif multi-IA automatique sélectionné.',team:'Jusqu’à huit spécialistes peuvent contribuer en parallèle. Les rôles se répartissent les fournisseurs gratuits disponibles ; Elunea compare les contributions et prépare une synthèse.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Mode recommandé : jusqu’à cinq modèles gratuits distincts analysent chaque message et ses pièces jointes compatibles ; Elunea confronte les réponses et rédige une synthèse unique. Le nombre réel est indiqué après chaque envoi.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
