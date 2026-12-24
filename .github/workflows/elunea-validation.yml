@@ -378,9 +378,20 @@ jobs:
           const svg = api.extractArtifacts(svgSource)[0];
           if (!svg || api.buildPreviewDocument(svg).indexOf("<svg") < 0)
             throw new Error("V50 SVG preview failed");
+          const binarySource = fence + "base64 image.png\\n" + Buffer.from("iVBORw0KGgo=").toString("base64") + "\\n" + fence;
+          const image = api.extractArtifacts(binarySource)[0];
+          if (!image || image.ext !== "png" || !image.previewable)
+            throw new Error("V50 binary image artifact recognition failed");
+          const imagePreview = api.buildPreviewDocument(image);
+          if (!imagePreview.includes("data:image/png;base64,") || !imagePreview.includes("<img"))
+            throw new Error("V50 binary image preview failed");
+          const audioSource = fence + "base64 audio.mp3\\n" + Buffer.from("SUQz").toString("base64") + "\\n" + fence;
+          const audio = api.extractArtifacts(audioSource)[0];
+          if (!audio || !api.buildPreviewDocument(audio).includes("<audio controls"))
+            throw new Error("V50 binary audio preview failed");
           if (api.safeFilename("Site de démo.HTML", "html") !== "Site-de-demo.html")
             throw new Error("V50 safe filename generation failed");
-          console.log("V50: artifact extraction, safe HTML/SVG preview, download filename OK");
+          console.log("V50: text, HTML/SVG and Base64 image/audio artifact previews OK");
           (async () => {
             const api = window.eluneaV50ChatWorkspace;
             const fence = String.fromCharCode(96).repeat(3);
