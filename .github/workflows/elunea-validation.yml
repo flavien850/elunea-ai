@@ -98,13 +98,13 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=54.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "aide.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=65.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "aide.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v64-multi-ai-chat-expanded'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v65-chat-auto-precision'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -143,7 +143,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=54.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "aide.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=65.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "elunea-v59-free-only.js?v=59.0", "aide.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -199,9 +199,9 @@ jobs:
           if "MAX_FILE_BYTES = 30 * 1024 * 1024" not in media_source or "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" not in media_source:
               raise SystemExit("V54 attachment size limits are missing")
 
-          if 'v64-multi-ai-chat-expanded' not in html:
+          if 'v65-chat-auto-precision' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=54.2' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=54.0' not in html:
+          if './elunea-v14.js?v=54.2' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=65.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
           v22_source = Path("elunea-v22.js").read_text(encoding="utf-8")
