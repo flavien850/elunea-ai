@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v55-chat-audio-transcription' in html, "V55 chat audio build marker is missing."
-          assert "elunea-v55-chat-audio-transcription" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=54.0'" in sw, "V55 offline cache does not contain the audio and document pipeline."
+          assert 'elunea-build-current" content="v56-sidebar-shortcuts' in html, "V56 sidebar shortcuts build marker is missing."
+          assert "elunea-v56-sidebar-shortcuts" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V56 offline cache does not contain the current sidebar navigation."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -581,11 +581,12 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'elunea-v35-simple-onboarding.js?v=54.0' in html and 'elunea-v35-simple-onboarding.js?v=54.0' in sw, 'V54 onboarding navigation selectors must be linked and cached.'
+          assert 'elunea-v35-simple-onboarding.js?v=56.0' in html and 'elunea-v35-simple-onboarding.js?v=56.0' in sw, 'V56 sidebar navigation fix must be linked and cached.'
           sidebar_css = Path('elunea-v15.css').read_text()
           assert 'data-nav-group="start"' in sidebar_css and 'data-nav-group="chat"' not in sidebar_css, 'V54 responsive history styles must target the current start group.'
-          assert '#nav-group-create' in onboarding and '#nav-group-more' in onboarding, 'V54 simple mode must target current create/more group IDs.'
-          assert '#nav-group-chat' not in onboarding and '#nav-group-settings' not in onboarding, 'Obsolete simple-mode navigation IDs remain.'
+          assert '#nav-group-create' not in onboarding and '#nav-group-more' not in onboarding, 'V56 must not hide sidebar shortcuts in simple mode.'
+          assert 'Tous les raccourcis restent accessibles dans le menu gauche.' in onboarding, 'V56 must explain that all sidebar shortcuts remain visible.'
+          assert 'html.elunea-simple-mode #nav-group-create' not in onboarding and 'html.elunea-simple-mode #nav-group-more' not in onboarding, 'Simple mode must not hide create/more sidebar navigation items.'
           assert 'elunea-v32-arduino-ide.js?v=32.2' in html and 'elunea-v32-arduino-ide.js?v=32.2' in sw, 'V32 Arduino export update must be linked and cached.'
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
           assert 'catalogue=mergeBoards([FALLBACK])' in arduino_ide and 'Promise.allSettled' in arduino_ide, 'Fallback boards must be available before slow manufacturer indexes finish.'
