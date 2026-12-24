@@ -100,7 +100,7 @@ function buildArduino(){
  var designer=$('v27ArduinoDesigner');if(designer)legacy.append(designer);
  if(deviceGrid)legacy.append(deviceGrid);
  var consoleCard=$('v14SerialConsole')&&$('v14SerialConsole').closest('article');if(consoleCard)legacy.append(consoleCard);
- var warning=screen.querySelector('.device-warning');if(warning)warning.remove();
+ var warning=screen.querySelector('.device-warning:not(.v45-safety-note)');if(warning)warning.remove();
  renderTasks();renderModules([]);bindArduino();updateHardwareOptions();
 }
 function commandLine(c){switch(c.type){case 'stop':return 'STOP';case 'pin_write':return 'PIN:'+c.pin+':'+c.value;case 'pwm_write':return 'PWM:'+c.pin+':'+c.value;case 'servo_write':return 'SERVO:'+c.pin+':'+c.angle;case 'motor':return 'MOTOR:'+c.pwmPin+':'+c.dirPin+':'+c.speed;case 'stepper':return 'STEPPER:'+c.stepPin+':'+c.dirPin+':'+c.steps+':'+c.direction+':'+c.delayUs;case 'digital_read':return 'READ:'+c.pin;case 'analog_read':return 'ADC:'+(c.channel!==undefined?'A'+c.channel:c.pin);default:throw new Error('Commande non autorisée.');}}
