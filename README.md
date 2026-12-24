@@ -1,3 +1,15 @@
+# Elunea V68 — chat multi-IA et fichiers
+
+## V68 — chat collectif et flux de fichiers
+
+- Le chat démarre sur le collectif multi-IA : jusqu’à cinq modèles gratuits compatibles répondent indépendamment, puis Elunea confronte les résultats et rédige une réponse unique. Le nombre réel de modèles est indiqué à la fin de chaque demande. Le mode Solo reste disponible volontairement.
+- Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
+- Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
+- Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.
+- Le chat peut créer de vrais fichiers PDF, DOCX, XLSX, PPTX et ZIP à partir de blocs de sortie dédiés. Le bouton ZIP regroupe les livrables d’une même réponse.
+- La transcription audio est activée uniquement lorsque la clé Gemini et les trois confirmations explicites du Free Tier sont configurées dans Supabase. Aucun fournisseur payant n’est appelé en repli.
+- Les limites de pièce jointe restent de cinq fichiers, 30 Mo par fichier et 50 Mo par lot. Les formats binaires non pris en charge restent téléchargeables, mais leur contenu n’est pas prétendu analysé.
+
 # Elunea V50 — assistant multi-IA et atelier Arduino
 
 ## V50 — espace de création dans le chat
