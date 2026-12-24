@@ -244,10 +244,10 @@ jobs:
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "roles.filter(item=>item.enabled!==false).length>=8" in chat, "UI must allow enabling all eight specialist roles."
           assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,4)" in gateway, "Collective mode must fan out to up to four live free models."
-          assert "valid.slice(0,1)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=2' in gateway, "Collective mode must diversify OpenRouter and AI Horde models."
+          assert "valid.slice(0,1)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=3' in gateway, "Collective mode must use up to three distinct OpenRouter models and one AI Horde model."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
           assert 'agents=(body.team||[]).slice(0,8)' in gateway, "Gateway must accept up to eight specialist roles."
-          print("V64 chat precision, up-to-three-model free collective and eight-role team checks passed.")
+          print("V64 chat precision, up-to-four-model free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
           PY
 
