@@ -281,7 +281,8 @@ function bindArduino(){
   $('v45FreeProject').value=t.prompt;renderModules(t.mods);
  };
  $('v45AddModules').onclick=function(){try{$('v45ArduinoStatus').textContent=addModules(selectedModules())+' extension(s) ajoutée(s) au plan. Vérifie le brochage et les tensions.';}catch(e){$('v45ArduinoStatus').textContent=e.message;}};
- $('v45AutoFill').onclick=function(){autoConfigureArduino().catch(function(e){$('v45AutoFillStatus').textContent='Configuration IA impossible : '+e.message;});};\n $('v45PlanProject').onclick=function(){try{designArduino();}catch(e){$('v45ArduinoStatus').textContent=e.message;}};
+ $('v45AutoFill').onclick=function(){autoConfigureArduino().catch(function(e){$('v45AutoFillStatus').textContent='Configuration IA impossible : '+e.message;});};
+ $('v45PlanProject').onclick=function(){try{designArduino();}catch(e){$('v45ArduinoStatus').textContent=e.message;}};
  $('v45GenerateFirmware').onclick=function(){generateFirmware().catch(function(e){$('v45FirmwareStatus').textContent='Génération impossible : '+e.message;});};
  $('v45CamStart').onclick=function(){if($('v14CameraStart'))$('v14CameraStart').click();};
  $('v45CamStop').onclick=function(){stopMonitor();if($('v14CameraStop'))$('v14CameraStop').click();$('v45VisionStatus').textContent='Caméra arrêtée.';};
