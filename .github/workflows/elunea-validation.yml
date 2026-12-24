@@ -103,7 +103,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v48-chat-reliability'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v49-chat-puter-media-guard'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -183,6 +183,24 @@ jobs:
               raise SystemExit("V48 cumulative attachment size limit is missing")
           if "if(used+file.size>20*1024*1024)" not in media_source:
               raise SystemExit("V48 cumulative attachment size guard is missing")
+
+          if 'v49-chat-puter-media-guard' not in html:
+              raise SystemExit("V49 chat media guard release marker is missing")
+          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
+          for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
+              if item not in send_chat:
+                  raise SystemExit(f"V49 Puter multimodal guard is incomplete: {item}")
+          if send_chat.index("const puterUnsupportedFiles=") > send_chat.index("attachments.splice(0)"):
+              raise SystemExit("V49 must preserve attachments when Puter cannot receive multimodal files")
+          if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
+              raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
+
+          media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
+          media_chat = media_source.split("async function processChatFiles", 1)[1].split("function openAsset", 1)[0]
+          if "else if(mime.startsWith('audio/'))" not in media_chat or "les fichiers audio ne sont pas analysés dans le chat" not in media_chat:
+              raise SystemExit("V49 must direct chat audio attachments to the dedicated transcription tool")
+          if "const audioSkipped=processed.filter(item=>item.kind==='audio')" not in media_chat:
+              raise SystemExit("V49 audio guidance toast is missing")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
           for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):

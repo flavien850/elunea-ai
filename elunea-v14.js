@@ -492,6 +492,19 @@ async function sendChat() {
   const requestedMode=$('chatMode').value;
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
+  const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
+  const puterUnsupportedFiles=(Array.isArray(window.__eluneaV22CurrentFiles)?window.__eluneaV22CurrentFiles:[]).filter(file=>
+    ['image','audio','video','model','file'].includes(file.kind) ||
+    (file.kind==='pdf' && (!file.previewText || /^Extraction de texte impossible/i.test(file.previewText)))
+  );
+  const hasPendingMultimodal=Array.isArray(window.__eluneaV22PendingMedia)&&window.__eluneaV22PendingMedia.length>0;
+  if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length)){
+    const providerSelect=document.getElementById('v14ProviderPreference');
+    providerSelect?.closest('details')?.setAttribute('open','');
+    providerSelect?.focus();
+    toast('Puter ne reçoit que du texte dans ce chat. Tes médias ou fichiers binaires restent joints : choisis IA automatique ou un fournisseur compatible. Pour un audio, utilise Studio multimédia → Transcription audio.');
+    return;
+  }
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   if(Array.isArray(window.__eluneaV22CurrentFiles))window.__eluneaV22CurrentFiles=[];
@@ -534,7 +547,6 @@ Règles impératives :
 État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}.
 Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
-    const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
     if(selectedProvider==='puter' && mode!=='chat') throw new Error('Puter est disponible dans le mode Solo intelligent. Pour l’équipe, le ping-pong et l’analyse, sélectionne Automatique ou un fournisseur serveur.');
     if(mode==='chat') {
       const result=selectedProvider==='puter'
