@@ -1,13 +1,14 @@
 (function () {
   'use strict';
   const FENCE = String.fromCharCode(96).repeat(3);
-  const CODE_BLOCK = new RegExp(FENCE + '([a-zA-Z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)' + FENCE, 'g');
+  const CODE_BLOCK = new RegExp(FENCE + '([a-zA-Z0-9_+#.-]*)(?:[ \\t]+(?:filename=)?([A-Za-z0-9_.-]+))?[ \\t]*\\r?\\n([\\s\\S]*?)' + FENCE, 'g');
   const LANG_EXT = {
     html:'html', htm:'html', svg:'svg', xml:'xml', css:'css', scss:'scss', less:'less',
     js:'js', javascript:'js', mjs:'js', ts:'ts', typescript:'ts', jsx:'jsx', tsx:'tsx',
     json:'json', jsonc:'json', md:'md', markdown:'md', csv:'csv', tsv:'tsv',
     py:'py', python:'py', sql:'sql', sh:'sh', bash:'sh', yaml:'yaml', yml:'yaml',
-    toml:'toml', scad:'scad', mermaid:'mmd', diff:'diff', patch:'patch', text:'txt', txt:'txt'
+    toml:'toml', scad:'scad', mermaid:'mmd', diff:'diff', patch:'patch', text:'txt', txt:'txt',
+    pdf:'pdf', docx:'docx', word:'docx', xlsx:'xlsx', excel:'xlsx', pptx:'pptx', powerpoint:'pptx', zip:'zip', odt:'odt', ods:'ods', odp:'odp'
   };
   const MIME = {
     html:'text/html;charset=utf-8', svg:'image/svg+xml;charset=utf-8', xml:'application/xml;charset=utf-8',
@@ -17,7 +18,10 @@
     csv:'text/csv;charset=utf-8', tsv:'text/tab-separated-values;charset=utf-8', py:'text/x-python;charset=utf-8',
     sql:'text/plain;charset=utf-8', sh:'text/plain;charset=utf-8', yaml:'text/yaml;charset=utf-8',
     toml:'text/plain;charset=utf-8', scad:'text/plain;charset=utf-8', mmd:'text/plain;charset=utf-8',
-    diff:'text/plain;charset=utf-8', patch:'text/plain;charset=utf-8', txt:'text/plain;charset=utf-8'
+    diff:'text/plain;charset=utf-8', patch:'text/plain;charset=utf-8', txt:'text/plain;charset=utf-8',
+    pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    zip:'application/zip', odt:'application/vnd.oasis.opendocument.text', ods:'application/vnd.oasis.opendocument.spreadsheet', odp:'application/vnd.oasis.opendocument.presentation'
   };
   const PREVIEWABLE = new Set(['html', 'svg']);
 
@@ -33,7 +37,8 @@
     let match;
     while ((match = pattern.exec(source)) !== null) {
       const language = String(match[1] || '').toLowerCase();
-      const content = String(match[2] || '').replace(/\s+$/, '');
+      const requestedName = String(match[2] || '').trim();
+      const content = String(match[3] || '').replace(/\s+$/, '');
       if (!content.trim()) continue;
       const ext = normalizeExtension(language);
       const number = blocks.length + 1;
@@ -43,7 +48,7 @@
         ext,
         content,
         previewable: PREVIEWABLE.has(ext),
-        filename: 'creation-' + number + '.' + ext
+        filename: safeFilename(requestedName || 'creation-' + number, ext)
       });
       if (blocks.length >= 12) break;
     }
