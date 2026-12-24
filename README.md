@@ -1,4 +1,15 @@
-# Elunea V68 — chat multi-IA et fichiers
+# Elunea V71 — mode simple guidé et assistant multi-IA
+
+## V71 — une interface plus simple, sans perdre les outils avancés
+
+- Le mode simple se concentre sur six entrées : Accueil, Assistant IA, Créer, Arduino, Mes projets et Mon compte. Les rubriques spécialisées restent disponibles en mode avancé.
+- L’accueil réduit les doublons : les actions principales sont regroupées, les indicateurs techniques sont masqués en mode simple et les détails de compte n’apparaissent que lorsqu’une connexion est nécessaire.
+- Les rubriques Studio, Collaboration IA, Projets, Bibliothèque, Tâches et Atelier proposent un démarrage accompagné, une question à la fois.
+- Le parcours Arduino guide le choix de la carte et du projet, puis pose jusqu’à trois questions courtes avant de préparer le schéma.
+- La génération utilise uniquement les fournisseurs gratuits configurés. La conception n’envoie aucune commande physique ; le schéma, les tensions, les broches et le programme doivent être vérifiés avant tout branchement ou téléversement.
+- Le sélecteur Arduino d’origine est conservé à son emplacement avancé lorsque le mode simple est désactivé.
+
+## V70 — accueil débutant, SEO et analyse multi-IA
 
 ## V68 — chat collectif et flux de fichiers
 
