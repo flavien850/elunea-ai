@@ -600,7 +600,7 @@ jobs:
           for item in ('Tu n’as pas besoin du pont local pour commencer','Le pont local est facultatif','Arduino IDE','Bluetooth LE','Elunea ne télécharge pas les poids d’un modèle IA','fournisseur est configuré'):
               assert item in onboarding, f'V35 Arduino workflow clarification is missing {item}.'
           for item in ('data-view="team"','data-view="studio"','data-view="providers"'):
-              assert item in onboarding, f'V35 must retain advanced navigation in the advanced mode: {item}.'
+              assert item in html, f'V56 must retain every sidebar destination in the HTML: {item}.'
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
           assert '<h1>Elunea' in html and 'atelier Arduino' in html and 'ordinateur, une tablette ou un téléphone' in html, 'Search-facing Elunea description is missing.'
