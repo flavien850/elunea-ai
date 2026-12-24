@@ -1,0 +1,26 @@
+/* Elunea V60 — restore the grouped sidebar navigation hidden by legacy V19 rules. */
+.nav-group-items {
+  display: none !important;
+}
+.nav-group.is-open > .nav-group-items {
+  display: grid !important;
+}
+.nav-group > .history-section {
+  display: none !important;
+}
+.nav-group.is-open > .history-section {
+  display: flex !important;
+}
+.nav-group.is-open > .nav-group-toggle .nav-group-chevron {
+  transform: rotate(180deg);
+}
+
+/* Keep the same accordion behavior when the mobile drawer is open. */
+@media (max-width: 760px) {
+  body.sidebar-open .sidebar .nav-group.is-open > .nav-group-items {
+    display: grid !important;
+  }
+  body.sidebar-open .sidebar .nav-group.is-open > .history-section {
+    display: flex !important;
+  }
+}
