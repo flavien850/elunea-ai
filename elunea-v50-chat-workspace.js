@@ -25,9 +25,16 @@
     diff:'text/plain;charset=utf-8', patch:'text/plain;charset=utf-8', txt:'text/plain;charset=utf-8',
     pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    zip:'application/zip'
+    zip:'application/zip',
+    png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', gif:'image/gif',
+    mp3:'audio/mpeg', wav:'audio/wav', ogg:'audio/ogg', m4a:'audio/mp4',
+    mp4:'video/mp4', webm:'video/webm',
+    glb:'model/gltf-binary', gltf:'model/gltf+json', stl:'model/stl', obj:'model/obj',
+    ply:'application/octet-stream', fbx:'application/octet-stream', '3mf':'model/3mf',
+    bin:'application/octet-stream'
   };
-  const PREVIEWABLE = new Set(['html', 'svg']);
+  const BINARY_PREVIEWABLE = new Set(['png','jpg','jpeg','webp','gif','mp3','wav','ogg','m4a','mp4','webm']);
+  const PREVIEWABLE = new Set(['html','svg', ...BINARY_PREVIEWABLE]);
 
   function normalizeExtension(language) {
     const key = String(language || '').trim().toLowerCase().replace(/^language-/, '');
@@ -285,9 +292,22 @@
     const related = Array.isArray(relatedArtifacts) ? relatedArtifacts : [];
     const css = related.filter(item => item.ext === 'css').map(item => item.content).join('\n\n');
     const security = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'; base-uri \'none\'">';
-    const style = '<style>html,body{min-height:100%;margin:0}body{box-sizing:border-box;padding:18px;font:14px/1.55 system-ui,sans-serif;color:#172033;background:#fff}img,video,svg{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}' + safeStyle(css) + '</style>';
+    const style = '<style>html,body{min-height:100%;margin:0}body{box-sizing:border-box;padding:18px;font:14px/1.55 system-ui,sans-serif;color:#172033;background:#fff}img,video,svg{max-width:100%;height:auto}audio,video{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}' + safeStyle(css) + '</style>';
     const ext = String(selected.ext || '').toLowerCase();
     const raw = String(selected.content || '');
+    if (String(selected.language || '').toLowerCase() === 'base64' && BINARY_PREVIEWABLE.has(ext)) {
+      const encoded = raw.replace(/\\s+/g, '');
+      const valid = encoded.length > 0 && encoded.length <= 12000000 &&
+        /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded);
+      if (!valid) return '<!doctype html><meta charset="utf-8"><body>Fichier binaire invalide ou trop volumineux pour l’aperçu.</body>';
+      const uri = 'data:' + (MIME[ext] || 'application/octet-stream') + ';base64,' + encoded;
+      const media = ['mp3','wav','ogg','m4a'].includes(ext)
+        ? '<audio controls preload="metadata"><source src="' + uri + '" type="' + MIME[ext] + '"></audio>'
+        : ['mp4','webm'].includes(ext)
+          ? '<video controls playsinline preload="metadata"><source src="' + uri + '" type="' + MIME[ext] + '"></video>'
+          : '<img src="' + uri + '" alt="Image générée par Elunea">';
+      return '<!doctype html><html lang="fr"><head><meta charset="utf-8">' + security + '<meta name="viewport" content="width=device-width,initial-scale=1">' + style + '</head><body><main>' + media + '</main></body></html>';
+    }
     if (ext === 'svg') {
       const svg = /<svg[\s>]/i.test(raw) ? raw : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">' + raw + '</svg>';
       return '<!doctype html><html lang="fr"><head><meta charset="utf-8">' + security + '<meta name="viewport" content="width=device-width,initial-scale=1">' + style + '</head><body><main>' + svg + '</main></body></html>';
@@ -395,7 +415,12 @@
       const blob = await artifactBlob(artifact);
       await save({
         title: filename,
-        kind: ['pdf','docx','xlsx','pptx','zip'].includes(artifact.ext) ? 'file' : artifact.ext === 'html' ? 'html' : artifact.ext === 'svg' ? 'image' : 'code',
+        kind: ['png','jpg','jpeg','webp','gif','svg'].includes(artifact.ext) ? 'image' :
+          ['mp3','wav','ogg','m4a'].includes(artifact.ext) ? 'audio' :
+          ['mp4','webm'].includes(artifact.ext) ? 'video' :
+          ['glb','gltf','stl','obj','ply','fbx','3mf'].includes(artifact.ext) ? 'model' :
+          ['pdf','docx','xlsx','pptx','zip'].includes(artifact.ext) ? 'file' :
+          artifact.ext === 'html' ? 'html' : 'code',
         blob,
         fileName: filename,
         mimeType: MIME[artifact.ext] || 'text/plain;charset=utf-8',
