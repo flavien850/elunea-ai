@@ -251,7 +251,7 @@ jobs:
               raise SystemExit("V54 private Storage archive bound is missing")
           if 'data-view="parler"' not in html or 'home-nav-item' not in html:
               raise SystemExit("Persistent home navigation button is missing")
-          if 'href="#screen-parler" data-go="parler"' not in html:
+          if 'href="#screen-overview" data-go="overview"' not in html:
               raise SystemExit("Elunea brand link must route to the home screen")
           navigation = Path("elunea-v14.js").read_text(encoding="utf-8")
           if ("function handleNavigationClick(event)" not in navigation
