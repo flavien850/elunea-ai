@@ -259,6 +259,7 @@ jobs:
           for role in ("Concepteur de solution","Auditeur contradicteur","Vérificateur de cohérence","Explorateur d'alternatives","Contrôleur de qualité"):
               assert role in gateway, f"Independent multi-model review mission missing: {role}"
           assert 'reviewStrategy:"independent-perspectives-v1"' in gateway, "The multi-model synthesis must identify the independent review strategy."
+          assert '· Mission : "+(x.analysisRole||"Analyse générale")' in gateway, "The synthesis input must preserve each model's review mission."
           assert "const hordeLimit=Math.min(4,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway, "Collective mode must reserve the AI Horde quota and fill remaining model slots dynamically."
           assert 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
