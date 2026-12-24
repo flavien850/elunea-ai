@@ -258,6 +258,7 @@ jobs:
           assert 'id="v45ShowExample"' in v45 and "v45PlanCard').hidden=false" in v45, "Arduino demo must remain discoverable while the example plan starts collapsed."
           assert 'id="v45PlanCard" class="v45-plan-card" hidden' in v45 and "planPanel.hidden=true" in v45, "The example schematic must not dominate the first-run Arduino screen."
           assert 'class="device-warning v45-safety-note"' in v45, "A concise hardware safety note must remain visible in the simple Arduino flow."
+          assert "device-warning:not(.v45-safety-note)" in v45, "V45 cleanup must preserve the compact V46 safety note."
           assert "activateSettingsTab" in app, "Settings category navigation must be interactive."
           assert "quickResponseInstruction()" in voice and "name === 'parler'" in voice, "Short response preferences or Parler routing missing."
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
