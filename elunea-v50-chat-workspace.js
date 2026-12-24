@@ -44,7 +44,8 @@
       const requestedName = String(match[2] || '').trim();
       const content = String(match[3] || '').replace(/\s+$/, '');
       if (!content.trim()) continue;
-      const ext = normalizeExtension(language);
+      const binaryExtension=language==='base64'?(requestedName.match(/\.([A-Za-z0-9]{1,8})$/)?.[1]||'bin').toLowerCase():'';
+      const ext = binaryExtension || normalizeExtension(language);
       const number = blocks.length + 1;
       blocks.push({
         id: 'artifact-' + number,
@@ -230,6 +231,14 @@
   }
   async function artifactBlob(artifact) {
     const ext=String(artifact?.ext||'txt').toLowerCase(),content=String(artifact?.content||'');
+    if(String(artifact?.language||'').toLowerCase()==='base64'){
+      const encoded=content.replace(/\s+/g,'');
+      if(!encoded||encoded.length>12000000||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))
+        throw new Error('Données Base64 invalides ou supérieures à la limite de 9 Mo.');
+      const decoded=atob(encoded),bytes=new Uint8Array(decoded.length);
+      for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+      return new Blob([bytes],{type:MIME[ext]||'application/octet-stream'});
+    }
     if(ext==='pdf')return new Blob([buildPdfBytes(content)],{type:MIME.pdf});
     if(ext==='docx')return buildDocxBlob(content);
     if(ext==='xlsx')return buildXlsxBlob(content);
