@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Guide de démarrage simple pour Elunea : chat IA, outils locaux et atelier Arduino.">
+  <title>Bien démarrer avec Elunea</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090b16;--panel:#151c2d;--line:#30394d;--text:#eef1fb;--muted:#aab4c8;--accent:#a99aff}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(820px,calc(100% - 28px));margin:0 auto;padding:30px 0 56px}
+    a{color:var(--accent);text-underline-offset:3px}.eyebrow{color:var(--accent);font-size:.75rem;font-weight:750;letter-spacing:.1em}
+    h1{font-size:clamp(2rem,7vw,3rem);line-height:1.1;margin:.5rem 0 1rem}h2{font-size:1.3rem;margin:0 0 .45rem}
+    p{margin:.45rem 0 0;color:var(--muted)}.lead{font-size:1.08rem;max-width:65ch}
+    .panel{padding:18px;margin:14px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+    .steps{counter-reset:step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .step{padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+    .step h2:before{counter-increment:step;content:counter(step)". ";color:var(--accent)}
+    .links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+    .note{border-left:3px solid var(--accent);padding:10px 14px;background:#a99aff10;border-radius:0 10px 10px 0}
+    footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+    @media(max-width:620px){main{padding-top:22px}.steps{grid-template-columns:1fr}.panel,.step{padding:14px}}
+  </style>
+</head>
+<body>
+<main>
+  <span class="eyebrow">GUIDE DE DÉMARRAGE</span>
+  <h1>Bien démarrer avec Elunea</h1>
+  <p class="lead">Elunea regroupe un chat multi-IA, des outils de création et un atelier Arduino. Commence par une seule action : tu n’as pas besoin de tout configurer.</p>
+
+  <section class="panel">
+    <h2>Ce qui fonctionne sans compte</h2>
+    <p>Tu peux parcourir l’interface, consulter les rubriques, utiliser les fonctions locales disponibles et préparer des fichiers sur cet appareil. Ces éléments ne sont pas automatiquement synchronisés entre tes appareils.</p>
+    <p>Pour envoyer une demande aux moteurs IA de la passerelle, tester les fournisseurs, sauvegarder tes conversations ou synchroniser tes projets, un compte Elunea est actuellement nécessaire.</p>
+  </section>
+
+  <div class="steps">
+    <section class="step"><h2>Poser une question</h2><p>Ouvre <a href="./index.html#chat">Chat intelligent</a>, écris ta demande et joins un fichier si besoin. La réponse IA nécessite une session connectée.</p></section>
+    <section class="step"><h2>Découvrir les IA</h2><p>Dans <a href="./index.html#providers">Centre des IA</a>, distingue les fournisseurs réellement configurés des modèles simplement référencés. Les quotas et disponibilités gratuites peuvent varier.</p></section>
+    <section class="step"><h2>Créer un projet Arduino</h2><p>Ouvre <a href="./index.html#devices">Arduino → Atelier intelligent</a> et décris ton idée en langage courant. L’IA prépare le schéma et le programme lorsque la passerelle est accessible. Vérifie le câblage et compile avant tout téléversement.</p></section>
+    <section class="step"><h2>Brancher une carte</h2><p>Pour une connexion USB/série, le pont local Arduino CLI doit être installé et démarré sur l’ordinateur. Un téléphone ne remplace pas ce pont. Le Bluetooth dépend de la carte, du protocole et du navigateur utilisés.</p></section>
+  </div>
+
+  <section class="panel">
+    <h2>Comprendre les statuts</h2>
+    <p><strong>Configuré</strong> signifie qu’un connecteur serveur est prêt. <strong>À configurer</strong> signifie qu’il manque une clé, un réglage ou une autorisation côté serveur. <strong>Indisponible</strong> peut aussi venir d’un quota gratuit épuisé ou d’un service externe momentanément arrêté.</p>
+    <p>Elunea n’active pas automatiquement un fournisseur payant. Une route annoncée comme gratuite reste soumise aux conditions et limites du fournisseur.</p>
+  </section>
+
+  <section class="panel note">
+    <h2>Version bêta</h2>
+    <p>Elunea est un projet en évolution. Certaines fonctions sont expérimentales et ne sont pas validées sur tous les téléphones, navigateurs, cartes ou extensions matérielles. N’active jamais un moteur, un relais ou un actionneur sans vérifier le montage et prévoir un arrêt d’urgence.</p>
+  </section>
+
+  <div class="links"><a href="./index.html">← Retour à Elunea</a><a href="https://github.com/flavien850/elunea-ai">Code source et documentation</a><a href="https://github.com/flavien850/elunea-ai/issues">Signaler un problème</a></div>
+
+  <footer>Elunea · Version bêta · Hébergement GitHub Pages. Les informations légales de l’éditeur doivent être complétées avant une ouverture commerciale ou grand public.</footer>
+</main>
+</body>
+</html>
