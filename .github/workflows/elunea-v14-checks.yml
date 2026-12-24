@@ -256,9 +256,9 @@ jobs:
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "roles.filter(item=>item.enabled!==false).length>=8" in chat, "UI must allow enabling all eight specialist roles."
           assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,5)" in gateway, "Collective mode must fan out to up to five live free models."
-           for role in ("Concepteur de solution","Auditeur contradicteur","Vérificateur de cohérence","Explorateur d'alternatives","Contrôleur de qualité"):
-               assert role in gateway, f"Independent multi-model review mission missing: {role}"
-           assert 'reviewStrategy:"independent-perspectives-v1"' in gateway, "The multi-model synthesis must identify the independent review strategy."
+          for role in ("Concepteur de solution","Auditeur contradicteur","Vérificateur de cohérence","Explorateur d'alternatives","Contrôleur de qualité"):
+              assert role in gateway, f"Independent multi-model review mission missing: {role}"
+          assert 'reviewStrategy:"independent-perspectives-v1"' in gateway, "The multi-model synthesis must identify the independent review strategy."
           assert "const hordeLimit=Math.min(4,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway, "Collective mode must reserve the AI Horde quota and fill remaining model slots dynamically."
           assert 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
