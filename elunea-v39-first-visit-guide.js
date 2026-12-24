@@ -3,6 +3,12 @@
   'use strict';
   const KEY = 'elunea_v46_start_guide_collapsed';
   const $ = id => document.getElementById(id);
+  const steps = [
+    {id:'studio',title:'1. Créer un fichier',description:'Utiliser le Studio local sans compte.'},
+    {id:'arduino',title:'2. Découvrir Arduino',description:'Parcourir les cartes et préparer un projet.'},
+    {id:'account',title:'3. Activer les réponses IA',description:'Se connecter pour utiliser les moteurs IA et synchroniser.'},
+    {id:'providers',title:'4. Voir les IA disponibles',description:'Vérifier les connecteurs actifs et leurs quotas.'}
+  ];
 
   function addStyles() {
     if ($('v39StartStyles')) return;
@@ -118,5 +124,5 @@
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
     else init();
   }
-  if(typeof window!=='undefined') window.eluneaV39Onboarding={isSignedIn:signedIn};
+  if(typeof window!=='undefined') window.eluneaV39Onboarding={steps:steps.map(step=>({...step})),isSignedIn:signedIn};
 })();
