@@ -152,7 +152,14 @@ function updateMetrics() {
   if ($('metricTasks')) $('metricTasks').textContent = String(tasks.length);
 }
 function showView(name) {
-  if (name!=='devices' && typeof v14StopCamera==='function') v14StopCamera();
+  if (name!=='devices' && typeof v14StopCamera==='function') {
+    try {
+      v14StopCamera();
+    } catch (error) {
+      // Navigation must remain available if camera cleanup fails in the browser.
+      console.warn('Camera cleanup failed while changing view:', error);
+    }
+  }
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
   document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
   const groupByView = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'};
