@@ -514,7 +514,7 @@ function addMobileNavigation(){
  [['chat','✧','Chat'],['devices','⌘','Arduino'],['atelier','▧','Atelier'],['providers','◉','IA']].forEach(function(item){
   var button=document.createElement('button');button.type='button';button.className='nav-item';button.dataset.view=item[0];
   var icon=document.createElement('span'),label=document.createElement('b');icon.textContent=item[1];label.textContent=item[2];button.append(icon,label);
-  button.addEventListener('click',function(){if(window.showView)window.showView(item[0]);});nav.append(button);
+  nav.append(button);
  });document.body.append(nav);
 }
 function simplifyNavigation(){
