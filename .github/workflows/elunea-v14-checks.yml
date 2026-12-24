@@ -217,7 +217,7 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
           assert 'elunea-build-current" content="v68-multi-ai-files' in html, "V56 sidebar shortcuts build marker is missing."
-          assert "elunea-v68-multi-ai-files" in sw and "'./elunea-v22.js?v=68.1'" in sw and "'./elunea-v50-chat-workspace.js?v=68.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V68 offline cache is missing the current grouped navigation or file input/output assets."
+          assert "elunea-v68-multi-ai-files" in sw and "'./elunea-v22.js?v=68.2'" in sw and "'./elunea-v50-chat-workspace.js?v=68.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V68 offline cache is missing the current grouped navigation or file input/output assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -245,6 +245,8 @@ jobs:
           assert "jusqu’à cinq modèles gratuits distincts" in chat, "V68 collective mode must advertise five free models."
           assert "const autoDeepThinking=requestedMode==='analysis';" in chat and 'value="analysis" selected' in html, "V68 collective analysis must be the default chat mode."
           assert "async function extractPdfVisualPages" in Path("elunea-v22.js").read_text() and "async function extractVideoFrames" in Path("elunea-v22.js").read_text(), "V68 scanned PDF and video visual extraction missing."
+          v22_files = Path("elunea-v22.js").read_text()
+          assert "videoNotAnalyzed" in v22_files and "pdfNotAnalyzed" in v22_files, "V68 attachment status must distinguish visual extraction from unparsed files."
           office = Path("elunea-v50-chat-workspace.js").read_text()
           for item in ("buildPdfBytes","buildDocxBlob","buildXlsxBlob","buildPptxBlob","downloadAllArtifacts"):
               assert item in office, f"V68 file export missing: {item}"
@@ -401,7 +403,7 @@ jobs:
           sw = Path("sw.js").read_text()
           edge = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
           assert 'content="v22-universal-files-3d"' in html, "V22 build marker missing."
-          assert './elunea-v22.css' in html and './elunea-v22.js?v=68.1' in html and 'elunea-v42-performance.js?v=42.0' in html, "V22 frontend assets or V42 progressive loader are not linked."
+          assert './elunea-v22.css' in html and './elunea-v22.js?v=68.2' in html and 'elunea-v42-performance.js?v=42.0' in html, "V22 frontend assets or V42 progressive loader are not linked."
           performance = Path("elunea-v42-performance.js").read_text()
           assert "new URL('./elunea-v22-3d.js?v=22.0'" in performance and "import(moduleUrl)" in performance, "3D module must load dynamically on demand."
           assert 'type="module" src="./elunea-v22-3d.js?v=22.0"' not in html, "The heavy 3D module must not load during initial startup."
@@ -417,7 +419,7 @@ jobs:
           assert all(x in v22 for x in ('extractOffice','extractPdf','extractPdfVisualPages','extractVideoFrames','parseModelFile','image_url','saveAssistantOutput')), "V68 text/visual file extraction, compatible multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
-          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=68.1'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
+          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=68.2'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
           assert "Promise.allSettled(CORE.map" in sw and "addAll(FILES)" not in sw, "The service worker must install the essential shell progressively."
           assert "elunea-v22-3d.js?v=22.0" in performance, "The 3D module must remain available for on-demand loading."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
