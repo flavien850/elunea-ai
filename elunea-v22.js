@@ -216,8 +216,8 @@
             const rawTranscript=String(result.text||'').trim();
             if(!rawTranscript)throw new Error('Gemini Transcribe 1 n’a retourné aucune transcription.');
             transcribed=true;
-            previewText=rawTranscript.length>TEXT_LIMIT?rawTranscript.slice(0,TEXT_LIMIT)+'\\n[Transcription limitée à 24 000 caractères dans le chat.]':rawTranscript;
-            content='TRANSCRIPTION AUDIO '+file.name+' · '+(result.model||'Gemini Transcribe 1')+'\\n'+previewText;
+            previewText=rawTranscript.length>TEXT_LIMIT?rawTranscript.slice(0,TEXT_LIMIT)+'\n[Transcription limitée à 24 000 caractères dans le chat.]':rawTranscript;
+            content='TRANSCRIPTION AUDIO '+file.name+' · '+(result.model||'Gemini Transcribe 1')+'\n'+previewText;
             analysisMode='transcription';
           }
         }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
