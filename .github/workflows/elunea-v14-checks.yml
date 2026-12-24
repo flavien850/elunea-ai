@@ -217,10 +217,10 @@ jobs:
           sw = Path("sw.js").read_text()
 
           expected = {
-              "parler": {"parler"},
-              "chat": {"chat", "team", "studio", "library", "projects", "tasks"},
+              "start": {"parler", "chat"},
+              "create": {"team", "studio", "library", "projects", "tasks"},
               "arduino": {"devices", "atelier"},
-              "settings": {"overview", "providers", "settings"},
+              "more": {"overview", "providers", "settings"},
           }
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == list(expected), f"Expected exactly four top-level groups in order: {groups}"
@@ -238,7 +238,7 @@ jobs:
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
           assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
-          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Settings."
+          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
           assert 'id="quickMessages"' in html and 'id="quickInput"' in html and 'id="quickMic"' in html, "Parler voice, keyboard and conversation must remain."
           assert '<details class="quick-extra-options">' in html and 'id="quickVoiceReply"' in html and 'id="quickReplay"' in html, "Optional Parler voice controls must remain available behind a disclosure."
@@ -250,7 +250,7 @@ jobs:
           assert 'data-settings-tab="account"' in html and 'data-settings-tab="ai"' in html and 'data-settings-tab="policy"' in html and 'data-settings-tab="agents"' in html and 'data-settings-tab="data"' in html, "Settings categories missing."
           assert 'id="settingsDefaultProvider"' in html and 'id="settingsDefaultChatMode"' in html, "Default AI provider and chat mode controls missing."
           assert "QUICK_PREFS.provider" in voice and "QUICK_PREFS.chatMode" in voice, "Settings must synchronize provider and chat mode with the existing chat controls."
-          assert "overview:'settings'" in app and "parler:'parler'" in app, "Main screen routing must map to Parler and Settings."
+          assert "overview:'more'" in app and "parler:'start'" in app, "Main screen routing must map to the new Plus and Démarrer groups."
           assert "activateSettingsTab" in app, "Settings category navigation must be interactive."
           assert "quickResponseInstruction()" in voice and "name === 'parler'" in voice, "Short response preferences or Parler routing missing."
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
