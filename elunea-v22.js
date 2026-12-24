@@ -6,7 +6,8 @@
     let geminiMediaReady = false;
   let tripoReady = false;
   let tripoBusy = false;
-  const MAX_FILES = 5, MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
+  const MAX_FILES = 5, MAX_FILE_BYTES = 30 * 1024 * 1024, MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
+  const MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024;
   const TEXT_LIMIT = 24000;
   window.__eluneaV22PendingMedia = [];
 
@@ -99,7 +100,7 @@
     root.replaceChildren();
     for(const item of files){
       const chip=document.createElement('span');chip.className='v22-attachment-chip';
-      chip.textContent=item.name+' · '+item.kind;
+      chip.textContent=item.name+' · '+item.kind+(item.analysisMode?' · analyse par segments':'');
       if(item.url){
         const view=document.createElement('button');view.type='button';view.textContent='Voir';
         view.addEventListener('click',()=>openAsset(item.name,item.mime,item.url,item.previewText||''));
@@ -108,58 +109,141 @@
       root.append(chip);
     }
   }
+  function isSegmentableDocument(ext,mime){
+    return isTextLike(ext)||['pdf','docx','xlsx','pptx','odt','ods','odp','zip'].includes(ext)||String(mime||'').startsWith('text/');
+  }
+  async function analyzeDocumentInSegments(file){
+    const analyzer=window.eluneaV45Orchestrator?.analyzeLargeFile;
+    if(typeof analyzer!=='function')throw new Error('Le moteur d’analyse documentaire approfondie n’est pas chargé.');
+    const summary=await analyzer(file,message=>{
+      const status=$('chatStatus');
+      if(status)status.textContent=message;
+    });
+    if(!summary)throw new Error('Analyse annulée ou interrompue avant la synthèse finale.');
+    return String(summary).slice(0,16000);
+  }
   async function processChatFiles(files) {
     if(!Array.isArray(files)||!files.length)return;
     if(!Array.isArray(window.__eluneaV22PendingMedia))window.__eluneaV22PendingMedia=[];
     const existing=Array.isArray(attachments)?attachments.length:0;
-    let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0);const processed=[];
+    let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0);
+    const processed=[],archiveSkipped=[],rejected=[];
     for(const file of files.slice(0,MAX_FILES)){
-      if(existing+processed.length>=MAX_FILES){toastV22('Limite de cinq fichiers joints par message.');break;}
-      if(file.size>MAX_FILE_BYTES){toastV22(file.name+' dépasse 10 Mo : non joint au message.');continue;}
-      if(used+file.size>20*1024*1024){toastV22('Limite totale de 20 Mo pour les pièces jointes atteinte.');continue;}used+=file.size;
-      const ext=extOf(file.name),mime=safeMime(file),kind=kindFor(file,ext,mime);
-      let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',url=makeUrl(file);
+      if(existing+processed.length>=MAX_FILES){rejected.push(file.name+' : cinq fichiers maximum par message');continue;}
+      if(file.size>MAX_FILE_BYTES){rejected.push(file.name+' : dépasse 30 Mo, limite actuelle par fichier');continue;}
+      if(used+file.size>MAX_TOTAL_FILE_BYTES){rejected.push(file.name+' : lot supérieur à 50 Mo');continue;}
+      used+=file.size;
+      const ext=extOf(file.name),mime=safeMime(file),kind=kindFor(file,ext,mime),url=makeUrl(file);
+      let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',analysisMode='';
+      const segmentable=isSegmentableDocument(ext,mime);
+      const shouldAnalyzeBySegments=segmentable&&(file.size>8*1024*1024||(isTextLike(ext)&&file.size>TEXT_LIMIT));
       try{
-        if(isTextLike(ext)){
-          previewText=await file.text();
-          if(ext==='rtf')previewText=previewText.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
-          previewText=previewText.slice(0,TEXT_LIMIT);content='FICHIER '+file.name+'\n'+previewText;
+        if(shouldAnalyzeBySegments){
+          previewText=await analyzeDocumentInSegments(file);
+          content='DOCUMENT '+file.name+' · analyse multi-segments\n'+previewText;
+          analysisMode='multi-segments';
+        }else if(isTextLike(ext)||String(mime).startsWith('text/')){
+          const rawText=await file.text();
+          if(rawText.length>TEXT_LIMIT){
+            previewText=await analyzeDocumentInSegments(file);
+            content='DOCUMENT '+file.name+' · analyse multi-segments\n'+previewText;
+            analysisMode='multi-segments';
+          }else{
+            previewText=rawText;
+            if(ext==='rtf')previewText=previewText.replace(/\\\\[a-z]+-?\\d* ?|[{}]/gi,' ').replace(/\\s+/g,' ');
+            content='FICHIER '+file.name+'\n'+previewText;
+          }
         }else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext)){
-          previewText=await extractOffice(file,ext);content='DOCUMENT '+file.name+'\n'+previewText;
+          try{
+            previewText=await extractOffice(file,ext);
+            if(previewText.length>=TEXT_LIMIT){
+              previewText=await analyzeDocumentInSegments(file);
+              content='DOCUMENT '+file.name+' · analyse multi-segments\n'+previewText;
+              analysisMode='multi-segments';
+            }else content='DOCUMENT '+file.name+'\n'+previewText;
+          }catch(error){
+            if(segmentable){
+              previewText=await analyzeDocumentInSegments(file);
+              content='DOCUMENT '+file.name+' · analyse multi-segments\n'+previewText;
+              analysisMode='multi-segments';
+            }else throw error;
+          }
         }else if(ext==='pdf'){
-          try{previewText=await extractPdf(file);content='DOCUMENT PDF '+file.name+'\n'+previewText;}catch(error){previewText='Extraction de texte impossible : '+error.message;}
-          if(geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});}
+          try{
+            previewText=await extractPdf(file);
+            if(previewText.length>=TEXT_LIMIT||previewText.includes('[Document tronqué')){
+              previewText=await analyzeDocumentInSegments(file);
+              content='DOCUMENT PDF '+file.name+' · analyse multi-segments\n'+previewText;
+              analysisMode='multi-segments';
+            }else content='DOCUMENT PDF '+file.name+'\n'+previewText;
+          }catch(error){
+            if(segmentable){
+              previewText=await analyzeDocumentInSegments(file);
+              content='DOCUMENT PDF '+file.name+' · analyse multi-segments\n'+previewText;
+              analysisMode='multi-segments';
+            }else throw error;
+          }
+          if(!analysisMode&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
+            window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:'application/pdf',data:base64(await dataUrl(file))});
+          }
         }else if(mime.startsWith('image/')){
           const imageData=await compressImage(file);
           const imageBytes=Math.ceil(imageData.length*.75);
           if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
-          else content+=' [Image archivée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
+          else content+=' [Image conservée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
         }else if(mime.startsWith('audio/')){
-          content='FICHIER AUDIO '+file.name+' : les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio, puis joins le texte obtenu.';
+          content='FICHIER AUDIO '+file.name+' : à transcrire dans Studio multimédia → Transcription audio. Le chat ne transmet pas directement l’audio afin d’éviter un routage vers un modèle potentiellement facturé.';
         }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
           window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
           content='FICHIER VIDÉO '+file.name+' : transmis à Gemini multimodal pour analyse.';
         }else if(ext==='zip'){
-          try{previewText=await extractZip(file);content='ARCHIVE '+file.name+'\n'+previewText;}catch(error){content+=' '+error.message;}
+          try{
+            previewText=await extractZip(file);
+            if(previewText.length>=TEXT_LIMIT){
+              previewText=await analyzeDocumentInSegments(file);
+              analysisMode='multi-segments';
+            }
+            content='ARCHIVE '+file.name+(analysisMode?' · analyse multi-segments':'')+'\n'+previewText;
+          }catch(error){
+            if(segmentable){
+              previewText=await analyzeDocumentInSegments(file);
+              content='ARCHIVE '+file.name+' · analyse multi-segments\n'+previewText;
+              analysisMode='multi-segments';
+            }else throw error;
+          }
         }else if(['glb','gltf','obj','stl','ply','fbx','3mf'].includes(ext)){
-          content='MODÈLE 3D '+file.name+' : fichier joint et visualisable dans Elunea. Le modèle de langage reçoit son nom et son format, pas le maillage brut.';
+          content='MODÈLE 3D '+file.name+' : fichier joint et visualisable dans Elunea. À ce stade, le moteur de chat reçoit les métadonnées, pas le maillage complet.';
         }else{
-          content+=' Le contenu binaire de ce format n’est pas encore interprété par le modèle.';
+          content+=' Le fichier est conservé comme pièce jointe, mais son contenu binaire n’est pas encore interprétable par les moteurs de chat.';
         }
-      }catch(error){content+=' Analyse du fichier impossible : '+(error?.message||'erreur de lecture');}
-      const record={name:file.name,kind,mime,url,previewText};
+      }catch(error){
+        content+=' Analyse du fichier impossible : '+String(error?.message||'erreur de lecture');
+        previewText=previewText||'';
+      }
+      const record={name:file.name,kind,mime,url,previewText,analysisMode};
       processed.push(record);
-      if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText});
+      if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText,analysisMode});
       try{
-        if(typeof saveCreation==='function'&&(user||file.size<=2500000))await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
-        else if(file.size<=2500000&&typeof saveCreation==='function')await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        if(typeof saveCreation==='function'&&user&&file.size<=MAX_CLOUD_ARCHIVE_BYTES){
+          await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        }else if(typeof saveCreation==='function'&&!user&&file.size<=2500000){
+          await saveCreation({title:file.name,kind,blob:file,fileName:file.name,mimeType:mime,previewText});
+        }else if(file.size>MAX_CLOUD_ARCHIVE_BYTES||(!user&&file.size>2500000)){
+          archiveSkipped.push(file.name);
+        }
       }catch(error){console.warn('V22 library save:',error);}
     }
-    if(processed.length){showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];}
+    if(processed.length){
+      showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);
+      window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];
+    }
     const audioSkipped=processed.filter(item=>item.kind==='audio');
-    if(audioSkipped.length)toastV22('Les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio, puis joins le texte obtenu.');
+    if(audioSkipped.length)toastV22('Les fichiers audio doivent passer par Studio multimédia → Transcription audio.');
     const skippedNative=processed.filter(item=>['video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
-    if(skippedNative.some(item=>item.kind==='video'))toastV22('Certaines vidéos ne seront pas analysées tant que Gemini multimodal n’est pas activé ou si le lot dépasse 3 Mo.');
+    if(skippedNative.some(item=>item.kind==='video'))toastV22('Certaines vidéos restent jointes mais ne sont pas analysées : Gemini multimodal est requis et le lot direct est limité à 3 Mo.');
+    if(rejected.length)toastV22('Fichiers refusés : '+rejected.join(' ; '));
+    if(archiveSkipped.length)toastV22('Fichier(s) analysé(s), mais non archivé(s) dans la bibliothèque : '+archiveSkipped.join(', ')+'. La limite de stockage actuelle est de 25 Mo par fichier connecté et 2,5 Mo en local.');
+    if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+processed.filter(item=>item.analysisMode).length+' analyse(s) par segments.';
     if(user&&typeof loadLibrary==='function')loadLibrary();
   }
   function openAsset(name,mime,url,previewText='') {
