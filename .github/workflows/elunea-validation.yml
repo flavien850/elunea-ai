@@ -46,6 +46,7 @@ jobs:
           node --check elunea-v44-model-catalog.js
           node --check elunea-v45-agent-orchestrator.js
           node --check elunea-v71-guided-mode.js
+          node --check elunea-v72-guided-chat.js
           node --check elunea-v50-chat-workspace.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
@@ -99,7 +100,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "aide.html", "assistant-ia-gratuit.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=72.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
@@ -124,8 +125,8 @@ jobs:
           if "grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)" not in Path("elunea-v50-chat-workspace.css").read_text(encoding="utf-8"):
               raise SystemExit("V50 desktop side preview layout is missing")
           chat_hint = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "jusqu’à cinq modèles gratuits distincts analysent chaque message" not in chat_hint or "const autoDeepThinking=requestedMode==='analysis';" not in chat_hint:
-              raise SystemExit("V68 default multi-AI collaboration hint is missing")
+          if "jusqu’à cinq modèles gratuits distincts analysent chaque message" not in chat_hint or "simpleGuidedMode" not in chat_hint or "requestedMode==='chat'&&simpleGuidedMode" not in chat_hint:
+              raise SystemExit("V72 must preserve the multi-AI collective in simple mode")
 
           arduino = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
           if 'id="v45ShowExample"' not in arduino or 'id="v45PlanCard" class="v45-plan-card" hidden' not in arduino:
@@ -161,8 +162,25 @@ jobs:
           for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
-          if "elunea-build-current\" content=\"v71-simple-guided-assistant" not in html:
-              raise SystemExit("V71 guided simple-mode build marker is missing")
+          if "elunea-build-current\" content=\"v72-guided-multi-ai-files" not in html or 'elunea-v72-guided-chat.js?v=72.0' not in html:
+              raise SystemExit("V72 build marker or guided-chat script is missing")
+
+          v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
+          for item in ("screen-studio", "screen-team", "screen-projects", "screen-library", "screen-tasks", "screen-atelier",
+                       "v72FileGuide", "capabilities", "guideSteps", "Jusqu’à cinq"):
+              if item not in v72:
+                  raise SystemExit("V72 guidance or file capability contract is missing: " + item)
+          for item in ("EPUB", "PDF textuels", "images-clés", "piste audio", "transcription", "30 Mo", "50 Mo"):
+              if item not in v72:
+                  raise SystemExit("V72 file capability note is missing: " + item)
+          if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in chat_hint:
+              raise SystemExit("V72 simple mode must force collective analysis when Solo is accidentally selected")
+          media = Path("elunea-v22.js").read_text(encoding="utf-8")
+          for item in ("image-vision", "audio-not-transcribed", "audio-transcribed", "video-frames", "model-geometry", "not-decoded", "epub"):
+              if item not in media:
+                  raise SystemExit("V72 file analysis state is missing: " + item)
+          if "ext==='zip'||ext==='epub'" not in arduino:
+              raise SystemExit("V72 large EPUB extraction is not supported by the segment reader")
 
           app_bridge = Path("elunea-v25.js").read_text(encoding="utf-8")
           if "value?.detected_ports" not in app_bridge:
@@ -171,10 +189,10 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          if "elunea-v71-simple-guided-assistant" not in sw:
-              raise SystemExit("V69.1 offline cache namespace is missing")
+          if "elunea-v72-guided-multi-ai-files" not in sw:
+              raise SystemExit("V72 offline cache namespace is missing")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "aide.html", "assistant-ia-gratuit.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=72.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
