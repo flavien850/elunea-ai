@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v64-multi-ai-chat-expanded' in html, "V56 sidebar shortcuts build marker is missing."
-          assert "elunea-v64-multi-ai-chat-expanded" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
+          assert 'elunea-build-current" content="v65-chat-auto-precision' in html, "V56 sidebar shortcuts build marker is missing."
+          assert "elunea-v65-chat-auto-precision" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
