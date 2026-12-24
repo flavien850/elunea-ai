@@ -204,7 +204,7 @@ jobs:
           if 'href="#screen-parler" data-go="parler"' not in html:
               raise SystemExit("Elunea brand link must route to the home screen")
           navigation = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "function handleNavigationClick(event)" not in navigation or "document.addEventListener('click', handleNavigationClick)" not in navigation:
+          if "function handleNavigationClick(event)" not in navigation or "document.addEventListener('click', handleNavigationClick, true)" not in navigation:
               raise SystemExit("Delegated navigation must support static and dynamic menu links")
           puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
           for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
