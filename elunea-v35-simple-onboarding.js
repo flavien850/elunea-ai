@@ -4,8 +4,8 @@
   const MODE_KEY = 'elunea_interface_mode_v56';
   const $ = id => document.getElementById(id);
   const isAdvanced = () => {
-    try { return localStorage.getItem(MODE_KEY) !== 'simple'; }
-    catch (_) { return true; }
+    try { return localStorage.getItem(MODE_KEY) === 'advanced'; }
+    catch (_) { return false; }
   };
   let mode = isAdvanced() ? 'advanced' : 'simple';
   let modeButton = null;
@@ -43,12 +43,13 @@
       '.v35-start-panel{margin:0 0 18px;padding:clamp(16px,2.4vw,24px)}',
       '.v35-start-panel h2{margin:0 0 6px;font-size:clamp(1.15rem,2vw,1.45rem)}',
       '.v35-start-lead{margin:0 0 16px;color:var(--muted,#aab4c8);max-width:760px;line-height:1.55}',
-      '.v35-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
+      '.v35-start-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}',
       '.v35-start-step{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid var(--line,#30394d);border-radius:14px;min-width:0}',
       '.v35-start-step .v35-step-number{font-size:.75rem;letter-spacing:.08em;color:var(--muted,#aab4c8);font-weight:700}',
       '.v35-start-step b{font-size:1rem}',
       '.v35-start-step p{font-size:.88rem;color:var(--muted,#aab4c8);line-height:1.5;margin:0;flex:1}',
       '.v35-start-step button{width:100%;white-space:normal}',
+      '.v35-start-discover{display:inline-flex;margin-top:14px;color:var(--accent,#a99aff);font-weight:650;text-underline-offset:3px}',
       '.v35-arduino-help{margin:14px 0;padding:16px;border:1px solid var(--line,#30394d);border-radius:14px;background:var(--panel-soft,rgba(100,120,160,.06))}',
       '.v35-arduino-help h3{margin:0 0 8px}',
       '.v35-arduino-help ol{margin:8px 0 0;padding-left:22px}',
@@ -65,6 +66,7 @@
       'html.elunea-simple-mode #screen-devices #v25BridgePanel{display:none!important}',
       'html.elunea-simple-mode #sectionToolbar,html.elunea-simple-mode #screen-chat .chat-advanced-disclosure{display:none!important}',
       'html.elunea-simple-mode #screen-overview .hero-actions [data-go="team"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="team"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="studio"],html.elunea-simple-mode #screen-overview .quick-grid [data-go="providers"],html.elunea-simple-mode #screen-overview .v35-advanced-overview,html.elunea-simple-mode #screen-overview .notice-line{display:none!important}',
+      'html.elunea-simple-mode [data-nav-group="create"] [data-view="team"],html.elunea-simple-mode [data-nav-group="create"] [data-view="tasks"],html.elunea-simple-mode [data-nav-group="more"] [data-view="providers"],html.elunea-simple-mode [data-nav-group="more"] [data-view="overview"]{display:none!important}',
       '.v35-parler-guide{max-width:980px;margin:10px auto 18px;padding:12px 16px;border:1px solid var(--line,#30394d);border-radius:14px}',
       '.v35-parler-guide summary{cursor:pointer;font-weight:650;line-height:1.45}',
       '.v35-parler-guide-content{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:12px}',
@@ -109,13 +111,15 @@
     panel.innerHTML =
       '<span class="eyebrow">BIENVENUE · PARCOURS DÉBUTANT</span>' +
       '<h2>Que souhaites-tu faire ?</h2>' +
-      '<p class="v35-start-lead">Tous les raccourcis, outils et réglages sont visibles dès le départ. Tu peux choisir le mode simple à tout moment si tu préfères une interface allégée.</p>' +
+      '<p class="v35-start-lead">Commence par une question, un fichier ou un projet. Les outils avancés restent disponibles dans le menu et le mode avancé.</p>' +
       '<div class="v35-start-grid">' +
         '<article class="v35-start-step"><span class="v35-step-number">01 · DISCUTER</span><b>Poser une question</b><p>Parle à Elunea comme à un assistant. Pas de configuration Arduino ni de réglage technique nécessaire.</p><button type="button" class="btn primary" data-v35-go="chat">Ouvrir le Chat</button></article>' +
         '<article class="v35-start-step"><span class="v35-step-number">02 · CRÉER</span><b>Imaginer un projet</b><p>Décris un montage, sélectionne une carte et demande à Elunea de préparer un schéma avec ses composants.</p><button type="button" class="btn secondary" data-v35-go="devices">Créer un montage</button></article>' +
         '<article class="v35-start-step"><span class="v35-step-number">03 · ENRICHIR</span><b>Ajouter une extension</b><p>Ajoute un capteur, un écran, un module radio ou un driver à un plan existant ou à une nouvelle carte.</p><button type="button" class="btn secondary" data-v35-go="extensions">Voir les extensions</button></article>' +
+        '<article class="v35-start-step"><span class="v35-step-number">04 · PRODUIRE</span><b>Créer un fichier</b><p>Prépare du texte, du code, un document ou un petit projet exportable.</p><button type="button" class="btn secondary" data-v35-go="studio">Créer un fichier</button></article>' +
       '</div>' +
-      '<p class="v35-start-foot">Conseil : tu peux commencer sans brancher de carte et sans installer d’outil supplémentaire.</p>';
+      '<a class="v35-start-discover" href="./assistant-ia-gratuit.html">Découvrir comment fonctionne le collectif multi-IA →</a>' +
+      '<p class="v35-start-foot">Tu peux commencer sans brancher de carte ni installer d’outil supplémentaire. Le mode avancé déverrouille les réglages et collaborations experts.</p>';
     const hero = screen.querySelector('.hero-panel');
     if (hero) hero.insertAdjacentElement('afterend', panel);
     else screen.prepend(panel);
@@ -124,7 +128,7 @@
       const button = event.target.closest('[data-v35-go]');
       if (!button) return;
       const destination = button.dataset.v35Go;
-      if (destination === 'chat') go('chat');
+      if (destination === 'chat' || destination === 'studio') go(destination);
       else go('devices');
       if (destination === 'extensions') {
         window.setTimeout(() => $('v34ExtensionsPanel')?.scrollIntoView({behavior:'smooth',block:'start'}), 120);
