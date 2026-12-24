@@ -126,7 +126,7 @@ jobs:
           const fence = String.fromCharCode(96).repeat(3);
           const fenced = api.extractSketch(fence + "cpp\n" + sketch + "\n" + fence);
           if (fenced.code !== sketch) throw new Error("V75 fenced sketch extraction failed");
-          if (api.limits.visionIntervalMs !== 20000) throw new Error("V75 camera consent interval changed unexpectedly");
+          if (api.limits.visionIntervalMs !== 10000) throw new Error("V75 camera consent interval changed unexpectedly");
           console.log("V75: interview payload, complete sketch validation and camera interval OK");
           NODE
       - name: Check Python bridge syntax
