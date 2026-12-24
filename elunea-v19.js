@@ -1,6 +1,6 @@
 /* Elunea V19 — expérience responsive, logo circulaire, Parler au maintien et schéma depuis le chat. */
 (() => {
-  const V19_BUILD_ID = '19.3';
+  const V19_BUILD_ID = '19.4';
   if (window.__eluneaV19Build === V19_BUILD_ID) return;
   window.__eluneaV19Build = V19_BUILD_ID;
   window.__eluneaV19Initialized = true;
@@ -352,6 +352,9 @@
         if(button)button.setAttribute('aria-expanded',String(isCurrent));
       });
       buildToolbar();
+      if(window.matchMedia && window.matchMedia('(max-width: 760px)').matches){
+        document.body.classList.remove('sidebar-open');
+      }
     };
   }
 
