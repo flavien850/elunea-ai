@@ -239,7 +239,7 @@ jobs:
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
-          for item in ("v45ArduinoWorkspace", "eluneaArduinoExtensions", "eluneaV28Arduino", "applyHardwareSettings:applyAiHardwareSettings", "freeOnly:true",
+          for item in ("v45ArduinoWorkspace", "eluneaArduinoExtensions", "eluneaV28Arduino", "applyHardwareSettings:applyAiHardwareSettings", "bridgePanel.hidden=false", "freeOnly:true",
                        "eluneaV44Gateway", "proposedCommands", "v45GoogleGo", "v45FileRun",
                        "v45ThreeProviders", "shouldThink", "Confirmation"):
               if item.lower() not in v45.lower():
