@@ -614,7 +614,7 @@ async function extractFile(file){
     var sharedDoc=new DOMParser().parseFromString(await sharedFile.async('string'),'application/xml');
     shared=Array.from(sharedDoc.getElementsByTagName('*')).filter(function(n){return n.localName==='si';}).map(function(si){return Array.from(si.getElementsByTagName('*')).filter(function(n){return n.localName==='t';}).map(function(n){return n.textContent||'';}).join('');});
    }
-   var sheets=paths.filter(function(n){return /^xl\\/worksheets\\/sheet\\d+\\.xml$/.test(n);}).sort();
+   var sheets=paths.filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n);}).sort();
    for(var si=0;si<sheets.slice(0,100).length&&output.join('\n').length<MAX_TEXT;si++){
     var sheetName=sheets[si],sheetDoc=new DOMParser().parseFromString(await zip.file(sheetName).async('string'),'application/xml');
     var rows=Array.from(sheetDoc.getElementsByTagName('*')).filter(function(n){return n.localName==='row';}),rowLines=[];
@@ -622,7 +622,7 @@ async function extractFile(file){
     if(rowLines.length)output.push('['+sheetName+']\n'+rowLines.join('\n'));
    }
   }else{
-   var wanted=ext==='docx'?paths.filter(function(n){return n==='word/document.xml'||/^word\\/(header|footer)\\d*\\.xml$/.test(n);}).sort():ext==='pptx'?paths.filter(function(n){return /^ppt\\/slides\\/slide\\d+\\.xml$/.test(n);}).sort():paths.filter(function(n){return n==='content.xml';});
+   var wanted=ext==='docx'?paths.filter(function(n){return n==='word/document.xml'||/^word\/(header|footer)\d*\.xml$/.test(n);}).sort():ext==='pptx'?paths.filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort():paths.filter(function(n){return n==='content.xml';});
    for(var j=0;j<wanted.slice(0,120).length&&output.join('\n').length<MAX_TEXT;j++){
     var name=wanted[j],doc=new DOMParser().parseFromString(await zip.file(name).async('string'),'application/xml');
     if(doc.querySelector('parsererror'))continue;
