@@ -241,8 +241,8 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
    // AI Horde's per-user free quota is five requests/day; reserve one for the final synthesis.
-   const hordeLimit=targets.length?1:4;
-   valid.slice(0,Math.min(hordeLimit,5-targets.length)).forEach((model:any)=>targets.push({
+   const hordeLimit=Math.min(4,5-targets.length);
+   valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
     provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
    }));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
