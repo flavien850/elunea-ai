@@ -365,7 +365,7 @@ jobs:
           assert "Promise.allSettled(CORE.map" in sw and "addAll(FILES)" not in sw, "The service worker must install the essential shell progressively."
           assert "elunea-v22-3d.js?v=22.0" in performance, "The 3D module must remain available for on-demand loading."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
-          assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
+          assert groups == ['start','create','arduino','more'], f"Top-level navigation changed: {groups}"
           print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
           PY
 
@@ -398,7 +398,7 @@ jobs:
           assert "elunea-v26-multimodal-creation-studio" in sw and "'./elunea-v23.js?v=23.0'" in sw and "'./elunea-v23.css'" in sw and "'./elunea-v24.js?v=24.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits V23/V24/V25 assets."
           assert "quick-private-note" in css and "quick-clear-session" in css, "Privacy control styling missing."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
-          assert groups == ['parler','chat','arduino','settings'], f"Top-level navigation changed: {groups}"
+          assert groups == ['start','create','arduino','more'], f"Top-level navigation changed: {groups}"
           print("V23: Parler memory-only, no local/cloud writes, immediate erase, page-close cleanup, guarded Cartesia Sonic TTS and four-section navigation verified.")
           PY
 
@@ -458,7 +458,7 @@ jobs:
           assert ".quick-private-note" in css, "V24 privacy styling must remain."
           assert "v25-ble-settings" in v25css, "Custom BLE settings styling missing."
           groups = re.findall(r'<section class="nav-group[^\"]*" data-nav-group="([^\"]+)"', html)
-          assert groups == ["parler","chat","arduino","settings"], f"Top-level navigation changed: {groups}"
+          assert groups == ["start","create","arduino","more"], f"Top-level navigation changed: {groups}"
           print("V25: private French voice selection, speed control, dynamic board discovery, custom BLE, PWM/servo/motor controls and firmware upload verified.")
           PY
 
