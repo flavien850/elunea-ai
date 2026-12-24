@@ -103,7 +103,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'v47-accessibility-and-keyboard-navigation', 'v48-chat-reliability'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v48-chat-reliability'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
