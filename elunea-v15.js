@@ -274,7 +274,7 @@
       line.className = 'quick-line ' + (message.role === 'user' ? 'user' : 'assistant');
       const label = document.createElement('span');
       label.className = 'quick-line-label';
-      label.textContent = message.role === 'user' ? 'Vous' : 'Elunea';
+      label.textContent = message.role === 'user' ? 'Toi' : 'Elunea';
       const content = document.createElement('div');
       content.className = 'quick-line-content';
       content.textContent = String(message.content || '');
@@ -287,7 +287,7 @@
   function showTranscript(text) {
     const target = document.getElementById('quickTranscript');
     const input = document.getElementById('quickInput');
-    if (target) target.textContent = text || 'Je vous écoute…';
+    if (target) target.textContent = text || 'Je t’écoute…';
     if (input) {
       input.value = text || '';
       input.style.height = 'auto';
@@ -298,7 +298,7 @@
   function stopQuickVoice(sendTranscript = true) {
     if (!recognition) {
       shouldSendAfterVoice = false;
-      setVoiceState('idle', 'Prête à vous écouter');
+      setVoiceState('idle', 'Prête à t’écouter');
       const mic = document.getElementById('quickMic');
       const stop = document.getElementById('quickStop');
       if (mic) { mic.disabled = false; mic.setAttribute('aria-pressed', 'false'); }
@@ -308,7 +308,7 @@
     shouldSendAfterVoice = sendTranscript;
     const stop = document.getElementById('quickStop');
     if (stop) stop.disabled = true;
-    setVoiceState('thinking', 'Finalisation de votre message…');
+    setVoiceState('thinking', 'Finalisation de ton message…');
     try { recognition.stop(); }
     catch {
       recognition = null;
@@ -324,7 +324,7 @@
       const input = document.getElementById('quickInput');
       if (input) input.value = prompt;
       showView('settings');
-      toast('Connectez-vous pour démarrer une conversation privée avec les IA.');
+      toast('Connecte-toi pour recevoir des réponses des IA. Tes brouillons restent sur cet appareil.');
       return;
     }
     playQuickSendTone();
@@ -332,7 +332,7 @@
     quickSending = true;
     const send = document.getElementById('quickSend');
     if (send) send.disabled = true;
-    setVoiceState('thinking', 'Elunea prépare votre réponse…');
+    setVoiceState('thinking', 'Elunea prépare ta réponse…');
     const input = document.getElementById('quickInput');
     if (input) { input.value = ''; input.style.height = 'auto'; }
     quickSessionMessages.push({role:'user',content:prompt});
@@ -399,7 +399,7 @@
       quickAudioUrl = URL.createObjectURL(new Blob([bytes], {type: result.contentType || 'audio/mpeg'}));
       quickAudio = new Audio(quickAudioUrl);
       quickAudio.preload = 'auto';
-      quickAudio.onplay = () => setVoiceState('speaking', 'Elunea vous répond avec la voix IA ' + label);
+      quickAudio.onplay = () => setVoiceState('speaking', 'Elunea te répond avec la voix IA ' + label);
       quickAudio.onended = () => {
         if (sessionVersion === privateSessionVersion) setVoiceState('idle', 'Réponse terminée · conversation privée');
         const stop = document.getElementById('quickVoiceStop');
@@ -484,7 +484,7 @@
       utterance.rate = rate;
       utterance.pitch = 1.0;
       utterance.volume = 1;
-      utterance.onstart = () => setVoiceState('speaking', 'Elunea vous répond à voix haute');
+      utterance.onstart = () => setVoiceState('speaking', 'Elunea te répond à voix haute');
       utterance.onend = speakNext;
       utterance.onerror = event => {
         if (sessionVersion !== privateSessionVersion) return;
@@ -515,7 +515,7 @@
     shouldSendAfterVoice = true;
     showTranscript('');
     const transcript = document.getElementById('quickTranscript');
-    if (transcript) transcript.textContent = 'Je vous écoute… votre texte apparaîtra ici.';
+    if (transcript) transcript.textContent = 'Je t’écoute… votre texte apparaîtra ici.';
     try {
       recognition = new SpeechRecognitionAPI();
       recognition.lang = 'fr-FR';
@@ -558,9 +558,9 @@
         } else {
           if (!finalText) {
             const target = document.getElementById('quickTranscript');
-            if (target) target.textContent = 'Je n’ai rien entendu. Vous pouvez réessayer ou écrire votre message.';
+            if (target) target.textContent = 'Je n’ai rien entendu. Tu peux réessayer ou écrire ton message.';
           }
-          setVoiceState('idle', finalText ? 'Message vocal prêt' : 'Prête à vous écouter');
+          setVoiceState('idle', finalText ? 'Message vocal prêt' : 'Prête à t’écouter');
         }
       };
       recognition.start();
@@ -568,7 +568,7 @@
       const stop = document.getElementById('quickStop');
       if (mic) { mic.disabled = false; mic.setAttribute('aria-pressed', 'true'); }
       if (stop) stop.disabled = false;
-      setVoiceState('listening', 'Je vous écoute · parlez naturellement');
+      setVoiceState('listening', 'Je t’écoute · parle naturellement');
     } catch (error) {
       recognition = null;
       shouldSendAfterVoice = false;
