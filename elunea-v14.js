@@ -621,7 +621,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
         if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel},requestChatId);
         else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       } else {
-        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model},requestChatId);
+        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.modelLabel || output.model,modelId:output.model},requestChatId);
         if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
         if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       }
@@ -666,7 +666,7 @@ async function runTeamPage() {
       if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     } else {
-      result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,5).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
+      result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,8).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
       const cards=(result.outputs||[]).map(out=>({title:`${out.roleName} · ${out.provider} / ${out.model}`,text:out.text||out.error||''}));
       if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
