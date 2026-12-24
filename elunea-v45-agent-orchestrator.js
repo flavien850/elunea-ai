@@ -53,15 +53,16 @@ function buildArduino(){
  if(!screen||$('v45ArduinoWorkspace'))return;
  var panel=document.createElement('section');panel.id='v45ArduinoWorkspace';panel.className='panel v45-panel';
  panel.innerHTML=[
- '<div class="v45-start-heading"><span class="eyebrow">ARDUINO · PILOTÉ PAR L’IA</span><h2>Qu’est-ce que tu veux construire ?</h2><p class="v45-lead">Tu n’as pas besoin de connaître les cartes, les composants ou les broches. Explique simplement ton idée : Elunea prépare le projet et remplit les réglages disponibles.</p></div>',
+ '<div class="v45-start-heading"><span class="eyebrow">ARDUINO · ROBOTIQUE · IOT</span><h2>Qu’est-ce que tu veux construire ?</h2><p class="v45-lead">Décris ton idée avec tes mots. Elunea préparera le schéma et le programme. Tu peux commencer sans connecter de carte.</p></div>',
+ '<aside class="device-warning v45-safety-note"><b>⚠ Sécurité :</b> utilise un driver adapté pour les moteurs, une alimentation dimensionnée et un arrêt d’urgence matériel indépendant.</aside>',
  '<section id="v45PromptCard" class="v45-prompt-card">',
  '<label class="v45-project-label v45-primary-input"><span class="v45-step-label">ÉTAPE 1 · ÉCRIS TON IDÉE ICI</span><textarea id="v45FreeProject" rows="5" aria-label="Décris ici le projet Arduino que tu veux construire" placeholder="Par exemple : Je veux fabriquer un robot à deux roues qui évite les obstacles. Choisis les composants, la carte, les branchements et les réglages nécessaires. Je veux pouvoir le commander depuis mon téléphone."></textarea></label>',
  '<p class="v45-prompt-help">Écris comme tu parlerais à quelqu’un. Tu peux dire ce que l’objet doit faire, ce que tu possèdes déjà et ce que tu veux voir à l’écran. Même si tu ne connais pas les noms techniques, ce n’est pas grave.</p>',
- '<div class="v45-actions v45-primary-action"><button class="btn primary" type="button" id="v45AutoFill">✨ Configurer mon projet avec l’IA</button></div>',
- '<p class="v45-status" id="v45AutoFillStatus" role="status">Commence par écrire ton idée dans la grande zone ci-dessus, puis appuie sur le bouton violet.</p>',
+ '<div class="v45-actions v45-primary-action"><button class="btn primary" type="button" id="v45AutoFill">✨ Configurer mon projet avec l’IA</button><button class="btn secondary" type="button" id="v45ShowExample">Voir un exemple</button></div>',
+ '<p class="v45-status" id="v45AutoFillStatus" role="status">Commence par écrire ton idée, puis lance la préparation. Aucun mouvement physique ne sera envoyé.</p>',
  '<p class="v45-status" id="v45ArduinoStatus" role="status">L’IA prépare les champs et le schéma. Rien n’est envoyé aux moteurs automatiquement.</p></section>',
  '<details class="v45-disclosure" id="v45SetupDetails"><summary>Options facultatives · choisir ou connecter une carte</summary><p class="v45-note">Tu peux laisser Elunea choisir la carte. Ouvre cette section seulement si tu connais déjà ton modèle ou si tu veux connecter ta carte maintenant.</p><div class="v45-cols v45-top-grid"><section class="v45-subpanel"><b>Carte cible</b><div id="v45BoardSlot"></div><p class="v45-note" id="v45BoardStatus">Carte non connectée. Elunea peut tout de même préparer un schéma et recommander un modèle.</p></section><section class="v45-subpanel"><b>Connexion USB ou Bluetooth LE</b><div id="v45ConnectSlot"></div></section></div></details>',
- '<section id="v45PlanCard" class="v45-plan-card"><div class="v45-plan-heading"><span class="v45-step-label">ÉTAPE 2 · RÉSULTAT DE L’IA</span><h3>Ton schéma et tes composants</h3><p id="v45PlanHint" class="v45-note">Après avoir décrit ton idée et lancé l’IA, ton schéma apparaîtra ici.</p></div><div id="v45PlanSlot"></div></section>',
+ '<section id="v45PlanCard" class="v45-plan-card" hidden><div class="v45-plan-heading"><span class="v45-step-label">ÉTAPE 2 · RÉSULTAT DE L’IA</span><h3>Ton schéma et tes composants</h3><p id="v45PlanHint" class="v45-note">Après avoir décrit ton idée et lancé l’IA, ton schéma apparaîtra ici.</p></div><div id="v45PlanSlot"></div></section>',
  '<section id="v45FirmwareCard" class="v45-firmware-card" hidden><span class="v45-step-label">ÉTAPE 3 · PROGRAMME</span><h3>Préparer le programme Arduino</h3><p class="v45-note">Quand le schéma te convient, demande à Elunea de générer le fichier .ino adapté à ta carte.</p><div class="v45-actions"><button class="btn secondary" type="button" id="v45GenerateFirmware">Générer le programme Arduino (.ino)</button></div><p class="v45-status" id="v45FirmwareStatus" role="status"></p><pre id="v45FirmwareResult" class="v45-out" hidden></pre></section>',
  '<details class="v45-disclosure"><summary>Voir des exemples de projets (facultatif)</summary><p class="v45-note">Choisis un exemple pour remplir automatiquement la zone de description, puis modifie-le comme tu veux.</p><div id="v45Tasks" class="v45-grid"></div></details>',
  '<details class="v45-disclosure"><summary>Ajouter des composants ou extensions (facultatif)</summary><p class="v45-note">Sélectionne les modules que tu possèdes déjà. Tu peux aussi simplement les écrire dans ta description.</p><div id="v45Modules" class="v45-modules"></div><button class="btn secondary" id="v45AddModules" type="button">Ajouter les modules sélectionnés au schéma</button></details>',
@@ -91,7 +92,7 @@ function buildArduino(){
  if(boardLabel){boardLabel.classList.add('v45-board-label');$('v45BoardSlot').append(boardLabel);}
  var connectCard=$('v14SerialConnect')&&$('v14SerialConnect').closest('article');
  if(connectCard){$('v45ConnectSlot').append(connectCard);var title=connectCard.querySelector('h3');if(title)title.textContent='Connecter USB ou Bluetooth LE';}
- var planPanel=$('arduinoPlanPanel');if(planPanel)$('v45PlanSlot').append(planPanel);
+ var planPanel=$('arduinoPlanPanel');if(planPanel){$('v45PlanSlot').append(planPanel);planPanel.hidden=true;}
  var deviceGrid=screen.querySelector('.device-grid');
  var cameraCard=$('v14Camera')&&$('v14Camera').closest('article');
  if(cameraCard){$('v45CameraSlot').append(cameraCard);cameraCard.querySelectorAll('button,textarea,img,pre').forEach(function(n){n.hidden=true;});var video=$('v14Camera');if(video){video.hidden=false;video.classList.add('v45-camera-preview');}}
@@ -262,6 +263,8 @@ async function autoConfigureArduino(){
    if(window.eluneaV28Arduino&&typeof window.eluneaV28Arduino.refresh==='function')window.eluneaV28Arduino.refresh();
    applied.push('schéma et composants');
    if($('v45PlanHint'))$('v45PlanHint').hidden=true;
+   if($('v45PlanCard'))$('v45PlanCard').hidden=false;
+   if($('arduinoPlanPanel'))$('arduinoPlanPanel').hidden=false;
    if($('v45FirmwareCard'))$('v45FirmwareCard').hidden=false;
    if($('v45PlanCard'))$('v45PlanCard').scrollIntoView({behavior:'smooth',block:'start'});
   }else waiting.push('schéma : le moteur de schéma Elunea est indisponible ou l’IA n’a fourni aucun composant');
@@ -289,6 +292,12 @@ function bindArduino(){
  };
  $('v45AddModules').onclick=function(){try{$('v45ArduinoStatus').textContent=addModules(selectedModules())+' extension(s) ajoutée(s) au plan. Vérifie le brochage et les tensions.';}catch(e){$('v45ArduinoStatus').textContent=e.message;}};
  $('v45AutoFill').onclick=function(){autoConfigureArduino().catch(function(e){$('v45AutoFillStatus').textContent='Configuration IA impossible : '+e.message;});};
+ $('v45ShowExample').onclick=function(){
+  var plan=$('v45PlanCard'),diagram=$('arduinoPlanPanel');
+  if(plan)plan.hidden=false;if(diagram)diagram.hidden=false;
+  if($('v27ArduinoDemo'))$('v27ArduinoDemo').click();
+  if(plan)plan.scrollIntoView({behavior:'smooth',block:'start'});
+ };
  $('v45FreeProject').addEventListener('keydown',function(event){if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();autoConfigureArduino().catch(function(e){$('v45AutoFillStatus').textContent='Configuration IA impossible : '+e.message;});}});
  $('v45GenerateFirmware').onclick=function(){generateFirmware().catch(function(e){$('v45FirmwareStatus').textContent='Génération impossible : '+e.message;});};
  $('v45CamStart').onclick=function(){if($('v14CameraStart'))$('v14CameraStart').click();};
@@ -509,10 +518,18 @@ function addMobileNavigation(){
  });document.body.append(nav);
 }
 function simplifyNavigation(){
- document.querySelectorAll('.nav-item[data-view="team"],.nav-item[data-view="studio"],.nav-item[data-view="overview"]').forEach(function(item){item.hidden=true;});
- var group=document.querySelector('[data-nav-group="chat"] .nav-group-label');if(group)group.textContent='Assistant';
- var labels=document.querySelectorAll('[data-view="devices"],[data-view="atelier"],.nav-group-items [data-view="chat"]');
- labels.forEach(function(item){if(item.dataset.view==='devices')item.lastChild.textContent='Arduino';if(item.dataset.view==='atelier')item.lastChild.textContent='Outils & 3D';if(item.dataset.view==='chat')item.lastChild.textContent='Parler avec Elunea';});
+ var start=document.querySelector('[data-nav-group="start"] .nav-group-label');
+ var create=document.querySelector('[data-nav-group="create"] .nav-group-label');
+ var more=document.querySelector('[data-nav-group="more"] .nav-group-label');
+ if(start)start.textContent='Démarrer';
+ if(create)create.textContent='Créer & organiser';
+ if(more)more.textContent='Plus';
+ var labels=document.querySelectorAll('[data-view="devices"],[data-view="atelier"]');
+ labels.forEach(function(item){
+  var text=item.querySelector('span:last-child');
+  if(item.dataset.view==='devices'&&text)text.textContent='Arduino';
+  if(item.dataset.view==='atelier'&&text)text.textContent='Atelier intelligent';
+ });
 }
 async function cleanupRealtime(){
  stopMonitor();
