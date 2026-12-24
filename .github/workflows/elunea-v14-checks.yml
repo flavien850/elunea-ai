@@ -205,6 +205,7 @@ jobs:
           assert "MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024" in media, "V54 cloud archive limit must match the private Storage bucket."
           assert "let geminiSttReady = false;" in media and "geminiSttReady=result.geminiFreeMedia?.transcription===true;" in media, "V55 chat audio must require the account's confirmed Gemini Free Tier transcription status."
           assert "action:'gemini_stt'" in media and "file.size>5*1024*1024" in media and "window.confirm('Transcrire" in media, "V55 chat audio must use the dedicated confirmed transcription route with an explicit consent prompt."
+          assert "les données peuvent être utilisées par Google pour améliorer ses produits" in media, "V55 audio consent must disclose Google Free Tier data use."
           assert "transcribed=true" in media and "item.kind==='audio'&&!item.transcribed" in media and "TRANSCRIPTION AUDIO" in media, "V55 transcript must be retained as text and avoid the untranscribed-audio warning."
           assert "function libraryKind(kind)" in media and "return kind==='document'||kind==='archive'?'file':kind;" in media, "V54 Office and ZIP uploads must use allowed private-library kinds."
           assert "analyzeDocumentInSegments(file)" in media and "window.eluneaV45Orchestrator?.analyzeLargeFile" in media, "V54 chat must route long documents through the segmented analyzer."
