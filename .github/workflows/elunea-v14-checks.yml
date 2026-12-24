@@ -618,8 +618,8 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-           assert 'class="screen active" id="screen-overview"' in html and 'data-view="overview" aria-current="page"' in html, 'V70 must open on the overview screen.'
-           assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
+          assert 'class="screen active" id="screen-overview"' in html and 'data-view="overview" aria-current="page"' in html, 'V70 must open on the overview screen.'
+          assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
           assert 'elunea-v35-simple-onboarding.js?v=70.0' in html and 'elunea-v35-simple-onboarding.js?v=70.0' in sw, 'V70 simple-first onboarding script must be linked and cached.'
           v15_nav_css = Path("elunea-v15.css").read_text()
           v18_nav_css = Path("elunea-v18.css").read_text()
