@@ -20,7 +20,7 @@
   <meta name="twitter:description" content="Discute avec plusieurs IA, conçois des montages Arduino et synchronise tes projets entre appareils.">
   <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v62-sidebar-navigation-fixed">
+  <meta name="elunea-build-current" content="v63-multi-ai-chat-precision">
   <!-- V62 navigation patch: current sidebar group identifiers and accordion state are synchronized. -->
   <!-- Release verification: V19.4 sidebar/mobile patch; V62 offline cache and regression checks. -->
   <meta name="elunea-build-v32" content="v32-arduino-ide-zero-install-catalog">
@@ -57,7 +57,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"}}</script>
-  <script defer src="./elunea-v14.js?v=54.0"></script>
+  <script defer src="./elunea-v14.js?v=54.1"></script>
   <script defer src="./elunea-v14-serial.js"></script>
   <script defer src="./elunea-v14-voice-camera.js"></script>
   <script defer src="./elunea-v14-research.js"></script>
@@ -222,7 +222,7 @@
     <section class="screen" id="screen-team">
       <div class="screen-intro"><span class="eyebrow">COLLABORATION MULTI-MODÈLES</span><h1>Une équipe, plusieurs regards.</h1><p>Choisis les rôles qui participent. Elunea répartit les appels entre les fournisseurs réellement configurés, puis rassemble les contributions.</p></div>
       <div class="team-controls"><label>Mode de travail<select id="teamMode" class="select-control"><option value="team">Conception en équipe</option><option value="pingpong">Débat ping-pong</option></select></label><label>Nombre de tours ping-pong<select id="pingRounds" class="select-control"><option value="2">2 tours</option><option value="3">3 tours</option><option value="4" selected>4 tours</option><option value="5">5 tours</option></select></label><label class="check-label"><input id="teamSynthesis" type="checkbox" checked> Synthèse finale</label></div>
-      <p class="tiny-note">Jusqu’à cinq spécialistes actifs peuvent participer à une même collaboration. Tu peux ajuster les cases selon le projet.</p><div id="agentGrid" class="agent-grid"></div>
+      <p class="tiny-note">Jusqu’à huit spécialistes peuvent participer à une même collaboration. Active les rôles utiles pour ton projet. Tu peux ajuster les cases selon le projet.</p><div id="agentGrid" class="agent-grid"></div>
       <div class="team-prompt-panel"><label for="teamPrompt">Ta mission pour l’équipe</label><textarea id="teamPrompt" class="large-textarea" placeholder="Exemple : concevez un jeu mobile, proposez l'architecture technique, critiquez les risques puis livrez un plan de réalisation."></textarea><div class="team-footer"><span id="teamAvailability" class="subtle">Connecte-toi pour connaître les IA actives.</span><button class="btn primary" id="runTeam">Lancer la collaboration <span>→</span></button></div></div>
       <div id="teamResults" class="team-results"></div>
     </section>
