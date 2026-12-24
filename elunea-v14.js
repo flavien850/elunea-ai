@@ -239,7 +239,17 @@ function markdownToHTML(text) {
   safe = safe.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>');
   safe = safe.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
   safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-  return safe.split(/\n{2,}/).map(part => part.startsWith('<h') || part.startsWith('<pre>') ? part : `<p>${part.replace(/\n/g,'<br>')}</p>`).join('');
+  return safe.split(/\n{2,}/).map(part => {
+    if (/^<(?:h[1-6]|pre)>/.test(part)) return part;
+    const lines = part.split(/\n/);
+    const unordered = lines.every(line => /^\s*[-*]\s+/.test(line));
+    const ordered = lines.every(line => /^\s*\d+[.)]\s+/.test(line));
+    if (unordered || ordered) {
+      const items = lines.map(line => '<li>' + line.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '') + '</li>').join('');
+      return (ordered ? '<ol>' : '<ul>') + items + (ordered ? '</ol>' : '</ul>');
+    }
+    return '<p>' + part.replace(/\n/g,'<br>') + '</p>';
+  }).join('');
 }
 function renderChats() {
   const root=$('chatList'); if(!root)return;
@@ -583,7 +593,7 @@ async function sendChat() {
   const started=Date.now();
   let modelsConsulted=0;
   try {
-    const history=activeChat.messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
+    const history=window.EluneaV74Chat?.buildHistory?.(activeChat.messages) || activeChat.messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
     const robotContext = Boolean(previousRobotPlan) || activeChat.messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
     const robotPlanSystem = robotContext ? `
 Pour cette demande de robotique/électronique, conçois un montage compréhensible, cumulatif et vérifiable. Tu ne connais jamais la carte physique connectée sauf si ses capacités ont été explicitement remontées par l'application. À la fin de ta réponse, ajoute exactement un bloc JSON complet :
@@ -620,19 +630,22 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const result=selectedProvider==='puter'
         ? await window.eluneaPuterChat({system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:history})
         : await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:history,taskType:'chat'});
-      addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel},requestChatId);
+      const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
+      if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
+      addMessage('assistant',answer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel},requestChatId);
     } else if(mode==='analysis') {
       const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA. Chaque moteur doit examiner la demande indépendamment, exposer les faits et hypothèses, puis Elunea doit comparer les accords, désaccords, angles morts et limites dans une synthèse en français.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:history});
-      modelsConsulted=Number(result.modelsConsulted)||result.outputs?.filter(output=>output.text).length||0;
+      const successfulOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
+      modelsConsulted=Number(result.modelsConsulted)||successfulOutputs.length;
       if(autoDeepThinking) {
-        const unified=result.synthesis || (result.outputs||[]).filter(output=>output.text).map(output=>output.providerLabel+':\n'+output.text).join('\n\n');
-        if(unified){
-          const contributors=Number(result.modelsConsulted)||0;
-          const collectiveLabel=contributors===1?'1 IA':contributors+' IA';
-          addMessage('assistant',unified,{agentName:'Elunea · Synthèse collective ('+collectiveLabel+')',provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||contributors+' modèles indépendants'},requestChatId);
-        }
-        else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
+        const usableSynthesis=result.synthesis&&!/synthèse automatique indisponible/i.test(result.synthesis)?result.synthesis:'';
+        const unified=usableSynthesis || successfulOutputs.map(output=>(output.providerLabel||output.provider||'IA')+':\n'+output.text).join('\n\n') || String(result.text||'').trim();
+        if(!unified)throw new Error('Aucune IA n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie plus tard.');
+        const contributors=modelsConsulted||successfulOutputs.length;
+        const collectiveLabel=contributors===1?'1 IA':contributors+' IA';
+        addMessage('assistant',unified,{agentName:'Elunea · Synthèse collective ('+collectiveLabel+')',provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||contributors+' modèles indépendants'},requestChatId);
       } else {
+        if(!successfulOutputs.length&&!result.synthesis&&!result.text)throw new Error('Aucune IA n’a renvoyé de contribution exploitable. Vérifie les fournisseurs configurés.');
         for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.modelLabel || output.model,modelId:output.model},requestChatId);
         if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
         if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
@@ -640,15 +653,18 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,8); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
       const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
+      const successfulTeamOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
+      if(!successfulTeamOutputs.length&&!result.synthesis)throw new Error((result.outputs||[]).map(output=>output.error).filter(Boolean).join(' · ')||'Aucun spécialiste n’a renvoyé de réponse exploitable.');
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model},requestChatId);
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
-      if(!result.outputs?.length && !result.synthesis)throw new Error('Aucun spécialiste n’a pu répondre.');
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:history,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
+      const successfulTurns=(result.turns||[]).filter(turn=>String(turn.text||'').trim());
+      if(!successfulTurns.length&&!result.synthesis)throw new Error((result.turns||[]).map(turn=>turn.error).filter(Boolean).join(' · ')||'Le débat n’a produit aucune contribution exploitable.');
       for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model},requestChatId);
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
-      if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
+
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
     setStatus('chatStatus',autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
