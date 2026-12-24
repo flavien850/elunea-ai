@@ -267,13 +267,13 @@
         'text-extracted':'texte extrait',
         'office-extracted':'texte bureautique extrait',
         'pdf-text':'texte PDF extrait',
-        'image-vision':'image transmise aux IA compatibles',
+        'image-vision':'image préparée pour les IA compatibles',
         'image-not-transferred':'image conservée, non transmise',
         'audio-not-transcribed':'audio joint, non transcrit',
         'audio-too-large':'audio trop volumineux pour la transcription',
         'audio-transcribed':'transcription disponible',
-        'video-frames':'images-clés transmises · audio non analysé',
-        'scanned-pdf-visual':'pages scannées transmises',
+        'video-frames':'images-clés extraites · audio non analysé',
+        'scanned-pdf-visual':'pages scannées extraites',
         'model-geometry':'métadonnées 3D résumées',
         'not-decoded':'fichier conservé · contenu non décodé',
         'read-error':'lecture impossible'
@@ -485,7 +485,10 @@
     if(pdfNotAnalyzed.length)toastV22('Certains PDF sont joints, mais leur texte ou leurs pages n’ont pas pu être lus. Essaie une version OCR ou exporte les pages en images.');
     if(rejected.length)toastV22('Fichiers refusés : '+rejected.join(' ; '));
     if(archiveSkipped.length)toastV22('Fichier(s) analysé(s), mais non archivé(s) dans la bibliothèque : '+archiveSkipped.join(', ')+'. La limite de stockage actuelle est de 25 Mo par fichier connecté et 2,5 Mo en local.');
-    if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+processed.filter(item=>item.analysisMode).length+' analyse(s) par segments.';
+    const decodedModes=['multi-segments','text-extracted','office-extracted','pdf-text','image-vision','audio-transcribed','video-frames','scanned-pdf-visual','model-geometry'];
+    const decodedCount=processed.filter(item=>decodedModes.includes(item.analysisMode)).length;
+    const retainedCount=processed.length-decodedCount;
+    if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+decodedCount+' lu(s) ou préparé(s) pour analyse'+(retainedCount?' · '+retainedCount+' conservé(s) sans analyse':'')+'.
     if(user&&typeof loadLibrary==='function')loadLibrary();
   }
   function openAsset(name,mime,url,previewText='') {
