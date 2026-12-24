@@ -562,17 +562,17 @@ function loadV45Library(name,url,ready){
 async function readDocumentText(file,limit){
  var max=Number(limit)||230000,out='';
  if(typeof file.stream!=='function'||typeof TextDecoder==='undefined')return String(await file.text()).slice(0,max);
- var reader=file.stream().getReader(),decoder=new TextDecoder('utf-8');
+ var reader=file.stream().getReader(),decoder=new TextDecoder('utf-8'),truncated=false;
  try{
   while(out.length<max){
    var item=await reader.read();
    if(item.done)break;
    out+=decoder.decode(item.value,{stream:true}).slice(0,max-out.length);
   }
-  if(out.length>=max)await reader.cancel();
+  if(out.length>=max){truncated=true;await reader.cancel();}
   else out+=decoder.decode();
  }finally{try{reader.releaseLock();}catch(_){}}
- return out.slice(0,max);
+ return out.slice(0,max)+(truncated?'\n[Extraction interrompue au plafond de 230 000 caractères.]':'');
 }
 async function extractFile(file){
  var ext=String(file.name||'').split('.').pop().toLowerCase(),MAX_TEXT=230000;
@@ -670,8 +670,8 @@ async function analyzeFile(fileOverride, onProgress){
       if(state.stopFile)break;
       report('Analyse du segment '+(i+1)+'/'+parts.length+' · '+file.name,Math.round(i/parts.length*100));
       var result=await api()({action:'chat',providerPreference:'auto',freeOnly:true,system:'Résume fidèlement ce segment en français. Préserve chiffres, dates, noms, étapes et limites. N’invente rien. Signale les références de section ou de page quand elles sont présentes.',messages:[{role:'user',content:'Fichier '+file.name+' · segment '+(i+1)+'/'+parts.length+'\n\n'+parts[i]}]});
-      var summary=String(result.text||'').trim();
-      summaries.push('Segment '+(i+1)+' · '+(result.providerLabel||result.provider||'IA')+'\n'+(summary||'Aucun résultat retourné.'));
+      var summary=String(result.text||'').trim(),summaryExcerpt=summary.slice(0,700);
+      summaries.push('Segment '+(i+1)+' · '+(result.providerLabel||result.provider||'IA')+'\n'+(summaryExcerpt||'Aucun résultat retourné.')+(summary.length>summaryExcerpt.length?' [résumé de segment abrégé]':''));
       report('Segment '+(i+1)+'/'+parts.length+' terminé · '+file.name,Math.round((i+1)/parts.length*90));
     }
     if(state.stopFile){report('Analyse interrompue : '+summaries.length+'/'+parts.length+' segments traités.',100);return '';}
