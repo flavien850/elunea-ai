@@ -97,7 +97,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.1"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
@@ -111,7 +111,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.1"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -122,6 +122,16 @@ jobs:
                   raise SystemExit(f"V45 integration contract missing: {item}")
           if "window.eluneaV45Orchestrator" not in v45:
               raise SystemExit("V45 orchestrator API is not exposed")
+          for item in ("v45PromptCard", "v45FreeProject", "v45AutoFill", "v45PlanSlot", "v45SetupDetails", "v45LiveControls"):
+              if item.lower() not in v45.lower():
+                  raise SystemExit(f"Arduino-first screen element missing: {item}")
+          prompt_card = v45.split("function buildArduino", 1)[1].split("function commandLine", 1)[0]
+          if not (prompt_card.index('id="v45PromptCard"') < prompt_card.index('id="v45SetupDetails"') < prompt_card.index('id="v45PlanCard"')):
+              raise SystemExit("Arduino-first screen order must be prompt, optional setup, then generated plan")
+          if "ÉCRIS TON IDÉE ICI" not in prompt_card or "Configurer mon projet avec l’IA" not in prompt_card:
+              raise SystemExit("Arduino first-step instructions are not prominent")
+          if 'id="v45PlanProject"' in prompt_card:
+              raise SystemExit("Confusing secondary chat-design button should not appear in the main Arduino entry")
           for item in ("v45AutoFill", "autoConfigureArduino", "applyAiHardwareSettings", "boardCandidates", "v45AutoFillStatus"):
               if item.lower() not in v45.lower():
                   raise SystemExit(f"AI Arduino auto-fill integration missing: {item}")
