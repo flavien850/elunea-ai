@@ -1,4 +1,12 @@
-# Elunea V49 — assistant multi-IA et atelier Arduino
+# Elunea V50 — assistant multi-IA et atelier Arduino
+
+## V50 — espace de création dans le chat
+
+- Les blocs de code générés en HTML ou SVG peuvent s’ouvrir dans un panneau d’aperçu à côté du fil de conversation.
+- Le panneau permet de basculer entre l’aperçu isolé et le code, de copier, d’enregistrer dans la Bibliothèque ou de télécharger le fichier.
+- L’aperçu s’exécute dans un iframe sandbox sans scripts ni accès réseau ; les commandes actives et scripts ne sont pas exécutés.
+- Sur téléphone, le panneau passe sous la conversation pour préserver la largeur du fil.
+- Le mode « Collectif multi-IA » sollicite en parallèle tous les fournisseurs gratuits configurés et compatibles, puis rassemble les contributions. Les fournisseurs payants ne sont jamais ajoutés automatiquement.
 
 ## V49 — pièces jointes multimédias et Puter
 
