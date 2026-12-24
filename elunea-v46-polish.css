@@ -1,0 +1,7 @@
+/* Elunea V46 — calmer navigation and helpful footer */
+.app-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 10px;padding:14px 4px;border-top:1px solid var(--line,#30394d);color:var(--muted,#aab4c8);font-size:.78rem;line-height:1.5}
+.app-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.app-footer-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.app-footer-status{display:inline-flex;align-items:center;gap:7px}
+.app-footer-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#c59b50}
+@media(max-width:620px){.app-footer{align-items:flex-start;flex-direction:column;gap:8px;margin-top:18px;padding:12px 2px}.app-footer-links{gap:12px}}
