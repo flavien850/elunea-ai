@@ -718,7 +718,16 @@ function bindStudio(){$('v45Improve').onclick=function(){improvePrompt().catch(f
   }
  }catch(e){$('v45ThreeStatus').textContent='Aperçu impossible : '+e.message;}
 };$('v45Refresh3D').onclick=refresh3D;$('v45Analyze3D').onclick=function(){analyze3D().catch(function(e){$('v45ThreeStatus').textContent=e.message;});};$('v45Open3D').onclick=function(){var tab=document.querySelector('.studio-tab[data-studio="three"]');if(tab)tab.click();};$('v45Improve3D').onclick=function(){$('v45PromptType').value='3d';$('v45PromptInput').value=$('tripo3dPrompt')?$('tripo3dPrompt').value:'';$('v45PromptInput').focus();};refresh3D();}
-function shouldThink(prompt,files){var text=String(prompt||''),verbs=(text.match(/\b(et|puis|ensuite|également|plusieurs|chaque|tous|toutes|si|alors)\b/gi)||[]).length;return text.length>900||verbs>=7||(Array.isArray(files)&&files.length>0)||/(analyse approfondie|raisonnement|architecture|conception complète|plan détaillé|comparaison|audit|débog|sécurité|multi.?agent|plusieurs étapes|recherche approfondie|preuve|optimis|stratégie|intégration|orchestration|vérifie|vérification|précis|fiabilité|diagnostic|compatibilité|calcul complexe|étape par étape|exhaustif|sources fiables)/i.test(text);}
+function shouldThink(prompt,files){
+ var text=String(prompt||'').trim();
+ var connectors=(text.match(/\b(et|puis|ensuite|également|plusieurs|chaque|tous|toutes|si|alors|d'abord|enfin)\b/gi)||[]).length;
+ var questions=(text.match(/[?？]/g)||[]).length;
+ var listItems=(text.match(/(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+/g)||[]).length;
+ var technical=(text.match(/\b(api|sql|typescript|javascript|python|html|css|supabase|arduino|esp32|gpio|firmware|database|base de données|authentification|sécurité|configuration|déploiement|pipeline|architecture)\b/gi)||[]).length;
+ var hasFiles=Array.isArray(files)&&files.length>0;
+ var multiPart=questions>=2||listItems>=2;
+ return text.length>700||connectors>=6||multiPart||(technical>=2&&text.length>220)||hasFiles||/(analyse approfondie|raisonnement|architecture|conception complète|plan détaillé|comparaison|audit|débog|sécurité|multi.?agent|plusieurs étapes|recherche approfondie|preuve|optimis|stratégie|intégration|orchestration|vérifie|vérification|précis|fiabilité|diagnostic|compatibilité|calcul complexe|étape par étape|exhaustif|sources fiables|migration|test de régression|analyse de risques|plusieurs livrables)/i.test(text);
+}
 function init(){styles();buildArduino();buildStudio();simplifyNavigation();addMobileNavigation();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cleanupRealtime();});window.addEventListener('pagehide',cleanupRealtime);}
 window.eluneaV45Orchestrator={shouldThink:shouldThink,refreshAI:refreshAI,analyzeVision:analyzeVision,improvePrompt:improvePrompt,analyzeLargeFile:analyzeFile,stopFileAnalysis:function(){state.stopFile=true;},tasks:function(){return tasks.map(function(x){return x.title;});},getStatus:function(){return {visionBusy:state.vision,monitoring:!!state.timer,fileBusy:state.fileBusy,telemetryActive:state.telemetry.active,reactiveRuleArmed:state.rule.armed,teleoperationActive:state.drive.armed};}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
