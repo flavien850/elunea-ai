@@ -8,7 +8,11 @@
     json:'json', jsonc:'json', md:'md', markdown:'md', csv:'csv', tsv:'tsv',
     py:'py', python:'py', sql:'sql', sh:'sh', bash:'sh', yaml:'yaml', yml:'yaml',
     toml:'toml', scad:'scad', mermaid:'mmd', diff:'diff', patch:'patch', text:'txt', txt:'txt',
-    pdf:'pdf', docx:'docx', word:'docx', xlsx:'xlsx', excel:'xlsx', pptx:'pptx', powerpoint:'pptx', zip:'zip', odt:'odt', ods:'ods', odp:'odp'
+    c:'c', h:'h', cpp:'cpp', cxx:'cpp', hpp:'hpp', java:'java', kt:'kt', kotlin:'kt',
+    cs:'cs', csharp:'cs', rs:'rs', rust:'rs', go:'go', golang:'go', php:'php', rb:'rb',
+    ruby:'rb', swift:'swift', dart:'dart', lua:'lua', r:'r', scala:'scala', pl:'pl',
+    ps1:'ps1', powershell:'ps1', bat:'bat', cmd:'bat',
+    pdf:'pdf', docx:'docx', word:'docx', xlsx:'xlsx', excel:'xlsx', pptx:'pptx', powerpoint:'pptx', zip:'zip'
   };
   const MIME = {
     html:'text/html;charset=utf-8', svg:'image/svg+xml;charset=utf-8', xml:'application/xml;charset=utf-8',
@@ -21,7 +25,7 @@
     diff:'text/plain;charset=utf-8', patch:'text/plain;charset=utf-8', txt:'text/plain;charset=utf-8',
     pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    zip:'application/zip', odt:'application/vnd.oasis.opendocument.text', ods:'application/vnd.oasis.opendocument.spreadsheet', odp:'application/vnd.oasis.opendocument.presentation'
+    zip:'application/zip'
   };
   const PREVIEWABLE = new Set(['html', 'svg']);
 
