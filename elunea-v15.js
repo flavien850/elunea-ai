@@ -541,7 +541,7 @@
           : event.error === 'no-speech' ? 'Aucune voix détectée'
           : 'Reconnaissance vocale interrompue';
         setVoiceState('idle', message);
-        if (event.error !== 'no-speech') toast(message + '. Vérifiez les autorisations du navigateur.');
+        if (event.error !== 'no-speech') toast(message + '. Vérifie les autorisations du navigateur.');
       };
       recognition.onend = () => {
         const finalText = quickFinalText.trim();
@@ -573,7 +573,7 @@
       recognition = null;
       shouldSendAfterVoice = false;
       setVoiceState('idle', 'Micro indisponible');
-      toast('Impossible de démarrer la dictée : ' + (error?.message || 'vérifiez les autorisations.'));
+      toast('Impossible de démarrer la dictée : ' + (error?.message || 'vérifie les autorisations.'));
     }
   }
 
