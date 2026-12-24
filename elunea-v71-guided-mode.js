@@ -635,11 +635,12 @@
     $('v71BuildPlan').disabled = true;
     const statusNode = $('v45AutoFillStatus');
     let completed = false;
-    const observer = new MutationObserver(() => {
-      const current = String(statusNode?.textContent || '');
+    let observer = null;
+    const finish = current => {
+      if (completed) return;
       if (current.startsWith('IA :')) {
         completed = true;
-        observer.disconnect();
+        observer?.disconnect();
         status.textContent = 'Le plan est prêt. Vérifie le schéma et les composants affichés ci-dessous avant de générer le programme.';
         const firmware = $('v45GenerateFirmware');
         if (firmware && !$('v71GenerateFirmware')) {
@@ -653,40 +654,16 @@
         }
       } else if (current.startsWith('Configuration IA impossible')) {
         completed = true;
-        observer.disconnect();
+        observer?.disconnect();
         status.textContent = current;
         $('v71BuildPlan').disabled = false;
       }
-    });
+    };
+    observer = new MutationObserver(() => finish(String(statusNode?.textContent || '')));
     if (statusNode) observer.observe(statusNode,{childList:true,subtree:true,characterData:true});
+    // Observe before click: the legacy configurator writes its initial status synchronously.
     trigger.click();
-    // The existing configurator updates its status synchronously before its first await.
-    // Observe first, then inspect once to avoid missing fast failures or cached results.
-    const initialStatus = String(statusNode?.textContent || '');
-    if (initialStatus.startsWith('IA :') || initialStatus.startsWith('Configuration IA impossible')) {
-      statusNode.dispatchEvent(new Event('input'));
-      const current = initialStatus;
-      if (current.startsWith('IA :')) {
-        completed = true;
-        observer.disconnect();
-        status.textContent = 'Le plan est prêt. Vérifie le schéma et les composants affichés ci-dessous avant de générer le programme.';
-        const firmware = $('v45GenerateFirmware');
-        if (firmware && !$('v71GenerateFirmware')) {
-          const button = document.createElement('button');
-          button.id = 'v71GenerateFirmware';
-          button.type = 'button';
-          button.className = 'btn secondary';
-          button.textContent = 'Générer le programme Arduino';
-          button.addEventListener('click',() => firmware.click());
-          $('v71BuildStatus').insertAdjacentElement('afterend',button);
-        }
-      } else {
-        completed = true;
-        observer.disconnect();
-        status.textContent = current;
-        $('v71BuildPlan').disabled = false;
-      }
-    }
+    finish(String(statusNode?.textContent || ''));
     window.setTimeout(() => {
       if (!completed) observer.disconnect();
       if (!completed && $('v71BuildPlan') && !$('v71GenerateFirmware')) $('v71BuildPlan').disabled = false;
