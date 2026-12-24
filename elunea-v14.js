@@ -493,11 +493,16 @@ async function sendChat() {
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
   const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
-  if(mode==='chat' && selectedProvider==='puter' && Array.isArray(window.__eluneaV22PendingMedia) && window.__eluneaV22PendingMedia.length){
+  const puterUnsupportedFiles=(Array.isArray(window.__eluneaV22CurrentFiles)?window.__eluneaV22CurrentFiles:[]).filter(file=>
+    ['image','audio','video','model','file'].includes(file.kind) ||
+    (file.kind==='pdf' && (!file.previewText || /^Extraction de texte impossible/i.test(file.previewText)))
+  );
+  const hasPendingMultimodal=Array.isArray(window.__eluneaV22PendingMedia)&&window.__eluneaV22PendingMedia.length>0;
+  if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length)){
     const providerSelect=document.getElementById('v14ProviderPreference');
     providerSelect?.closest('details')?.setAttribute('open','');
     providerSelect?.focus();
-    toast('Puter ne reçoit pas les images et fichiers multimédias joints dans ce chat. Choisis IA automatique ou un fournisseur multimodal compatible ; tes pièces jointes restent prêtes à être envoyées.');
+    toast('Puter ne reçoit que du texte dans ce chat. Tes médias ou fichiers binaires restent joints : choisis IA automatique ou un fournisseur compatible. Pour un audio, utilise Studio multimédia → Transcription audio.');
     return;
   }
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
