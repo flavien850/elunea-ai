@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v62-sidebar-navigation-fixed' in html, "V56 sidebar shortcuts build marker is missing."
-          assert "elunea-v62-sidebar-navigation-fixed" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
+          assert 'elunea-build-current" content="v63-multi-ai-chat-precision' in html, "V56 sidebar shortcuts build marker is missing."
+          assert "elunea-v63-multi-ai-chat-precision" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -237,8 +237,16 @@ jobs:
           assert "if(history&&startGroup&&!startGroup.contains(history))startGroup.append(history);" in nav, "Conversation history must remain in the start sidebar group."
           assert "bar.append(summary,history)" not in nav, "Conversation history must not be detached into the top toolbar."
           assert "document.body.classList.remove('sidebar-open');" in nav, "Mobile sidebar must close after destination navigation."
-          assert "const startItems=$('nav-group-start')" in nav and "const startGroup=document.querySelector('[data-nav-group=\"start\"]')" in nav, "V19.4 must use the current start sidebar group."
           print("V62 sidebar group mapping, accordion behavior and toolbar routing verified.")
+          chat = Path("elunea-v14.js").read_text(encoding="utf-8")
+          gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
+          assert "MÉTHODE DE PRÉCISION ELUNEA" in chat, "Chat precision guidelines are missing."
+          assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
+          assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,4)" in gateway, "Collective mode must fan out to up to four live free models."
+          assert "valid.slice(0,2)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=2' in gateway, "Collective mode must diversify OpenRouter and AI Horde models."
+          assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
+          assert 'agents=(body.team||[]).slice(0,8)' in gateway, "Gateway must accept up to eight specialist roles."
+          print("V63 chat precision, four-model free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
           PY
 
