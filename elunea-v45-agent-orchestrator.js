@@ -87,7 +87,7 @@ function buildArduino(){
  '</div></details>',
  '<details class="v45-disclosure" id="v45HardwareDetails"><summary>Configuration avancée et diagnostic matériel</summary><p class="v45-note">Les fonctions existantes de schéma, export, firmware universel et commandes manuelles sont conservées ici.</p><div id="v45LegacyHost"></div></details>'
  ].join('');
- var intro=screen.querySelector('.screen-intro');if(intro)intro.insertAdjacentElement('afterend',panel);else screen.prepend(panel);
+ var intro=screen.querySelector('.screen-intro');if(intro){var lead=intro.querySelector('p');if(lead)lead.textContent='Conçois ton montage, vérifie le schéma, puis connecte une carte lorsque tu veux tester le matériel.';intro.insertAdjacentElement('afterend',panel);}else screen.prepend(panel);
  var boardSelect=$('v27BoardSelect'),boardLabel=boardSelect&&boardSelect.closest('label');
  if(boardLabel){boardLabel.classList.add('v45-board-label');$('v45BoardSlot').append(boardLabel);}
  var connectCard=$('v14SerialConnect')&&$('v14SerialConnect').closest('article');
