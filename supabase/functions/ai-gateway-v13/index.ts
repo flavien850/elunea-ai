@@ -62,21 +62,12 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  replicate:{category:"multimodal",requiredSecrets:["REPLICATE_API_TOKEN","REPLICATE_ALLOWED_USER_ID","REPLICATE_BILLING_CONFIRMED"],note:"Replicate : prédictions asynchrones vers un catalogue de modèles communautaires et officiels image, vidéo, audio et 3D. Configurer un identifiant owner/model par capacité ; compte propriétaire uniquement.",integrated:true}
 };
 function config(){
- const e=Deno.env, c:Record<string,any>={};
- const nk=e.get("NVIDIA_API_KEY");
- // NVIDIA is enabled only after the account owner confirms this key is on a no-billing/free route.
- if(nk&&e.get("NVIDIA_FREE_CONFIRMED")==="true")c.nvidia={key:nk,url:"https://integrate.api.nvidia.com/v1/chat/completions",fast:e.get("NVIDIA_FAST_MODEL")||"nvidia/nemotron-3.5-lightning-30b-a3b",analysis:e.get("NVIDIA_ANALYSIS_MODEL")||"nvidia/nemotron-3.5-super-vl-120b-a12b",vision:true};
- const cf=e.get("CLOUDFLARE_API_TOKEN");
- if(cf&&e.get("CLOUDFLARE_ACCOUNT_ID")&&e.get("CLOUDFLARE_MODEL")&&e.get("CLOUDFLARE_FREE_CONFIRMED")==="true")c.cloudflare={key:cf,url:"https://api.cloudflare.com/client/v4/accounts/"+e.get("CLOUDFLARE_ACCOUNT_ID")+"/ai/v1/chat/completions",model:e.get("CLOUDFLARE_MODEL")};
- const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
- // Mode strictement gratuit : aucun connecteur payant ou à crédits n'est chargé.
-// Les clés conservées dans Supabase ne sont jamais utilisées par cette passerelle.
- const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
- const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
- const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
- const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
- // OpenAI, Anthropic et les API à facturation par jeton sont désactivés.
- c.aihorde={key:e.get("AIHORDE_API_KEY")||"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
+ const e=Deno.env,c:Record<string,any>={};
+ // The only server API routes permitted in strict free mode:
+ // OpenRouter's zero-priced free router and the volunteer-run AI Horde.
+ const or=e.get("OPENROUTER_API_KEY");
+ if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
+ c.aihorde={key:"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
  return c;
 }
 async function auth(req:Request){
@@ -111,11 +102,11 @@ function candidates(c:Record<string,any>,task:string,preference:string,all=false
  const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
  return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
 }
-const FREE_ONLY_PROVIDER_IDS = new Set(["nvidia","cloudflare","openrouter","groq","sambanova","gemini","cohere","aihorde"]);
+const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);
 function selectedCandidates(c:Record<string,any>,task:string,body:any){
  const preference=String(body.providerPreference||"auto");
  const visionOnly=(ids:string[])=>task==="vision"
-  ?ids.filter(id=>id==="nvidia"||(id==="gemini"&&!!c.gemini?.multimodal))
+  ?ids.filter(id=>id==="aihorde"||id==="nvidia"||(id==="gemini"&&!!c.gemini?.multimodal))
   :ids;
  if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
   return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
@@ -694,7 +685,7 @@ async function testProvider(userId:string,body:any){
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
-const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
+const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","gemini_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
