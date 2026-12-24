@@ -1,4 +1,15 @@
-# Elunea V71 — mode simple guidé et assistant multi-IA
+# Elunea V72 — guidage approfondi, collectif multi-IA et fichiers étendus
+
+## V72 — guider jusqu’au résultat et mieux expliquer le travail des IA
+
+- Les rubriques Studio, Équipe, Projets, Bibliothèque et Atelier présentent maintenant leurs étapes concrètes avant d’ouvrir l’assistant. Le parcours reste conversationnel : une question à la fois, sans formulaire technique imposé.
+- En mode simple, le chat conserve le collectif multi-IA même si l’option Solo est sélectionnée par inadvertance. Le mode Solo reste une option rapide du mode avancé.
+- La réponse collective indique le nombre réel de modèles ayant contribué à la synthèse, pas le nombre de modèles théoriquement disponibles.
+- Un guide de pièces jointes décrit les familles de fichiers prises en charge, le type d’analyse effectué et les limites connues.
+- Les lecteurs V22/V45 reconnaissent davantage de fichiers de code et de configuration, ainsi que les livres EPUB et les archives ZIP compatibles.
+- Les pièces jointes affichent leur état réel : texte extrait, image transmise, transcription disponible, métadonnées 3D seulement, ou fichier conservé sans analyse.
+- Les limites restent explicites : cinq fichiers par message, 30 Mo par fichier et 50 Mo par lot. Les images dépendent du décodeur du navigateur et des modèles compatibles ; la vidéo est analysée par images-clés sans transcription audio dans ce parcours ; la transcription audio exige le Free Tier Gemini confirmé. Certains formats binaires propriétaires ou chiffrés restent téléchargeables sans être décodés.
+- Le collectif interroge jusqu’à cinq modèles gratuits distincts en parallèle selon le catalogue et les quotas. Les fournisseurs réellement configurés sont limités par les secrets présents dans Supabase ; aucun fournisseur payant n’est activé en secours.
 
 ## V71 — une interface plus simple, sans perdre les outils avancés
 

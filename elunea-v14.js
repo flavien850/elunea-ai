@@ -542,7 +542,9 @@ async function sendChat() {
   const requestChatId=activeChat.id;
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
-  const autoDeepThinking=requestedMode==='analysis';
+  const simpleGuidedMode=window.eluneaGuidedMode?.isSimple?.()===true;
+  // In simple mode, even an accidental Solo selection keeps the promised multi-model collective.
+  const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);
   const mode=autoDeepThinking?'analysis':requestedMode;
   const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
   const puterUnsupportedFiles=(Array.isArray(window.__eluneaV22CurrentFiles)?window.__eluneaV22CurrentFiles:[]).filter(file=>
@@ -624,7 +626,11 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       modelsConsulted=Number(result.modelsConsulted)||result.outputs?.filter(output=>output.text).length||0;
       if(autoDeepThinking) {
         const unified=result.synthesis || (result.outputs||[]).filter(output=>output.text).map(output=>output.providerLabel+':\n'+output.text).join('\n\n');
-        if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel},requestChatId);
+        if(unified){
+          const contributors=Number(result.modelsConsulted)||0;
+          const collectiveLabel=contributors===1?'1 IA':contributors+' IA';
+          addMessage('assistant',unified,{agentName:'Elunea · Synthèse collective ('+collectiveLabel+')',provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||contributors+' modèles indépendants'},requestChatId);
+        }
         else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       } else {
         for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.modelLabel || output.model,modelId:output.model},requestChatId);

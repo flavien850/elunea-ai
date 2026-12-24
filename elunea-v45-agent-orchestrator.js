@@ -591,7 +591,7 @@ async function extractFile(file){
   if(!text.trim())throw new Error('Aucun texte PDF extractible (document probablement numérisé). Une analyse visuelle OCR distincte est nécessaire.');
   return text.slice(0,MAX_TEXT);
  }
- if(['docx','xlsx','pptx','odt','ods','odp','zip'].indexOf(ext)>=0){
+ if(['docx','xlsx','pptx','odt','ods','odp','zip','epub'].indexOf(ext)>=0){
   await loadV45Library('jszip','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return !!window.JSZip;});
   var zip=await window.JSZip.loadAsync(file),paths=Object.keys(zip.files).filter(function(n){return !zip.files[n].dir;});
   if(paths.length>1200)throw new Error('Archive contenant trop de fichiers internes ; refusée par sécurité.');
@@ -599,8 +599,8 @@ async function extractFile(file){
   paths.forEach(function(n){var meta=zip.files[n]._data;if(meta&&Number.isFinite(meta.uncompressedSize))uncompressed+=meta.uncompressedSize;});
   if(uncompressed>120000000)throw new Error('Archive décompressée trop volumineuse (limite 120 Mo).');
   var output=[];
-  if(ext==='zip'){
-   var textExtensions=['txt','md','markdown','csv','json','xml','log','ini','toml','yaml','yml','js','mjs','ts','tsx','jsx','py','sql','html','htm','css','scss','less','svg','ino','c','h','cpp','hpp','java','kt','rs','go','php','rb','swift','vue','svelte','astro','sh','bash','rtf'];
+  if(ext==='zip'||ext==='epub'){
+   var textExtensions=['txt','md','markdown','rst','csv','tsv','json','jsonl','xml','log','ini','env','toml','yaml','yml','js','mjs','cjs','ts','tsx','jsx','py','ipynb','r','rmd','jl','sql','graphql','gql','proto','html','htm','xhtml','opf','ncx','css','scss','sass','less','svg','ino','pde','c','h','hh','cpp','hpp','cc','java','kt','kts','rs','go','php','rb','swift','dart','lua','pl','ex','exs','clj','scala','vue','svelte','astro','sh','bash','bat','ps1','rtf','tex','bib','scad','gcode'];
    var entries=paths.filter(function(path){return textExtensions.indexOf(String(path).split('.').pop().toLowerCase())>=0;}).slice(0,200);
    for(var zi=0;zi<entries.length&&output.join('\n').length<MAX_TEXT;zi++){
     var zipText=await zip.file(entries[zi]).async('text');
@@ -635,7 +635,7 @@ async function extractFile(file){
   if(!output.length)throw new Error('Aucun texte extractible dans ce document ou cette archive.');
   return output.join('\n\n').slice(0,MAX_TEXT);
  }
- var textExtensions=['txt','md','markdown','csv','json','xml','log','ino','c','h','cpp','hpp','js','mjs','cjs','ts','tsx','jsx','py','pyw','sql','html','htm','css','yaml','yml','ini','toml','sh','bash','java','kt','rs','go','php','rb','swift','vue','svelte','astro','scss','less','svg','tex','rtf'];
+ var textExtensions=['txt','text','md','markdown','rst','csv','tsv','json','jsonl','ndjson','ipynb','xml','log','ino','pde','c','h','hh','cpp','hpp','cc','js','mjs','cjs','ts','tsx','jsx','py','pyw','r','rmd','jl','sql','graphql','gql','proto','html','htm','xhtml','css','yaml','yml','ini','env','toml','sh','bash','bat','ps1','java','kt','kts','rs','go','php','rb','swift','dart','lua','pl','pm','ex','exs','clj','scala','vue','svelte','astro','scss','sass','less','svg','tex','bib','rtf','scad','gcode','tf','hcl','prisma','gradle','mk','make','dockerfile'];
  if(textExtensions.indexOf(ext)>=0||String(file.type||'').indexOf('text/')===0){
   var text=await readDocumentText(file,MAX_TEXT);
   if(ext==='rtf')text=text.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
