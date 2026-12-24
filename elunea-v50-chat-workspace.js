@@ -305,6 +305,9 @@
       normalizeExtension,
       safeFilename,
       buildPdfBytes,
+      buildDocxBlob,
+      buildXlsxBlob,
+      buildPptxBlob,
       tableData,
       isPreviewable: extension => PREVIEWABLE.has(String(extension || '').toLowerCase())
     };
@@ -378,7 +381,7 @@
       const blob = await artifactBlob(artifact);
       await save({
         title: filename,
-        kind: artifact.ext === 'html' ? 'html' : artifact.ext === 'svg' ? 'image' : 'code',
+        kind: ['pdf','docx','xlsx','pptx','zip'].includes(artifact.ext) ? 'file' : artifact.ext === 'html' ? 'html' : artifact.ext === 'svg' ? 'image' : 'code',
         blob,
         fileName: filename,
         mimeType: MIME[artifact.ext] || 'text/plain;charset=utf-8',
