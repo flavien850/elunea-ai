@@ -504,13 +504,16 @@
         state.questions += 1;
         return;
       }
-      const message = String(data.summary || data.question || 'Je t’accompagne pour préparer ce projet.').trim();
+      const finished = data.ready === true || state.questions >= maxQuestions;
+      const userDetails = state.history.filter(item => item.role === 'user').slice(1).map(item => item.content).filter(Boolean).join(' · ');
+      const fallbackSummary = 'Carte souhaitée : ' + state.board + '. Projet : ' + state.projectLabel + '.' + (userDetails ? ' Précisions : ' + userDetails + '.' : '') + ' Les éléments non précisés seront proposés comme hypothèses simples à vérifier.';
+      const message = String(finished ? (data.summary || fallbackSummary) : (data.question || data.summary || 'Je t’accompagne pour préparer ce projet.')).trim();
       state.history.push({role:'assistant',content:message});
       addBubble('assistant',message);
-      if (data.ready === true || state.questions >= maxQuestions) {
+      if (finished) {
         state.ready = true;
         $('v71AssistantQuestion').replaceChildren();
-        $('v71ReadySummary').textContent = String(data.summary || message);
+        $('v71ReadySummary').textContent = message;
         $('v71ReadyStep').hidden = false;
         $('v71ProgressBar').style.width = '100%';
         addStatus('Parfait. Tu peux maintenant demander à Elunea de préparer le schéma.');
