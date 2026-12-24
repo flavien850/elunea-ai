@@ -184,6 +184,16 @@ jobs:
           if "if(used+file.size>20*1024*1024)" not in media_source:
               raise SystemExit("V48 cumulative attachment size guard is missing")
 
+          if 'v49-chat-puter-media-guard' not in html:
+              raise SystemExit("V49 chat media guard release marker is missing")
+          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && Array.isArray(window.__eluneaV22PendingMedia) && window.__eluneaV22PendingMedia.length)"
+          if puter_guard not in send_chat:
+              raise SystemExit("V49 Puter multimodal guard is missing")
+          if send_chat.index(puter_guard) > send_chat.index("attachments.splice(0)"):
+              raise SystemExit("V49 must preserve attachments when Puter cannot receive multimodal files")
+          if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
+              raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
+
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
           for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
               if item.lower() not in v14_chat.lower():
