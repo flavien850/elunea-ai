@@ -251,7 +251,7 @@ jobs:
           assert "MÉTHODE DE PRÉCISION ELUNEA" in chat, "Chat precision guidelines are missing."
           assert "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" in chat, "V66 Solo mode must apply precision guidelines."
           assert "jusqu’à cinq modèles gratuits distincts" in chat, "V68 collective mode must advertise five free models."
-          assert "const autoDeepThinking=requestedMode==='analysis';" in chat and 'value="analysis" selected' in html, "V68 collective analysis must be the default chat mode."
+          assert "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" in chat and 'value="analysis" selected' in html, "V72 collective analysis must stay the default and persist in simple mode."
           assert "async function extractPdfVisualPages" in Path("elunea-v22.js").read_text() and "async function extractVideoFrames" in Path("elunea-v22.js").read_text(), "V68 scanned PDF and video visual extraction missing."
           v22_files = Path("elunea-v22.js").read_text()
           assert "videoNotAnalyzed" in v22_files and "pdfNotAnalyzed" in v22_files, "V68 attachment status must distinguish visual extraction from unparsed files."
