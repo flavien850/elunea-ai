@@ -215,7 +215,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v54-chat-document-pipeline' in html, "V54 build marker is missing."
+          assert 'elunea-build-current" content="v55-chat-audio-transcription' in html, "V55 chat audio build marker is missing."
           assert "elunea-v55-chat-audio-transcription" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=54.0'" in sw, "V55 offline cache does not contain the audio and document pipeline."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
