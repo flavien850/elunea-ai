@@ -47,6 +47,8 @@ jobs:
           assert 'id="chatProviderAvailability"' in html
           assert 'id="artifactPreviewEmpty"' in html and 'id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts" hidden' in html
           assert 'function syncChatProviderOptions()' in core
+          assert 'if(previous!==nextUser?.id){providersState={};providerUsage={};quotaTracking=false;providerTests={};}' in core
+          assert 'if(previous!==user?.id)renderProviders();' in core
           assert 'option.hidden=!ready' in core and 'option.disabled=!ready' in core
           assert "providerFilter = 'configured'" in core
           assert "function previewArtifact()" in core and 'frame.hidden=false' in core
