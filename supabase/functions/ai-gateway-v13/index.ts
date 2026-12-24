@@ -223,7 +223,8 @@ async function callWithFallback(ids:string[],userId:string,messages:any[],system
 async function chat(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
  if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
- const ids=selectedCandidates(c,task,{...body,providerPreference:preference});
+ // Keep the standard chat path responsive: try at most three configured candidates. Multi-model modes retain their full candidate set.
+ const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3);
  for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
