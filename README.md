@@ -2,8 +2,8 @@
 
 ## V49 — pièces jointes multimédias et Puter
 
-- Le chat bloque l’envoi à Puter lorsqu’une image, un PDF ou un autre fichier multimédia est en attente : l’intégration Puter actuelle ne transmet que du texte.
-- Le sélecteur de fournisseur s’ouvre automatiquement et les fichiers restent attachés pour choisir une route multimodale compatible ou IA automatique.
+- Le chat bloque l’envoi à Puter lorsqu’une image, un PDF ou une vidéo est en attente : l’intégration Puter actuelle ne transmet que du texte. Le sélecteur de fournisseur s’ouvre et les fichiers restent attachés.
+- Les audios ne sont pas annoncés comme analysés dans le chat : l’interface les oriente vers Studio multimédia → Transcription audio, conformément à la passerelle.
 - La page conserve l’accessibilité clavier V47 et la fiabilité des conversations V48.
 - Les notes de version V47 ne sont affichées qu’une seule fois.
 
