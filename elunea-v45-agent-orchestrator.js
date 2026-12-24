@@ -98,7 +98,7 @@ function buildArduino(){
  if(cameraCard){$('v45CameraSlot').append(cameraCard);cameraCard.querySelectorAll('button,textarea,img,pre').forEach(function(n){n.hidden=true;});var video=$('v14Camera');if(video){video.hidden=false;video.classList.add('v45-camera-preview');}}
  var legacy=$('v45LegacyHost');
  var designer=$('v27ArduinoDesigner');if(designer)legacy.append(designer);
- if(deviceGrid)legacy.append(deviceGrid);
+ if(deviceGrid){legacy.append(deviceGrid);var bridgePanel=$('v25BridgePanel');if(bridgePanel){bridgePanel.hidden=false;bridgePanel.setAttribute('aria-hidden','false');}}
  var consoleCard=$('v14SerialConsole')&&$('v14SerialConsole').closest('article');if(consoleCard)legacy.append(consoleCard);
  var warning=screen.querySelector('.device-warning:not(.v45-safety-note)');if(warning)warning.remove();
  renderTasks();renderModules([]);bindArduino();updateHardwareOptions();
