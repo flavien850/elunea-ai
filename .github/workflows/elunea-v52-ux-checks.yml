@@ -42,6 +42,7 @@ jobs:
           assert '<section class="screen quick-screen" id="screen-parler">' in html
           assert 'data-view="chat"><span>✧</span> Chat avec historique' in html
           assert 'data-view="parler"><span>◉</span> Vocal temporaire' in html
+          assert html.index('data-view="chat"') < html.index('id="newChatBtn"') < html.index('data-view="parler"'), "History-backed chat must appear before new-chat action and temporary voice."
           assert 'id="chatAccountNotice"' in html and 'Connecter mon compte' in html
           assert 'id="chatProviderAvailability"' in html
           assert 'id="artifactPreviewEmpty"' in html and 'id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts" hidden' in html
