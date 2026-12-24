@@ -104,7 +104,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v65-chat-auto-precision'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v66-chat-multi-ai-precision'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -199,11 +199,17 @@ jobs:
           if "MAX_FILE_BYTES = 30 * 1024 * 1024" not in media_source or "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" not in media_source:
               raise SystemExit("V54 attachment size limits are missing")
 
-          if 'v65-chat-auto-precision' not in html:
+          if 'v66-chat-multi-ai-precision' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=54.2' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=65.0' not in html:
+          if './elunea-v14.js?v=54.3' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=65.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
+          if "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
+              raise SystemExit("V66 solo chat must apply the precision protocol")
+          if "Jusqu’à cinq modèles gratuits distincts" not in v14_source:
+              raise SystemExit("V66 collective mode must advertise five free models")
+          if "return targets.slice(0,5)" not in gateway_source or 'targets.filter(x=>x.provider==="openrouter").length>=4' not in gateway_source:
+              raise SystemExit("V66 five-model analysis fanout is missing")
           v22_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           v45_source = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
           for item in ("readDocumentText", "async function analyzeFile(fileOverride, onProgress)", "analyzeLargeFile:analyzeFile", "stopFileAnalysis"):
