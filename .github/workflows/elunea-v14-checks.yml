@@ -244,13 +244,14 @@ jobs:
           assert "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" in chat, "V66 Solo mode must apply precision guidelines."
           assert "Jusqu’à cinq modèles gratuits distincts" in chat, "V66 collective mode must advertise five free models."
           assert "return targets.slice(0,5)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "V66 collective mode must fan out to five distinct free models."
+          assert "v44RefreshChatModels" in Path("elunea-v44-model-catalog.js").read_text(encoding="utf-8"), "V66 chat must expose a direct free-model catalogue refresh control."
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "roles.filter(item=>item.enabled!==false).length>=8" in chat, "UI must allow enabling all eight specialist roles."
           assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,5)" in gateway, "Collective mode must fan out to up to five live free models."
           assert "valid.slice(0,1)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models and one AI Horde model."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
           assert 'agents=(body.team||[]).slice(0,8)' in gateway, "Gateway must accept up to eight specialist roles."
-          print("V64 chat precision, up-to-five-model free collective and eight-role team checks passed.")
+          print("V66 chat precision, up-to-five-model free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
           PY
 
