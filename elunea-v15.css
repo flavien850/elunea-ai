@@ -345,9 +345,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .nav-group .new-chat{width:100%;margin:2px 0 5px;min-height:40px;padding:9px 11px}
 .nav-group>.history-section{display:none}
 .nav-group.is-open>.history-section{display:flex}
-.nav-group[data-nav-group="chat"]{display:flex;flex-direction:column;min-height:0}
-.nav-group[data-nav-group="chat"].is-open{flex:1 1 auto;min-height:245px}
-.nav-group[data-nav-group="chat"]>.history-section{
+.nav-group[data-nav-group="start"]{display:flex;flex-direction:column;min-height:0}
+.nav-group[data-nav-group="start"].is-open{flex:1 1 auto;min-height:245px}
+.nav-group[data-nav-group="start"]>.history-section{
   min-height:82px;
   max-height:25vh;
   flex:1 1 110px;
@@ -364,13 +364,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .nav-group .nav-item>span{font-size:19px}
   .nav-group .new-chat{justify-content:center;padding:9px 5px;font-size:0}
   .nav-group .new-chat span{font-size:19px}
-  .nav-group[data-nav-group="chat"]>.history-section{display:none}
+  .nav-group[data-nav-group="start"]>.history-section{display:none}
   body.sidebar-open .nav-group-toggle{justify-content:flex-start;gap:10px;padding:10px 12px}
   body.sidebar-open .nav-group-label{display:block}
   body.sidebar-open .nav-group-chevron{display:block}
   body.sidebar-open .nav-group .nav-item{justify-content:flex-start;gap:12px;padding:11px 12px;font-size:12px}
   body.sidebar-open .nav-group .new-chat{justify-content:flex-start;padding:9px 11px;font-size:12px}
-  body.sidebar-open .nav-group[data-nav-group="chat"].is-open>.history-section{display:flex}
+  body.sidebar-open .nav-group[data-nav-group="start"].is-open>.history-section{display:flex}
 }
 
  

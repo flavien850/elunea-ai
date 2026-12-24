@@ -199,8 +199,21 @@ jobs:
           assert "clearTimeout(timeoutId)" in app, "Gateway timeout must always be cleared."
           assert "if (error) throw error;" in app and "upsert(row,{onConflict:'id'})" in app, "Cloud conversation upsert errors must propagate."
           assert "MAX_CHAT_PROMPT_CHARS = 7000" in app, "Chat prompt size guard is missing."
-          assert "MAX_CHAT_ATTACHMENT_FILES = 5" in app and "MAX_CHAT_ATTACHMENT_BYTES = 250000" in app, "Attachment file/byte limits are missing."
-          assert "MAX_CHAT_ATTACHMENT_CHARS = 9000" in app, "Attachment context limit is missing."
+          media = Path("elunea-v22.js").read_text(encoding="utf-8")
+          v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
+          assert "MAX_FILES = 5" in media and "MAX_FILE_BYTES = 30 * 1024 * 1024" in media and "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" in media, "V54 attachment count and size bounds are missing."
+          assert "MAX_CLOUD_ARCHIVE_BYTES = 25 * 1024 * 1024" in media, "V54 cloud archive limit must match the private Storage bucket."
+          assert "function libraryKind(kind)" in media and "return kind==='document'||kind==='archive'?'file':kind;" in media, "V54 Office and ZIP uploads must use allowed private-library kinds."
+          assert "analyzeDocumentInSegments(file)" in media and "window.eluneaV45Orchestrator?.analyzeLargeFile" in media, "V54 chat must route long documents through the segmented analyzer."
+          assert "async function readDocumentText(file,limit)" in v45 and "230000" in v45, "V54 streaming text extraction and document context bound are missing."
+          assert "async function analyzeFile(fileOverride, onProgress)" in v45 and "for(var i=0;i<parts.length;i++)" in v45, "V54 segmented document analysis is missing."
+          assert "MAX_CHAT_ATTACHMENT_BYTES" not in app and "dépasse 500 Ko" not in app, "Obsolete V9 text-only attachment handling must remain removed."
+          assert "const fileContextBudget=10000" in app and "Extrait limité pour préserver le contexte" in app, "V54 chat must prevent silent gateway context truncation."
+          html = Path("index.html").read_text(encoding="utf-8")
+          sw = Path("sw.js").read_text(encoding="utf-8")
+          assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
+          assert 'elunea-build-current" content="v54-chat-document-pipeline' in html, "V54 build marker is missing."
+          assert "elunea-v54-chat-document-pipeline" in sw and "'./elunea-v22.js?v=54.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=54.0'" in sw, "V54 offline cache does not contain the new document pipeline."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -353,7 +366,7 @@ jobs:
           sw = Path("sw.js").read_text()
           edge = Path("supabase/functions/ai-gateway-v13/index.ts").read_text()
           assert 'content="v22-universal-files-3d"' in html, "V22 build marker missing."
-          assert './elunea-v22.css' in html and './elunea-v22.js?v=22.0' in html and 'elunea-v42-performance.js?v=42.0' in html, "V22 frontend assets or V42 progressive loader are not linked."
+          assert './elunea-v22.css' in html and './elunea-v22.js?v=54.0' in html and 'elunea-v42-performance.js?v=42.0' in html, "V22 frontend assets or V42 progressive loader are not linked."
           performance = Path("elunea-v42-performance.js").read_text()
           assert "new URL('./elunea-v22-3d.js?v=22.0'" in performance and "import(moduleUrl)" in performance, "3D module must load dynamically on demand."
           assert 'type="module" src="./elunea-v22-3d.js?v=22.0"' not in html, "The heavy 3D module must not load during initial startup."
@@ -369,7 +382,7 @@ jobs:
           assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
-          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=22.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
+          assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=54.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
           assert "Promise.allSettled(CORE.map" in sw and "addAll(FILES)" not in sw, "The service worker must install the essential shell progressively."
           assert "elunea-v22-3d.js?v=22.0" in performance, "The 3D module must remain available for on-demand loading."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
@@ -564,7 +577,11 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'elunea-v35-simple-onboarding.js?v=35.1' in html and 'elunea-v35-simple-onboarding.js?v=35.1' in sw, 'V35 onboarding asset must be linked and cached.'
+          assert 'elunea-v35-simple-onboarding.js?v=54.0' in html and 'elunea-v35-simple-onboarding.js?v=54.0' in sw, 'V54 onboarding navigation selectors must be linked and cached.'
+          sidebar_css = Path('elunea-v15.css').read_text()
+          assert 'data-nav-group="start"' in sidebar_css and 'data-nav-group="chat"' not in sidebar_css, 'V54 responsive history styles must target the current start group.'
+          assert '#nav-group-create' in onboarding and '#nav-group-more' in onboarding, 'V54 simple mode must target current create/more group IDs.'
+          assert '#nav-group-chat' not in onboarding and '#nav-group-settings' not in onboarding, 'Obsolete simple-mode navigation IDs remain.'
           assert 'elunea-v32-arduino-ide.js?v=32.2' in html and 'elunea-v32-arduino-ide.js?v=32.2' in sw, 'V32 Arduino export update must be linked and cached.'
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
           assert 'catalogue=mergeBoards([FALLBACK])' in arduino_ide and 'Promise.allSettled' in arduino_ide, 'Fallback boards must be available before slow manufacturer indexes finish.'
