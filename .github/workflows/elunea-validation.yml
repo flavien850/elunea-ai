@@ -213,7 +213,7 @@ jobs:
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
           sitemap = Path("sitemap.xml").read_text(encoding="utf-8")
           assert "localStorage.getItem(MODE_KEY) === 'advanced'" in onboarding and "catch (_) { return false; }" in onboarding, "First-time users must start in simple mode."
-          assert 'id="screen-overview" class="screen active"' in html and 'id="screen-parler" class="screen quick-screen"' in html, "The overview, not the microphone screen, must be the first screen."
+          assert '<section class="screen active" id="screen-overview">' in html and '<section class="screen quick-screen" id="screen-parler">' in html, "The overview, not the microphone screen, must be the first screen."
           assert 'data-view="overview" aria-current="page"' in html, "The home navigation item must point to the overview."
           assert "Assistant IA gratuit en français" in landing and "rel=" in landing and "canonical" in landing, "The public French multi-AI landing page needs clear indexable metadata."
           assert "assistant-ia-gratuit.html" in sitemap and "aide.html" in sitemap, "The sitemap must include the landing and help pages."
