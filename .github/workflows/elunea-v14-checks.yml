@@ -413,7 +413,7 @@ jobs:
           assert 'confirmCost' in edge and 'confirmedCostUsd' in edge, "Tripo generation must verify an explicit cost confirmation."
           assert 'TRIPO_API_KEY' not in html, "A provider API key must never be embedded in the public HTML."
           assert all(x in viewer for x in ('OBJLoader','STLLoader','PLYLoader','FBXLoader','ThreeMFLoader','OrbitControls')), "3D mesh readers or camera controls are missing."
-          assert all(x in v22 for x in ('extractOffice','extractPdf','image_url','input_file','saveAssistantOutput')), "File extraction, multimodal transfer or AI file export missing."
+          assert all(x in v22 for x in ('extractOffice','extractPdf','extractPdfVisualPages','extractVideoFrames','parseModelFile','image_url','saveAssistantOutput')), "V68 text/visual file extraction, compatible multimodal transfer or AI file export missing."
           assert 'previewText' in app and 'view.dataset.eluneaPreview' in app, "Library previews must persist extracted text metadata."
           assert '.elunea-asset-viewer' in css and '#eluneaUniversal3DViewer' in css, "V22 viewer styling missing."
           assert 'elunea-v26-multimodal-creation-studio' in sw and "'./elunea-v22.js?v=68.0'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache omits retained V22 or new V25 assets."
@@ -421,7 +421,7 @@ jobs:
           assert "elunea-v22-3d.js?v=22.0" in performance, "The 3D module must remain available for on-demand loading."
           groups = re.findall(r'<section class="nav-group[^"]*" data-nav-group="([^"]+)"', html)
           assert groups == ['start','create','arduino','more'], f"Top-level navigation changed: {groups}"
-          print("V22: universal upload, extraction safeguards, multimodal routing, Tripo confirmation, library export and 3D preview verified.")
+          print("V68: universal upload, text/visual extraction, free multi-AI routing and 3D file analysis verified.")
           PY
 
       - name: Check V23 private Parler lifecycle and Cartesia natural voice
