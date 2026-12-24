@@ -186,10 +186,11 @@ jobs:
 
           if 'v49-chat-puter-media-guard' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && Array.isArray(window.__eluneaV22PendingMedia) && window.__eluneaV22PendingMedia.length)"
-          if puter_guard not in send_chat:
-              raise SystemExit("V49 Puter multimodal guard is missing")
-          if send_chat.index(puter_guard) > send_chat.index("attachments.splice(0)"):
+          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
+          for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
+              if item not in send_chat:
+                  raise SystemExit(f"V49 Puter multimodal guard is incomplete: {item}")
+          if send_chat.index("const puterUnsupportedFiles=") > send_chat.index("attachments.splice(0)"):
               raise SystemExit("V49 must preserve attachments when Puter cannot receive multimodal files")
           if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
               raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
