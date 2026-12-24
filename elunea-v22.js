@@ -128,6 +128,7 @@
     const existing=Array.isArray(attachments)?attachments.length:0;
     let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0);
     const processed=[],archiveSkipped=[],rejected=[];
+    if(files.length>MAX_FILES)rejected.push(...files.slice(MAX_FILES).map(file=>file.name+' : cinq fichiers maximum par message'));
     for(const file of files.slice(0,MAX_FILES)){
       if(existing+processed.length>=MAX_FILES){rejected.push(file.name+' : cinq fichiers maximum par message');continue;}
       if(file.size>MAX_FILE_BYTES){rejected.push(file.name+' : dépasse 30 Mo, limite actuelle par fichier');continue;}
@@ -150,7 +151,7 @@
             analysisMode='multi-segments';
           }else{
             previewText=rawText;
-            if(ext==='rtf')previewText=previewText.replace(/\\\\[a-z]+-?\\d* ?|[{}]/gi,' ').replace(/\\s+/g,' ');
+            if(ext==='rtf')previewText=previewText.replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/\s+/g,' ');
             content='FICHIER '+file.name+'\n'+previewText;
           }
         }else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext)){
@@ -430,7 +431,7 @@
     $('tripo3dReset')?.addEventListener('click',()=>{$('tripo3dPrompt').value='';$('tripo3dProgress').textContent='';$('tripo3dResult').hidden=true;});
     refreshTripoCost();updateTripoUi();
     const settingsNote=$('studioStatus');
-    if(settingsNote)settingsNote.textContent='Chat : texte, bureautique, PDF, images et médias compatibles. Les fichiers non pris en charge restent téléchargeables depuis la bibliothèque.';
+    if(settingsNote)settingsNote.textContent='Chat : textes, PDF, bureautique et archives ZIP analysés par segments jusqu’à 30 Mo par fichier ; images et médias natifs selon les capacités du fournisseur. Cinq fichiers et 50 Mo maximum par lot ; les fichiers binaires non interprétables restent téléchargeables.';
     if(window.gateway?.__v22!==true){
       let attempts=0;const timer=setInterval(()=>{attempts++;if(attachGateway()||attempts>30)clearInterval(timer);},100);
     }
