@@ -378,6 +378,40 @@ jobs:
           if (api.safeFilename("Site de démo.HTML", "html") !== "Site-de-demo.html")
             throw new Error("V50 safe filename generation failed");
           console.log("V50: artifact extraction, safe HTML/SVG preview, download filename OK");
+          (async () => {
+            const api = window.eluneaV50ChatWorkspace;
+            const fence = String.fromCharCode(96).repeat(3);
+            const generated = api.extractArtifacts([
+              fence + "pdf filename=rapport.pdf", "Résumé Elunea", fence,
+              fence + "docx filename=rapport.docx", "# Rapport", "Texte", fence,
+              fence + "xlsx filename=tableau.xlsx", "Nom;Valeur", "Alpha;42", fence,
+              fence + "pptx filename=presentation.pptx", "# Départ", "Point un", "---", "# Suite", "Point deux", fence
+            ].join("\n"));
+            for (const [index, ext, name] of [[0,"pdf","rapport.pdf"],[1,"docx","rapport.docx"],[2,"xlsx","tableau.xlsx"],[3,"pptx","presentation.pptx"]]) {
+              if (!generated[index] || generated[index].ext !== ext || generated[index].filename !== name)
+                throw new Error("V68 output artifact parsing failed: " + ext);
+            }
+            class MockZip {
+              constructor() { this.entries = {}; }
+              file(name, content) { this.entries[name] = content; return this; }
+              async generateAsync(options) {
+                return new Blob([JSON.stringify({entries:Object.keys(this.entries),files:this.entries})], {type:options.mimeType});
+              }
+            }
+            window.JSZip = MockZip;
+            const pdf = new TextDecoder().decode(api.buildPdfBytes("Elunea · génération de document"));
+            if (!pdf.startsWith("%PDF-1.4") || !pdf.includes("startxref"))
+              throw new Error("V68 PDF generator failed");
+            const docx = JSON.parse(await (await api.buildDocxBlob("# Rapport\nContenu")).text());
+            if (!docx.entries.includes("word/document.xml")) throw new Error("V68 DOCX package is incomplete");
+            const xlsx = JSON.parse(await (await api.buildXlsxBlob("Nom;Valeur\nAlpha;42")).text());
+            if (!xlsx.entries.includes("xl/worksheets/sheet1.xml")) throw new Error("V68 XLSX package is incomplete");
+            const pptx = JSON.parse(await (await api.buildPptxBlob("# Départ\nPremier point\n---\n# Suite\nDeuxième point")).text());
+            if (!pptx.entries.includes("ppt/slides/slide1.xml") || !pptx.entries.includes("ppt/slides/slide2.xml"))
+              throw new Error("V68 PPTX package is incomplete");
+            const zip = JSON.parse(await (await api.artifactBlob({ext:"zip",content:JSON.stringify({"rapport.txt":"bonjour","table.csv":"a,b"})})).text());
+            if (zip.entries.length !== 2) throw new Error("V68 ZIP bundle export failed");
+          })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
 
   firmware-smoke-test:
