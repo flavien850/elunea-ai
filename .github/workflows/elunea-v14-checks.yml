@@ -187,6 +187,8 @@ jobs:
           assert "mic.addEventListener('pointerdown', beginPress)" in js and "mic.addEventListener('pointerup', endPress)" in js and "stopQuickVoice(true)" in js, "Push-to-talk must start on press and send on release."
           assert 'speechSynthesis' in js and 'SpeechSynthesisUtterance' in js, "Browser speech output is missing."
           assert "navigator.mediaDevices" not in js, "Quick chat must not open a second microphone stream."
+          assert "const useCollective = simpleMode || preferredMode === 'analysis';" in js and "action: useCollective ? 'analysis' : 'chat'" in js and "freeOnly: useCollective" in js, "V74 voice chat must use the free multi-AI collective in simple mode."
+          assert "EluneaV74Chat?.buildHistory?.(quickSessionMessages)" in js and "Aucune IA n’a renvoyé de réponse exploitable" in js, "V74 voice chat must bound recent context and reject empty model responses."
           assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
           assert "'./elunea-v15.js'" in sw and "'./elunea-v15.css'" in sw, "Service worker cache omits V15 assets."
           print("V15 quick chat, browser voice, and mobile layout checks passed.")
