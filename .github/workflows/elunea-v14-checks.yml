@@ -372,8 +372,10 @@ jobs:
           config_block = app_edge.split("function config(){", 1)[1].split("async function auth(", 1)[0]
           assert 'OPENROUTER_API_KEY' in config_block and 'openrouter/free' in config_block, "Strict free mode must load only the zero-cost OpenRouter route."
           assert 'https://oai.aihorde.net/v1/chat/completions' in config_block, "Strict free mode must retain the volunteer AI Horde route."
-          for forbidden_secret in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "GEMINI_API_KEY", "TRIPO_API_KEY", "CARTESIA_API_KEY", "ELEVENLABS_API_KEY"):
+          for forbidden_secret in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "TRIPO_API_KEY", "CARTESIA_API_KEY", "ELEVENLABS_API_KEY"):
               assert forbidden_secret not in config_block, f"Strict free mode must not load a paid or non-allowlisted secret: {forbidden_secret}"
+          assert 'const gemini=e.get("GEMINI_API_KEY")' in config_block and 'GEMINI_FREE_CONFIRMED' in config_block and 'GEMINI_MULTIMODAL_CONFIRMED' in config_block and 'GEMINI_FREE_AUDIO_CONFIRMED' in config_block, "Gemini must require three explicit free-tier confirmations."
+          assert 'model:"gemini-transcribe-1"' in config_block and 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in app_edge, "Gemini may only serve the dedicated audio transcription route, not the chat model fanout."
           assert 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);' in app_edge, "The backend provider allowlist must contain only free routes."
           assert 'const FREE_ONLY_DISABLED_ACTIONS' in app_edge and 'FREE_ONLY_DISABLED_ACTIONS.has(action)' in app_edge, "Paid and credit-based actions must be blocked before dispatch."
           assert 'freeOnly:!paidActive' in app_edge, "Provider status must distinguish paid providers from free routes."
