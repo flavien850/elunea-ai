@@ -207,7 +207,7 @@
       panel.className = 'v71-guide';
       panel.dataset.v71Guide = section.id;
       panel.dataset.v71SimpleOnly = 'true';
-      panel.innerHTML = '<span class="v71-kicker">ELUNEA · ASSISTANT PERSONNEL</span><h2>' + section.title + '</h2><p>' + section.copy + '</p><div class="v71-guide-action"><button type="button" class="btn primary" data-v71-launch="' + section.id + '">Me guider pas à pas <span aria-hidden="true">→</span></button></div><p class="v71-muted">Tu peux répondre avec tes mots. L’assistant te posera une seule question à la fois et choisira les outils adaptés.</p>';
+      panel.innerHTML = '<span class="v71-kicker">ELUNEA · ASSISTANT PERSONNEL</span><h2>' + section.title + '</h2><p>' + section.copy + '</p><div class="v71-guide-action"><button type="button" class="btn primary" data-v71-launch="' + section.id + '">Me guider pas à pas <span aria-hidden="true">→</span></button>' + (section.id === 'screen-studio' ? '<button type="button" class="btn secondary" data-v71-open-studio>Ouvrir l’éditeur</button>' : '') + '</div><p class="v71-muted">Tu peux répondre avec tes mots. L’assistant te posera une seule question à la fois et choisira les outils adaptés.</p>';
       const anchor = screen.querySelector(section.anchor);
       if (anchor) anchor.insertAdjacentElement('beforebegin',panel);
       else screen.prepend(panel);
@@ -477,8 +477,17 @@
       const raw = String(result?.text || '').trim();
       const data = parseJson(raw);
       if (!data) {
-        state.history.push({role:'assistant',content:raw || 'Précise un peu le résultat souhaité.'});
-        addBubble('assistant',raw || 'Précise un peu le résultat souhaité.');
+        const fallback = raw || 'Je te propose de partir sur la solution la plus simple.';
+        state.history.push({role:'assistant',content:fallback});
+        addBubble('assistant',fallback);
+        if (state.questions >= maxQuestions) {
+          state.ready = true;
+          $('v71ReadySummary').textContent = 'Je pars sur la solution la plus simple compatible avec ta carte. Les détails non précisés seront signalés comme hypothèses.';
+          $('v71ReadyStep').hidden = false;
+          $('v71AssistantQuestion').replaceChildren();
+          $('v71ProgressBar').style.width = '100%';
+          return;
+        }
         renderAnswer('', ['Je préfère la solution la plus simple','Je ne sais pas, conseille-moi']);
         state.questions += 1;
         return;
