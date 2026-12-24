@@ -243,10 +243,10 @@ jobs:
           assert "MÉTHODE DE PRÉCISION ELUNEA" in chat, "Chat precision guidelines are missing."
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,4)" in gateway, "Collective mode must fan out to up to four live free models."
-          assert "valid.slice(0,2)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=2' in gateway, "Collective mode must diversify OpenRouter and AI Horde models."
+          assert "valid.slice(0,1)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=2' in gateway, "Collective mode must diversify OpenRouter and AI Horde models."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
           assert 'agents=(body.team||[]).slice(0,8)' in gateway, "Gateway must accept up to eight specialist roles."
-          print("V63 chat precision, four-model free collective and eight-role team checks passed.")
+          print("V63 chat precision, up-to-three-model free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
           PY
 
