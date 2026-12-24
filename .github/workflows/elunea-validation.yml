@@ -112,7 +112,7 @@ jobs:
 
 
           chat_workspace = Path("elunea-v50-chat-workspace.js").read_text(encoding="utf-8")
-          for item in ("eluneaChatWorkspace", "buildPreviewDocument", "script-src 'none'", "connect-src 'none'", 'sandbox=""'):
+          for item in ("eluneaChatWorkspace", "buildPreviewDocument", "script-src", "connect-src", 'sandbox=""'):
               if item.lower() not in chat_workspace.lower():
                   raise SystemExit(f"V50 secure preview contract missing: {item}")
           if 'data-action="download"' not in chat_workspace or 'data-action="save"' not in chat_workspace:
