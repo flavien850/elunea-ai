@@ -338,7 +338,7 @@ jobs:
           assert "id:'aihorde'" in app and "https://oai.aihorde.net/v1/chat/completions" in app_edge, "AI Horde connector missing from provider catalog/backend."
           assert "async function testProvider(userId:string,body:any)" in app_edge and 'action==="test_provider"' in app_edge, "Authenticated one-provider test endpoint missing."
           assert "https://oai.aihorde.net/v1/models" in app_edge and "body={models," in app_edge, "AI Horde must discover currently online models dynamically."
-          config_block = app_edge.split("function config(){", 1)[1].split("\\n async function auth", 1)[0]
+          config_block = app_edge.split("function config(){", 1)[1].split("async function auth(", 1)[0]
           assert 'OPENROUTER_API_KEY' in config_block and 'openrouter/free' in config_block, "Strict free mode must load only the zero-cost OpenRouter route."
           assert 'https://oai.aihorde.net/v1/chat/completions' in config_block, "Strict free mode must retain the volunteer AI Horde route."
           for forbidden_secret in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "GEMINI_API_KEY", "TRIPO_API_KEY", "CARTESIA_API_KEY", "ELEVENLABS_API_KEY"):
