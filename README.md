@@ -6,7 +6,8 @@ Le guide utilisateur destiné aux nouveaux visiteurs est disponible sur [aide.ht
 La navigation V46 regroupe les rubriques en quatre zones : Démarrer, Créer & organiser, Arduino et Plus. Les libellés de l’interface utilisent désormais le tutoiement.
 
 **État : bêta.** Les fonctions IA de la passerelle nécessitent actuellement une session connectée. Le mode invité sans formulaire n’est pas encore activé : il dépend d’un réglage Auth Supabase, d’une protection anti-abus et du durcissement de fonctions SQL historiques. Les mentions légales complètes nécessitent les coordonnées réelles de l’éditeur ; voir [la liste à compléter](docs/MENTIONS_LEGALES_A_COMPLETER.md).
-\n## V43 — images, transcription et voix locales
+
+## V43 — images, transcription et voix locales
 
 - **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
 - **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Trois confirmations Supabase sont exigées et les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
