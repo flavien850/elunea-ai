@@ -42,7 +42,7 @@
     {
       id:'screen-team', anchor:'.screen-intro', title:'Faire réfléchir plusieurs IA ensemble',
       copy:'Décris ton objectif avec tes mots. Elunea organisera les regards complémentaires et te guidera dans les décisions.',
-      prompt:'Je souhaite utiliser le collectif multi-IA d’Elunea. Agis comme un coordinateur : demande-moi mon objectif, puis guide-moi avec une seule question à la fois. Ne me demande pas de choisir les modèles ni les rôles techniques. Fais travailler les angles utiles, confronte les désaccords et termine par une synthèse avec les prochaines actions.'
+      prompt:'Je souhaite utiliser le collectif multi-IA d’Elunea. Agis comme un coordinateur : demande-moi mon objectif, puis guide-moi avec une seule question à la fois. Ne me demande pas de choisir les modèles ni les rôles techniques. Lance une analyse approfondie avec raisonnement comparatif et perspectives indépendantes, fais travailler les angles utiles, confronte les désaccords et termine par une synthèse avec les prochaines actions.'
     },
     {
       id:'screen-projects', anchor:'.create-project-row', title:'Organiser une nouvelle idée',
