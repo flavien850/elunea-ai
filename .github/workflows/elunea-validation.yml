@@ -172,7 +172,7 @@ jobs:
           for item in ("targetChatId", "if(!chat)return false", "if(currentChatId===chat.id)renderMessages()"):
               if item not in add_message:
                   raise SystemExit(f"V48 chat message target guard missing: {item}")
-          for item in ("const activeChat=currentChat()", "const requestChatId=activeChat.id", "activeChat.messages.filter", "saveCurrentChatToCloud(requestChatId)", "window.__eluneaV22PendingMedia=[]", "window.__eluneaV22CurrentFiles=[]"):
+          for item in ("const activeChat=currentChat()", "const requestChatId=activeChat.id", "activeChat.messages.filter", "saveCurrentChatToCloud(requestChatId)", "requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[]", "window.__eluneaV22PendingMedia=window.__eluneaV22PendingMedia.filter(item=>!requestPendingMedia.includes(item))", "window.__eluneaV22CurrentFiles=[]"):
               if item not in send_chat:
                   raise SystemExit(f"V48 chat request isolation/cleanup missing: {item}")
           gateway_source = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
