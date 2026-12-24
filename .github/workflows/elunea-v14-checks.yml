@@ -217,7 +217,7 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
           assert 'elunea-build-current" content="v68-multi-ai-files' in html, "V56 sidebar shortcuts build marker is missing."
-          assert "elunea-v68-multi-ai-files" in sw and "'./elunea-v22.js?v=68.2'" in sw and "'./elunea-v50-chat-workspace.js?v=68.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V68 offline cache is missing the current grouped navigation or file input/output assets."
+          assert "elunea-v68-multi-ai-files" in sw and "'./elunea-v22.js?v=68.2'" in sw and "'./elunea-v50-chat-workspace.js?v=68.2'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V68 offline cache is missing the current grouped navigation or file input/output assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -250,6 +250,7 @@ jobs:
           office = Path("elunea-v50-chat-workspace.js").read_text()
           for item in ("buildPdfBytes","buildDocxBlob","buildXlsxBlob","buildPptxBlob","downloadAllArtifacts"):
               assert item in office, f"V68 file export missing: {item}"
+          assert 'String(artifact?.language||\'\').toLowerCase()===\'base64\'' in office and 'return new Blob([bytes],{type:MIME[ext]||\'application/octet-stream\'})' in office, "V68 arbitrary named binary output is missing."
           assert "return targets.slice(0,5)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "V66 collective mode must fan out to five distinct free models."
           assert "v44RefreshChatModels" in Path("elunea-v44-model-catalog.js").read_text(encoding="utf-8"), "V66 chat must expose a direct free-model catalogue refresh control."
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
