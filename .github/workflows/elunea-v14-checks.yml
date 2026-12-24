@@ -60,7 +60,9 @@ jobs:
           assert r"m=s.match(/^(?:D)?(\\d+)$/)" not in serial, "Digital sensor parser must not match a literal backslash-d."
           assert 'id="v14CameraStop"' in html and "function v14StopCamera()" in voice, "Camera stop control is required."
           assert "bind('v14CameraStop',v14StopCamera)" in bindings, "Camera stop button is not bound."
-          assert "name!=='devices' && typeof v14StopCamera==='function'" in Path("elunea-v14.js").read_text(), "Camera must close when leaving the devices screen."
+          app = Path("elunea-v14.js").read_text()
+          assert "if (name!=='devices' && typeof v14StopCamera==='function') {" in app, "Camera cleanup must be isolated from navigation."
+          assert "try {\n      v14StopCamera();\n    } catch (error) {" in app, "Camera cleanup failures must not block screen navigation."
           assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
           app = Path("elunea-v14.js").read_text()
           assert "elunea:${storageScope}:${key}" in app, "Local storage must be namespaced by scope."
