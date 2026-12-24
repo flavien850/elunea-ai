@@ -266,7 +266,7 @@
     const filename = String(options.filename || 'EluneaProject').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48) || 'EluneaProject';
     const libraries = Array.isArray(options.libraries) ? options.libraries.filter(item => typeof item === 'string').slice(0, 30) : [];
     if (!/^[A-Za-z0-9._+-]+:[A-Za-z0-9._+-]+:[A-Za-z0-9._:+-]+(?:=[A-Za-z0-9._,+-]+)*$/.test(fqbn)) throw new Error('FQBN de carte invalide.');
-    if (sketch.length < 80 || sketch.length > 180000 || !/void\s+setup\s*\\(/.test(sketch) || !/void\s+loop\s*\\(/.test(sketch)) throw new Error('Le sketch doit contenir setup() et loop() et rester sous 180 000 caractères.');
+    if (sketch.length < 80 || sketch.length > 180000 || !/void\s+setup\s*\(/.test(sketch) || !/void\s+loop\s*\(/.test(sketch)) throw new Error('Le sketch doit contenir setup() et loop() et rester sous 180 000 caractères.');
     if (libraries.some(item => item.length > 120 || /[<>\r\n]/.test(item))) throw new Error('Nom de bibliothèque invalide.');
     const result = await bridgeRequest('/api/compile', {
       method: 'POST',
@@ -285,7 +285,7 @@
     const libraries = Array.isArray(options.libraries) ? options.libraries.filter(item => typeof item === 'string').slice(0, 30) : [];
     if (!/^[A-Za-z0-9._+-]+:[A-Za-z0-9._+-]+:[A-Za-z0-9._:+-]+(?:=[A-Za-z0-9._,+-]+)*$/.test(fqbn)) throw new Error('FQBN de carte invalide.');
     if (!port || port.length > 240 || /[\r\n]/.test(port)) throw new Error('Port série invalide.');
-    if (sketch.length < 80 || sketch.length > 180000 || !/void\s+setup\s*\\(/.test(sketch) || !/void\s+loop\s*\\(/.test(sketch)) throw new Error('Le sketch doit contenir setup() et loop() et rester sous 180 000 caractères.');
+    if (sketch.length < 80 || sketch.length > 180000 || !/void\s+setup\s*\(/.test(sketch) || !/void\s+loop\s*\(/.test(sketch)) throw new Error('Le sketch doit contenir setup() et loop() et rester sous 180 000 caractères.');
     if (libraries.some(item => item.length > 120 || /[<>\r\n]/.test(item))) throw new Error('Nom de bibliothèque invalide.');
     return bridgeRequest('/api/upload', {
       method: 'POST',
