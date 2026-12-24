@@ -85,6 +85,7 @@
       'html.elunea-simple-mode .settings-subnav{display:none!important}',
       'html.elunea-simple-mode .settings-panel:not([data-settings-panel="account"]){display:none!important}',
       'html.elunea-simple-mode .provider-filters,html.elunea-simple-mode .provider-lab-tools .provider-lab-search{display:none!important}',
+      'html.elunea-simple-mode #screen-studio>.screen-intro,html.elunea-simple-mode #screen-team>.screen-intro,html.elunea-simple-mode #screen-projects>.screen-intro,html.elunea-simple-mode #screen-library>.screen-intro,html.elunea-simple-mode #screen-tasks>.screen-intro,html.elunea-simple-mode #screen-atelier>.screen-intro,html.elunea-simple-mode #screen-devices>.screen-intro{display:none!important}',
       'html.elunea-simple-mode #screen-studio .studio-tabs,html.elunea-simple-mode #screen-studio #studio-media,html.elunea-simple-mode #screen-studio #studio-three,html.elunea-simple-mode #screen-studio #studio-generate3d{display:none!important}',
       'html.elunea-simple-mode #screen-studio:not(.v71-studio-unlocked) .studio-editor-grid,html.elunea-simple-mode #screen-studio:not(.v71-studio-unlocked) .project-export{display:none!important}',
       'html.elunea-simple-mode #screen-team .team-controls,html.elunea-simple-mode #screen-team #agentGrid,html.elunea-simple-mode #screen-team .team-prompt-panel{display:none!important}',
@@ -335,8 +336,6 @@
         state.boardKind = item.id;
         selectBoard(option);
         state.board = item.id === 'auto' ? 'Je ne connais pas encore la carte : recommande le modèle le mieux adapté.' : (option ? item.title + ' · ' + (option.dataset.boardName || option.textContent) : item.title + ' · modèle à confirmer dans le catalogue');
-        if (item.id === 'auto' && $('v27BoardSelect')) selectBoard(null);
-        $('v71BoardOther').hidden = false;
         $('v71ProjectStep').hidden = false;
         $('v71ProjectStep').scrollIntoView({behavior:'smooth',block:'start'});
         renderBoardChoices();
@@ -640,6 +639,8 @@
 
   function resetArduino() {
     Object.assign(state,{board:'',boardValue:'',boardKind:'',project:'',projectLabel:'',history:[],questions:0,busy:false,ready:false,started:false});
+    selectBoard(null);
+    state.board = '';
     if (state.authObserver) { state.authObserver.disconnect(); state.authObserver = null; }
     $('v71BoardOther').hidden = true;
     $('v71ProjectStep').hidden = true;
