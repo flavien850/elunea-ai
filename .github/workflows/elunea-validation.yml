@@ -474,7 +474,7 @@ jobs:
           global.window = {};
           require("./elunea-v39-first-visit-guide.js");
           const api = window.eluneaV39Onboarding;
-          const expected = ["account", "providers", "write", "arduino"];
+          const expected = ["studio", "arduino", "account", "providers"];
           if (JSON.stringify(api.steps.map(step => step.id)) !== JSON.stringify(expected))
             throw new Error("V39 first-use steps are missing or out of order");
           if (api.steps.some(step => !step.title || !step.description))
