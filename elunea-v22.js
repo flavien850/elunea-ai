@@ -129,6 +129,7 @@
     let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0);
     const processed=[],archiveSkipped=[],rejected=[];
     if(files.length>MAX_FILES)rejected.push(...files.slice(MAX_FILES).map(file=>file.name+' : cinq fichiers maximum par message'));
+    if(files.length>MAX_FILES)rejected.push(...files.slice(MAX_FILES).map(file=>file.name+' : cinq fichiers maximum par message'));
     for(const file of files.slice(0,MAX_FILES)){
       if(existing+processed.length>=MAX_FILES){rejected.push(file.name+' : cinq fichiers maximum par message');continue;}
       if(file.size>MAX_FILE_BYTES){rejected.push(file.name+' : dépasse 30 Mo, limite actuelle par fichier');continue;}
