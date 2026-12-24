@@ -22,10 +22,14 @@
   const navItems = [
     {view:'overview',icon:'⌂',label:'Accueil'},
     {view:'chat',icon:'✧',label:'Assistant IA'},
+    {view:'parler',icon:'🎙',label:'Parler'},
+    {view:'team',icon:'◎',label:'Collaboration IA'},
     {view:'studio',icon:'▧',label:'Créer'},
     {view:'devices',icon:'⌘',label:'Arduino'},
+    {view:'atelier',icon:'✦',label:'Atelier'},
     {view:'projects',icon:'◇',label:'Mes projets'},
     {view:'library',icon:'▤',label:'Bibliothèque'},
+    {view:'tasks',icon:'◷',label:'Historique'},
     {view:'settings',icon:'⚙',label:'Mon compte'}
   ];
 
@@ -122,7 +126,7 @@
       '.v71-progress{height:5px;border-radius:9px;background:var(--line,#30394d);overflow:hidden;margin-top:10px}',
       '.v71-progress span{display:block;height:100%;width:0;background:var(--accent,#8b7cff);transition:width .2s}',
       '#v71MobileNav{display:none}',
-      '@media(max-width:760px){.v71-simple-nav{display:none!important}html.elunea-simple-mode #v45MobileNav{display:none!important}html.elunea-simple-mode #v71MobileNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:10001;padding:6px 6px calc(7px + env(safe-area-inset-bottom));background:rgba(15,20,32,.97);border-top:1px solid var(--line,#30394d);backdrop-filter:blur(12px)}#v71MobileNav .nav-item{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:10px;background:transparent;color:var(--muted,#aab4c8);font-size:.72rem}#v71MobileNav .nav-item span{font-size:1.1rem}#v71MobileNav .nav-item.active{background:rgba(130,120,255,.16);color:var(--text,#fff)}.v71-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v71-choice{min-height:74px;padding:10px}.v71-guide{padding:14px;margin-bottom:12px}}'
+      '@media(max-width:760px){.v71-simple-nav{display:none!important}html.elunea-simple-mode #v45MobileNav{display:none!important}html.elunea-simple-mode #v71MobileNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:10001;padding:6px 6px calc(7px + env(safe-area-inset-bottom));background:rgba(15,20,32,.97);border-top:1px solid var(--line,#30394d);backdrop-filter:blur(12px)}#v71MobileNav .nav-item{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:10px;background:transparent;color:var(--muted,#aab4c8);font-size:.72rem}#v71MobileNav .nav-item span{font-size:1.1rem}#v71MobileNav .nav-item.active{background:rgba(130,120,255,.16);color:var(--text,#fff)}.v71-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v71-choice{min-height:74px;padding:10px}.v71-guide{padding:14px;margin-bottom:12px}}'
     ].join('');
     document.head.append(style);
   }
@@ -153,7 +157,7 @@
     const mobile = document.createElement('nav');
     mobile.id = 'v71MobileNav';
     mobile.setAttribute('aria-label','Navigation simplifiée');
-    navItems.filter(item => ['chat','studio','devices','projects'].includes(item.view)).forEach(item => {
+    navItems.filter(item => ['overview','chat','studio','devices','projects'].includes(item.view)).forEach(item => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'nav-item';
@@ -161,7 +165,7 @@
       const icon = document.createElement('span');
       icon.textContent = item.icon;
       const label = document.createElement('b');
-      label.textContent = item.view === 'studio' ? 'Créer' : item.view === 'projects' ? 'Projets' : item.label;
+      label.textContent = item.view === 'studio' ? 'Créer' : item.view === 'projects' ? 'Projets' : item.view === 'overview' ? 'Accueil' : item.label;
       button.append(icon,label);
       mobile.append(button);
     });
@@ -681,15 +685,6 @@
   }
 
   function bindGenericGuides() {
-    document.addEventListener('click',event => {
-      const mobile = event.target.closest('#v71MobileNav [data-view]');
-      const simple = event.target.closest('#v71SimpleNav [data-view]');
-      const button = mobile || simple;
-      if (button) {
-        go(button.dataset.view);
-        setNavActive(button.dataset.view);
-      }
-    });
     document.addEventListener('click',event => {
       const openStudio = event.target.closest('[data-v71-open-studio]');
       if (openStudio) {
