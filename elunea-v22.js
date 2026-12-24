@@ -417,7 +417,7 @@
           content=previewText;
           analysisMode='model-geometry';
         }else{
-          content+=' Le fichier est conservé comme pièce jointe, mais son contenu binaire n’est pas encore interprétable par les moteurs de chat.';
+          content+=' Le fichier original est conservé et téléchargeable, mais ce format binaire n’a pas été décodé ni transmis au moteur IA. Ne déduis aucun contenu à partir du seul nom du fichier ; demande une exportation dans un format lisible si une analyse du contenu est nécessaire.';
         }
       }catch(error){
         if(error?.name==='AbortError'){
