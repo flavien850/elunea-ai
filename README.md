@@ -1,4 +1,6 @@
-# Elunea V46 — assistant multi-IA et atelier Arduino\n\n
+# Elunea V46 — assistant multi-IA et atelier Arduino
+
+
 ## Démarrer simplement
 
 Le guide utilisateur destiné aux nouveaux visiteurs est disponible sur [aide.html](https://flavien850.github.io/elunea-ai/aide.html). Il explique ce qui fonctionne localement, ce qui demande une session Elunea et les prérequis de l’atelier Arduino.
