@@ -222,7 +222,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
     if(seenOwners.has(owner))continue;
     seenOwners.add(owner);
     targets.push({provider:"openrouter",id,name:String(model.name||id)});
-    if(targets.filter(x=>x.provider==="openrouter").length>=2)break;
+    if(targets.filter(x=>x.provider==="openrouter").length>=3)break;
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
