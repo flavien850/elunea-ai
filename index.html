@@ -6,21 +6,22 @@
   <meta name="theme-color" content="#090b16">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Elunea">
-  <meta name="description" content="Elunea : assistant multi-IA, studio de création et atelier Arduino. Discute, conçois tes projets électroniques, ajoute des capteurs et extensions, puis retrouve ton espace sur tous tes appareils.">
+  <meta name="description" content="Compare plusieurs modèles IA gratuits dans un même chat en français. Analyse des fichiers, création de documents et aide Arduino, avec limites et quotas clairement indiqués.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://flavien850.github.io/elunea-ai/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Elunea">
-  <meta property="og:title" content="Elunea — Assistant multi-IA et atelier électronique">
-  <meta property="og:description" content="Un espace multi-IA pour créer, programmer et enrichir tes projets Arduino avec des extensions matérielles.">
+  <meta property="og:title" content="Elunea — Assistant IA gratuit en français et chat multi-IA">
+  <meta property="og:description" content="Un chat en français qui confronte plusieurs modèles IA gratuits, analyse des fichiers et aide à créer des projets et documents.">
   <meta property="og:url" content="https://flavien850.github.io/elunea-ai/">
+  <meta property="og:locale" content="fr_FR">
   <meta property="og:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Elunea — Assistant multi-IA et atelier électronique">
-  <meta name="twitter:description" content="Discute avec plusieurs IA, conçois des montages Arduino et synchronise tes projets entre appareils.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Elunea — Assistant IA gratuit en français et chat multi-IA">
+  <meta name="twitter:description" content="Compare des modèles gratuits, analyse des fichiers et crée des documents ou des projets Arduino en français.">
   <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
   <meta name="elunea-build" content="v20-provider-lab-design">
-  <meta name="elunea-build-current" content="v69.1-multi-ai-binary-artifacts">
+  <meta name="elunea-build-current" content="v70-onboarding-seo-multi-ai">
   <!-- V62 navigation patch: current sidebar group identifiers and accordion state are synchronized. -->
   <!-- Release verification: V19.4 sidebar/mobile patch; V62 offline cache and regression checks. -->
   <!-- V66: solo precision guidelines + five-model free collective. -->
@@ -50,9 +51,9 @@
   <link rel="stylesheet" href="./elunea-v47-accessibility.css">
   <link rel="stylesheet" href="./elunea-v50-chat-workspace.css">
 
-  <title>Elunea — Assistant multi-IA et atelier Arduino</title>
+  <title>Assistant IA gratuit en français | Elunea multi-IA</title>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Elunea","url":"https://flavien850.github.io/elunea-ai/","description":"Assistant multi-IA, studio de création et atelier électronique pour concevoir des projets Arduino et ajouter des extensions matérielles.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Navigateur moderne avec JavaScript activé"}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Elunea","url":"https://flavien850.github.io/elunea-ai/","description":"Assistant IA en français qui confronte plusieurs modèles gratuits, analyse des fichiers et aide à créer des documents, du code et des projets Arduino.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"Navigateur moderne avec JavaScript activé","featureList":["Chat collectif multi-IA avec synthèse","Analyse de documents et de fichiers compatibles","Création et export de fichiers","Aide à la conception de projets Arduino"],"isAccessibleForFree":true}
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -77,7 +78,7 @@
   <script defer src="./elunea-v32-arduino-ide.js?v=32.2"></script>
   <script defer src="./elunea-v33-live-control.js?v=33.0"></script>
   <script defer src="./elunea-v34-universal-extensions.js?v=34.5"></script>
-  <script defer src="./elunea-v35-simple-onboarding.js?v=56.0"></script>
+  <script defer src="./elunea-v35-simple-onboarding.js?v=70.0"></script>
   <script defer src="./elunea-v37-easy-arduino.js?v=37.0"></script>
   <script defer src="./elunea-v38-free-ai-radar.js?v=38.0"></script>
   <script defer src="./elunea-v39-first-visit-guide.js?v=39.0"></script>
@@ -94,15 +95,15 @@
 <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#screen-parler" data-go="parler" aria-label="Elunea accueil">
+    <a class="brand" href="#screen-overview" data-go="overview" aria-label="Elunea accueil">
       <span class="brand-mark"><img src="./elunea-icon-192.png" alt=""></span><span><b>ELUNEA</b><small>atelier multi-intelligences</small></span>
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
-      <button class="nav-item home-nav-item" type="button" data-view="parler" aria-label="Revenir à l’accueil"><span aria-hidden="true">⌂</span> Accueil</button>
-      <section class="nav-group is-open is-current" data-nav-group="start">
-        <button class="nav-group-toggle" type="button" data-nav-toggle="start" aria-expanded="true" aria-controls="nav-group-start"><span class="nav-group-icon" aria-hidden="true">◉</span><span class="nav-group-label">Démarrer</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
+      <button class="nav-item home-nav-item active" type="button" data-view="overview" aria-current="page" aria-label="Revenir à l’accueil"><span aria-hidden="true">⌂</span> Accueil</button>
+      <section class="nav-group" data-nav-group="start">
+        <button class="nav-group-toggle" type="button" data-nav-toggle="start" aria-expanded="false" aria-controls="nav-group-start"><span class="nav-group-icon" aria-hidden="true">◉</span><span class="nav-group-label">Démarrer</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
         <div class="nav-group-items" id="nav-group-start">
-          <button class="nav-item active" data-view="parler"><span>◉</span> Assistant vocal</button>
+          <button class="nav-item" data-view="parler"><span>◉</span> Assistant vocal</button>
           <button class="new-chat" id="newChatBtn"><span>＋</span> Nouvelle conversation</button>
           <button class="nav-item" data-view="chat"><span>✧</span> Chat intelligent</button>
         </div>
@@ -125,8 +126,8 @@
           <button class="nav-item" data-view="atelier"><span>✦</span> Atelier intelligent</button>
         </div>
       </section>
-      <section class="nav-group" data-nav-group="more">
-        <button class="nav-group-toggle" type="button" data-nav-toggle="more" aria-expanded="false" aria-controls="nav-group-more"><span class="nav-group-icon" aria-hidden="true">⚙</span><span class="nav-group-label">Plus</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
+      <section class="nav-group is-open is-current" data-nav-group="more">
+        <button class="nav-group-toggle" type="button" data-nav-toggle="more" aria-expanded="true" aria-controls="nav-group-more"><span class="nav-group-icon" aria-hidden="true">⚙</span><span class="nav-group-label">Plus</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
         <div class="nav-group-items" id="nav-group-more">
           <button class="nav-item" data-view="overview"><span>▦</span> Vue d’ensemble</button>
           <button class="nav-item" data-view="providers"><span>◉</span> IA disponibles</button>
@@ -140,13 +141,13 @@
   <main class="main-area" id="main-content" tabindex="-1">
     <header class="topbar">
       <button class="icon-btn mobile-only" id="sidebarToggle" aria-label="Ouvrir le menu">☰</button>
-      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Parler avec Elunea</div></div>
+      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Accueil Elunea</div></div>
       <div class="section-toolbar" id="sectionToolbar" aria-label="Options de la rubrique"></div><div class="top-actions"><span class="free-pill"><i></i> Aucun fournisseur payant automatique</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
     </header>
 
-    <section class="screen" id="screen-overview">
+    <section class="screen active" id="screen-overview">
       <div class="hero-panel">
-        <div class="hero-copy"><span class="eyebrow">VUE D’ENSEMBLE · PARAMÈTRES</span><h1>Elunea<br><em>les intelligences travaillent ensemble.</em></h1><p>Elunea réunit plusieurs IA et un atelier Arduino pour créer, programmer et enrichir des projets électroniques depuis un ordinateur, une tablette ou un téléphone. Les moteurs sont sélectionnés selon leur disponibilité et leurs limites.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Démarrer une conversation <span>→</span></button><button class="btn secondary" data-go="team">Lancer une équipe</button></div></div>
+        <div class="hero-copy"><span class="eyebrow">BIENVENUE · ASSISTANT IA EN FRANÇAIS</span><h1>Elunea<br><em>plusieurs IA, une réponse réunie.</em></h1><p>Pose une question, ajoute un fichier ou imagine un projet. En mode collectif, plusieurs modèles IA gratuits disponibles examinent ta demande et Elunea rassemble leurs analyses. Tu peux aussi créer des documents et préparer des projets Arduino, sans devoir tout configurer au départ.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Poser une question <span>→</span></button><button class="btn secondary" data-go="studio">Créer un fichier</button></div><a class="text-btn" href="./assistant-ia-gratuit.html">Découvrir le collectif multi-IA et ses limites →</a></div>
         <div class="orbital-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="core"><img src="./elunea-icon-192.png" alt=""></div><span class="orbit-node node-a">N</span><span class="orbit-node node-b">P</span><span class="orbit-node node-c">F</span><span class="orbit-node node-d">M</span></div>
       </div>
       <div class="section-heading"><div><span class="eyebrow">PANNEAU DE CONTRÔLE</span><h2>État général d’Elunea</h2></div><span class="subtle" id="lastSync">Données locales en attente de connexion</span></div>
@@ -173,7 +174,7 @@
     </section>
 
 
-    <section class="screen quick-screen active" id="screen-parler">
+    <section class="screen quick-screen" id="screen-parler">
       <div class="parler-minimal" id="quickVoiceCard" data-state="idle" aria-label="Assistant vocal Elunea">
         <button class="parler-orb" id="quickMic" type="button" aria-label="Maintenir pour parler et relâcher pour envoyer" aria-pressed="false">
           <span class="parler-orb-halo"></span><span class="parler-orb-core"><img src="./elunea-icon-192.png" alt="Elunea"></span>

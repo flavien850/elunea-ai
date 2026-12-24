@@ -98,13 +98,13 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v69.1-multi-ai-binary-artifacts'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v70-onboarding-seo-multi-ai'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -146,10 +146,10 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          if "elunea-v69-1-multi-ai-binary-artifacts" not in sw:
+          if "elunea-v70-onboarding-seo-multi-ai" not in sw:
               raise SystemExit("V69.1 offline cache namespace is missing")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -205,10 +205,19 @@ jobs:
           if "MAX_FILE_BYTES = 30 * 1024 * 1024" not in media_source or "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" not in media_source:
               raise SystemExit("V54 attachment size limits are missing")
 
-          if 'v69.1-multi-ai-binary-artifacts' not in html:
+          if 'v70-onboarding-seo-multi-ai' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=54.6' not in html or './elunea-v22.js?v=69.1' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=69.1' not in html:
+          if './elunea-v14.js?v=54.6' not in html or './elunea-v22.js?v=69.1' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=69.1' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
+          onboarding = Path("elunea-v35-simple-onboarding.js").read_text(encoding="utf-8")
+          landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
+          sitemap = Path("sitemap.xml").read_text(encoding="utf-8")
+          assert "localStorage.getItem(MODE_KEY) === 'advanced'" in onboarding and "catch (_) { return false; }" in onboarding, "First-time users must start in simple mode."
+          assert '<section class="screen active" id="screen-overview">' in html and '<section class="screen quick-screen" id="screen-parler">' in html, "The overview, not the microphone screen, must be the first screen."
+          assert 'data-view="overview" aria-current="page"' in html, "The home navigation item must point to the overview."
+          assert 'href="./assistant-ia-gratuit.html"' in html, "The app home page must contain a crawlable link to the public multi-AI landing page."
+          assert "Assistant IA gratuit en français" in landing and "rel=" in landing and "canonical" in landing, "The public French multi-AI landing page needs clear indexable metadata."
+          assert "assistant-ia-gratuit.html" in sitemap and "aide.html" in sitemap, "The sitemap must include the landing and help pages."
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
           if "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
               raise SystemExit("V66 solo chat must apply the precision protocol")
@@ -242,7 +251,7 @@ jobs:
               raise SystemExit("V54 private Storage archive bound is missing")
           if 'data-view="parler"' not in html or 'home-nav-item' not in html:
               raise SystemExit("Persistent home navigation button is missing")
-          if 'href="#screen-parler" data-go="parler"' not in html:
+          if 'href="#screen-overview" data-go="overview"' not in html:
               raise SystemExit("Elunea brand link must route to the home screen")
           navigation = Path("elunea-v14.js").read_text(encoding="utf-8")
           if ("function handleNavigationClick(event)" not in navigation

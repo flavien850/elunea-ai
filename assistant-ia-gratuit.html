@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Elunea est un assistant IA en français qui confronte jusqu’à cinq modèles gratuits. Chat multi-IA, analyse de fichiers, création de documents et aide Arduino.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Elunea">
+  <meta property="og:title" content="Assistant IA gratuit en français : découvrez Elunea">
+  <meta property="og:description" content="Faites confronter plusieurs modèles IA gratuits dans un même chat. Analyse de fichiers, création de documents et projets Arduino.">
+  <meta property="og:url" content="https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html">
+  <meta property="og:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Assistant IA gratuit en français | Elunea">
+  <meta name="twitter:description" content="Chat multi-IA, analyse de fichiers et outils de création dans un espace en français.">
+  <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="./elunea-mark.svg">
+  <title>Assistant IA gratuit en français | Elunea multi-IA</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Elunea",
+    "url": "https://flavien850.github.io/elunea-ai/",
+    "description": "Assistant IA en français avec chat collectif multi-modèles, analyse de fichiers, création de documents et aide à la conception Arduino.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web",
+    "browserRequirements": "Navigateur moderne avec JavaScript activé",
+    "isAccessibleForFree": true,
+    "featureList": [
+      "Chat collectif avec jusqu’à cinq modèles IA gratuits distincts",
+      "Analyse de documents et de fichiers compatibles",
+      "Création et export de fichiers",
+      "Aide à la conception de projets Arduino"
+    ]
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark;--bg:#090b16;--panel:#151c2d;--line:#30394d;--text:#eef1fb;--muted:#aab4c8;--accent:#b0a1ff;--green:#87d8c1}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% -18%,#252044 0,transparent 46%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+    a{color:var(--accent);text-underline-offset:4px}
+    a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .wrap{width:min(980px,calc(100% - 32px));margin:0 auto}
+    header{padding:24px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand{display:inline-flex;align-items:center;gap:11px;color:var(--text);text-decoration:none;font-weight:800;letter-spacing:.08em}
+    .brand img{width:42px;height:42px;border-radius:13px}
+    nav{display:flex;gap:16px;flex-wrap:wrap;font-size:.92rem}
+    .hero{padding:clamp(34px,7vw,78px) 0 42px;max-width:820px}
+    .eyebrow{color:var(--accent);font-size:.76rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+    h1{font-size:clamp(2.15rem,6.6vw,4.35rem);letter-spacing:-.045em;line-height:1.04;margin:14px 0 18px}
+    h2{font-size:clamp(1.45rem,3.8vw,2.1rem);letter-spacing:-.025em;line-height:1.15;margin:0 0 12px}
+    h3{font-size:1.08rem;line-height:1.3;margin:0 0 7px}
+    p{margin:0 0 13px;color:var(--muted)}
+    .lead{font-size:clamp(1.08rem,2.3vw,1.28rem);max-width:69ch}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:11px 18px;border:1px solid var(--line);border-radius:12px;background:#1a2034;color:var(--text);font-weight:750;text-decoration:none}
+    .button.primary{background:linear-gradient(135deg,#8270ef,#6455c5);border-color:#9c8cff;color:white}
+    .trust{display:flex;gap:9px;flex-wrap:wrap;margin-top:19px}
+    .trust span{padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.82rem}
+    main{padding-bottom:46px}
+    section{margin:20px 0;padding:clamp(18px,3.4vw,28px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),var(--panel)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+    .item{padding:17px;border:1px solid var(--line);border-radius:14px;background:rgba(7,11,22,.34)}
+    .item p{margin:0;font-size:.94rem}
+    .number{display:block;color:var(--green);font-size:.76rem;font-weight:800;letter-spacing:.1em;margin-bottom:8px}
+    ol{padding-left:22px;color:var(--muted)}
+    li{padding-left:4px;margin:9px 0}
+    .note{border-left:3px solid var(--green);padding:11px 15px;background:#87d8c110;border-radius:0 10px 10px 0}
+    .faq details{border-top:1px solid var(--line);padding:13px 0}
+    .faq details:first-of-type{margin-top:8px}
+    summary{cursor:pointer;font-weight:700}
+    .faq details p{margin:9px 0 0}
+    footer{border-top:1px solid var(--line);padding:22px 0 38px;color:var(--muted);font-size:.88rem}
+    footer a{margin-right:15px}
+    @media(max-width:650px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr}.hero{padding-top:28px}.actions .button{width:100%}}
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="./index.html" aria-label="Elunea, accueil"><img src="./elunea-icon-192.png" alt=""> ELUNEA</a>
+    <nav aria-label="Navigation">
+      <a href="./index.html">Ouvrir l’application</a>
+      <a href="./aide.html">Guide de démarrage</a>
+      <a href="https://github.com/flavien850/elunea-ai">Code source</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <span class="eyebrow">Assistant IA en français · collectif multi-modèles</span>
+      <h1>Un assistant IA gratuit qui fait travailler plusieurs modèles ensemble.</h1>
+      <p class="lead">Elunea réunit dans un même espace un chat collectif, l’analyse de fichiers, la création de documents et un atelier Arduino. Au lieu de dépendre d’un seul modèle, le mode recommandé confronte plusieurs modèles gratuits puis prépare une synthèse claire.</p>
+      <div class="actions">
+        <a class="button primary" href="./index.html">Essayer Elunea gratuitement →</a>
+        <a class="button" href="./aide.html">Voir le guide de démarrage</a>
+      </div>
+      <div class="trust"><span>En français</span><span>Jusqu’à 5 modèles gratuits</span><span>Pas de bascule payante automatique</span></div>
+    </div>
+
+    <section>
+      <span class="eyebrow">Comment fonctionne le collectif</span>
+      <h2>Plusieurs regards, une réponse mieux contrôlée</h2>
+      <p>Pour une demande en mode collectif, Elunea cherche des modèles textuels gratuits disponibles dans les catalogues compatibles. Chaque modèle reçoit une mission d’analyse différente : proposer une solution, chercher les points faibles, vérifier la cohérence ou comparer des alternatives. Elunea confronte ensuite les réponses et rédige une synthèse.</p>
+      <p class="note">Le collectif peut consulter jusqu’à cinq modèles distincts. Le nombre réellement utilisé est affiché après chaque demande : les modèles, quotas et files d’attente gratuits changent selon les services externes.</p>
+      <p>La synthèse n’est pas une garantie d’exactitude. Pour les sujets sensibles ou les informations récentes, vérifie les sources et les résultats importants.</p>
+    </section>
+
+    <section>
+      <span class="eyebrow">Un espace polyvalent</span>
+      <h2>Ce que tu peux faire avec Elunea</h2>
+      <div class="grid">
+        <article class="item"><span class="number">01 · DISCUTER</span><h3>Chat multi-IA</h3><p>Pose une question, demande un plan, fais comparer des solutions ou utilise le mode vocal. Le collectif est le mode recommandé.</p></article>
+        <article class="item"><span class="number">02 · ANALYSER</span><h3>Documents et fichiers</h3><p>Importe des PDF, documents Office, tableaux, présentations, archives, fichiers texte et code. Les images, vidéos, audios et modèles 3D suivent des traitements spécifiques et leurs limites sont indiquées.</p></article>
+        <article class="item"><span class="number">03 · CRÉER</span><h3>Documents et livrables</h3><p>Prépare du code, des pages HTML, des données CSV, des rapports PDF, des documents Word, des classeurs Excel, des présentations PowerPoint et des archives ZIP.</p></article>
+        <article class="item"><span class="number">04 · CONCEVOIR</span><h3>Arduino et électronique</h3><p>Décris un montage en langage courant, prépare un plan de composants et vérifie les connexions. Les broches et les actionneurs doivent être validés avant tout branchement.</p></article>
+      </div>
+    </section>
+
+    <section>
+      <span class="eyebrow">Démarrer sans se perdre</span>
+      <h2>Trois étapes pour commencer</h2>
+      <ol>
+        <li><strong>Ouvre l’application.</strong> Le mode simple présente les actions principales. Tu n’as pas besoin de configurer les modèles ou le matériel pour parcourir l’interface.</li>
+        <li><strong>Connecte-toi pour utiliser le chat IA.</strong> L’envoi des demandes au collectif et la synchronisation des conversations nécessitent un compte Elunea.</li>
+        <li><strong>Écris ta demande et joins un fichier compatible.</strong> Elunea indique le nombre de modèles effectivement consultés et signale les limites d’analyse lorsque le format ne peut pas être décodé.</li>
+      </ol>
+      <p>Les fonctions Arduino nécessitant une connexion physique à une carte peuvent demander des autorisations navigateur, un firmware ou un pont local. Ces étapes sont expliquées dans le <a href="./aide.html">guide de démarrage</a>.</p>
+    </section>
+
+    <section class="faq">
+      <span class="eyebrow">Questions fréquentes</span>
+      <h2>À savoir avant d’utiliser Elunea</h2>
+      <details>
+        <summary>Elunea est-il vraiment gratuit ?</summary>
+        <p>Le parcours multi-IA d’Elunea utilise des routes et modèles annoncés comme gratuits, sans appel payant automatique. Les fournisseurs appliquent leurs propres quotas, files d’attente et conditions. Une fonction peut être temporairement indisponible lorsque son quota gratuit est atteint.</p>
+      </details>
+      <details>
+        <summary>Pourquoi faut-il créer un compte ?</summary>
+        <p>Une session Elunea est nécessaire pour envoyer les demandes à la passerelle IA, enregistrer les conversations et synchroniser les données personnelles. Tu peux néanmoins consulter les pages publiques et préparer des fichiers locaux sans compte.</p>
+      </details>
+      <details>
+        <summary>Les cinq IA répondent-elles à chaque question ?</summary>
+        <p>Non. Cinq est un maximum visé par le mode collectif, pas une promesse à chaque requête. Le nombre réel dépend des modèles gratuits disponibles, des limites de contexte et des quotas du moment ; Elunea affiche le nombre réellement consulté.</p>
+      </details>
+      <details>
+        <summary>Elunea peut-il lire tous les formats de fichiers ?</summary>
+        <p>Elunea prend en charge plusieurs familles de documents, images, médias et fichiers 3D. Certains binaires ou contenus numérisés nécessitent un traitement dédié. Lorsqu’un format n’est pas décodé, l’application doit l’indiquer plutôt que prétendre l’avoir analysé.</p>
+      </details>
+      <details>
+        <summary>Mes demandes peuvent-elles déclencher un service payant ?</summary>
+        <p>Le mode collectif gratuit de la passerelle Elunea est limité aux routes gratuites autorisées. Les fonctions externes qui utilisent des crédits ou une facturation sont distinctes et doivent être identifiées avant leur activation.</p>
+      </details>
+    </section>
+
+    <div class="actions">
+      <a class="button primary" href="./index.html">Commencer avec Elunea →</a>
+      <a class="button" href="https://github.com/flavien850/elunea-ai/issues">Signaler un problème</a>
+    </div>
+  </main>
+  <footer class="wrap">
+    <p>Elunea est un projet en évolution. Les performances et disponibilités dépendent des modèles et services externes. Aucune IA ne garantit à elle seule une réponse exacte.</p>
+    <a href="./index.html">Application</a><a href="./aide.html">Aide</a><a href="https://github.com/flavien850/elunea-ai">GitHub</a>
+  </footer>
+</body>
+</html>

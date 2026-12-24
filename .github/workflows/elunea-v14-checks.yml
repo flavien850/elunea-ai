@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v69.1-multi-ai-binary-artifacts' in html, "V69.1 chat file and artifact build marker is missing."
-          assert "elunea-v69-1-multi-ai-binary-artifacts" in sw and "'./elunea-v22.js?v=69.1'" in sw and "'./elunea-v45-agent-orchestrator.js?v=69.1'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V69.1 offline cache is missing current file input/output assets."
+          assert 'elunea-build-current" content="v70-onboarding-seo-multi-ai' in html, "V70 beginner-first onboarding and SEO build marker is missing."
+          assert "elunea-v70-onboarding-seo-multi-ai" in sw and "'./elunea-v22.js?v=69.1'" in sw and "'./elunea-v45-agent-orchestrator.js?v=69.1'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V70 offline cache is missing current file input/output assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -256,6 +256,10 @@ jobs:
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "roles.filter(item=>item.enabled!==false).length>=8" in chat, "UI must allow enabling all eight specialist roles."
           assert "async function liveAnalysisTargets" in gateway and "targets.slice(0,5)" in gateway, "Collective mode must fan out to up to five live free models."
+          for role in ("Concepteur de solution","Auditeur contradicteur","Vérificateur de cohérence","Explorateur d'alternatives","Contrôleur de qualité"):
+              assert role in gateway, f"Independent multi-model review mission missing: {role}"
+          assert 'reviewStrategy:"independent-perspectives-v1"' in gateway, "The multi-model synthesis must identify the independent review strategy."
+          assert '· Mission : "+(x.analysisRole||"Analyse générale")' in gateway, "The synthesis input must preserve each model's review mission."
           assert "const hordeLimit=Math.min(4,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway, "Collective mode must reserve the AI Horde quota and fill remaining model slots dynamically."
           assert 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
@@ -295,7 +299,7 @@ jobs:
 
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
-          assert 'id="screen-parler"' in html and 'class="screen quick-screen active" id="screen-parler"' in html, "Parler must be the initial active screen."
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-overview"' in html, "Parler must remain available while V70 opens the beginner-friendly overview."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
           assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
@@ -323,7 +327,7 @@ jobs:
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
-          print("V17.1: four groups preserved; Parler-first; advanced controls disclosed on demand; all existing modules and actions remain available.")
+          print("V70: four groups preserved; overview-first; Parler and advanced controls remain available on demand; all existing modules and actions remain available.")
           PY
 
       - name: Check V19 responsive desktop/mobile design and circular Parler logo
@@ -360,7 +364,7 @@ jobs:
           assert "V19_BUILD_ID = '19.4'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
-          assert "elunea-v69-1-multi-ai-binary-artifacts" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
+          assert "elunea-v70-onboarding-seo-multi-ai" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
           assert "async function testProvider(id)" in app and "action:'test_provider'" in app, "Provider test action is not wired from the UI."
           assert "integrated:false" in app and "Connecteur non intégré à la passerelle" in app, "Unintegrated providers must not be shown as configurable/testable."
           assert "catalog=CATALOG_FALLBACK.map(item=>({...item,...(remote.get(item.id)||{})}))" in app, "The full provider catalogue must remain visible after refresh."
@@ -615,7 +619,9 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'elunea-v35-simple-onboarding.js?v=56.0' in html and 'elunea-v35-simple-onboarding.js?v=56.0' in sw, 'V56 sidebar navigation fix must be linked and cached.'
+          assert 'class="screen active" id="screen-overview"' in html and 'data-view="overview" aria-current="page"' in html, 'V70 must open on the overview screen.'
+          assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
+          assert 'elunea-v35-simple-onboarding.js?v=70.0' in html and 'elunea-v35-simple-onboarding.js?v=70.0' in sw, 'V70 simple-first onboarding script must be linked and cached.'
           v15_nav_css = Path("elunea-v15.css").read_text()
           v18_nav_css = Path("elunea-v18.css").read_text()
           v19_nav_css = Path("elunea-v19.css").read_text()
@@ -626,10 +632,10 @@ jobs:
               assert f'id="screen-{view}"' in html and f'data-view="{view}"' in html, f"Sidebar navigation target missing: {view}."
           sidebar_css = Path('elunea-v15.css').read_text()
           assert 'data-nav-group="start"' in sidebar_css and 'data-nav-group="chat"' not in sidebar_css, 'V54 responsive history styles must target the current start group.'
-          assert '#nav-group-create' not in onboarding and '#nav-group-more' not in onboarding, 'V56 must not hide sidebar shortcuts in simple mode.'
-          assert 'Tous les raccourcis, outils et réglages sont visibles dès le départ.' in onboarding, 'V56 must explain that all sidebar shortcuts remain visible.'
-          assert "const MODE_KEY = 'elunea_interface_mode_v56';" in onboarding and "localStorage.getItem(MODE_KEY) !== 'simple'" in onboarding, 'V56 must default existing users to the full navigation.'
-          assert 'html.elunea-simple-mode #nav-group-create' not in onboarding and 'html.elunea-simple-mode #nav-group-more' not in onboarding, 'Simple mode must not hide create/more sidebar navigation items.'
+          assert 'data-nav-group="create"' in onboarding and 'data-nav-group="more"' in onboarding, 'V70 simple mode must keep advanced destinations available in the navigation structure.'
+          assert 'Commence par une question, un fichier ou un projet.' in onboarding and 'assistant-ia-gratuit.html' in onboarding, 'V70 must present a clear first-use path and link to the public introduction.'
+          assert "const MODE_KEY = 'elunea_interface_mode_v56';" in onboarding and "localStorage.getItem(MODE_KEY) === 'advanced'" in onboarding and "catch (_) { return false; }" in onboarding, 'V70 must default first-time visitors to simple mode while preserving an explicit advanced preference.'
+          assert 'html.elunea-simple-mode [data-nav-group="create"] [data-view="team"]' in onboarding and 'html.elunea-simple-mode [data-nav-group="more"] [data-view="providers"]' in onboarding, 'Simple mode must tuck advanced destinations away while preserving their advanced-mode access.'
           assert 'elunea-v32-arduino-ide.js?v=32.2' in html and 'elunea-v32-arduino-ide.js?v=32.2' in sw, 'V32 Arduino export update must be linked and cached.'
           assert 'AbortController' in arduino_ide and '12000' in arduino_ide, 'Arduino board index requests must have bounded timeouts.'
           assert 'catalogue=mergeBoards([FALLBACK])' in arduino_ide and 'Promise.allSettled' in arduino_ide, 'Fallback boards must be available before slow manufacturer indexes finish.'
@@ -645,7 +651,9 @@ jobs:
               assert item in html, f'V56 must retain every sidebar destination in the HTML: {item}.'
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
-          assert '<h1>Elunea' in html and 'atelier Arduino' in html and 'ordinateur, une tablette ou un téléphone' in html, 'Search-facing Elunea description is missing.'
+          landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
+          assert '<h1>Elunea' in html and 'plusieurs IA, une réponse réunie.' in html and 'href="./assistant-ia-gratuit.html"' in html, 'V70 home must explain the multi-AI value and link to the public introduction.'
+          assert '<h1>Un assistant IA gratuit' in landing and 'atelier Arduino' in landing, 'The public landing page must describe the target search topic and Arduino capabilities.'
           assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
           assert 'v34AccountShortcut' in extensions and 'Mon compte' in extensions and 'Connexion' in extensions, 'Cross-device account shortcut missing.'
           assert 'v34CustomPortMappings' in extensions and 'data-custom-module-port' in extensions, 'Custom hardware signal-to-board pin mapping missing.'
