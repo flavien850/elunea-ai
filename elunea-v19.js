@@ -1,6 +1,6 @@
 /* Elunea V19 — expérience responsive, logo circulaire, Parler au maintien et schéma depuis le chat. */
 (() => {
-  const V19_BUILD_ID = '19.2';
+  const V19_BUILD_ID = '19.3';
   if (window.__eluneaV19Build === V19_BUILD_ID) return;
   window.__eluneaV19Build = V19_BUILD_ID;
   window.__eluneaV19Initialized = true;
@@ -20,13 +20,13 @@
     for(let index=1;index<bars.length;index++) bars[index].remove();
     const bar=bars[0] || $('sectionToolbar'); if(!bar)return;
     document.querySelectorAll('select[aria-label="Autres espaces de Chat"],select[aria-label="Espaces Arduino"],select[aria-label="Pages des paramètres"]').forEach(node=>node.remove());
-    const chatItems=$('nav-group-chat');
-    const chatGroup=document.querySelector('[data-nav-group="chat"]');
+    const startItems=$('nav-group-start');
+    const startGroup=document.querySelector('[data-nav-group="start"]');
     const advanced=document.querySelector('.chat-advanced-panel');
     const mode=$('chatMode'),create=$('newChatBtn'),history=document.querySelector('.history-section');
     if(mode&&advanced&&!advanced.contains(mode))advanced.append(mode);
-    if(create&&chatItems&&!chatItems.contains(create))chatItems.prepend(create);
-    if(history&&chatGroup&&!chatGroup.contains(history))chatGroup.append(history);
+    if(create&&startItems&&!startItems.contains(create))startItems.prepend(create);
+    if(history&&startGroup&&!startGroup.contains(history))startGroup.append(history);
     bar.replaceChildren();
     const current=activeView();
 
@@ -46,12 +46,6 @@
       resource.value=['team','studio','library','projects','tasks'].includes(current)?current:'chat';
       resource.addEventListener('change',()=>window.showView?.(resource.value));
       bar.append(resource);
-      if(create){create.classList.add('v18-toolbar-button');bar.append(create);}
-      if(history){
-        const details=document.createElement('details');details.className='v18-history-disclosure';
-        const summary=document.createElement('summary');summary.textContent='Conversations';
-        details.append(summary,history);bar.append(details);
-      }
     } else if(current==='devices' || current==='atelier') {
       const select=document.createElement('select');select.id='v19ArduinoPages';select.className='select-control';select.setAttribute('aria-label','Espaces Arduino');
       select.innerHTML='<option value="devices">Cartes & schémas</option><option value="atelier">Atelier intelligent</option>';
