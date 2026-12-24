@@ -304,6 +304,8 @@
       buildPreviewDocument,
       normalizeExtension,
       safeFilename,
+      buildPdfBytes,
+      tableData,
       isPreviewable: extension => PREVIEWABLE.has(String(extension || '').toLowerCase())
     };
   }
@@ -340,16 +342,26 @@
     toggleButton?.setAttribute('aria-label', open ? 'Masquer le panneau d’aperçu' : 'Afficher le panneau d’aperçu');
   }
 
-  function downloadArtifact() {
-    const artifact = currentArtifact();
-    if (!artifact) return;
-    const blob = new Blob([artifact.content], { type: MIME[artifact.ext] || 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = element('a', { href: url, download: safeFilename(artifact.filename || 'creation', artifact.ext) });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  async function downloadArtifact() {
+    const artifact=currentArtifact();
+    if(!artifact)return;
+    try{
+      const blob=await artifactBlob(artifact);
+      const url=URL.createObjectURL(blob),link=element('a',{href:url,download:safeFilename(artifact.filename||'creation',artifact.ext)});
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }catch(error){window.toast?.('Création du fichier impossible : '+(error?.message||'erreur inconnue'));}
+  }
+  async function downloadAllArtifacts() {
+    if(!artifacts.length)return;
+    const Zip=window.JSZip;
+    if(!Zip){window.toast?.('Le générateur ZIP ne s’est pas chargé.');return;}
+    try{
+      const zip=new Zip();
+      for(const artifact of artifacts)zip.file(safeFilename(artifact.filename||'creation',artifact.ext),await artifactBlob(artifact));
+      const blob=await zip.generateAsync({type:'blob',mimeType:MIME.zip});
+      const url=URL.createObjectURL(blob),link=element('a',{href:url,download:'elunea-fichiers-generes.zip'});
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }catch(error){window.toast?.('Création de l’archive impossible : '+(error?.message||'erreur inconnue'));}
   }
 
   async function saveArtifact() {
@@ -362,8 +374,8 @@
       return;
     }
     const filename = safeFilename(artifact.filename || 'creation', artifact.ext);
-    const blob = new Blob([artifact.content], { type: MIME[artifact.ext] || 'text/plain;charset=utf-8' });
     try {
+      const blob = await artifactBlob(artifact);
       await save({
         title: filename,
         kind: artifact.ext === 'html' ? 'html' : artifact.ext === 'svg' ? 'image' : 'code',
@@ -472,6 +484,7 @@
           '<button type="button" class="elunea-chat-preview-icon" data-action="copy" aria-label="Copier le code" title="Copier le code">⧉</button>' +
           '<button type="button" class="elunea-chat-preview-icon" data-action="save" aria-label="Enregistrer dans la bibliothèque" title="Enregistrer dans la bibliothèque">▣</button>' +
           '<button type="button" class="elunea-chat-preview-icon" data-action="download" aria-label="Télécharger le fichier" title="Télécharger le fichier">⇩</button>' +
+          '<button type="button" class="elunea-chat-preview-icon" data-action="download-all" aria-label="Télécharger tous les fichiers" title="Télécharger tous les fichiers en ZIP">ZIP</button>' +
           '<button type="button" class="elunea-chat-preview-icon" data-action="close" aria-label="Fermer l’aperçu" title="Fermer l’aperçu">×</button>' +
         '</div>' +
       '</header>' +
@@ -508,6 +521,7 @@
     panel.querySelector('[data-action="copy"]').addEventListener('click', copyArtifact);
     panel.querySelector('[data-action="save"]').addEventListener('click', saveArtifact);
     panel.querySelector('[data-action="download"]').addEventListener('click', downloadArtifact);
+    panel.querySelector('[data-action="download-all"]').addEventListener('click', downloadAllArtifacts);
     panel.querySelector('[data-action="close"]').addEventListener('click', closePanel);
     return true;
   }
