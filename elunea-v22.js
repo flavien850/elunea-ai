@@ -36,44 +36,44 @@
     if(ext==='xlsx')targets=paths.filter(p=>p==='xl/sharedStrings.xml'||/^xl\/worksheets\/sheet\d+\.xml$/.test(p)).sort();
     if(['odt','ods','odp'].includes(ext))targets=paths.filter(p=>p==='content.xml');
     if(!targets.length)throw new Error('Aucun texte Office standard détecté dans ce fichier.');
-    let output='';
+    let output='',truncated=targets.length>40;
     for(const path of targets.slice(0,40)){
       const xml=await zip.file(path).async('text');
       const text=decodeXml(xml) || xml.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
       output+='\n'+path+':\n'+text;
-      if(output.length>=TEXT_LIMIT)break;
+      if(output.length>=TEXT_LIMIT){truncated=true;break;}
     }
-    return output.slice(0,TEXT_LIMIT);
+    return output.slice(0,TEXT_LIMIT)+(truncated?'\n[Document Office tronqué : analyse complète par segments nécessaire.]':'');
   }
   async function extractPdf(file) {
     if(!window.pdfjsLib)throw new Error('Le lecteur PDF ne s’est pas chargé.');
     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
-    const pages=Math.min(pdf.numPages,30);let text='';
+    const pages=Math.min(pdf.numPages,1000);let text='',processedPages=0,truncated=pdf.numPages>pages;
     for(let i=1;i<=pages;i++){
       const page=await pdf.getPage(i),content=await page.getTextContent();
       text+='\n[Page '+i+'] '+content.items.map(item=>item.str||'').join(' ');
-      if(text.length>=TEXT_LIMIT)break;
+      processedPages=i;
+      if(text.length>=TEXT_LIMIT){truncated=true;break;}
     }
-    if(pdf.numPages>pages)text+='\n[Document tronqué : '+pages+' pages extraites sur '+pdf.numPages+'.]';
     if(!text.trim())throw new Error('Aucun texte PDF extractible (document probablement numérisé). Une analyse multimodale est requise.');
-    return text.slice(0,TEXT_LIMIT);
+    return text.slice(0,TEXT_LIMIT)+(truncated?'\n[Document PDF tronqué : '+processedPages+' pages parcourues sur '+pdf.numPages+'.]':'');
   }
   async function extractZip(file) {
     if(!window.JSZip)throw new Error('Le lecteur ZIP ne s’est pas chargé.');
     const zip=await JSZip.loadAsync(file), paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
     const unpacked=paths.reduce((sum,path)=>sum+Number(zip.files[path]?._data?.uncompressedSize||0),0);
     if(unpacked>8*1024*1024)throw new Error('Archive ZIP trop volumineuse après décompression (limite 8 Mo).');
-    const allowed=paths.filter(p=>isTextLike(extOf(p))).slice(0,12);
-    let output='';
+    const candidates=paths.filter(p=>isTextLike(extOf(p))),allowed=candidates.slice(0,12);
+    let output='',truncated=candidates.length>allowed.length;
     for(const path of allowed){
       const entry=zip.file(path);if(!entry)continue;
       const text=await entry.async('text');
       output+='\n--- '+path+' ---\n'+text.slice(0,Math.max(0,TEXT_LIMIT-output.length));
-      if(output.length>=TEXT_LIMIT)break;
+      if(output.length>=TEXT_LIMIT){truncated=true;break;}
     }
     if(!output.trim())throw new Error('Aucun fichier texte reconnu dans cette archive ZIP.');
-    return output.slice(0,TEXT_LIMIT);
+    return output.slice(0,TEXT_LIMIT)+(truncated?'\n[Archive ZIP tronquée : analyse complète par segments nécessaire.]':'');
   }
   async function compressImage(file) {
     const bitmap=await createImageBitmap(file);
@@ -167,7 +167,7 @@
         }else if(['docx','xlsx','pptx','odt','ods','odp'].includes(ext)){
           try{
             previewText=await extractOffice(file,ext);
-            if(previewText.length>=TEXT_LIMIT){
+            if(previewText.length>=TEXT_LIMIT||previewText.includes('[Document Office tronqué')){
               previewText=await analyzeDocumentInSegments(file);
               content='DOCUMENT '+file.name+' · analyse multi-segments\n'+previewText;
               analysisMode='multi-segments';
@@ -182,7 +182,7 @@
         }else if(ext==='pdf'){
           try{
             previewText=await extractPdf(file);
-            if(previewText.length>=TEXT_LIMIT||previewText.includes('[Document tronqué')){
+            if(previewText.length>=TEXT_LIMIT||previewText.includes('[Document PDF tronqué')){
               previewText=await analyzeDocumentInSegments(file);
               content='DOCUMENT PDF '+file.name+' · analyse multi-segments\n'+previewText;
               analysisMode='multi-segments';
@@ -210,7 +210,7 @@
         }else if(ext==='zip'){
           try{
             previewText=await extractZip(file);
-            if(previewText.length>=TEXT_LIMIT){
+            if(previewText.length>=TEXT_LIMIT||previewText.includes('[Archive ZIP tronquée')){
               previewText=await analyzeDocumentInSegments(file);
               analysisMode='multi-segments';
             }
