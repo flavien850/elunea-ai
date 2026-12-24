@@ -683,7 +683,6 @@ async function analyzeFile(fileOverride, onProgress){
     var finalText=String(final.synthesis||(final.outputs||[]).filter(function(x){return x.text;}).map(function(x){return (x.modelLabel||x.providerLabel||x.provider||'IA')+':\n'+x.text;}).join('\n\n')||summaries.join('\n\n')).trim();
     if(!finalText)throw new Error('La synthèse finale est vide.');
     if(reviewedModels)finalText+='\n\nContrôle croisé final : '+reviewedModels+' modèle(s) IA ont contribué à la synthèse du document.';
-    if(!finalText)throw new Error('La synthèse finale est vide.');
     if($('v45FileOutput')){$('v45FileOutput').hidden=false;$('v45FileOutput').textContent=finalText;}
     report('Analyse terminée : '+summaries.length+'/'+parts.length+' segments · '+file.name,100);
     return finalText;
