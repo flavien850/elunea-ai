@@ -639,7 +639,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
-    setStatus('chatStatus',autoDeepThinking?'Réponse unifiée reçue après réflexion approfondie multi‑IA.':'Réponse reçue. Les informations de routage sont affichées sous chaque contribution.');
+    setStatus('chatStatus',autoDeepThinking?'Synthèse terminée après comparaison des modèles gratuits disponibles.':mode==='analysis'?`Comparaison terminée : ${result.modelsConsulted||result.outputs?.filter(output=>output.text).length||0} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'},requestChatId);
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
@@ -854,7 +854,7 @@ function bindEvents() {
   const syncPingRounds=value=>{const normalized=String(Math.max(2,Math.min(5,Number(value)||4)));localStorage.setItem(PING_ROUNDS_KEY,normalized);$('chatPingRounds').value=normalized;$('pingRounds').value=normalized;};
   $('chatPingRounds').onchange=()=>syncPingRounds($('chatPingRounds').value);
   $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
-  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Tous les fournisseurs IA gratuits configurés et compatibles répondent en parallèle ; Elunea compare leurs contributions et prépare une synthèse.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
+  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Elunea sélectionne un fournisseur gratuit disponible.',team:'Jusqu’à cinq spécialistes contribuent en parallèle, puis une synthèse est préparée.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Jusqu’à trois modèles gratuits compatibles répondent indépendamment ; Elunea confronte leurs réponses, repère les désaccords et rédige une synthèse précise.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
