@@ -57,7 +57,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .nav-group.is-current .nav-group-icon{
   background:rgba(160,139,255,.16);border-color:rgba(173,151,255,.32);color:#e2d9ff;
 }
-.nav-group-toggle .nav-group-chevron,.nav-group-items,.nav-group>.history-section{display:none!important}
+/* Do not override V15 accordion visibility: .is-open groups must expose their navigation links. */
 .sidebar-bottom{margin-top:auto;padding-top:12px}
 .sidebar-overlay{display:none}
 .user-chip{border-radius:15px;background:rgba(255,255,255,.025);border:1px solid rgba(169,178,225,.09);padding:11px}
