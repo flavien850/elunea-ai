@@ -101,9 +101,9 @@
     ui.innerHTML=[
       '<div class="v75-conversation-head"><span class="eyebrow">TON ASSISTANT ARDUINO</span><h3>On le construit ensemble</h3><p>Écris ce que tu veux faire. Elunea te guide avec une seule question à la fois, choisit les composants et prépare les réglages techniques.</p></div>',
       '<div id="v75ArduinoTranscript" class="v75-transcript" role="log" aria-live="polite" aria-relevant="additions"></div>',
-      '<label class="v75-input-label" for="v74ArduinoIdea" id="v75ArduinoQuestionLabel">Ton idée ou ta réponse</label>',
-      '<div class="v75-input-row"><textarea id="v74ArduinoIdea" rows="3" aria-label="Ton idée ou ta réponse" placeholder="Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra."></textarea>',
-      '<button class="btn primary" type="button" id="v74ArduinoBuild">Envoyer à Elunea</button></div>',
+      '<label class="v75-input-label" for="v75ArduinoInput" id="v75ArduinoQuestionLabel">Ton idée ou ta réponse</label>',
+      '<div class="v75-input-row"><textarea id="v75ArduinoInput" rows="3" aria-label="Ton idée ou ta réponse" placeholder="Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra."></textarea>',
+      '<button class="btn primary" type="button" id="v75SendTurn">Envoyer à Elunea</button></div>',
       '<p id="v75ArduinoStatus" class="v75-status" role="status" aria-live="polite">Décris ton idée pour commencer. Tu n’as pas besoin de connaître la carte ou les broches.</p>',
       '<div id="v75ArduinoNextActions" class="v75-actions" hidden>',
       '<button class="btn primary" type="button" id="v75GenerateCode">Générer le code Arduino</button>',
@@ -118,8 +118,10 @@
       '<video id="v75CameraPreview" autoplay playsinline muted hidden></video><p id="v75CameraStatus" class="v75-status" role="status" aria-live="polite">Caméra inactive. Aucune image n’est envoyée.</p><pre id="v75CameraResult" class="v75-code" hidden></pre></section>'
     ].join('');
     panel.insertAdjacentElement('afterend',ui);
-    const oldInput=$('v74ArduinoIdea');
-    if(oldInput)oldInput.value='';
+    panel.querySelector('label:has(#v75ArduinoInput)')?.remove();
+    $('v75SendTurn')?.remove();
+    $('v74ArduinoStatus')?.remove();
+    const oldInput=$('v75ArduinoInput');
     const examples=panel.querySelector('.v74-arduino-examples');
     if(examples)examples.addEventListener('click',event=>{
       const button=event.target.closest('[data-v74-idea]');
@@ -127,15 +129,7 @@
     });
     panel.hidden=false;
     const advanced=$('v74ArduinoAdvanced');
-    if(advanced){
-      advanced.hidden=modeIsSimple();
-      advanced.addEventListener('click',()=>{
-        if(modeIsSimple()){
-          advanced.hidden=true;
-          $('v75ArduinoStatus').textContent='Les paramètres techniques restent masqués en mode simple. Passe en mode avancé dans les préférences pour les consulter.';
-        }
-      },true);
-    }
+    if(advanced)advanced.hidden=modeIsSimple();
     applyDisclosureMode();
     return true;
   }
@@ -225,7 +219,7 @@
     const message=String(data.assistantMessage||data.question||'J’ai compris. Je prépare la suite.').trim();
     state.turns.push({role:'assistant',content:message});
     renderTranscript();
-    const input=$('v74ArduinoIdea');
+    const input=$('v75ArduinoInput');
     if(input){
       input.value='';
       input.placeholder=data.question ? 'Réponds simplement à la question d’Elunea…' : 'Tu peux ajouter une précision ou demander une modification…';
@@ -248,7 +242,7 @@
     state.turns.push({role:'user',content:text});
     state.started=true;state.busy=true;
     renderTranscript();
-    const send=$('v74ArduinoBuild');if(send){send.disabled=true;send.textContent='Elunea réfléchit…';}
+    const send=$('v75SendTurn');if(send){send.disabled=true;send.textContent='Elunea réfléchit…';}
     const status=$('v75ArduinoStatus');if(status)status.textContent='Elunea analyse ton idée et vérifie ce qu’il faut encore savoir…';
     try{
       const context=boardContext();
@@ -285,7 +279,7 @@
       state.turns.push({role:'assistant',content:String(data.assistantMessage||data.question||'Je continue la préparation.')});
       state.plan=data;
       renderTranscript();
-      const input=$('v74ArduinoIdea');
+      const input=$('v75ArduinoInput');
       if(input){input.value='';input.placeholder=data.question?'Réponds à la question d’Elunea…':'Ajoute une précision si tu le souhaites…';}
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
       if(status)status.textContent=data.readyForCode?'Projet défini. Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.':'Elunea a besoin de cette précision pour continuer.';
@@ -474,21 +468,19 @@
 
   function bindUi() {
     const panel=$('v74ArduinoSimpleStart');if(!panel)return;
-    panel.addEventListener('click',event=>{
-      const send=event.target.closest('#v74ArduinoBuild');
-      if(!send)return;
-      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      const input=$('v74ArduinoIdea'),value=String(input?.value||'').trim();
+    $('v75SendTurn')?.addEventListener('click',()=>{
+      const input=$('v75ArduinoInput'),value=String(input?.value||'').trim();
       if(!value){if($('v75ArduinoStatus'))$('v75ArduinoStatus').textContent='Écris ton idée ou ta réponse avant de l’envoyer.';input?.focus();return;}
       askElunea(value).catch(error=>{if($('v75ArduinoStatus'))$('v75ArduinoStatus').textContent='Impossible de continuer : '+error.message;});
-    },true);
+    });
+    $('v75ArduinoInput')?.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();$('v75SendTurn')?.click();}});
     $('v75GenerateCode')?.addEventListener('click',()=>generateCode().catch(error=>{if($('v75CodeStatus'))$('v75CodeStatus').textContent=error.message;}));
     $('v75Restart')?.addEventListener('click',()=>{
       state.started=false;state.turns=[];state.plan=null;state.code='';state.libraries=[];state.compiled=false;
       renderTranscript();$('v75ArduinoNextActions').hidden=true;$('v75CodePanel').hidden=true;
-      $('v74ArduinoIdea').value='';$('v74ArduinoIdea').placeholder='Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra.';
+      $('v75ArduinoInput').value='';$('v75ArduinoInput').placeholder='Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra.';
       $('v75ArduinoQuestionLabel').textContent='Ton idée ou ta réponse';$('v75ArduinoStatus').textContent='Décris ton idée pour commencer.';
-      if($('v74ArduinoBuild'))$('v74ArduinoBuild').textContent='Envoyer à Elunea';
+      if($('v75SendTurn'))$('v75SendTurn').textContent='Envoyer à Elunea';
     });
     $('v75DownloadCode')?.addEventListener('click',()=>{try{downloadCode();}catch(e){$('v75CodeStatus').textContent=e.message;}});
     $('v75CopyCode')?.addEventListener('click',()=>copyCode().catch(e=>{$('v75CodeStatus').textContent=e.message;}));
