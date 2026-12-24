@@ -342,6 +342,7 @@ jobs:
           assert "QUICK_PREFS.provider" in voice and "QUICK_PREFS.chatMode" in voice, "Settings must synchronize provider and chat mode with the existing chat controls."
           assert "overview:'more'" in app and "parler:'start'" in app, "Main screen routing must map to the new Plus and Démarrer groups."
           assert "function simplifyNavigation()" in Path("elunea-v45-agent-orchestrator.js").read_text(), "V45 navigation simplifier is missing."
+          assert "bridgePanel.hidden=false" in Path("elunea-v45-agent-orchestrator.js").read_text(), "The local bridge must be visible inside advanced hardware details."
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text()
           assert all(f'data-nav-group="{group}"' in v45 for group in ("start", "create", "more")), "V45 navigation labels must match V46 groups."
           assert 'item.hidden=true' not in v45[v45.index("function simplifyNavigation()"):v45.index("async function cleanupRealtime")], "V45 must not hide the visible V46 navigation sections."
