@@ -338,16 +338,29 @@
     quickSessionMessages.push({role:'user',content:prompt});
     renderQuickHistory();
     try {
-      const history = quickSessionMessages.slice(-24).map(message => ({role:message.role,content:message.content||''}));
+      const simpleMode = window.eluneaGuidedMode?.isSimple?.() === true;
+      const preferredMode = readQuickPreference(QUICK_PREFS.chatMode, 'chat');
+      const useCollective = simpleMode || preferredMode === 'analysis';
+      const history = window.EluneaV74Chat?.buildHistory?.(quickSessionMessages) || quickSessionMessages.slice(-24).map(message => ({role:message.role,content:message.content||''}));
       const result = await gateway({
-        action: 'chat',
+        action: useCollective ? 'analysis' : 'chat',
         providerPreference: 'auto',
+        freeOnly: useCollective,
         system: 'Tu es Elunea, une interlocutrice attentive, naturelle, précise et honnête. Réponds en français comme dans une conversation orale réelle : ton chaleureux et calme, phrases fluides, rythme légèrement varié, pauses naturelles avec la ponctuation. Évite les titres, le Markdown, les emojis, les longues listes, les parenthèses et les URL brutes lorsque la réponse est destinée à être écoutée. Garde une émotion mesurée, naturelle et sans emphase artificielle. ' + quickResponseInstruction(),
         messages: history,
         taskType: 'chat'
       });
       if (requestVersion !== privateSessionVersion) return;
-      const reply = result.text || 'Aucune réponse retournée.';
+      const successfulModels = (result.outputs || []).filter(output => String(output.text || '').trim());
+      const usableSynthesis = result.synthesis && !/synthèse automatique indisponible/i.test(result.synthesis) ? result.synthesis : '';
+      const reply = useCollective
+        ? (usableSynthesis || successfulModels.map(output => output.text).join('\n\n') || String(result.text || '').trim())
+        : String(result.text || '').trim();
+      if (!reply) throw new Error('Aucune IA n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie plus tard.');
+      if (useCollective) {
+        const contributors = Number(result.modelsConsulted) || successfulModels.length;
+        setVoiceState('thinking', contributors ? 'Synthèse de ' + contributors + ' IA…' : 'Synthèse collective…');
+      }
       quickSessionMessages.push({role:'assistant',content:reply});
       lastQuickReply = reply;
       renderQuickHistory();
