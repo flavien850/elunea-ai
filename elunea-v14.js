@@ -317,7 +317,14 @@ async function initSupabase() {
   session = data?.session || null; user = session?.user || null; switchStorageScope(user); updateAccount();
   if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); }
   supa.auth.onAuthStateChange((_event,next) => {
-    session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
+    session=next;
+    const previous=user?.id;
+    const nextUser=next?.user || null;
+    if(previous!==nextUser?.id){providersState={};providerUsage={};quotaTracking=false;providerTests={};}
+    user=nextUser;
+    const scopeChanged=switchStorageScope(user);
+    updateAccount();
+    if(previous!==user?.id)renderProviders();
     if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
     if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
