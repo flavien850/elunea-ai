@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const objectUrls = new Set();
     let geminiMediaReady = false;
+  let geminiSttReady = false;
   let tripoReady = false;
   let tripoBusy = false;
   const MAX_FILES = 5, MAX_FILE_BYTES = 30 * 1024 * 1024, MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024, MAX_NATIVE_BYTES = 3 * 1024 * 1024;
@@ -103,7 +104,7 @@
     root.replaceChildren();
     for(const item of files){
       const chip=document.createElement('span');chip.className='v22-attachment-chip';
-      chip.textContent=item.name+' · '+item.kind+(item.analysisMode?' · analyse par segments':'');
+      chip.textContent=item.name+' · '+item.kind+(item.transcribed?' · transcription disponible':item.analysisMode==='multi-segments'?' · analyse par segments':'');
       if(item.url){
         const view=document.createElement('button');view.type='button';view.textContent='Voir';
         view.addEventListener('click',()=>openAsset(item.name,item.mime,item.url,item.previewText||''));
@@ -145,7 +146,7 @@
       if(used+file.size>MAX_TOTAL_FILE_BYTES){rejected.push(file.name+' : lot supérieur à 50 Mo');continue;}
       used+=file.size;
       const ext=extOf(file.name),mime=safeMime(file),kind=kindFor(file,ext,mime),url=makeUrl(file);
-      let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',analysisMode='';
+      let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',analysisMode='',transcribed=false;
       const segmentable=isSegmentableDocument(ext,mime);
       const shouldAnalyzeBySegments=segmentable&&(file.size>8*1024*1024||(isTextLike(ext)&&file.size>TEXT_LIMIT));
       try{
@@ -203,7 +204,22 @@
           if(imageData.length<=5000000&&queuedBytes()+imageBytes<=MAX_NATIVE_BYTES)window.__eluneaV22PendingMedia.push({type:'image_url',image_url:{url:imageData}});
           else content+=' [Image conservée, mais le lot multimodal dépasse la limite de transfert direct de 3 Mo.]';
         }else if(mime.startsWith('audio/')){
-          content='FICHIER AUDIO '+file.name+' : les fichiers audio ne sont pas analysés dans le chat. Utilise Studio multimédia → Transcription audio pour obtenir une transcription avant de l’envoyer au chat.';
+          if(!geminiSttReady){
+            content='FICHIER AUDIO '+file.name+' : transcription automatique indisponible. Le Free Tier Gemini Transcribe 1 doit être confirmé dans Supabase ; aucun fournisseur payant ne sera appelé automatiquement.';
+          }else if(file.size>5*1024*1024){
+            content='FICHIER AUDIO '+file.name+' : dépasse la limite de transcription de 5 Mo. Réduis le fichier ou utilise Studio multimédia avec un fichier compatible.';
+          }else if(!window.confirm('Transcrire '+file.name+' avec Gemini Transcribe 1 ? Seul le modèle dédié Free Tier sera utilisé, sans repli payant. Le fichier est envoyé temporairement à Google puis supprimé par Elunea après le traitement. Selon les conditions du Free Tier Google, les données peuvent être utilisées par Google pour améliorer ses produits.')){
+            content='FICHIER AUDIO '+file.name+' : transcription non lancée. Aucun envoi à Gemini n’a été effectué.';
+          }else{
+            if($('chatStatus'))$('chatStatus').textContent='Transcription audio en cours · '+file.name+'…';
+            const result=await window.gateway({action:'gemini_stt',audioBase64:base64(await dataUrl(file)),mimeType:mime,fileName:file.name});
+            const rawTranscript=String(result.text||'').trim();
+            if(!rawTranscript)throw new Error('Gemini Transcribe 1 n’a retourné aucune transcription.');
+            transcribed=true;
+            previewText=rawTranscript.length>TEXT_LIMIT?rawTranscript.slice(0,TEXT_LIMIT)+'\n[Transcription limitée à 24 000 caractères dans le chat.]':rawTranscript;
+            content='TRANSCRIPTION AUDIO '+file.name+' · '+(result.model||'Gemini Transcribe 1')+'\n'+previewText;
+            analysisMode='transcription';
+          }
         }else if(mime.startsWith('video/')&&geminiMediaReady&&file.size<=MAX_NATIVE_BYTES&&queuedBytes()+file.size<=MAX_NATIVE_BYTES){
           window.__eluneaV22PendingMedia.push({type:'input_file',name:file.name,mimeType:mime,data:base64(await dataUrl(file))});
           content='FICHIER VIDÉO '+file.name+' : transmis à Gemini multimodal pour analyse.';
@@ -237,7 +253,7 @@
         content+=' Analyse du fichier impossible : '+String(error?.message||'erreur de lecture');
         previewText=previewText||'';
       }
-      const record={name:file.name,kind,mime,url,previewText,analysisMode};
+      const record={name:file.name,kind,mime,url,previewText,analysisMode,transcribed};
       processed.push(record);
       if(Array.isArray(attachments))attachments.push({name:file.name,content,size:file.size,previewText,analysisMode});
       try{
@@ -254,7 +270,7 @@
       showAttached([...(window.__eluneaV22CurrentFiles||[]),...processed]);
       window.__eluneaV22CurrentFiles=[...(window.__eluneaV22CurrentFiles||[]),...processed];
     }
-    const audioSkipped=processed.filter(item=>item.kind==='audio');
+    const audioSkipped=processed.filter(item=>item.kind==='audio'&&!item.transcribed);
     if(audioSkipped.length)toastV22('Les fichiers audio doivent passer par Studio multimédia → Transcription audio.');
     const skippedNative=processed.filter(item=>['video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
     if(skippedNative.some(item=>item.kind==='video'))toastV22('Certaines vidéos restent jointes mais ne sont pas analysées : Gemini multimodal est requis et le lot direct est limité à 3 Mo.');
@@ -391,6 +407,7 @@
       const result=await base(next);
       if(action==='providers'){
         geminiMediaReady=result.geminiMultimodal===true;
+        geminiSttReady=result.geminiFreeMedia?.transcription===true;
         tripoReady=result.tripo3d?.ready===true;
         updateTripoUi();
         const note=$('studioStatus');
