@@ -224,10 +224,12 @@ function renderMessages() {
   }).join('');
   root.scrollTop = root.scrollHeight;
 }
-async function saveCurrentChatToCloud() {
+async function saveCurrentChatToCloud(targetChatId=null) {
   if (!supa || !user) return false;
   const ownerId = user.id;
-  const chat = currentChat(); chat.updatedAt = Date.now();
+  const chat = targetChatId ? chats.find(item=>item.id===targetChatId) : currentChat();
+  if (!chat) return false;
+  chat.updatedAt = Date.now();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id)) {
     const oldId=chat.id; chat.id=uid(); if(currentChatId===oldId)currentChatId=chat.id;
   }
@@ -478,26 +480,30 @@ function renderSettingsAgents() {
   root.innerHTML=roles.map(agent=>`<label class="settings-agent"><input type="checkbox" data-setting-agent="${escapeHTML(agent.id)}" ${agent.enabled!==false?'checked':''}><span><b>${escapeHTML(agent.name)}</b> — ${escapeHTML(agent.title)}</span></label>`).join('');
 }
 function getSelectedAgents() { return roles.filter(agent=>agent.enabled!==false); }
-function addMessage(role, content, meta={}) { const chat=currentChat(); chat.messages.push({role,content,at:new Date().toISOString(),...meta}); chat.updatedAt=Date.now(); if(chat.title==='Nouvelle conversation' && role==='user')chat.title=content.slice(0,54); window.eluneaReceiveChatMessage?.(role, content); saveLocal(); renderMessages(); }
+function addMessage(role, content, meta={}, targetChatId=null) { const chat=targetChatId ? chats.find(item=>item.id===targetChatId) : currentChat(); if(!chat)return false; chat.messages.push({role,content,at:new Date().toISOString(),...meta}); chat.updatedAt=Date.now(); if(chat.title==='Nouvelle conversation' && role==='user')chat.title=String(content||'').slice(0,54); window.eluneaReceiveChatMessage?.(role, content); saveLocal(); if(currentChatId===chat.id)renderMessages(); return true; }
 async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
-  if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Ton message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartissez-le en plusieurs messages.`);input.focus();return;}
+  if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Ton message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartis-le en plusieurs messages.`);input.focus();return;}
   if(!user){showView('settings');toast('Connecte-toi avant d’utiliser les IA.');return;}
+  const activeChat=currentChat();
+  const requestChatId=activeChat.id;
+  const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
   const autoDeepThinking=requestedMode==='chat' && !!(window.eluneaV45Orchestrator && window.eluneaV45Orchestrator.shouldThink && window.eluneaV45Orchestrator.shouldThink(prompt,attachments));
   const mode=autoDeepThinking?'analysis':requestedMode;
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
+  if(Array.isArray(window.__eluneaV22CurrentFiles))window.__eluneaV22CurrentFiles=[];
   const fileContext=attached.map(file=>`FICHIER ${file.name}\n${file.content}`).join('\n\n');
   const fullPrompt=prompt || 'Analyse les fichiers joints.';
-  addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)});
+  addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)},requestChatId);
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
   setStatus('chatStatus',autoDeepThinking?'Elunea active automatiquement la réflexion approfondie…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
   const started=Date.now();
   try {
-    const history=currentChat().messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
-    const robotContext = Boolean(previousRobotPlan) || currentChat().messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
+    const history=activeChat.messages.filter(message=>message.role==='user'||message.role==='assistant').slice(-24).map(message=>({role:message.role,content:message.content||''}));
+    const robotContext = Boolean(previousRobotPlan) || activeChat.messages.filter(message=>message.role==='user').slice(-10).some(message=>/\b(arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|gpio|broche|driver|stepper)\b/i.test(message.content||''));
     const robotPlanSystem = robotContext ? `
 Pour cette demande de robotique/électronique, conçois un montage compréhensible, cumulatif et vérifiable. Tu ne connais jamais la carte physique connectée sauf si ses capacités ont été explicitement remontées par l'application. À la fin de ta réponse, ajoute exactement un bloc JSON complet :
 \```elunea-robot-plan
@@ -534,39 +540,40 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const result=selectedProvider==='puter'
         ? await window.eluneaPuterChat({system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history})
         : await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+robotPlanSystem,messages:history,taskType:'chat'});
-      addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel});
+      addMessage('assistant',result.text || 'Aucune réponse retournée.',{provider:result.provider,model:result.model,providerLabel:result.providerLabel},requestChatId);
     } else if(mode==='analysis') {
       const result=await gateway({action:'analysis',providerPreference:autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto'),freeOnly:autoDeepThinking || window.eluneaArduinoFreeOnly===true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea. Réalise une analyse structurée en français, avec faits, hypothèses, options, risques et conclusion.')+robotPlanSystem,messages:history});
       if(autoDeepThinking) {
         const unified=result.synthesis || (result.outputs||[]).filter(output=>output.text).map(output=>output.providerLabel+':\n'+output.text).join('\n\n');
-        if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel});
-        else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+        if(unified)addMessage('assistant',unified,{agentName:'Elunea · Réflexion approfondie',provider:result.synthesisProvider||'multi‑IA',model:result.synthesisModel},requestChatId);
+        else if(result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       } else {
-        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model});
-        if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
-        if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model});
+        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.model},requestChatId);
+        if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
+        if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       }
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,5); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
       const result=await gateway({action:'team',messages:history,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
-      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model});
-      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel});
+      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model},requestChatId);
+      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
       if(!result.outputs?.length && !result.synthesis)throw new Error('Aucun spécialiste n’a pu répondre.');
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:history,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
-      for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model});
-      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel});
+      for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model},requestChatId);
+      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel},requestChatId);
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
     setStatus('chatStatus',autoDeepThinking?'Réponse unifiée reçue après réflexion approfondie multi‑IA.':'Réponse reçue. Les informations de routage sont affichées sous chaque contribution.');
   } catch(error) {
-    addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'});
+    addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'},requestChatId);
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
   } finally {
     isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();
-    saveCurrentChatToCloud().catch(error=>{
+    if(Array.isArray(window.__eluneaV22PendingMedia)&&requestPendingMedia.length)window.__eluneaV22PendingMedia=window.__eluneaV22PendingMedia.filter(item=>!requestPendingMedia.includes(item));
+    saveCurrentChatToCloud(requestChatId).catch(error=>{
       console.warn('Chat sync:',error);
       setStatus('chatStatus',`Réponse conservée sur cet appareil, mais synchronisation cloud impossible : ${error.message}`,true);
       toast('Synchronisation de la conversation impossible. Tes données locales sont conservées.');

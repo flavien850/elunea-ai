@@ -112,11 +112,11 @@
     if(!Array.isArray(files)||!files.length)return;
     if(!Array.isArray(window.__eluneaV22PendingMedia))window.__eluneaV22PendingMedia=[];
     const existing=Array.isArray(attachments)?attachments.length:0;
-    let used=0;const processed=[];
+    let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0);const processed=[];
     for(const file of files.slice(0,MAX_FILES)){
       if(existing+processed.length>=MAX_FILES){toastV22('Limite de cinq fichiers joints par message.');break;}
       if(file.size>MAX_FILE_BYTES){toastV22(file.name+' dépasse 10 Mo : non joint au message.');continue;}
-      used+=file.size;if(used>20*1024*1024){toastV22('Limite totale de 20 Mo par sélection atteinte.');break;}
+      if(used+file.size>20*1024*1024){toastV22('Limite totale de 20 Mo pour les pièces jointes atteinte.');continue;}used+=file.size;
       const ext=extOf(file.name),mime=safeMime(file),kind=kindFor(file,ext,mime);
       let previewText='',content='[Fichier joint : '+file.name+' · '+mime+']',url=makeUrl(file);
       try{

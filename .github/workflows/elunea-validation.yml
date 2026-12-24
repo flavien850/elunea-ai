@@ -103,7 +103,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'v47-accessibility-and-keyboard-navigation'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v48-chat-reliability'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -166,6 +166,24 @@ jobs:
               raise SystemExit("V45 hardware actions must require explicit user confirmation")
           if "freeOnly:true" not in v45:
               raise SystemExit("V45 must request free-only AI routing")
+          chat_source = Path("elunea-v14.js").read_text(encoding="utf-8")
+          add_message = chat_source.split("function addMessage", 1)[1].split("async function sendChat", 1)[0]
+          send_chat = chat_source.split("async function sendChat()", 1)[1].split("async function runTeamPage()", 1)[0]
+          for item in ("targetChatId", "if(!chat)return false", "if(currentChatId===chat.id)renderMessages()"):
+              if item not in add_message:
+                  raise SystemExit(f"V48 chat message target guard missing: {item}")
+          for item in ("const activeChat=currentChat()", "const requestChatId=activeChat.id", "activeChat.messages.filter", "saveCurrentChatToCloud(requestChatId)", "requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[]", "window.__eluneaV22PendingMedia=window.__eluneaV22PendingMedia.filter(item=>!requestPendingMedia.includes(item))", "window.__eluneaV22CurrentFiles=[]"):
+              if item not in send_chat:
+                  raise SystemExit(f"V48 chat request isolation/cleanup missing: {item}")
+          gateway_source = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
+          if "selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3)" not in gateway_source:
+              raise SystemExit("V48 single-chat fallback bound is missing")
+          media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
+          if "let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0)" not in media_source:
+              raise SystemExit("V48 cumulative attachment size limit is missing")
+          if "if(used+file.size>20*1024*1024)" not in media_source:
+              raise SystemExit("V48 cumulative attachment size guard is missing")
+
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
           for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
               if item.lower() not in v14_chat.lower():

@@ -1,4 +1,18 @@
-# Elunea V47 — assistant multi-IA et atelier Arduino
+# Elunea V48 — assistant multi-IA et atelier Arduino
+
+## V48 — fiabilité du chat
+
+- Une réponse est désormais rattachée au fil dans lequel le message a été envoyé, même si tu ouvres une autre conversation pendant la génération.
+- Le chat automatique limite ses tentatives de fournisseur à trois pour éviter les longues chaînes de repli ; les modes multi-IA conservent leurs appels parallèles.
+- Les aperçus et les pièces jointes multimédias en attente sont nettoyés à la fin de chaque envoi, y compris en cas d’erreur.
+- La limite cumulée de pièces jointes de 20 Mo tient compte des fichiers ajoutés en plusieurs sélections.
+
+## V47 — accessibilité clavier
+
+- Ajout d’un lien « Aller au contenu principal » accessible dès la navigation au clavier.
+- La zone principale reçoit le focus après activation du lien, sans modifier le parcours à la souris.
+- Harmonisation du dernier placeholder de saisie avec le tutoiement.
+- Le nouveau style est intégré au cache hors ligne avec une nouvelle version de cache.
 
 ## V47 — accessibilité clavier
 
