@@ -115,12 +115,18 @@
   async function analyzeDocumentInSegments(file){
     const analyzer=window.eluneaV45Orchestrator?.analyzeLargeFile;
     if(typeof analyzer!=='function')throw new Error('Le moteur d’analyse documentaire approfondie n’est pas chargé.');
-    const summary=await analyzer(file,message=>{
-      const status=$('chatStatus');
-      if(status)status.textContent=message;
-    });
-    if(!summary)throw new Error('Analyse annulée ou interrompue avant la synthèse finale.');
-    return String(summary).slice(0,16000);
+    const stopButton=$('chatStopFileAnalysis');
+    if(stopButton)stopButton.hidden=false;
+    try{
+      const summary=await analyzer(file,message=>{
+        const status=$('chatStatus');
+        if(status)status.textContent=message;
+      });
+      if(!summary)throw new Error('Analyse annulée ou interrompue avant la synthèse finale.');
+      return String(summary).slice(0,16000);
+    }finally{
+      if(stopButton)stopButton.hidden=true;
+    }
   }
   async function processChatFiles(files) {
     if(!Array.isArray(files)||!files.length)return;
@@ -393,6 +399,12 @@
       await processChatFiles([...event.target.files]);event.target.value='';
       const box=$('chatInput');if(box)box.focus();
     };
+    $('chatStopFileAnalysis')?.addEventListener('click',()=>{
+      if(typeof window.eluneaV45Orchestrator?.stopFileAnalysis==='function'){
+        window.eluneaV45Orchestrator.stopFileAnalysis();
+        toastV22('Arrêt demandé. Le segment en cours se terminera avant l’interruption.');
+      }
+    });
     $('eluneaAssetClose')?.addEventListener('click',closeAsset);
     $('eluneaAssetViewer')?.addEventListener('click',event=>{if(event.target.id==='eluneaAssetViewer')closeAsset();});
     window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eluneaAssetViewer')?.hidden)closeAsset();});
