@@ -104,7 +104,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v61-sidebar-root-cause-fixed'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v62-sidebar-navigation-fixed'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -199,7 +199,7 @@ jobs:
           if "MAX_FILE_BYTES = 30 * 1024 * 1024" not in media_source or "MAX_TOTAL_FILE_BYTES = 50 * 1024 * 1024" not in media_source:
               raise SystemExit("V54 attachment size limits are missing")
 
-          if 'v61-sidebar-root-cause-fixed' not in html:
+          if 'v62-sidebar-navigation-fixed' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
           if './elunea-v14.js?v=54.0' not in html or './elunea-v22.js?v=55.0' not in html or './elunea-v35-simple-onboarding.js?v=56.0' not in html or './elunea-v45-agent-orchestrator.js?v=54.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
