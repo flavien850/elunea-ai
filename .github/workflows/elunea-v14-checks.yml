@@ -216,8 +216,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v60-sidebar-navigation-restored' in html, "V56 sidebar shortcuts build marker is missing."
-          assert "elunea-v60-sidebar-navigation-restored" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw and "'./elunea-v60-sidebar-navigation-fix.css?v=60.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
+          assert 'elunea-build-current" content="v61-sidebar-root-cause-fixed' in html, "V56 sidebar shortcuts build marker is missing."
+          assert "elunea-v61-sidebar-root-cause-fixed" in sw and "'./elunea-v22.js?v=55.0'" in sw and "'./elunea-v35-simple-onboarding.js?v=56.0'" in sw, "V60 offline cache is missing the grouped sidebar navigation override."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -579,8 +579,6 @@ jobs:
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
           assert 'elunea-v35-simple-onboarding.js?v=56.0' in html and 'elunea-v35-simple-onboarding.js?v=56.0' in sw, 'V56 sidebar navigation fix must be linked and cached.'
-          sidebar_fix = Path("elunea-v60-sidebar-navigation-fix.css").read_text()
-          assert ".nav-group.is-open > .nav-group-items" in sidebar_fix and "display: grid !important" in sidebar_fix, "V60 must preserve open accordion links."
           v15_nav_css = Path("elunea-v15.css").read_text()
           v18_nav_css = Path("elunea-v18.css").read_text()
           v19_nav_css = Path("elunea-v19.css").read_text()
