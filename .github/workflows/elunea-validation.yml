@@ -104,7 +104,7 @@ jobs:
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v52-delegated-navigation-home-return'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v53-unified-sidebar-navigation'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
@@ -197,14 +197,17 @@ jobs:
           if "if(used+file.size>20*1024*1024)" not in media_source:
               raise SystemExit("V48 cumulative attachment size guard is missing")
 
-          if 'v52-delegated-navigation-home-return' not in html:
+          if 'v53-unified-sidebar-navigation' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
           if 'data-view="parler"' not in html or 'home-nav-item' not in html:
               raise SystemExit("Persistent home navigation button is missing")
           if 'href="#screen-parler" data-go="parler"' not in html:
               raise SystemExit("Elunea brand link must route to the home screen")
           navigation = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "function handleNavigationClick(event)" not in navigation or "document.addEventListener('click', handleNavigationClick, true)" not in navigation:
+          if ("function handleNavigationClick(event)" not in navigation
+              or "document.addEventListener('click', handleNavigationClick, true)" not in navigation
+              or "const toggle = event.target?.closest?.('[data-nav-toggle]')" not in navigation
+              or "toggle.setAttribute('aria-expanded', String(open))" not in navigation):
               raise SystemExit("Delegated navigation must support static and dynamic menu links")
           puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
           for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):

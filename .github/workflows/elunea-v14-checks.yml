@@ -65,6 +65,9 @@ jobs:
           assert "try {\n      v14StopCamera();\n    } catch (error) {" in app, "Camera cleanup failures must not block screen navigation."
           assert "function handleNavigationClick(event)" in app, "Delegated screen navigation handler is required."
           assert "document.addEventListener('click', handleNavigationClick, true)" in app, "Navigation must capture clicks before dynamically inserted module handlers."
+          assert "const toggle = event.target?.closest?.('[data-nav-toggle]')" in app, "Accordion buttons must use the same delegated router."
+          assert "toggle.setAttribute('aria-expanded', String(open))" in app, "Accordion accessibility state must track its visibility."
+          assert "document.querySelectorAll('[data-nav-toggle]').forEach" not in app, "Accordion routing must not depend on one-time per-button listeners."
           assert "closest?.('[data-view],[data-go],a.brand')" in app, "Navigation clicks must cover view buttons, quick links and the home brand."
           assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
           app = Path("elunea-v14.js").read_text()

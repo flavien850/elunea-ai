@@ -189,6 +189,18 @@ function showView(name) {
   if (name==='devices') updateV14SerialCapability();
 }
 function handleNavigationClick(event) {
+  // One delegated handler owns both the accordion headings and every screen link.
+  const toggle = event.target?.closest?.('[data-nav-toggle]');
+  if (toggle) {
+    const group = toggle.closest('[data-nav-group]');
+    if (!group) return;
+    const open = !group.classList.contains('is-open');
+    group.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    event.preventDefault();
+    return;
+  }
+
   const target = event.target?.closest?.('[data-view],[data-go],a.brand');
   if (!target) return;
   const name = target.dataset.view || target.dataset.go || (target.matches('a.brand') ? 'parler' : '');
@@ -793,13 +805,6 @@ async function importBackup(file) {
   } catch(error) {toast(`Import impossible : ${error.message}`);}
 }
 function bindEvents() {
-  document.querySelectorAll('[data-nav-toggle]').forEach(button=>button.addEventListener('click',()=>{
-    const group=button.closest('[data-nav-group]');
-    if(!group)return;
-    const open=!group.classList.contains('is-open');
-    group.classList.toggle('is-open',open);
-    button.setAttribute('aria-expanded',String(open));
-  }));
   const activateSettingsTab = name => {
     document.querySelectorAll('[data-settings-tab]').forEach(button => {
       const active = button.dataset.settingsTab === name;
