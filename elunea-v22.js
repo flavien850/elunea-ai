@@ -448,8 +448,10 @@
     }
     const audioSkipped=processed.filter(item=>item.kind==='audio'&&!item.transcribed);
     if(audioSkipped.length)toastV22('Les fichiers audio doivent passer par Studio multimédia → Transcription audio.');
-    const skippedNative=processed.filter(item=>['video','pdf'].includes(item.kind)&&!window.__eluneaV22PendingMedia.some(part=>part.name===item.name));
-    if(skippedNative.some(item=>item.kind==='video'))toastV22('Certaines vidéos restent jointes mais ne sont pas analysées : Gemini multimodal est requis et le lot direct est limité à 3 Mo.');
+    const videoNotAnalyzed=processed.filter(item=>item.kind==='video'&&item.analysisMode!=='video-frames');
+    const pdfNotAnalyzed=processed.filter(item=>item.kind==='pdf'&&!item.previewText&&item.analysisMode!=='scanned-pdf-visual');
+    if(videoNotAnalyzed.length)toastV22('Certaines vidéos restent jointes mais aucune image exploitable n’a pu être extraite. Vérifie le codec ou convertis la vidéo en MP4/WebM compatible.');
+    if(pdfNotAnalyzed.length)toastV22('Certains PDF sont joints, mais leur texte ou leurs pages n’ont pas pu être lus. Essaie une version OCR ou exporte les pages en images.');
     if(rejected.length)toastV22('Fichiers refusés : '+rejected.join(' ; '));
     if(archiveSkipped.length)toastV22('Fichier(s) analysé(s), mais non archivé(s) dans la bibliothèque : '+archiveSkipped.join(', ')+'. La limite de stockage actuelle est de 25 Mo par fichier connecté et 2,5 Mo en local.');
     if($('chatStatus'))$('chatStatus').textContent=processed.length+' fichier(s) prêt(s) · '+processed.filter(item=>item.analysisMode).length+' analyse(s) par segments.';
