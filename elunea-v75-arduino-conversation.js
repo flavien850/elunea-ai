@@ -218,7 +218,7 @@
     }
     if($('v45PlanCard'))$('v45PlanCard').hidden=false;
     if($('arduinoPlanPanel'))$('arduinoPlanPanel').hidden=false;
-    if($('v45FirmwareCard'))$('v45FirmwareCard').hidden=false;
+    if($('v45FirmwareCard'))$('v45FirmwareCard').hidden=true;
   }
 
   function appendAssistant(data) {
@@ -295,7 +295,7 @@
       const input=$('v75ArduinoInput');
       if(input){input.value='';input.placeholder=data.question?'Réponds à la question d’Elunea…':'Ajoute une précision si tu le souhaites…';}
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
-      if(status)status.textContent=data.readyForCode?'Projet défini. Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.':'Elunea a besoin de cette précision pour continuer.';
+      if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.':'Elunea a besoin de cette précision pour continuer.';
       if($('v75ArduinoNextActions'))$('v75ArduinoNextActions').hidden=!data.readyForCode;
       if(data.readyForCode)applyPlan(data);
     } finally {
