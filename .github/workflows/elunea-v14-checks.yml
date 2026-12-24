@@ -232,10 +232,12 @@ jobs:
           assert "const shouldOpen=!selected.classList.contains('is-open');" in nav, "V62 sidebar header must toggle its group."
           assert "node.classList.toggle('is-open',isOpen);" in nav and "button.setAttribute('aria-expanded',String(isOpen));" in nav, "V62 sidebar expansion state and aria-expanded must stay synchronized."
           assert "if(current==='chat')" in nav and "current==='overview' || current==='providers' || current==='settings'" in nav, "V62 contextual toolbar must follow the active view."
-          assert "const startItems=$('nav-group-start')" in nav and "const startGroup=document.querySelector('[data-nav-group=\"start\"]')" in nav, "V19.3 must use the current start sidebar group."
+          assert "const startItems=$('nav-group-start')" in nav and "const startGroup=document.querySelector('[data-nav-group=\"start\"]')" in nav, "V19.4 must use the current start sidebar group."
           assert "if(create&&startItems&&!startItems.contains(create))startItems.prepend(create);" in nav, "New conversation must remain in the start sidebar group."
           assert "if(history&&startGroup&&!startGroup.contains(history))startGroup.append(history);" in nav, "Conversation history must remain in the start sidebar group."
           assert "bar.append(summary,history)" not in nav, "Conversation history must not be detached into the top toolbar."
+          assert "document.body.classList.remove('sidebar-open');" in nav, "Mobile sidebar must close after destination navigation."
+          assert "const startItems=$('nav-group-start')" in nav and "const startGroup=document.querySelector('[data-nav-group=\"start\"]')" in nav, "V19.4 must use the current start sidebar group."
           print("V62 sidebar group mapping, accordion behavior and toolbar routing verified.")
           print("V16 runtime safeguards passed.")
           PY
@@ -321,7 +323,7 @@ jobs:
           assert 'id="v14VoiceStop" type="button" disabled hidden' in html, "Inactive Stop micro control must be hidden."
           assert "stop.hidden=false" in voice and "stop.hidden=true" in voice, "Stop micro must only appear while voice recognition is active."
           assert 'Mode de réponse IA' in js and 'ESPACE' in js and 'Atelier d’équipe' in js, "Chat toolbar modes and destinations need clear separate labels."
-          assert './elunea-v19.css' in html and './elunea-v19.js?v=19.3' in html, "V19 styles/script are not loaded."
+          assert './elunea-v19.css' in html and './elunea-v19.js?v=19.4' in html, "V19 styles/script are not loaded."
           assert 'content="v20-provider-lab-design"' in html and './elunea-v20.css' in html and './elunea-v20.js?v=20.0' in html, "V20 provider lab assets are not loaded."
           assert 'id="providerSearch"' in html and 'id="providerSummary"' in html and 'data-provider-filter="tested"' in html, "Provider lab filters and summary are missing."
           assert 'id="quickMic"' in html and 'id="quickTranscript"' in html and 'id="quickWriteToggle"' in html, "Parler core controls missing."
@@ -333,7 +335,7 @@ jobs:
           assert '.sidebar-overlay' in css and 'body.sidebar-open .sidebar-overlay' in css, "Accessible mobile/tablet drawer overlay missing."
           assert 'id="arduinoPlanPanel"' in html and 'id="arduinoPlanPlay" disabled="disabled" aria-disabled="true"' in html, "Arduino schematic must start disabled in the initial HTML."
           assert 'SCHÉMA ÉLECTRIQUE · IA' in html and 'Les fils ne sont tracés que lorsque' in html, "Arduino wiring plan verification notice missing."
-          assert "V19_BUILD_ID = '19.3'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
+          assert "V19_BUILD_ID = '19.4'" in js and 'window.__eluneaV19Build' in js, "V19 runtime guard missing."
           assert "canAnimatePlan(plan)" in js and "plan.source !== 'assistant'" in js, "Only assistant-authored movement plans may enable scenario animation."
           assert "document.body.classList.remove('sidebar-open')" in js, "Mobile drawer must close after navigating."
           assert "elunea-v26-multimodal-creation-studio" in sw and "'./elunea-v20.css'" in sw and "'./elunea-v20.js?v=20.0'" in sw and "'./elunea-v25.css'" in sw and "'./elunea-v25.js?v=25.0'" in sw, "Service worker cache must retain V20 and include V25 assets."
