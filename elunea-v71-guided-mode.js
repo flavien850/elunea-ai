@@ -14,7 +14,8 @@
     busy: false,
     ready: false,
     started: false,
-    guidedStudioReady: false
+    guidedStudioReady: false,
+    authObserver: null
   };
   const maxQuestions = 3;
 
@@ -87,6 +88,7 @@
       'html.elunea-simple-mode #screen-studio .studio-tabs,html.elunea-simple-mode #screen-studio #studio-media,html.elunea-simple-mode #screen-studio #studio-three,html.elunea-simple-mode #screen-studio #studio-generate3d{display:none!important}',
       'html.elunea-simple-mode #screen-studio:not(.v71-studio-unlocked) .studio-editor-grid,html.elunea-simple-mode #screen-studio:not(.v71-studio-unlocked) .project-export{display:none!important}',
       'html.elunea-simple-mode #screen-team .team-controls,html.elunea-simple-mode #screen-team #agentGrid,html.elunea-simple-mode #screen-team .team-prompt-panel{display:none!important}',
+      'html.elunea-simple-mode #screen-tasks .task-toolbar{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v45PromptCard,html.elunea-simple-mode #screen-devices #v45SetupDetails,html.elunea-simple-mode #screen-devices #v45Tasks,html.elunea-simple-mode #screen-devices #v45Modules,html.elunea-simple-mode #screen-devices #v45LiveControls,html.elunea-simple-mode #screen-devices #v45HardwareDetails{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v45ArduinoWorkspace>.v45-start-heading{display:none!important}',
       'html.elunea-simple-mode #screen-devices #v45ArduinoWorkspace>.v45-safety-note{margin-top:14px}',
@@ -348,6 +350,13 @@
     if (!select || typeof MutationObserver === 'undefined') return;
     const observer = new MutationObserver(() => {
       if ($('v71BoardChoices')) renderBoardChoices();
+      if (state.boardKind && !['auto','other'].includes(state.boardKind) && !state.boardValue) {
+        const candidate = matchBoard(state.boardKind);
+        if (candidate) {
+          selectBoard(candidate);
+          state.board = String(candidate.dataset.boardName || candidate.textContent || state.board);
+        }
+      }
     });
     observer.observe(select,{childList:true,subtree:true});
     window.addEventListener('pagehide',() => observer.disconnect(),{once:true});
@@ -363,8 +372,8 @@
         state.projectLabel = item.id === 'custom' ? '' : item.title;
         renderProjectChoices();
         if (item.id === 'custom') {
-          $('v71CustomProject').hidden = false;
-          $('v71CustomProjectText').focus();
+          state.projectLabel = 'J’ai une autre idée et je souhaite être aidé pour la préciser.';
+          beginConversation();
           return;
         }
         const descriptions = {
@@ -471,7 +480,7 @@
         action:'chat',
         providerPreference:'auto',
         freeOnly:true,
-        system:'Tu es Elunea, un guide Arduino patient pour débutants. Pose UNE seule question à la fois, courte, en français courant. Ne demande jamais de broches, de références électriques ou de jargon que la personne ne connaît pas. Tu as déjà la carte et le type de projet : ne les redemande pas. Demande seulement les informations fonctionnelles qui changent réellement la conception (par exemple : intérieur/extérieur, autonome ou piloté, distance, taille, alimentation, fonctions souhaitées). Si la réponse est déjà suffisante, ou après trois réponses au maximum, considère que tu as assez d’informations et propose une solution simple avec des hypothèses clairement signalées. Ne bloque jamais le débutant sur un détail secondaire. Retourne UNIQUEMENT un JSON valide avec les champs {"question":"texte ou vide","choices":["choix 1","choix 2"],"ready":true|false,"summary":"résumé très simple"}. Si ready=true, question doit être vide et summary doit résumer le projet. Si ready=false, pose une seule question et propose au maximum quatre choix courts. Ne promets pas de tests non effectués.',
+        system:'Tu es Elunea, un guide Arduino patient pour débutants. Pose UNE seule question à la fois, courte, en français courant. Ne demande jamais de broches, de références électriques ou de jargon que la personne ne connaît pas. Tu as déjà la carte et le type général de projet : ne les redemande pas. Si la personne a choisi une autre idée, commence par lui demander simplement ce qu’elle aimerait obtenir, sans jargon. Demande seulement les informations fonctionnelles qui changent réellement la conception (par exemple : intérieur/extérieur, autonome ou piloté, distance, taille, alimentation, fonctions souhaitées). Si la réponse est déjà suffisante, ou après trois réponses au maximum, considère que tu as assez d’informations et propose une solution simple avec des hypothèses clairement signalées. Ne bloque jamais le débutant sur un détail secondaire. Retourne UNIQUEMENT un JSON valide avec les champs {"question":"texte ou vide","choices":["choix 1","choix 2"],"ready":true|false,"summary":"résumé très simple"}. Si ready=true, question doit être vide et summary doit résumer le projet. Si ready=false, pose une seule question et propose au maximum quatre choix courts. Ne promets pas de tests non effectués.',
         messages:[{role:'user',content:JSON.stringify(payload)}]
       });
       const raw = String(result?.text || '').trim();
@@ -515,7 +524,26 @@
       if (/session|connecte|authentif/i.test(message)) {
         const login = document.createElement('button');
         login.type = 'button'; login.className = 'btn primary'; login.textContent = 'Se connecter à Elunea';
-        login.addEventListener('click',() => { go('settings'); document.querySelector('[data-settings-tab="account"]')?.click(); $('authEmail')?.focus(); });
+        login.addEventListener('click',() => {
+          go('settings');
+          document.querySelector('[data-settings-tab="account"]')?.click();
+          $('authEmail')?.focus();
+          const authDot = $('authDot');
+          if (authDot && typeof MutationObserver !== 'undefined') {
+            if (state.authObserver) state.authObserver.disconnect();
+            state.authObserver = new MutationObserver(() => {
+              if (authDot.classList.contains('ok')) {
+                state.authObserver.disconnect(); state.authObserver = null;
+                go('devices'); askNext();
+              }
+            });
+            state.authObserver.observe(authDot,{attributes:true,attributeFilter:['class']});
+            if (authDot.classList.contains('ok')) {
+              state.authObserver.disconnect(); state.authObserver = null;
+              go('devices'); askNext();
+            }
+          }
+        });
         $('v71AssistantQuestion').append(login);
       } else {
         renderAnswer('Souhaites-tu que je parte sur la solution la plus simple ?', ['Oui, choisis pour moi','Je préfère préciser mon besoin']);
@@ -612,6 +640,7 @@
 
   function resetArduino() {
     Object.assign(state,{board:'',boardValue:'',boardKind:'',project:'',projectLabel:'',history:[],questions:0,busy:false,ready:false,started:false});
+    if (state.authObserver) { state.authObserver.disconnect(); state.authObserver = null; }
     $('v71BoardOther').hidden = true;
     $('v71ProjectStep').hidden = true;
     $('v71CustomProject').hidden = true;
