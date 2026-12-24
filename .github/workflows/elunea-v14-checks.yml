@@ -21,6 +21,8 @@ jobs:
           node --check elunea-v45-agent-orchestrator.js
           node --check elunea-v71-guided-mode.js
           node --check elunea-v72-guided-chat.js
+          node --check elunea-v73-voice-first.js
+          node --check elunea-v74-chat-performance.js
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v14-serial.js
           node --check elunea-v14-voice-camera.js
@@ -185,6 +187,8 @@ jobs:
           assert "mic.addEventListener('pointerdown', beginPress)" in js and "mic.addEventListener('pointerup', endPress)" in js and "stopQuickVoice(true)" in js, "Push-to-talk must start on press and send on release."
           assert 'speechSynthesis' in js and 'SpeechSynthesisUtterance' in js, "Browser speech output is missing."
           assert "navigator.mediaDevices" not in js, "Quick chat must not open a second microphone stream."
+          assert "const useCollective = simpleMode || preferredMode === 'analysis';" in js and "action: useCollective ? 'analysis' : 'chat'" in js and "freeOnly: useCollective" in js, "V74 voice chat must use the free multi-AI collective in simple mode."
+          assert "EluneaV74Chat?.buildHistory?.(quickSessionMessages)" in js and "Aucune IA n’a renvoyé de réponse exploitable" in js, "V74 voice chat must bound recent context and reject empty model responses."
           assert 'safe-area-inset-bottom' in css and '@media(max-width:600px)' in css, "Mobile safe-area or phone layout is missing."
           assert "'./elunea-v15.js'" in sw and "'./elunea-v15.css'" in sw, "Service worker cache omits V15 assets."
           print("V15 quick chat, browser voice, and mobile layout checks passed.")
@@ -218,14 +222,14 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v72-guided-multi-ai-files' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html, "V72 guided-mode build marker or scripts are missing."
+          assert 'elunea-build-current" content="v74-chat-performance-simple-arduino' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=74.0' in html, "V74 guided-mode build marker or scripts are missing."
           guided = Path("elunea-v71-guided-mode.js").read_text(encoding="utf-8")
           for item in ("v71SimpleNav", "v71BoardStep", "v71ProjectStep", "v71ConversationStep",
                        "v71BuildPlan", "maxQuestions = 3", "freeOnly:true", "v71ConfirmOtherBoard"):
               assert item in guided, f"V71 guided beginner flow is missing: {item}"
           for item in ('data-v71-launch', "askNext", "submitAnswer", "showView"):
               assert item in guided, f"V71 conversational navigation is missing: {item}"
-          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v14.js?v=72.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=72.0'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V72 offline cache is missing current application assets."
+          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v74-chat-performance-simple-arduino" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v73-voice-first.js?v=73.0'" in sw and "'./elunea-v74-chat-performance.js?v=74.0'" in sw and "'./elunea-v14.js?v=74.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=72.0'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V74 offline cache is missing current application assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -274,6 +278,12 @@ jobs:
           assert 'agents=(body.team||[]).slice(0,8)' in gateway, "Gateway must accept up to eight specialist roles."
           print("V68 multi-model file chat, free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
+
+          chat_v14 = Path("elunea-v14.js").read_text(encoding="utf-8")
+          v74 = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
+          assert "EluneaV74Chat?.buildHistory" in chat_v14 and "successfulOutputs" in chat_v14 and "successfulTeamOutputs" in chat_v14 and "successfulTurns" in chat_v14, "V74 chat result validation or context budgeting is missing."
+          assert all(item in v74 for item in ("MAX_HISTORY_CHARS", "Copier la réponse", "v74ArduinoSimpleStart", "v74ArduinoBuild")), "V74 chat controls or beginner Arduino entry are missing."
+          print("V74 chat reliability and beginner Arduino entry checks passed.")
           PY
 
       - name: Check four-section navigation, Parler-first and preserved features
