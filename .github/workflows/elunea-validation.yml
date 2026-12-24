@@ -45,6 +45,7 @@ jobs:
           node --check elunea-v42-performance.js
           node --check elunea-v44-model-catalog.js
           node --check elunea-v45-agent-orchestrator.js
+          node --check elunea-v71-guided-mode.js
           node --check elunea-v50-chat-workspace.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
@@ -98,7 +99,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html", "assistant-ia-gratuit.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
@@ -138,6 +139,16 @@ jobs:
               raise SystemExit("V46 guide must explain the account requirement for AI")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
               raise SystemExit("Obsolete V14-only labels remain in the universal robotics interface")
+          guided = Path("elunea-v71-guided-mode.js").read_text(encoding="utf-8")
+          for item in ("v71SimpleNav", "v71BoardStep", "v71ProjectStep", "v71ConversationStep",
+                       "v71BuildPlan", "maxQuestions = 3", "freeOnly:true", "v71ConfirmOtherBoard"):
+              if item not in guided:
+                  raise SystemExit("V71 guided beginner flow is missing: " + item)
+          for item in ("data-v71-launch", "askNext", "submitAnswer", "showView"):
+              if item not in guided:
+                  raise SystemExit("V71 guided section launcher is missing: " + item)
+          if "elunea-build-current\" content=\"v71-simple-guided-assistant" not in html:
+              raise SystemExit("V71 guided simple-mode build marker is missing")
 
           app_bridge = Path("elunea-v25.js").read_text(encoding="utf-8")
           if "value?.detected_ports" not in app_bridge:
@@ -146,10 +157,10 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          if "elunea-v70-onboarding-seo-multi-ai" not in sw:
+          if "elunea-v71-simple-guided-assistant" not in sw:
               raise SystemExit("V69.1 offline cache namespace is missing")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "aide.html", "assistant-ia-gratuit.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=69.1", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=69.1", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
