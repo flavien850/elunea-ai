@@ -108,6 +108,87 @@
     return new TextEncoder().encode(pdf);
   }
 
+  function xmlEscape(value) {
+    return String(value===undefined||value===null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  }
+  function wordParagraphs(source) {
+    return String(source||'').replace(/\r/g,'').split('\n').map(line=>{
+      const text=line.trim();
+      if(!text)return '<w:p/>';
+      const heading=text.match(/^(#{1,3})\s+(.*)$/);
+      const body=heading?heading[2]:(/^[-*+]\s+/.test(text)?'• '+text.replace(/^[-*+]\s+/,''):text.replace(/^\d+[.)]\s+/,'• '));
+      const style=heading?'<w:pPr><w:pStyle w:val="Heading'+heading[1].length+'"/></w:pPr>':'';
+      return '<w:p>'+style+'<w:r><w:t xml:space="preserve">'+xmlEscape(body)+'</w:t></w:r></w:p>';
+    }).join('');
+  }
+  async function buildDocxBlob(source) {
+    const Zip=window.JSZip;
+    if(!Zip)throw new Error('Le générateur DOCX ne s’est pas chargé.');
+    const zip=new Zip();
+    zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+    zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+    zip.file('word/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style></w:styles>');
+    zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+wordParagraphs(source)+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>');
+    return zip.generateAsync({type:'blob',mimeType:MIME.docx});
+  }
+  function tableData(source) {
+    const trimmed=String(source||'').trim();
+    if(trimmed.startsWith('[')||trimmed.startsWith('{')){
+      try{
+        const parsed=JSON.parse(trimmed);
+        const rows=Array.isArray(parsed)?parsed:(Array.isArray(parsed.rows)?parsed.rows:null);
+        if(rows&&rows.length){
+          if(rows.every(item=>item&&typeof item==='object'&&!Array.isArray(item))){
+            const headers=Array.from(new Set(rows.flatMap(item=>Object.keys(item))));
+            return [headers,...rows.map(item=>headers.map(key=>item[key]===undefined?'':item[key]))];
+          }
+          return rows.map(item=>Array.isArray(item)?item:[item]);
+        }
+      }catch(_){}
+    }
+    const text=String(source||'').replace(/\r/g,'');
+    const first=text.split('\n',1)[0]||'';
+    const delimiter=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+    const rows=[[]];let field='',quoted=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(ch==='"'&&quoted&&text[i+1]==='"'){field+='"';i++;continue;}
+      if(ch==='"'){quoted=!quoted;continue;}
+      if(ch===delimiter&&!quoted){rows[rows.length-1].push(field);field='';continue;}
+      if(ch==='\n'&&!quoted){rows[rows.length-1].push(field);field='';rows.push([]);continue;}
+      field+=ch;
+    }
+    rows[rows.length-1].push(field);
+    return rows.filter(row=>row.some(cell=>String(cell).trim()!==''));
+  }
+  function excelColumn(index) {
+    let n=index+1,out='';
+    while(n){const rem=(n-1)%26;out=String.fromCharCode(65+rem)+out;n=Math.floor((n-1)/26);}
+    return out;
+  }
+  async function buildXlsxBlob(source) {
+    const Zip=window.JSZip;
+    if(!Zip)throw new Error('Le générateur XLSX ne s’est pas chargé.');
+    const rows=tableData(source);
+    if(!rows.length)throw new Error('Pour créer un XLSX, fournis un tableau CSV, TSV ou JSON.');
+    const zip=new Zip();
+    const sheet=rows.slice(0,20000).map((row,r)=>{
+      const cells=row.slice(0,100).map((value,c)=>{
+        const ref=excelColumn(c)+(r+1),text=String(value===undefined||value===null?'':value);
+        if(text.trim()!==''&&Number.isFinite(Number(text))&&/^[-+]?\d+(?:[.,]\d+)?$/.test(text.trim()))return '<c r="'+ref+'"><v>'+String(Number(text.replace(',','.')) )+'</v></c>';
+        return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(text)+'</t></is></c>';
+      }).join('');
+      return '<row r="'+(r+1)+'">'+cells+'</row>';
+    }).join('');
+    zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+    zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Données" sheetId="1" r:id="rId1"/></sheets></workbook>');
+    zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+    zip.file('xl/worksheets/sheet1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>');
+    return zip.generateAsync({type:'blob',mimeType:MIME.xlsx});
+  }
+
   function safeStyle(css) {
     return String(css || '').replace(/<\/style/gi, '<\\/style');
   }
