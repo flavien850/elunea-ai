@@ -150,7 +150,15 @@
       const label = document.createElement('label'); label.htmlFor = 'v44ChatModelQuick'; label.textContent = 'Modèle précis (facultatif)';
       const select = document.createElement('select'); select.id = 'v44ChatModelQuick'; select.className = 'v44-chat-select';
       const info = document.createElement('small'); info.id = 'v44ChatModelStatus'; info.textContent = 'Mode automatique par défaut.';
-      wrap.append(label,select,info); advanced.append(wrap);
+      const refreshChat = document.createElement('button'); refreshChat.type = 'button'; refreshChat.id = 'v44RefreshChatModels'; refreshChat.className = 'tool-btn'; refreshChat.textContent = 'Actualiser les modèles gratuits';
+      wrap.append(label,select,refreshChat,info); advanced.append(wrap);
+      refreshChat.addEventListener('click', async () => {
+        refreshChat.disabled = true;
+        const previousLabel = refreshChat.textContent;
+        refreshChat.textContent = 'Actualisation…';
+        try { await refreshCatalog(true); }
+        finally { refreshChat.disabled = false; refreshChat.textContent = previousLabel; }
+      });
       select.addEventListener('change', () => {
         const main = $('v44ChatModel'); if (main) main.value = select.value;
         if (select.value) localStorage.setItem(CHAT_KEY,select.value); else localStorage.removeItem(CHAT_KEY);
