@@ -542,7 +542,20 @@ async function sendChat() {
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   if(Array.isArray(window.__eluneaV22CurrentFiles))window.__eluneaV22CurrentFiles=[];
-  const fileContext=attached.map(file=>`FICHIER ${file.name}\n${file.content}`).join('\n\n');
+  const fileContextBudget=10000,perFileBudget=attached.length?Math.floor(fileContextBudget/attached.length):fileContextBudget;
+  let fileContextUsed=0;
+  const fileContext=attached.map((file,index)=>{
+    const remaining=Math.max(0,fileContextBudget-fileContextUsed);
+    const allowance=Math.min(perFileBudget,remaining);
+    if(!allowance)return 'FICHIER '+file.name+'\n[Contenu non inclus : budget global du contexte de pièces jointes atteint.]';
+    const header='FICHIER '+file.name+'\n';
+    const body=String(file.content||'');
+    const excerpt=body.slice(0,Math.max(0,allowance-header.length-70));
+    const clipped=excerpt.length<body.length;
+    const block=header+excerpt+(clipped?'\n[Extrait limité pour préserver le contexte de la conversation.]':'');
+    fileContextUsed+=block.length;
+    return block;
+  }).join('\n\n');
   const fullPrompt=prompt || 'Analyse les fichiers joints.';
   addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)},requestChatId);
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
