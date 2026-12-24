@@ -1,11 +1,11 @@
 /* Elunea V35 — beginner-first navigation and Arduino workflow explainer. */
 (() => {
   'use strict';
-  const MODE_KEY = 'elunea_interface_mode_v35';
+  const MODE_KEY = 'elunea_interface_mode_v56';
   const $ = id => document.getElementById(id);
   const isAdvanced = () => {
-    try { return localStorage.getItem(MODE_KEY) === 'advanced'; }
-    catch (_) { return false; }
+    try { return localStorage.getItem(MODE_KEY) !== 'simple'; }
+    catch (_) { return true; }
   };
   let mode = isAdvanced() ? 'advanced' : 'simple';
   let modeButton = null;
@@ -109,7 +109,7 @@
     panel.innerHTML =
       '<span class="eyebrow">BIENVENUE · PARCOURS DÉBUTANT</span>' +
       '<h2>Que souhaites-tu faire ?</h2>' +
-      '<p class="v35-start-lead">Tous les raccourcis restent accessibles dans le menu gauche. Le mode avancé affiche en plus les options techniques et les réglages détaillés.</p>' +
+      '<p class="v35-start-lead">Tous les raccourcis, outils et réglages sont visibles dès le départ. Tu peux choisir le mode simple à tout moment si tu préfères une interface allégée.</p>' +
       '<div class="v35-start-grid">' +
         '<article class="v35-start-step"><span class="v35-step-number">01 · DISCUTER</span><b>Poser une question</b><p>Parle à Elunea comme à un assistant. Pas de configuration Arduino ni de réglage technique nécessaire.</p><button type="button" class="btn primary" data-v35-go="chat">Ouvrir le Chat</button></article>' +
         '<article class="v35-start-step"><span class="v35-step-number">02 · CRÉER</span><b>Imaginer un projet</b><p>Décris un montage, sélectionne une carte et demande à Elunea de préparer un schéma avec ses composants.</p><button type="button" class="btn secondary" data-v35-go="devices">Créer un montage</button></article>' +
