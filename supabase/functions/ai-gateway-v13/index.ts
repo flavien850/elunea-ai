@@ -203,18 +203,57 @@ async function chat(userId:string,body:any){
  for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
+async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
+ const targets:any[]=[];
+ if(ids.includes("openrouter")&&c.openrouter){
+  try{
+   const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("OpenRouter HTTP "+response.status);
+   const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
+   const valid=rows.filter((model:any)=>{
+    const id=String(model?.id||""),pricing=model?.pricing||{},architecture=model?.architecture||{},params=Array.isArray(model?.supported_parameters)?model.supported_parameters.map(String):[];
+    const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
+    return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
+   }).sort((a:any,b:any)=>Number(b?.context_length||0)-Number(a?.context_length||0));
+   const seenOwners=new Set<string>();
+   for(const model of valid){
+    const id=String(model.id),owner=id.split("/")[0]||id;
+    if(seenOwners.has(owner))continue;
+    seenOwners.add(owner);
+    targets.push({provider:"openrouter",id,name:String(model.name||id)});
+    if(targets.filter(x=>x.provider==="openrouter").length>=2)break;
+   }
+  }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
+ }
+ if(ids.includes("aihorde")&&c.aihorde){
+  try{
+   const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("AI Horde HTTP "+response.status);
+   const payload=await response.json(),rows=Array.isArray(payload?.data)?payload.data:[];
+   const valid=rows.filter((model:any)=>{
+    const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[],output=Array.isArray(model?.architecture?.output_modalities)?model.architecture.output_modalities:[];
+    return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!output.length||output.includes("text"));
+   }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0)).slice(0,5);
+   valid.slice(0,2).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
+  }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
+ }
+ return targets.slice(0,4);
+}
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
- const outputs=await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.", "analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
+ const targets=await liveAnalysisTargets(c,ids);
+ const outputs=targets.length
+  ? await Promise.all(targets.map(async target=>{try{return {...await call(target.provider,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.","analysis",target.id),modelLabel:target.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,error:(e as Error).message,text:""};}}))
+  : await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.","analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
  const ok=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
  let synthesis="",synthesisProvider="",synthesisModel="";
  const synthesisIds=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":ok[0].provider)];
- try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:ok.map((x:any)=>x.providerLabel+" :\n"+x.text).join("\n\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
- return {outputs,synthesis,synthesisProvider,synthesisModel};
+ try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:ok.map((x:any)=>(x.modelLabel||x.providerLabel)+" :\\n"+x.text).join("\\n\\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
+ return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,5);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,8);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
  let synthesis="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":good[0].provider)];try{synthesis=(await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast")).text;}catch{}}}
