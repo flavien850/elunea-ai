@@ -45,6 +45,7 @@ jobs:
           node --check elunea-v42-performance.js
           node --check elunea-v44-model-catalog.js
           node --check elunea-v45-agent-orchestrator.js
+          node --check elunea-v39-first-visit-guide.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
@@ -97,7 +98,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2", "elunea-v46-polish.css", "aide.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           if "Firmware V14 requis" in html or "OUTILS V14" in html:
