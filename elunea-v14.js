@@ -37,6 +37,7 @@ MÉTHODE DE PRÉCISION ELUNEA :
 - Les contributions multi-IA doivent apporter des angles réellement différents, critiquer les faiblesses des autres réponses et signaler les désaccords au lieu de fabriquer un consensus.
 - Quand l’utilisateur demande un livrable téléchargeable, produis un bloc de fichier distinct par livrable avec une extension reconnue (html, svg, js, ts, py, sql, json, csv, md, pdf, docx, xlsx, pptx, zip, etc.) et un nom explicite avec « filename=nom.ext » lorsque c’est utile. Ne prétends pas qu’un fichier a été compilé, ouvert ou vérifié si aucun test réel ne l’a confirmé.
 - Pour un XLSX, fournis des données tabulaires CSV/TSV ou JSON structurées ; pour un PPTX, sépare les diapositives par une ligne « --- », avec le titre en première ligne de chaque diapositive ; pour un ZIP multi-fichiers, fournis un objet JSON dont chaque clé est un nom de fichier et chaque valeur son contenu.
+- Pour un petit fichier binaire qui ne peut pas être représenté en texte, tu peux produire un bloc `base64 filename=nom.ext` contenant uniquement le Base64 du fichier. N’utilise ce format que pour des sorties courtes ; les gros médias doivent être exportés via un outil adapté.
 - Pour les fichiers binaires non pris en charge, indique précisément ce qui a été analysé et ce qui reste illisible ; ne confonds jamais pièce jointe conservée et contenu compris.
 - Ne prétends pas avoir navigué sur le web, exécuté du code ou contrôlé un appareil si aucun résultat d'outil ne le confirme.
 `;
