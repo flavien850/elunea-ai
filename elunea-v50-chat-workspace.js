@@ -189,6 +189,80 @@
     return zip.generateAsync({type:'blob',mimeType:MIME.xlsx});
   }
 
+  function slideList(source) {
+    return String(source||'').split(/^\s*(?:---+|===+)\s*$/m).slice(0,20).map((part,index)=>{
+      const lines=part.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+      const first=lines.shift()||('Diapositive '+(index+1));
+      return {title:first.replace(/^#{1,6}\s*/,''),body:lines.map(line=>line.replace(/^[-*+]\s*/,'• ').replace(/^\d+[.)]\s*/,'• '))};
+    });
+  }
+  async function buildPptxBlob(source) {
+    const Zip=window.JSZip;
+    if(!Zip)throw new Error('Le générateur PPTX ne s’est pas chargé.');
+    const zip=new Zip(),slides=slideList(source);
+    if(!slides.length)throw new Error('Le texte du diaporama est vide.');
+    const a='http://schemas.openxmlformats.org/drawingml/2006/main';
+    const r='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const p='http://schemas.openxmlformats.org/presentationml/2006/main';
+    const tree='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    const shape=(id,name,x,y,cx,cy,text,size,bold)=>'<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="'+name+'"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+x+'" y="'+y+'"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" sz="'+size+'"'+(bold?' b="1"':'')+'/><a:t>'+xmlEscape(text)+'</a:t></a:r><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>';
+    const ids=slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+2)+'"/>').join('');
+    zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'+slides.map((_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('')+'</Types>');
+    zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>');
+    zip.file('ppt/presentation.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:a="'+a+'" xmlns:r="'+r+'" xmlns:p="'+p+'"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+ids+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="wide"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
+    zip.file('ppt/_rels/presentation.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>'+slides.map((_,i)=>'<Relationship Id="rId'+(i+2)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide'+(i+1)+'.xml"/>').join('')+'</Relationships>');
+    zip.file('ppt/slideMasters/slideMaster1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster xmlns:a="'+a+'" xmlns:r="'+r+'" xmlns:p="'+p+'"><p:cSld><p:spTree>'+tree+'</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>');
+    zip.file('ppt/slideMasters/_rels/slideMaster1.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>');
+    zip.file('ppt/slideLayouts/slideLayout1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout xmlns:a="'+a+'" xmlns:r="'+r+'" xmlns:p="'+p+'" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+tree+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>');
+    zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>');
+    zip.file('ppt/theme/theme1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="'+a+'" name="Elunea"><a:themeElements><a:clrScheme name="Elunea"><a:dk1><a:srgbClr val="172033"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="344054"/></a:dk2><a:lt2><a:srgbClr val="F4F6FA"/></a:lt2><a:accent1><a:srgbClr val="7657D5"/></a:accent1><a:accent2><a:srgbClr val="328C9B"/></a:accent2><a:accent3><a:srgbClr val="E09B4B"/></a:accent3><a:accent4><a:srgbClr val="5C8E68"/></a:accent4><a:accent5><a:srgbClr val="A66B95"/></a:accent5><a:accent6><a:srgbClr val="6574A8"/></a:accent6><a:hlink><a:srgbClr val="4A6FD5"/></a:hlink><a:folHlink><a:srgbClr val="8154A1"/></a:folHlink></a:clrScheme><a:fontScheme name="Elunea"><a:majorFont><a:latin typeface="Aptos Display"/></a:majorFont><a:minorFont><a:latin typeface="Aptos"/></a:minorFont></a:fontScheme><a:fmtScheme name="Elunea"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>');
+    slides.forEach((slide,i)=>{
+      const body=(slide.body.length?slide.body:['']).map(line=>'<a:p><a:pPr/><a:r><a:rPr lang="fr-FR" sz="1700"/><a:t>'+xmlEscape(line)+'</a:t></a:r><a:endParaRPr lang="fr-FR"/></a:p>').join('');
+      const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="'+a+'" xmlns:r="'+r+'" xmlns:p="'+p+'"><p:cSld><p:spTree>'+tree+shape(2,'Titre',914400,457200,10287000,900000,slide.title,2900,true)+'<p:sp><p:nvSpPr><p:cNvPr id="3" name="Contenu"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="1700000"/><a:ext cx="10287000" cy="4700000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>'+body+'</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+      zip.file('ppt/slides/slide'+(i+1)+'.xml',xml);
+      zip.file('ppt/slides/_rels/slide'+(i+1)+'.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>');
+    });
+    return zip.generateAsync({type:'blob',mimeType:MIME.pptx});
+  }
+  async function artifactBlob(artifact) {
+    const ext=String(artifact?.ext||'txt').toLowerCase(),content=String(artifact?.content||'');
+    if(ext==='pdf')return new Blob([buildPdfBytes(content)],{type:MIME.pdf});
+    if(ext==='docx')return buildDocxBlob(content);
+    if(ext==='xlsx')return buildXlsxBlob(content);
+    if(ext==='pptx')return buildPptxBlob(content);
+    if(ext==='zip'){
+      const Zip=window.JSZip;if(!Zip)throw new Error('Le générateur ZIP ne s’est pas chargé.');
+      const zip=new Zip();let added=false;
+      try{
+        const manifest=JSON.parse(content);
+        if(manifest&&typeof manifest==='object'&&!Array.isArray(manifest)){
+          Object.entries(manifest).forEach(([name,value])=>{const filename=safeFilename(name||'fichier',normalizeExtension(String(name).split('.').pop()));zip.file(filename,typeof value==='string'?value:JSON.stringify(value,null,2));added=true;});
+        }
+      }catch(_){}
+      if(!added)zip.file('document.txt',content);
+      return zip.generateAsync({type:'blob',mimeType:MIME.zip});
+    }
+    return new Blob([content],{type:MIME[ext]||'text/plain;charset=utf-8'});
+  }
+  function triggerDownload(blob,filename) {
+    const url=URL.createObjectURL(blob),link=element('a',{href:url,download:filename});
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  async function downloadArtifact() {
+    const artifact=currentArtifact();if(!artifact)return;
+    try{triggerDownload(await artifactBlob(artifact),safeFilename(artifact.filename||'creation',artifact.ext));}
+    catch(error){window.toast?.('Création du fichier impossible : '+(error?.message||'erreur inconnue'));}
+  }
+  async function downloadAllArtifacts() {
+    if(!artifacts.length)return;
+    const Zip=window.JSZip;if(!Zip){window.toast?.('Le générateur ZIP ne s’est pas chargé.');return;}
+    try{
+      const zip=new Zip();
+      for(const artifact of artifacts)zip.file(safeFilename(artifact.filename||'creation',artifact.ext),await artifactBlob(artifact));
+      triggerDownload(await zip.generateAsync({type:'blob',mimeType:MIME.zip}),'elunea-fichiers-generes.zip');
+    }catch(error){window.toast?.('Création de l’archive impossible : '+(error?.message||'erreur inconnue'));}
+  }
+
   function safeStyle(css) {
     return String(css || '').replace(/<\/style/gi, '<\\/style');
   }
