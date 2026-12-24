@@ -296,7 +296,7 @@
     const ext = String(selected.ext || '').toLowerCase();
     const raw = String(selected.content || '');
     if (String(selected.language || '').toLowerCase() === 'base64' && BINARY_PREVIEWABLE.has(ext)) {
-      const encoded = raw.replace(/\\s+/g, '');
+      const encoded = raw.replace(/\s+/g, '');
       const valid = encoded.length > 0 && encoded.length <= 12000000 &&
         /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded);
       if (!valid) return '<!doctype html><meta charset="utf-8"><body>Fichier binaire invalide ou trop volumineux pour l’aperçu.</body>';
