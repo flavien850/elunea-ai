@@ -250,7 +250,7 @@ jobs:
 
           if 'v70-onboarding-seo-multi-ai' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=54.6' not in html or './elunea-v22.js?v=69.1' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=69.1' not in html:
+          if './elunea-v14.js?v=72.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=72.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           onboarding = Path("elunea-v35-simple-onboarding.js").read_text(encoding="utf-8")
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
@@ -266,7 +266,7 @@ jobs:
               raise SystemExit("V66 solo chat must apply the precision protocol")
           if "jusqu’à cinq modèles gratuits distincts" not in v14_source:
               raise SystemExit("V68 collective mode must advertise five free models")
-          if "const autoDeepThinking=requestedMode==='analysis';" not in v14_source:
+          if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in v14_source:
               raise SystemExit("V68 chat must use multi-model mode by default")
           if 'value="analysis" selected' not in html:
               raise SystemExit("V68 multi-model mode is not the selected chat default")
@@ -321,7 +321,7 @@ jobs:
               raise SystemExit("V55 audio reminder must only apply to untranscribed audio")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("autoDeepThinking", "const autoDeepThinking=requestedMode==='analysis';", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
+          for item in ("autoDeepThinking", "simpleGuidedMode", "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
               if item.lower() not in v14_chat.lower():
                   raise SystemExit(f"V68 default multi-AI chat integration missing: {item}")
           if 'value="analysis" selected' not in html:
