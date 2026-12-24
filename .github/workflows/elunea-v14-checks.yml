@@ -63,6 +63,9 @@ jobs:
           app = Path("elunea-v14.js").read_text()
           assert "if (name!=='devices' && typeof v14StopCamera==='function') {" in app, "Camera cleanup must be isolated from navigation."
           assert "try {\n      v14StopCamera();\n    } catch (error) {" in app, "Camera cleanup failures must not block screen navigation."
+          assert "function handleNavigationClick(event)" in app, "Delegated screen navigation handler is required."
+          assert "document.addEventListener('click', handleNavigationClick, true)" in app, "Navigation must capture clicks before dynamically inserted module handlers."
+          assert "closest?.('[data-view],[data-go],a.brand')" in app, "Navigation clicks must cover view buttons, quick links and the home brand."
           assert "Math.min(5,Math.max(2,Number(body.rounds)||2))" in gateway, "Backend ping-pong limit must match the five-round UI."
           app = Path("elunea-v14.js").read_text()
           assert "elunea:${storageScope}:${key}" in app, "Local storage must be namespaced by scope."

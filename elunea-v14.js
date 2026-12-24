@@ -161,7 +161,12 @@ function showView(name) {
     }
   }
   document.querySelectorAll('.screen').forEach(node => node.classList.toggle('active', node.id === 'screen-' + name));
-  document.querySelectorAll('[data-view]').forEach(node => node.classList.toggle('active', node.dataset.view === name));
+  document.querySelectorAll('[data-view]').forEach(node => {
+    const active = node.dataset.view === name;
+    node.classList.toggle('active', active);
+    if (active) node.setAttribute('aria-current','page');
+    else node.removeAttribute('aria-current');
+  });
   const groupByView = {parler:'start',chat:'start',team:'create',studio:'create',library:'create',projects:'create',tasks:'create',devices:'arduino',atelier:'arduino',overview:'more',providers:'more',settings:'more'};
   const activeGroup = groupByView[name];
   document.querySelectorAll('[data-nav-group]').forEach(group => {
@@ -182,6 +187,19 @@ function showView(name) {
   if (name==='providers') renderProviders();
   if (name==='team') renderAgents();
   if (name==='devices') updateV14SerialCapability();
+}
+function handleNavigationClick(event) {
+  const target = event.target?.closest?.('[data-view],[data-go],a.brand');
+  if (!target) return;
+  const name = target.dataset.view || target.dataset.go || (target.matches('a.brand') ? 'parler' : '');
+  if (!name || !$('screen-' + name)) return;
+  if (target.matches('a[href^="#"]')) event.preventDefault();
+  const activeScreen = document.querySelector('.screen.active');
+  if (activeScreen?.id === 'screen-' + name) {
+    document.body.classList.remove('sidebar-open');
+    return;
+  }
+  showView(name);
 }
 function showStudioTab(name) {
   document.querySelectorAll('.studio-tab').forEach(node => node.classList.toggle('active', node.dataset.studio===name));
@@ -796,8 +814,7 @@ function bindEvents() {
     button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
   });
   activateSettingsTab('ai');
-  document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
-  document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.go)));
+  document.addEventListener('click', handleNavigationClick, true);
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
   $('chatList').addEventListener('click',event=>{const open=event.target.closest('[data-open-chat]');const remove=event.target.closest('[data-delete-chat]');if(open){currentChatId=open.dataset.openChat;renderMessages();renderChats();showView('chat');}if(remove)deleteChat(remove.dataset.deleteChat);});
   $('renameConversation').onclick=()=>{const chat=currentChat();const name=prompt('Nom de la conversation :',chat.title||'');if(name?.trim()){chat.title=name.trim().slice(0,90);chat.updatedAt=Date.now();saveLocal();renderMessages();saveCurrentChatToCloud().catch(error=>{console.warn('Rename sync:',error);toast('Nom modifié localement, mais synchronisation cloud impossible.');});}};
