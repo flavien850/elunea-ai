@@ -118,8 +118,8 @@
       '<video id="v75CameraPreview" autoplay playsinline muted hidden></video><p id="v75CameraStatus" class="v75-status" role="status" aria-live="polite">Caméra inactive. Aucune image n’est envoyée.</p><pre id="v75CameraResult" class="v75-code" hidden></pre></section>'
     ].join('');
     panel.insertAdjacentElement('afterend',ui);
-    panel.querySelector('label:has(#v75ArduinoInput)')?.remove();
-    $('v75SendTurn')?.remove();
+    $('v74ArduinoIdea')?.closest('label')?.remove();
+    $('v74ArduinoBuild')?.remove();
     $('v74ArduinoStatus')?.remove();
     const oldInput=$('v75ArduinoInput');
     const examples=panel.querySelector('.v74-arduino-examples');
