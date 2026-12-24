@@ -213,11 +213,11 @@ function renderMessages() {
   const chat = currentChat();
   $('chatTitle').textContent = chat.title || 'Nouvelle conversation';
   if (!chat.messages?.length) {
-    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Posez une question, importez un fichier texte ou demandez à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
+    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Pose une question, importe un fichier texte ou demande à plusieurs modèles de collaborer.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
     return;
   }
   root.innerHTML = chat.messages.map(message => {
-    if (message.role==='user') return `<article class="message user"><div class="message-head">Vous <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}</article>`;
+    if (message.role==='user') return `<article class="message user"><div class="message-head">Toi <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}</article>`;
     const title = message.agentName || message.providerLabel || 'Elunea';
     const route = [message.provider,message.model].filter(Boolean).join(' · ');
     return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div></article>`;
