@@ -55,6 +55,59 @@
     return blocks;
   }
 
+  function cp1252Byte(char) {
+    const code=char.codePointAt(0);
+    const map={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+    if(map[char]!==undefined)return map[char];
+    if(code>=32&&code<=126)return code;
+    if(code>=160&&code<=255)return code;
+    return 63;
+  }
+  function pdfHex(value) {
+    return Array.from(String(value)).map(char=>cp1252Byte(char).toString(16).padStart(2,'0')).join('').toUpperCase();
+  }
+  function buildPdfBytes(source) {
+    const lines=[];
+    for(const raw of String(source||'').replace(/\r/g,'').split('\n')){
+      let line=raw.trimEnd();
+      if(!line){lines.push('');continue;}
+      while(line.length>92){
+        let cut=line.lastIndexOf(' ',92);
+        if(cut<30)cut=92;
+        lines.push(line.slice(0,cut));
+        line=line.slice(cut).trimStart();
+      }
+      lines.push(line);
+    }
+    const limited=lines.slice(0,54*40),pages=[];
+    for(let i=0;i<limited.length;i+=54)pages.push(limited.slice(i,i+54));
+    if(!pages.length)pages.push(['Document Elunea vide.']);
+    const kids=pages.map((_,i)=>(4+i*2)+' 0 R').join(' ');
+    const objects=[];
+    objects[1]='<< /Type /Catalog /Pages 2 0 R >>';
+    objects[2]='<< /Type /Pages /Kids ['+kids+'] /Count '+pages.length+' >>';
+    objects[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    pages.forEach((page,i)=>{
+      const pageId=4+i*2,streamId=pageId+1;
+      let stream='BT /F1 10 Tf 48 790 Td 13 TL\n';
+      page.forEach(line=>{stream+='<'+pdfHex(line)+'> Tj T*\n';});
+      stream+='ET\nBT /F1 8 Tf 48 28 Td <'+pdfHex('Elunea · '+(i+1)+' / '+pages.length)+'> Tj ET';
+      objects[pageId]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '+streamId+' 0 R >>';
+      objects[streamId]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
+    });
+    let pdf='%PDF-1.4\n% Elunea document\n';
+    const offsets=[0];
+    for(let id=1;id<objects.length;id++){
+      offsets[id]=pdf.length;
+      pdf+=id+' 0 obj\n'+objects[id]+'\nendobj\n';
+    }
+    const xref=pdf.length;
+    pdf+='xref\n0 '+objects.length+'\n0000000000 65535 f \n';
+    for(let id=1;id<objects.length;id++)pdf+=String(offsets[id]).padStart(10,'0')+' 00000 n \n';
+    pdf+='trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+    return new TextEncoder().encode(pdf);
+  }
+
   function safeStyle(css) {
     return String(css || '').replace(/<\/style/gi, '<\\/style');
   }
