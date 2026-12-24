@@ -110,7 +110,7 @@
   }
   async function extractVideoFrames(file,url) {
     const video=document.createElement('video');
-    video.preload='auto';video.muted=true;video.playsInline=true;video.src=url;
+    video.preload='auto';video.muted=true;video.playsInline=true;
     const wait=(event,timeout=18000)=>new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{cleanup();reject(new Error('Délai dépassé pendant la lecture de la vidéo.'));},timeout);
       const cleanup=()=>{clearTimeout(timer);video.removeEventListener(event,onReady);video.removeEventListener('error',onError);};
@@ -118,7 +118,9 @@
       video.addEventListener(event,onReady,{once:true});video.addEventListener('error',onError,{once:true});
     });
     try{
-      await wait('loadedmetadata');
+      const metadata=wait('loadedmetadata');
+      video.src=url;
+      await metadata;
       const duration=Number.isFinite(video.duration)?video.duration:0;
       if(!duration||!video.videoWidth||!video.videoHeight)throw new Error('La durée ou les dimensions de la vidéo ne sont pas lisibles.');
       const ratios=duration<8?[.08,.5,.92]:[.06,.28,.5,.72,.94],frames=[];
@@ -164,9 +166,9 @@
       return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat : '+ext.toUpperCase()+'\nNœuds : '+(json.nodes||[]).length+' · maillages : '+meshes+' · primitives : '+primitives+' · matériaux : '+(json.materials||[]).length+' · textures : '+(json.textures||[]).length+' · accesseurs : '+accessors.length+bounds(min,max)+'\nBuffers externes : '+(external.length?external.join(', '):'aucun URI externe déclaré')+'\nLimite : les maillages complets, textures et dimensions physiques ne sont pas envoyés aux IA ; cette analyse repose sur les métadonnées glTF/GLB.';
     }
     if(ext==='obj'){
-      const source=await file.text(),lines=source.split(/\r?\n/);let vertices=0,faces=0,normals=0,uv=0,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],objects=[];
+      const partial=file.size>15*1024*1024,source=await file.slice(0,15*1024*1024).text(),lines=source.split(/\r?\n/);let vertices=0,faces=0,normals=0,uv=0,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],objects=[];
       for(const line of lines){const t=line.trim();if(t.startsWith('v ')){const p=t.split(/\s+/).slice(1,4).map(Number);if(p.length===3&&p.every(Number.isFinite)){vertices++;for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}}}else if(t.startsWith('f '))faces++;else if(t.startsWith('vn '))normals++;else if(t.startsWith('vt '))uv++;else if(/^(o|g)\s+/.test(t)&&objects.length<30)objects.push(t.slice(2));}
-      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat OBJ · sommets : '+vertices+' · faces : '+faces+' · normales : '+normals+' · coordonnées UV : '+uv+'\nObjets/groupes : '+(objects.join(', ')||'non nommés')+bounds(min,max)+'\nLimite : les textures externes .mtl et images liées doivent être jointes séparément.';
+      return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat OBJ · sommets : '+vertices+' · faces : '+faces+' · normales : '+normals+' · coordonnées UV : '+uv+(partial?' · échantillon des 15 premiers Mo':'')+'\nObjets/groupes : '+(objects.join(', ')||'non nommés')+bounds(min,max)+'\nLimite : les textures externes .mtl et images liées doivent être jointes séparément.';
     }
     if(ext==='stl'){
       const buffer=await file.arrayBuffer(),view=new DataView(buffer);
@@ -191,7 +193,10 @@
     }
     if(ext==='3mf'){
       if(!window.JSZip)throw new Error('Le lecteur 3MF ne s’est pas chargé.');
-      const zip=await JSZip.loadAsync(file),entry=zip.file('3D/3dmodel.model');
+      const zip=await JSZip.loadAsync(file),paths=Object.keys(zip.files).filter(p=>!zip.files[p].dir);
+      const unpacked=paths.reduce((sum,p)=>sum+Number(zip.files[p]?._data?.uncompressedSize||0),0);
+      if(unpacked>8*1024*1024)throw new Error('Modèle 3MF trop volumineux après décompression (limite 8 Mo).');
+      const entry=zip.file('3D/3dmodel.model');
       if(!entry)throw new Error('Le modèle 3MF ne contient pas 3D/3dmodel.model.');
       const xml=await entry.async('text'),vertices=[...xml.matchAll(/<vertex\b[^>]*\bx="([-+\d.eE]+)"[^>]*\by="([-+\d.eE]+)"[^>]*\bz="([-+\d.eE]+)"/gi)];
       let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
@@ -199,10 +204,10 @@
       return 'MODÈLE 3D '+file.name+' · '+size+'\nFormat 3MF · sommets : '+vertices.length+' · triangles : '+(xml.match(/<triangle\b/gi)||[]).length+bounds(min,max);
     }
     if(['step','stp','iges','igs'].includes(ext)){
-      const text=await file.text(),types=['CARTESIAN_POINT','ADVANCED_FACE','EDGE_CURVE','CIRCLE','CYLINDRICAL_SURFACE','SPHERICAL_SURFACE','B_SPLINE_SURFACE','MANIFOLD_SOLID_BREP','CLOSED_SHELL','OPEN_SHELL','PRODUCT'];
+      const partial=file.size>10*1024*1024,text=await file.slice(0,10*1024*1024).text(),types=['CARTESIAN_POINT','ADVANCED_FACE','EDGE_CURVE','CIRCLE','CYLINDRICAL_SURFACE','SPHERICAL_SURFACE','B_SPLINE_SURFACE','MANIFOLD_SOLID_BREP','CLOSED_SHELL','OPEN_SHELL','PRODUCT'];
       const counts=types.map(name=>name+': '+(text.match(new RegExp('\\b'+name+'\\b','gi'))||[]).length).filter(x=>!x.endsWith(': 0'));
       const names=[...text.matchAll(/PRODUCT\s*\(\s*'([^']{1,100})'/gi)].slice(0,12).map(m=>m[1]);
-      return 'MODÈLE CAO '+file.name+' · '+size+'\nFormat '+ext.toUpperCase()+' · entités : '+counts.join(' · ')+'\nProduits : '+(names.join(', ')||'noms non détectés')+'\nLimite : analyse de la structure textuelle STEP/IGES, pas un calcul de solide ni une validation géométrique.';
+      return 'MODÈLE CAO '+file.name+' · '+size+'\nFormat '+ext.toUpperCase()+' · entités : '+counts.join(' · ')+(partial?' · échantillon des 10 premiers Mo':'')+'\nProduits : '+(names.join(', ')||'noms non détectés')+'\nLimite : analyse de la structure textuelle STEP/IGES, pas un calcul de solide ni une validation géométrique.';
     }
     if(ext==='fbx'){
       const head=new TextDecoder().decode(await file.slice(0,Math.min(file.size,2000000)).arrayBuffer());
