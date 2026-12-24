@@ -98,7 +98,7 @@ function buildArduino(){
  if(cameraCard){$('v45CameraSlot').append(cameraCard);cameraCard.querySelectorAll('button,textarea,img,pre').forEach(function(n){n.hidden=true;});var video=$('v14Camera');if(video){video.hidden=false;video.classList.add('v45-camera-preview');}}
  var legacy=$('v45LegacyHost');
  var designer=$('v27ArduinoDesigner');if(designer)legacy.append(designer);
- if(deviceGrid)legacy.append(deviceGrid);
+ if(deviceGrid){legacy.append(deviceGrid);var bridgePanel=$('v25BridgePanel');if(bridgePanel){bridgePanel.hidden=false;bridgePanel.setAttribute('aria-hidden','false');}}
  var consoleCard=$('v14SerialConsole')&&$('v14SerialConsole').closest('article');if(consoleCard)legacy.append(consoleCard);
  var warning=screen.querySelector('.device-warning:not(.v45-safety-note)');if(warning)warning.remove();
  renderTasks();renderModules([]);bindArduino();updateHardwareOptions();
@@ -732,6 +732,6 @@ function shouldThink(prompt,files){
  return text.length>700||connectors>=6||multiPart||(technical>=2&&text.length>220)||hasFiles||/(analyse approfondie|raisonnement|architecture|conception complète|plan détaillé|comparaison|audit|débog|sécurité|multi.?agent|plusieurs étapes|recherche approfondie|preuve|optimis|stratégie|intégration|orchestration|vérifie|vérification|précis|fiabilité|diagnostic|compatibilité|calcul complexe|étape par étape|exhaustif|sources fiables|migration|test de régression|analyse de risques|plusieurs livrables)/i.test(text);
 }
 function init(){styles();buildArduino();buildStudio();simplifyNavigation();addMobileNavigation();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cleanupRealtime();});window.addEventListener('pagehide',cleanupRealtime);}
-window.eluneaV45Orchestrator={shouldThink:shouldThink,refreshAI:refreshAI,analyzeVision:analyzeVision,improvePrompt:improvePrompt,analyzeLargeFile:analyzeFile,stopFileAnalysis:function(){state.stopFile=true;},tasks:function(){return tasks.map(function(x){return x.title;});},getStatus:function(){return {visionBusy:state.vision,monitoring:!!state.timer,fileBusy:state.fileBusy,telemetryActive:state.telemetry.active,reactiveRuleArmed:state.rule.armed,teleoperationActive:state.drive.armed};}};
+window.eluneaV45Orchestrator={shouldThink:shouldThink,refreshAI:refreshAI,analyzeVision:analyzeVision,improvePrompt:improvePrompt,analyzeLargeFile:analyzeFile,applyHardwareSettings:applyAiHardwareSettings,autoConfigureArduino:autoConfigureArduino,generateFirmware:generateFirmware,stopFileAnalysis:function(){state.stopFile=true;},tasks:function(){return tasks.map(function(x){return x.title;});},getStatus:function(){return {visionBusy:state.vision,monitoring:!!state.timer,fileBusy:state.fileBusy,telemetryActive:state.telemetry.active,reactiveRuleArmed:state.rule.armed,teleoperationActive:state.drive.armed};}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

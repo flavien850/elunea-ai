@@ -23,6 +23,7 @@ jobs:
           node --check elunea-v72-guided-chat.js
           node --check elunea-v73-voice-first.js
           node --check elunea-v74-chat-performance.js
+          node --check elunea-v75-arduino-conversation.js
           node --check elunea-v29-arduino-enhancements.js
           node --check elunea-v14-serial.js
           node --check elunea-v14-voice-camera.js
@@ -222,14 +223,14 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v74-chat-performance-simple-arduino' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=74.0' in html, "V74 guided-mode build marker or scripts are missing."
+          assert 'elunea-build-current" content="v75-guided-arduino-vision-upload' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=74.0' in html and 'elunea-v75-arduino-conversation.js?v=75.0' in html, "V75 guided-mode build marker or scripts are missing."
           guided = Path("elunea-v71-guided-mode.js").read_text(encoding="utf-8")
           for item in ("v71SimpleNav", "v71BoardStep", "v71ProjectStep", "v71ConversationStep",
                        "v71BuildPlan", "maxQuestions = 3", "freeOnly:true", "v71ConfirmOtherBoard"):
               assert item in guided, f"V71 guided beginner flow is missing: {item}"
           for item in ('data-v71-launch', "askNext", "submitAnswer", "showView"):
               assert item in guided, f"V71 conversational navigation is missing: {item}"
-          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v74-chat-performance-simple-arduino" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v73-voice-first.js?v=73.0'" in sw and "'./elunea-v74-chat-performance.js?v=74.0'" in sw and "'./elunea-v14.js?v=74.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=72.0'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V74 offline cache is missing current application assets."
+          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v75-guided-arduino-vision-upload" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v73-voice-first.js?v=73.0'" in sw and "'./elunea-v74-chat-performance.js?v=74.0'" in sw and "'./elunea-v75-arduino-conversation.js?v=75.0'" in sw and "'./elunea-v14.js?v=74.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=75.2'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V75 offline cache is missing current application assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -284,6 +285,14 @@ jobs:
           assert "EluneaV74Chat?.buildHistory" in chat_v14 and "successfulOutputs" in chat_v14 and "successfulTeamOutputs" in chat_v14 and "successfulTurns" in chat_v14, "V74 chat result validation or context budgeting is missing."
           assert all(item in v74 for item in ("MAX_HISTORY_CHARS", "Copier la réponse", "v74ArduinoSimpleStart", "v74ArduinoBuild")), "V74 chat controls or beginner Arduino entry are missing."
           print("V74 chat reliability and beginner Arduino entry checks passed.")
+          v75 = Path("elunea-v75-arduino-conversation.js").read_text(encoding="utf-8")
+          v25 = Path("elunea-v25.js").read_text(encoding="utf-8")
+          assert "Pose UNE SEULE question à la fois" in v75 and "freeOnly:true" in v75 and "applyHardwareSettings" in v75, "V75 Arduino must guide one question at a time through free AI routing."
+          assert "v75CameraContinuous" in v75 and "getUserMedia" in v75 and "visionIntervalMs" in v75 and "10000" in v75, "V75 camera must require explicit opt-in and use periodic still images."
+          assert "advanced.hidden=modeIsSimple()" in v75 and "html.elunea-simple-mode #screen-devices #v45HardwareDetails" in v75, "V75 technical parameters must stay hidden in simple mode."
+          assert "uploadCustomSketch" in v25 and "compileCustomSketch" in v25 and "'/api/upload'" in v25, "V75 custom sketch compile/upload bridge is missing."
+          print("V75 Arduino guided interview, camera consent, advanced-only controls and custom sketch upload checks passed.")
+
           PY
 
       - name: Check four-section navigation, Parler-first and preserved features
@@ -333,6 +342,7 @@ jobs:
           assert "QUICK_PREFS.provider" in voice and "QUICK_PREFS.chatMode" in voice, "Settings must synchronize provider and chat mode with the existing chat controls."
           assert "overview:'more'" in app and "parler:'start'" in app, "Main screen routing must map to the new Plus and Démarrer groups."
           assert "function simplifyNavigation()" in Path("elunea-v45-agent-orchestrator.js").read_text(), "V45 navigation simplifier is missing."
+          assert "bridgePanel.hidden=false" in Path("elunea-v45-agent-orchestrator.js").read_text(), "The local bridge must be visible inside advanced hardware details."
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text()
           assert all(f'data-nav-group="{group}"' in v45 for group in ("start", "create", "more")), "V45 navigation labels must match V46 groups."
           assert 'item.hidden=true' not in v45[v45.index("function simplifyNavigation()"):v45.index("async function cleanupRealtime")], "V45 must not hide the visible V46 navigation sections."

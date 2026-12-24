@@ -49,6 +49,7 @@ jobs:
           node --check elunea-v72-guided-chat.js
           node --check elunea-v73-voice-first.js
           node --check elunea-v74-chat-performance.js
+          node --check elunea-v75-arduino-conversation.js
           node --check elunea-v50-chat-workspace.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
@@ -109,6 +110,25 @@ jobs:
           if (api.limits.latestMessageCharacters < api.limits.characters / 2) throw new Error("V74 latest message allowance is unexpectedly small");
           console.log("V74: recent context bounded, latest request preserved, failed messages removed");
           NODE
+      - name: Test V75 Arduino interview, code and consent helpers
+        run: |
+          node - <<'NODE'
+          global.window = {};
+          global.document = { readyState: "loading", addEventListener() {} };
+          require("./elunea-v75-arduino-conversation.js");
+          const api = window.EluneaV75Arduino;
+          if (!api || typeof api.parsePayload !== "function" || typeof api.extractSketch !== "function") throw new Error("V75 Arduino helper API missing");
+          const plan = api.parsePayload('{"readyForCode":true,"projectSummary":"Lampe automatique","question":null}');
+          if (!plan || plan.readyForCode !== true || plan.projectSummary !== "Lampe automatique") throw new Error("V75 plan JSON parser failed");
+          const sketch = "void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); delay(100); digitalWrite(13, LOW); delay(100); }";
+          if (!api.validateSketch(sketch)) throw new Error("V75 valid Arduino sketch rejected");
+          if (api.validateSketch("void setup() {}")) throw new Error("V75 incomplete Arduino sketch accepted");
+          const fence = String.fromCharCode(96).repeat(3);
+          const fenced = api.extractSketch(fence + "cpp\n" + sketch + "\n" + fence);
+          if (fenced.code !== sketch) throw new Error("V75 fenced sketch extraction failed");
+          if (api.limits.visionIntervalMs !== 10000) throw new Error("V75 camera consent interval changed unexpectedly");
+          console.log("V75: interview payload, complete sketch validation and camera interval OK");
+          NODE
       - name: Check Python bridge syntax
         run: python -m py_compile device-bridge/bridge.py
       - name: Check integration assets
@@ -123,7 +143,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=72.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "elunea-v73-voice-first.js?v=73.0", "elunea-v74-chat-performance.js?v=74.0", "aide.html", "assistant-ia-gratuit.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=75.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "elunea-v73-voice-first.js?v=73.0", "elunea-v74-chat-performance.js?v=74.0", "elunea-v75-arduino-conversation.js?v=75.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
@@ -185,8 +205,8 @@ jobs:
           for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
-          if "elunea-build-current\" content=\"v74-chat-performance-simple-arduino" not in html or 'elunea-v72-guided-chat.js?v=72.0' not in html or 'elunea-v74-chat-performance.js?v=74.0' not in html:
-              raise SystemExit("V74 build marker or chat enhancement asset is missing")
+          if "elunea-build-current\" content=\"v75-guided-arduino-vision-upload" not in html or 'elunea-v72-guided-chat.js?v=72.0' not in html or 'elunea-v74-chat-performance.js?v=74.0' not in html or 'elunea-v75-arduino-conversation.js?v=75.0' not in html:
+              raise SystemExit("V75 build marker or Arduino conversation asset is missing")
 
           v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
           for item in ("screen-studio", "screen-team", "screen-projects", "screen-library", "screen-tasks", "screen-atelier",
@@ -212,14 +232,14 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          if "elunea-v72-guided-multi-ai-files" not in sw or "elunea-v74-chat-performance-simple-arduino" not in sw:
-              raise SystemExit("V74 offline cache namespace or V72 compatibility marker is missing")
+          if "elunea-v72-guided-multi-ai-files" not in sw or "elunea-v75-guided-arduino-vision-upload" not in sw:
+              raise SystemExit("V75 offline cache namespace or V72 compatibility marker is missing")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=72.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "elunea-v73-voice-first.js?v=73.0", "elunea-v74-chat-performance.js?v=74.0", "aide.html", "assistant-ia-gratuit.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=75.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=71.0", "elunea-v72-guided-chat.js?v=72.0", "elunea-v73-voice-first.js?v=73.0", "elunea-v74-chat-performance.js?v=74.0", "elunea-v75-arduino-conversation.js?v=75.0", "aide.html", "assistant-ia-gratuit.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
-          for item in ("v45ArduinoWorkspace", "eluneaArduinoExtensions", "eluneaV28Arduino", "freeOnly:true",
+          for item in ("v45ArduinoWorkspace", "eluneaArduinoExtensions", "eluneaV28Arduino", "applyHardwareSettings:applyAiHardwareSettings", "bridgePanel.hidden=false", "freeOnly:true",
                        "eluneaV44Gateway", "proposedCommands", "v45GoogleGo", "v45FileRun",
                        "v45ThreeProviders", "shouldThink", "Confirmation"):
               if item.lower() not in v45.lower():
@@ -259,6 +279,14 @@ jobs:
           for item in ("buildHistory", "MAX_HISTORY_CHARS", "Copier la réponse", "v74ArduinoSimpleStart", "v74ArduinoBuild", "Maintiens le bouton rond"):
               if item not in chat_enhancements:
                   raise SystemExit("V74 chat or beginner Arduino enhancement missing: " + item)
+          v75 = Path("elunea-v75-arduino-conversation.js").read_text(encoding="utf-8")
+          v25 = Path("elunea-v25.js").read_text(encoding="utf-8")
+          for item in ("Pose UNE SEULE question à la fois", "freeOnly:true", "v75CameraContinuous", "getUserMedia", "visionIntervalMs", "uploadCustomSketch", "Téléverser sur ma carte", "window.confirm", "elunea-simple-mode", "applyHardwareSettings"):
+              if item not in v75:
+                  raise SystemExit("V75 guided Arduino / consent / privacy contract missing: " + item)
+          for item in ("compileSketch: compileCustomSketch", "uploadSketch: uploadCustomSketch", "'/api/compile'", "'/api/upload'"):
+              if item not in v25:
+                  raise SystemExit("Custom sketch bridge contract missing: " + item)
           add_message = chat_source.split("function addMessage", 1)[1].split("async function sendChat", 1)[0]
           send_chat = chat_source.split("async function sendChat()", 1)[1].split("async function runTeamPage()", 1)[0]
           for item in ("targetChatId", "if(!chat)return false", "if(currentChatId===chat.id)renderMessages()"):
@@ -280,7 +308,7 @@ jobs:
 
           if 'v70-onboarding-seo-multi-ai' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-v14.js?v=74.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=72.0' not in html:
+          if './elunea-v14.js?v=74.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=75.2' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           onboarding = Path("elunea-v35-simple-onboarding.js").read_text(encoding="utf-8")
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
