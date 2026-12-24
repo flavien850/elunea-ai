@@ -80,7 +80,7 @@ jobs:
           serial = Path("elunea-v14-serial.js").read_text(encoding="utf-8")
           fw = Path("firmware/universal_robot/universal_robot.ino").read_text(encoding="utf-8")
           html = Path("index.html").read_text(encoding="utf-8")
-          for item in ("v45FreeProject", "Générer le firmware .ino", "v45TelemetryStart",
+          for item in ("v45FreeProject", "Générer le programme Arduino (.ino)", "v45TelemetryStart",
                        "streamSensor", "stopSensorStream", "elunea:device-response",
                        "v45RuleEnable", "setStepperVelocity", "v45DriveStop",
                        "MOTOR:", "pointerup", "v45MobileNav", "window.eluneaV45Orchestrator"):
