@@ -200,7 +200,7 @@ async function chat(userId:string,body:any){
  if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
  // Keep the standard chat path responsive: try at most three configured candidates. Multi-model modes retain their full candidate set.
  const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3);
- for(const id of ids){try{return await call(id,userId,messages,body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.",task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
+ const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";\n for(const id of ids){try{return await call(id,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",modelId||undefined);}catch(e){errors.push(META[id].name+": "+(e as Error).message);}}
  throw new Error("Aucun moteur disponible. "+errors.join(" | "));
 }
 async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
@@ -234,7 +234,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[]){
     const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[],output=Array.isArray(model?.architecture?.output_modalities)?model.architecture.output_modalities:[];
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!output.length||output.includes("text"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0)).slice(0,5);
-   valid.slice(0,2).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
+   valid.slice(0,1).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
  }
  return targets.slice(0,4);
@@ -243,14 +243,18 @@ async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
  const targets=await liveAnalysisTargets(c,ids);
+ const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande en français. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
+ const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision;
  const outputs=targets.length
-  ? await Promise.all(targets.map(async target=>{try{return {...await call(target.provider,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.","analysis",target.id),modelLabel:target.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,error:(e as Error).message,text:""};}}))
-  : await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,body.system||"Analyse la demande en français, distingue faits et hypothèses.","analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
+  ? await Promise.all(targets.map(async target=>{try{return {...await call(target.provider,userId,messages,analysisSystem,"analysis",target.id),modelLabel:target.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,error:(e as Error).message,text:""};}}))
+  : await Promise.all(ids.map(async id=>{try{return await call(id,userId,messages,analysisSystem,"analysis");}catch(e){return {provider:id,providerLabel:META[id].name,error:(e as Error).message,text:""};}}));
  const ok=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
  let synthesis="",synthesisProvider="",synthesisModel="";
  const synthesisIds=body.freeOnly===true?ids:[body.providerPreference&&body.providerPreference!=="auto"?body.providerPreference:(c.nvidia?"nvidia":ok[0].provider)];
- try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:ok.map((x:any)=>(x.modelLabel||x.providerLabel)+" :\\n"+x.text).join("\\n\\n")}],"Compare les réponses, souligne accords, désaccords, limites et conclusion en français.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions restent disponibles."; }
- return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length};
+ const synthesisInput=ok.map((x:any,index)=>"ANALYSE "+(index+1)+" · "+(x.modelLabel||x.providerLabel)+" :\n"+x.text).join("\n\n").slice(0,26000);
+ const synthesisPrompt="Compare les analyses indépendantes ci-dessous. Identifie les accords, les contradictions, les erreurs possibles et les angles morts. Ne fais pas de moyenne artificielle : tranche uniquement quand les éléments le permettent. Corrige les affirmations non étayées, indique ce qui reste incertain, puis livre une réponse unique, précise et directement utile. N'invente aucune citation ni vérification externe. Pour les informations récentes ou qui exigent une source, indique qu'elles restent à vérifier. Termine par « À vérifier » uniquement si nécessaire.\n\n"+synthesisInput;
+ try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:synthesisPrompt}],(body.system||"Tu es Elunea, rédactrice finale et arbitre.")+"\nProduis une synthèse rigoureuse et concise, sans raisonnement privé détaillé.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions individuelles restent disponibles."; }
+ return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,precisionVersion:"2"};
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,8);
