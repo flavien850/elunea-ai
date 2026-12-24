@@ -1,4 +1,4 @@
-/* Elunea V45 — extension-aware Arduino, supervised camera and AI tools. */
+/* Elunea V45.1 — AI-driven Arduino form configuration and supervised controls. */
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);},state={task:null,vision:false,timer:null,fileBusy:false,stopFile:false,improved:'',telemetry:{active:false,pin:null,mode:'A',interval:100,history:[],lastAt:0},rule:{armed:false,running:false,busy:false,lastSent:0,watchdog:null},drive:{armed:false,held:null,timer:null,busy:false,lastVector:{left:0,right:0}}};
@@ -194,7 +194,7 @@ function applyAiHardwareSettings(settings,caps,applied,waiting){
  if(settings.reactionThreshold!==undefined&&applyNumber('v45RuleThreshold',settings.reactionThreshold,-1000000,1000000))applied.push('seuil');
  if(settings.stepperSpeed!==undefined&&has('STEPPER_V')&&applyNumber('v45RuleSpeed',settings.stepperSpeed,-200,200))applied.push('vitesse de l’axe');
  var step=Number(settings.stepPin),dir=Number(settings.dirPin);
- if(settings.stepPin!==undefined||settings.dirPin!==undefined){
+ if((settings.stepPin!==undefined&&settings.stepPin!==null)||(settings.dirPin!==undefined&&settings.dirPin!==null)){
   if(has('STEPPER_V')&&containsPin(pins.digital,step)&&containsPin(pins.digital,dir)&&step!==dir&&applyExactSelect('v45RuleStep',step)&&applyExactSelect('v45RuleDir',dir))applied.push('broches STEP/DIR');
   else waiting.push('broches STEP/DIR : vérification nécessaire avec une carte connectée et compatible STEPPER_V');
  }
