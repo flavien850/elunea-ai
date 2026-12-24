@@ -371,7 +371,7 @@ async function gateway(payload) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Format de réponse inattendu de la passerelle.');
     return data;
   } catch (error) {
-    if (error?.name === 'AbortError') throw new Error('La requête a dépassé le délai maximal de 155 secondes. Vérifiez la tâche avant de la relancer.');
+    if (error?.name === 'AbortError') throw new Error('La requête a dépassé le délai maximal de 155 secondes. Vérifie la tâche avant de la relancer.');
     if (error instanceof TypeError) throw new Error('Impossible de joindre la passerelle Elunea. Vérifie ta connexion puis réessaie.');
     throw error;
   } finally {
@@ -708,7 +708,7 @@ function addCurrentToZip() {
 function renderZipQueue() { $('zipQueue').textContent=zipQueue.length?zipQueue.map(file=>file.name).join(' · '):'Aucun fichier ajouté au paquet.'; }
 async function downloadProjectZip() {
   if(!zipQueue.length)return toast('Ajoutez au moins un fichier au paquet.');
-  if(!window.JSZip)return toast('Le module ZIP n’a pas chargé. Vérifiez la connexion Internet puis rechargez la page.');
+  if(!window.JSZip)return toast('Le module ZIP n’a pas chargé. Vérifie ta connexion Internet puis recharge la page.');
   const zip=new JSZip(); zipQueue.forEach(file=>zip.file(file.name,file.content));
   const blob=await zip.generateAsync({type:'blob'}); downloadData(`${safeFilename($('zipFileName').value||'elunea-projet')}.zip`,blob);
   addTask('Archive de projet créée',`${zipQueue.length} fichier(s)`,'Réussie');
