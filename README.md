@@ -1,4 +1,11 @@
-# Elunea V46 — assistant multi-IA et atelier Arduino
+# Elunea V47 — assistant multi-IA et atelier Arduino
+
+## V47 — accessibilité clavier
+
+- Ajout d’un lien « Aller au contenu principal » accessible dès la navigation au clavier.
+- La zone principale reçoit le focus après activation du lien, sans modifier le parcours à la souris.
+- Harmonisation du dernier placeholder de saisie avec le tutoiement.
+- Le nouveau style est intégré au cache hors ligne avec une nouvelle version de cache.
 
 
 ## Démarrer simplement

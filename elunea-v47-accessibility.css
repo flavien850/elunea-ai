@@ -1,0 +1,29 @@
+/* Elunea V47 — keyboard access to the primary workspace. */
+.skip-link{
+  position:fixed;
+  top:8px;
+  left:8px;
+  z-index:20000;
+  max-width:calc(100vw - 32px);
+  padding:10px 14px;
+  border:2px solid currentColor;
+  border-radius:10px;
+  background:var(--panel,#151c2d);
+  color:var(--text,#eef1fb);
+  font-weight:750;
+  line-height:1.35;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  box-shadow:0 6px 24px rgba(0,0,0,.35);
+  transform:translateY(calc(-100% - 16px));
+  transition:transform .15s ease;
+}
+.skip-link:focus,.skip-link:focus-visible{
+  transform:translateY(0);
+  outline:3px solid var(--accent,#a99aff);
+  outline-offset:3px;
+}
+#main-content:focus{outline:none}
+@media(prefers-reduced-motion:reduce){
+  .skip-link{transition:none}
+}
