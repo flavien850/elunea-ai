@@ -253,7 +253,7 @@ jobs:
           assert "overview:'more'" in app and "parler:'start'" in app, "Main screen routing must map to the new Plus and Démarrer groups."
           assert "function simplifyNavigation()" in Path("elunea-v45-agent-orchestrator.js").read_text(), "V45 navigation simplifier is missing."
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text()
-          assert "data-nav-group=\\"start\\"" in v45 and "data-nav-group=\\"create\\"" in v45 and "data-nav-group=\\"more\\"" in v45, "V45 navigation labels must match V46 groups."
+          assert all(f'data-nav-group="{group}"' in v45 for group in ("start", "create", "more")), "V45 navigation labels must match V46 groups."
           assert 'item.hidden=true' not in v45[v45.index("function simplifyNavigation()"):v45.index("async function cleanupRealtime")], "V45 must not hide the visible V46 navigation sections."
           assert 'id="v45ShowExample"' in v45 and "v45PlanCard').hidden=false" in v45, "Arduino demo must remain discoverable while the example plan starts collapsed."
           assert 'id="v45PlanCard" class="v45-plan-card" hidden' in v45 and "planPanel.hidden=true" in v45, "The example schematic must not dominate the first-run Arduino screen."
