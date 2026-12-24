@@ -69,30 +69,13 @@ function config(){
  const cf=e.get("CLOUDFLARE_API_TOKEN");
  if(cf&&e.get("CLOUDFLARE_ACCOUNT_ID")&&e.get("CLOUDFLARE_MODEL")&&e.get("CLOUDFLARE_FREE_CONFIRMED")==="true")c.cloudflare={key:cf,url:"https://api.cloudflare.com/client/v4/accounts/"+e.get("CLOUDFLARE_ACCOUNT_ID")+"/ai/v1/chat/completions",model:e.get("CLOUDFLARE_MODEL")};
  const or=e.get("OPENROUTER_API_KEY");if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
- const orp=e.get("OPENROUTER_PAID_API_KEY"),orpModel=e.get("OPENROUTER_PAID_MODEL");if(orp&&orpModel&&e.get("OPENROUTER_PAID_BILLING_CONFIRMED")==="true")c.openrouter_paid={key:orp,url:"https://openrouter.ai/api/v1/chat/completions",model:orpModel};
- const hf=e.get("HF_TOKEN"),hfModel=e.get("HF_CHAT_MODEL");if(hf&&hfModel&&e.get("HF_BILLING_CONFIRMED")==="true")c.huggingface={key:hf,url:"https://router.huggingface.co/v1/chat/completions",model:hfModel};
- const nv=e.get("NOVITA_API_KEY"),nvModel=e.get("NOVITA_MODEL");if(nv&&nvModel&&e.get("NOVITA_BILLING_CONFIRMED")==="true")c.novita={key:nv,url:"https://api.novita.ai/openai/v1/chat/completions",model:nvModel};
- const rk=e.get("RUNWAY_API_KEY");if(rk&&e.get("RUNWAY_BILLING_CONFIRMED")==="true")c.runway={key:rk,imageModel:e.get("RUNWAY_IMAGE_MODEL")||"gen4_image",videoModel:e.get("RUNWAY_VIDEO_MODEL")||"gen4.5",meshModel:e.get("RUNWAY_3D_MODEL")||"hunyuan_3d_3_1_pro"};
- const mk=e.get("MESHY_API_KEY");if(mk&&e.get("MESHY_BILLING_CONFIRMED")==="true")c.meshy={key:mk,model:e.get("MESHY_AI_MODEL")||"latest",textureModel:e.get("MESHY_TEXTURE_MODEL")||"meshy-7"};
- const ek=e.get("ELEVENLABS_API_KEY");if(ek&&e.get("ELEVENLABS_BILLING_CONFIRMED")==="true"&&e.get("ELEVENLABS_VOICE_ID"))c.elevenlabs={key:ek,voiceId:e.get("ELEVENLABS_VOICE_ID"),ttsModel:e.get("ELEVENLABS_TTS_MODEL")||"eleven_multilingual_v2",sttModel:e.get("ELEVENLABS_STT_MODEL")||"scribe_v2"};
- const fk=e.get("FAL_API_KEY");if(fk&&e.get("FAL_BILLING_CONFIRMED")==="true")c.falai={key:fk,models:{image:e.get("FAL_IMAGE_MODEL")||"",video:e.get("FAL_VIDEO_MODEL")||"",audio:e.get("FAL_AUDIO_MODEL")||"",mesh:e.get("FAL_3D_MODEL")||""},inputs:{image:e.get("FAL_IMAGE_INPUT_JSON")||"",video:e.get("FAL_VIDEO_INPUT_JSON")||"",audio:e.get("FAL_AUDIO_INPUT_JSON")||"",mesh:e.get("FAL_3D_INPUT_JSON")||""},promptFields:{image:e.get("FAL_IMAGE_PROMPT_FIELD")||"prompt",video:e.get("FAL_VIDEO_PROMPT_FIELD")||"prompt",audio:e.get("FAL_AUDIO_PROMPT_FIELD")||"prompt",mesh:e.get("FAL_3D_PROMPT_FIELD")||"prompt"}};
- const rk2=e.get("REPLICATE_API_TOKEN");if(rk2&&e.get("REPLICATE_BILLING_CONFIRMED")==="true")c.replicate={key:rk2,models:{image:e.get("REPLICATE_IMAGE_MODEL")||"",video:e.get("REPLICATE_VIDEO_MODEL")||"",audio:e.get("REPLICATE_AUDIO_MODEL")||"",mesh:e.get("REPLICATE_3D_MODEL")||""},inputs:{image:e.get("REPLICATE_IMAGE_INPUT_JSON")||"",video:e.get("REPLICATE_VIDEO_INPUT_JSON")||"",audio:e.get("REPLICATE_AUDIO_INPUT_JSON")||"",mesh:e.get("REPLICATE_3D_INPUT_JSON")||""},promptFields:{image:e.get("REPLICATE_IMAGE_PROMPT_FIELD")||"prompt",video:e.get("REPLICATE_VIDEO_PROMPT_FIELD")||"prompt",audio:e.get("REPLICATE_AUDIO_PROMPT_FIELD")||"prompt",mesh:e.get("REPLICATE_3D_PROMPT_FIELD")||"prompt"}};
+ // Mode strictement gratuit : aucun connecteur payant ou à crédits n'est chargé.
+// Les clés conservées dans Supabase ne sont jamais utilisées par cette passerelle.
  const gr=e.get("GROQ_API_KEY");if(gr&&e.get("GROQ_FREE_MODEL")&&e.get("GROQ_FREE_CONFIRMED")==="true")c.groq={key:gr,url:"https://api.groq.com/openai/v1/chat/completions",model:e.get("GROQ_FREE_MODEL")};
  const sn=e.get("SAMBANOVA_API_KEY");if(sn&&e.get("SAMBANOVA_MODEL")&&e.get("SAMBANOVA_FREE_CONFIRMED")==="true")c.sambanova={key:sn,url:"https://api.sambanova.ai/v1/chat/completions",model:e.get("SAMBANOVA_MODEL")};
  const gm=e.get("GEMINI_API_KEY");if(gm&&e.get("GEMINI_MODEL")&&e.get("GEMINI_FREE_CONFIRMED")==="true")c.gemini={key:gm,url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",model:e.get("GEMINI_MODEL"),multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"};
  const co=e.get("COHERE_API_KEY");if(co&&e.get("COHERE_MODEL")&&e.get("COHERE_FREE_CONFIRMED")==="true")c.cohere={key:co,url:"https://api.cohere.com/compatibility/v1/chat/completions",model:e.get("COHERE_MODEL")};
- // Billable providers are opt-in only: a server-side key, a model ID and an explicit billing acknowledgement are all required.
- const paid=(id:string,prefix:string,url:string)=>{const key=e.get(prefix+"_API_KEY"),model=e.get(prefix+"_MODEL");if(key&&model&&e.get(prefix+"_BILLING_CONFIRMED")==="true")c[id]={key,url,model};};
- paid("openai","OPENAI","https://api.openai.com/v1/chat/completions");
- paid("mistral","MISTRAL","https://api.mistral.ai/v1/chat/completions");
- paid("deepseek","DEEPSEEK","https://api.deepseek.com/chat/completions");
- paid("xai","XAI","https://api.x.ai/v1/chat/completions");
- paid("cerebras","CEREBRAS","https://api.cerebras.ai/v1/chat/completions");
- paid("fireworks","FIREWORKS","https://api.fireworks.ai/inference/v1/chat/completions");
- paid("together","TOGETHER","https://api.together.ai/v1/chat/completions");
- paid("deepinfra","DEEPINFRA","https://api.deepinfra.com/v1/openai/chat/completions");
- paid("perplexity","PERPLEXITY","https://api.perplexity.ai/orchestrator/v1/chat/completions");
- const ak=e.get("ANTHROPIC_API_KEY"),am=e.get("ANTHROPIC_MODEL");if(ak&&am&&e.get("ANTHROPIC_BILLING_CONFIRMED")==="true")c.anthropic={key:ak,url:"https://api.anthropic.com/v1/messages",model:am};
+ // OpenAI, Anthropic et les API à facturation par jeton sont désactivés.
  c.aihorde={key:e.get("AIHORDE_API_KEY")||"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
  return c;
 }
@@ -116,6 +99,7 @@ function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)t
 function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/arduino|esp32|code|javascript|python|sql|bug|compiler|firmware/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
+  if(!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Fournisseur désactivé : Elunea fonctionne en mode strictement gratuit.");
   if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
   if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
   if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
@@ -605,9 +589,9 @@ async function status(userId:string){
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
- const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":"pending",category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:PROVIDER_SETUP[id]?.note||"",integrated:PROVIDER_SETUP[id]?.integrated===true}));
- const tripoKey=!!Deno.env.get("TRIPO_API_KEY"),tripoOwner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";
- const cartesiaKey=!!Deno.env.get("CARTESIA_API_KEY"),cartesiaOwner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"",cartesiaFree=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
+ const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":(FREE_ONLY_PROVIDER_IDS.has(id)?"pending":"off"),category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:FREE_ONLY_PROVIDER_IDS.has(id)?(PROVIDER_SETUP[id]?.note||""):"Désactivé par le mode gratuit strict : aucun appel facturable ne sera lancé.",integrated:PROVIDER_SETUP[id]?.integrated===true}));
+ const tripoKey=false,tripoOwner="";
+ const cartesiaKey=false,cartesiaOwner="",cartesiaFree=false;
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.multimodal===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!c.gemini?.multimodal,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
@@ -705,14 +689,17 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
+  if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Test désactivé : ce fournisseur n'est pas autorisé en mode strictement gratuit.");
  if(["runway","meshy","elevenlabs","falai","replicate"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
+const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
+   if(FREE_ONLY_DISABLED_ACTIONS.has(action))return json({error:"Fonction désactivée en mode strictement gratuit : aucun service facturable ou à crédits ne sera appelé."},403);
   if(action==="providers")return json(await status(user.id));
   if(action==="model_catalog")return json(await modelCatalog(user.id));
   if(action==="test_provider")return json(await testProvider(user.id,body));
