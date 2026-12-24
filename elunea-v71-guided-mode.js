@@ -6,6 +6,7 @@
   const state = {
     board: '',
     boardValue: '',
+    boardKind: '',
     project: '',
     projectLabel: '',
     history: [],
@@ -210,11 +211,6 @@
       const anchor = screen.querySelector(section.anchor);
       if (anchor) anchor.insertAdjacentElement('beforebegin',panel);
       else screen.prepend(panel);
-      panel.addEventListener('click',event => {
-        const button = event.target.closest('[data-v71-launch]');
-        if (!button) return;
-        launchChat(section.prompt);
-      });
     });
   }
 
@@ -325,15 +321,18 @@
     if (!root) return;
     root.replaceChildren();
     boardChoices.forEach(item => {
-      const button = choiceButton(item,state.board === item.id,() => {
+      const button = choiceButton(item,state.boardKind === item.id,() => {
         if (item.id === 'other') {
+          state.boardKind = 'other';
+          renderBoardChoices();
           $('v71BoardOther').hidden = false;
           $('v71BoardOther').scrollIntoView({behavior:'smooth',block:'nearest'});
           return;
         }
         const option = item.id === 'auto' ? null : matchBoard(item.id);
+        state.boardKind = item.id;
         selectBoard(option);
-        state.board = item.id === 'auto' ? 'auto' : (option ? item.title + ' · ' + (option.dataset.boardName || option.textContent) : item.title + ' · modèle à confirmer dans le catalogue');
+        state.board = item.id === 'auto' ? 'Je ne connais pas encore la carte : recommande le modèle le mieux adapté.' : (option ? item.title + ' · ' + (option.dataset.boardName || option.textContent) : item.title + ' · modèle à confirmer dans le catalogue');
         if (item.id === 'auto' && $('v27BoardSelect')) selectBoard(null);
         $('v71BoardOther').hidden = false;
         $('v71ProjectStep').hidden = false;
@@ -342,10 +341,6 @@
       });
       root.append(button);
     });
-    const current = $('v27BoardSelect')?.selectedOptions?.[0];
-    if (current && current.value && !state.board) {
-      state.board = String(current.dataset.boardName || current.textContent || '');
-    }
   }
 
   function watchBoardCatalog() {
@@ -508,7 +503,14 @@
       const message = String(error?.message || error);
       addStatus(message + ' Tu peux continuer avec des hypothèses simples.');
       $('v71AssistantQuestion').replaceChildren();
-      renderAnswer('Souhaites-tu que je parte sur la solution la plus simple ?', ['Oui, choisis pour moi','Je préfère préciser mon besoin']);
+      if (/session|connecte|authentif/i.test(message)) {
+        const login = document.createElement('button');
+        login.type = 'button'; login.className = 'btn primary'; login.textContent = 'Se connecter à Elunea';
+        login.addEventListener('click',() => { go('settings'); document.querySelector('[data-settings-tab="account"]')?.click(); $('authEmail')?.focus(); });
+        $('v71AssistantQuestion').append(login);
+      } else {
+        renderAnswer('Souhaites-tu que je parte sur la solution la plus simple ?', ['Oui, choisis pour moi','Je préfère préciser mon besoin']);
+      }
     } finally {
       state.busy = false;
     }
@@ -600,7 +602,7 @@
   }
 
   function resetArduino() {
-    Object.assign(state,{board:'',boardValue:'',project:'',projectLabel:'',history:[],questions:0,busy:false,ready:false,started:false});
+    Object.assign(state,{board:'',boardValue:'',boardKind:'',project:'',projectLabel:'',history:[],questions:0,busy:false,ready:false,started:false});
     $('v71BoardOther').hidden = true;
     $('v71ProjectStep').hidden = true;
     $('v71CustomProject').hidden = true;
@@ -617,6 +619,20 @@
   }
 
   function bindArduinoGuide() {
+    $('v71ConfirmOtherBoard').addEventListener('click',() => {
+      const select = $('v27BoardSelect'), option = select?.selectedOptions?.[0];
+      if (!option || !option.value) { $('v71AssistantStatus').textContent = 'Le catalogue des cartes est encore en chargement. Choisis une autre carte ou attends quelques secondes.'; return; }
+      state.boardKind = 'other';
+      state.board = String(option.dataset.boardName || option.textContent || 'Carte personnalisée');
+      selectBoard(option);
+      $('v71ProjectStep').hidden = false;
+      $('v71ProjectStep').scrollIntoView({behavior:'smooth',block:'start'});
+      renderBoardChoices();
+    });
+    $('v27BoardSelect')?.addEventListener('change',() => {
+      const option = $('v27BoardSelect').selectedOptions?.[0];
+      if (option && option.value) state.board = String(option.dataset.boardName || option.textContent || 'Carte personnalisée');
+    });
     $('v71CustomProjectNext').addEventListener('click',chooseCustomProject);
     $('v71CustomProjectText').addEventListener('keydown',event => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') chooseCustomProject();
@@ -636,6 +652,13 @@
       }
     });
     document.addEventListener('click',event => {
+      const openStudio = event.target.closest('[data-v71-open-studio]');
+      if (openStudio) {
+        $('screen-studio')?.classList.add('v71-studio-unlocked');
+        $('studio-files')?.classList.add('active');
+        $('studio-files')?.scrollIntoView({behavior:'smooth',block:'start'});
+        return;
+      }
       const launch = event.target.closest('[data-v71-launch]');
       if (!launch) return;
       const section = guidedSections.find(item => item.id === launch.dataset.v71Launch);
