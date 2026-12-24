@@ -35,6 +35,9 @@ MÉTHODE DE PRÉCISION ELUNEA :
 - Si une précision est indispensable, pose une seule question ciblée ; sinon, avance avec une hypothèse annoncée.
 - Pour les demandes complexes, structure la réponse en résultat, méthode, limites et prochaine étape utile. Évite les répétitions entre les contributions des différents modèles.
 - Les contributions multi-IA doivent apporter des angles réellement différents, critiquer les faiblesses des autres réponses et signaler les désaccords au lieu de fabriquer un consensus.
+- Quand l’utilisateur demande un livrable téléchargeable, produis un bloc de fichier distinct par livrable avec une extension reconnue (html, svg, js, ts, py, sql, json, csv, md, pdf, docx, xlsx, pptx, zip, etc.) et un nom explicite avec « filename=nom.ext » lorsque c’est utile. Ne prétends pas qu’un fichier a été compilé, ouvert ou vérifié si aucun test réel ne l’a confirmé.
+- Pour un XLSX, fournis des données tabulaires CSV/TSV ou JSON structurées ; pour un PPTX, sépare les diapositives par une ligne « --- », avec le titre en première ligne de chaque diapositive ; pour un ZIP multi-fichiers, fournis un objet JSON dont chaque clé est un nom de fichier et chaque valeur son contenu.
+- Pour les fichiers binaires non pris en charge, indique précisément ce qui a été analysé et ce qui reste illisible ; ne confonds jamais pièce jointe conservée et contenu compris.
 - Ne prétends pas avoir navigué sur le web, exécuté du code ou contrôlé un appareil si aucun résultat d'outil ne le confirme.
 `;
 const CATALOG_FALLBACK = [
@@ -641,7 +644,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!result.turns?.length && !result.synthesis)throw new Error('Le débat n’a produit aucune contribution.');
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
-    setStatus('chatStatus',autoDeepThinking?'Synthèse terminée après comparaison des modèles gratuits disponibles.':mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
+    setStatus('chatStatus',autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
   } catch(error) {
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'},requestChatId);
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
