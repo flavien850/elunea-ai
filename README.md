@@ -1,4 +1,11 @@
-# Elunea V48 — assistant multi-IA et atelier Arduino
+# Elunea V49 — assistant multi-IA et atelier Arduino
+
+## V49 — pièces jointes multimédias et Puter
+
+- Le chat bloque l’envoi à Puter lorsqu’une image, un PDF ou un autre fichier multimédia est en attente : l’intégration Puter actuelle ne transmet que du texte.
+- Le sélecteur de fournisseur s’ouvre automatiquement et les fichiers restent attachés pour choisir une route multimodale compatible ou IA automatique.
+- La page conserve l’accessibilité clavier V47 et la fiabilité des conversations V48.
+- Les notes de version V47 ne sont affichées qu’une seule fois.
 
 ## V48 — fiabilité du chat
 
@@ -6,13 +13,6 @@
 - Le chat automatique limite ses tentatives de fournisseur à trois pour éviter les longues chaînes de repli ; les modes multi-IA conservent leurs appels parallèles.
 - Les aperçus et les pièces jointes multimédias en attente sont nettoyés à la fin de chaque envoi, y compris en cas d’erreur.
 - La limite cumulée de pièces jointes de 20 Mo tient compte des fichiers ajoutés en plusieurs sélections.
-
-## V47 — accessibilité clavier
-
-- Ajout d’un lien « Aller au contenu principal » accessible dès la navigation au clavier.
-- La zone principale reçoit le focus après activation du lien, sans modifier le parcours à la souris.
-- Harmonisation du dernier placeholder de saisie avec le tutoiement.
-- Le nouveau style est intégré au cache hors ligne avec une nouvelle version de cache.
 
 ## V47 — accessibilité clavier
 
