@@ -1,0 +1,54 @@
+/* Elunea V50 — contextual creation preview beside the chat thread. */
+.elunea-chat-workspace{
+  flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
+  min-height:0;width:100%;max-width:100%;
+}
+.elunea-chat-workspace.has-preview{grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)}
+.elunea-chat-thread{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.elunea-chat-thread #chatMessages{flex:1 1 0;min-height:0;width:100%;max-width:100%}
+.elunea-chat-thread .composer-wrap{flex:0 0 auto;max-width:100%}
+.elunea-preview-toggle{min-height:36px;padding:0 11px;border:1px solid rgba(165,140,255,.32);border-radius:10px;background:rgba(143,118,239,.1);color:#dcd4ff;font-size:10px;font-weight:700}
+.elunea-preview-toggle[hidden]{display:none}
+.elunea-preview-toggle.is-active{background:rgba(85,213,189,.1);border-color:rgba(85,213,189,.34);color:#aaf0dc}
+.elunea-chat-preview{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid rgba(165,140,255,.24);border-radius:16px;background:linear-gradient(155deg,rgba(20,27,49,.97),rgba(11,17,32,.98));box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.elunea-chat-preview[hidden]{display:none!important}
+.elunea-chat-preview-head{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:12px 12px 10px;border-bottom:1px solid rgba(160,177,230,.12)}
+.elunea-chat-preview-title{display:grid;gap:4px;min-width:0}
+.elunea-chat-preview-title strong{font:600 13px 'Space Grotesk',sans-serif;color:#edf1ff}
+.elunea-chat-preview-title small{font-size:9px;line-height:1.35;color:#98a3c2}
+.elunea-chat-preview-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.elunea-chat-preview-icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid rgba(160,177,230,.16);border-radius:8px;background:rgba(255,255,255,.03);color:#cbd4ed;font-size:14px}
+.elunea-chat-preview-icon:hover{border-color:rgba(165,140,255,.45);color:#fff}
+.elunea-chat-preview-controls{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid rgba(160,177,230,.1)}
+.elunea-chat-preview-controls select{flex:1;min-width:0;width:100%;padding:8px 9px;border:1px solid rgba(160,177,230,.18);border-radius:8px;background:#10182c;color:#edf1ff;font-size:10px}
+.elunea-chat-preview-tabs{display:flex;gap:4px;flex-shrink:0}
+.elunea-chat-preview-tabs button{padding:7px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#9da8c5;font-size:9px}
+.elunea-chat-preview-tabs button[aria-pressed="true"]{border-color:rgba(165,140,255,.24);background:rgba(165,140,255,.1);color:#e2dbff}
+.elunea-chat-preview-tabs button:disabled{opacity:.35}
+.elunea-chat-preview-stage{flex:1;min-height:0;overflow:auto;background:rgba(4,8,17,.42)}
+.elunea-chat-preview-frame{height:100%;min-height:280px;background:#fff}
+.elunea-chat-preview-frame iframe{display:block;width:100%;height:100%;min-height:340px;border:0;background:#fff}
+.elunea-chat-preview-code{height:100%;min-height:280px;overflow:auto;padding:12px}
+.elunea-chat-preview-code[hidden]{display:none}
+.elunea-chat-preview-code pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7e5ff;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.elunea-chat-preview-code code{font:inherit}
+@media(min-width:761px) and (max-width:1180px){
+  .elunea-chat-workspace.has-preview{grid-template-columns:minmax(0,1fr) minmax(270px,.88fr);gap:10px}
+  .elunea-chat-preview-head{padding:10px}.elunea-chat-preview-icon{width:28px;height:28px}
+}
+@media(max-width:760px){
+  .elunea-chat-workspace.has-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,1fr) minmax(220px,.8fr);gap:10px}
+  .elunea-chat-preview{min-height:0}
+  .elunea-chat-preview-frame iframe{min-height:220px}
+  .elunea-chat-preview-code{min-height:180px}
+  .elunea-chat-preview-head{padding:9px}
+  .elunea-chat-preview-title strong{font-size:12px}
+  .elunea-chat-preview-icon{width:28px;height:28px}
+}
+@media(max-width:430px){
+  .elunea-chat-preview-controls{gap:5px;padding:7px}
+  .elunea-chat-preview-controls select{font-size:9px;padding:7px}
+  .elunea-chat-preview-tabs button{padding:7px 6px}
+  .elunea-preview-toggle{font-size:9px;padding:0 8px}
+}
+@media(prefers-reduced-motion:reduce){.elunea-preview-toggle,.elunea-chat-preview-icon{transition:none!important}}

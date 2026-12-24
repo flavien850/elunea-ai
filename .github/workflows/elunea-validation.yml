@@ -45,6 +45,7 @@ jobs:
           node --check elunea-v42-performance.js
           node --check elunea-v44-model-catalog.js
           node --check elunea-v45-agent-orchestrator.js
+          node --check elunea-v50-chat-workspace.js
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
@@ -97,17 +98,29 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "aide.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "aide.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
               if item not in html:
                   raise SystemExit(f"V46 onboarding/navigation contract missing: {item}")
-          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v49-chat-puter-media-guard'):
+          for item in ('<a class="skip-link" href="#main-content">', '<main class="main-area" id="main-content" tabindex="-1">', 'elunea-v47-accessibility.css', 'v50-chat-workspace-preview'):
               if item not in html:
                   raise SystemExit(f"V47 keyboard accessibility contract missing: {item}")
           if 'placeholder="Écrivez à Elunea…' in html:
               raise SystemExit("V47 tutoiement correction did not apply")
+
+
+          chat_workspace = Path("elunea-v50-chat-workspace.js").read_text(encoding="utf-8")
+          for item in ("eluneaChatWorkspace", "buildPreviewDocument", "script-src", "connect-src", 'sandbox=""'):
+              if item.lower() not in chat_workspace.lower():
+                  raise SystemExit(f"V50 secure preview contract missing: {item}")
+          if 'data-action="download"' not in chat_workspace or 'data-action="save"' not in chat_workspace:
+              raise SystemExit("V50 contextual preview actions are incomplete")
+          if "grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)" not in Path("elunea-v50-chat-workspace.css").read_text(encoding="utf-8"):
+              raise SystemExit("V50 desktop side preview layout is missing")
+          if "Tous les fournisseurs IA gratuits configurés et compatibles répondent en parallèle" not in Path("elunea-v14.js").read_text(encoding="utf-8"):
+              raise SystemExit("V50 multi-AI collaboration hint is missing")
 
           arduino = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
           if 'id="v45ShowExample"' not in arduino or 'id="v45PlanCard" class="v45-plan-card" hidden' not in arduino:
@@ -130,7 +143,7 @@ jobs:
 
           sw = Path("sw.js").read_text(encoding="utf-8")
           for asset in ("index.html", "elunea-v14.js", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "aide.html"):
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.0", "elunea-v45-agent-orchestrator.js?v=45.2", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=50.0", "aide.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -184,7 +197,7 @@ jobs:
           if "if(used+file.size>20*1024*1024)" not in media_source:
               raise SystemExit("V48 cumulative attachment size guard is missing")
 
-          if 'v49-chat-puter-media-guard' not in html:
+          if 'v50-chat-workspace-preview' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
           puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
           for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
@@ -203,7 +216,7 @@ jobs:
               raise SystemExit("V49 audio guidance toast is missing")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "freeOnly:autoDeepThinking"):
+          for item in ("autoDeepThinking", "shouldThink(prompt,attachments)", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
               if item.lower() not in v14_chat.lower():
                   raise SystemExit(f"Automatic deep-thinking integration missing: {item}")
           gateway_v13 = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
@@ -289,9 +302,33 @@ jobs:
               if item not in enhancement:
                   raise SystemExit(f"Arduino V29 workflow feature missing: {item}")
           chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "freeOnly:autoDeepThinking || window.eluneaArduinoFreeOnly===true" not in chat:
+          if "providerPreference:'auto',freeOnly:true" not in chat:
               raise SystemExit("Arduino multi-AI free-only routing flag missing")
           PY
+
+      - name: Test V50 chat artifact previews and sandbox
+        run: |
+          node - <<'NODE'
+          global.window = {};
+          global.document = { readyState: "loading", addEventListener() {} };
+          require("./elunea-v50-chat-workspace.js");
+          const api = window.eluneaV50ChatWorkspace;
+          const fence = String.fromCharCode(96).repeat(3);
+          const source = ["Exemple", fence + "html", "<h1>Bonjour</h1>", fence, fence + "css", "h1{color:red}", fence, fence + "js", "alert(1)", fence].join("\n");
+          const blocks = api.extractArtifacts(source);
+          if (blocks.length !== 3 || blocks[0].ext !== "html" || !blocks[0].previewable)
+            throw new Error("V50 artifact extraction failed");
+          const preview = api.buildPreviewDocument(blocks[0], blocks);
+          if (!preview.includes("script-src 'none'") || !preview.includes("connect-src 'none'") || !preview.includes("h1{color:red}"))
+            throw new Error("V50 sandboxed HTML preview security/style integration failed");
+          const svgSource = fence + "svg\n<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"4\"/></svg>\n" + fence;
+          const svg = api.extractArtifacts(svgSource)[0];
+          if (!svg || api.buildPreviewDocument(svg).indexOf("<svg") < 0)
+            throw new Error("V50 SVG preview failed");
+          if (api.safeFilename("Site de démo.HTML", "html") !== "Site-de-demo.html")
+            throw new Error("V50 safe filename generation failed");
+          console.log("V50: artifact extraction, safe HTML/SVG preview, download filename OK");
+          NODE
 
   firmware-smoke-test:
     name: Compile universal firmware for Arduino Uno
