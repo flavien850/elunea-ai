@@ -195,6 +195,12 @@
       const option=Array.from(select.options||[]).find(item=>item.value===String(data.boardId));
       if(option){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}
     }
+    if(connected && window.eluneaV45Orchestrator && typeof window.eluneaV45Orchestrator.applyHardwareSettings==='function'){
+      const applied=[],waiting=[];
+      let caps=null;try{caps=window.eluneaHardware.getCapabilities();}catch(_){}
+      window.eluneaV45Orchestrator.applyHardwareSettings(data.settings||{},caps,applied,waiting);
+      data.appliedSettings=applied;data.settingsWaiting=waiting;
+    }
     if(Array.isArray(data.moduleIds) && window.eluneaArduinoExtensions && typeof window.eluneaArduinoExtensions.modules==='function'){
       const valid=new Set(window.eluneaArduinoExtensions.modules().map(item=>item.id));
       document.querySelectorAll('[data-v45-module]').forEach(input=>{input.checked=valid.has(input.dataset.v45Module)&&data.moduleIds.includes(input.dataset.v45Module);});
@@ -270,6 +276,13 @@
       });
       const data=parsePayload(responseText(result));
       if(!data || typeof data!=='object' || typeof data.readyForCode!=='boolean')throw new Error('La réponse IA n’a pas respecté le format de conception. Réessaie ou reformule ta dernière réponse.');
+      data.moduleIds=Array.isArray(data.moduleIds)?data.moduleIds.filter(item=>typeof item==='string').slice(0,100):[];
+      data.components=Array.isArray(data.components)?data.components.slice(0,24):[];
+      data.connections=Array.isArray(data.connections)?data.connections.slice(0,96):[];
+      data.warnings=Array.isArray(data.warnings)?data.warnings.filter(item=>typeof item==='string').slice(0,20):[];
+      data.missingInfo=Array.isArray(data.missingInfo)?data.missingInfo.filter(item=>typeof item==='string').slice(0,20):[];
+      data.codeRequirements=Array.isArray(data.codeRequirements)?data.codeRequirements.filter(item=>typeof item==='string').slice(0,30):[];
+      data.settings=data.settings&&typeof data.settings==='object'?data.settings:{};
       if(data.question && data.readyForCode)data.readyForCode=false;
       if(!data.readyForCode && !data.question){
         data.question='Pour choisir la solution la plus adaptée, qu’est-ce qui est le plus important pour toi : simplicité, petit budget ou autonomie ?';
