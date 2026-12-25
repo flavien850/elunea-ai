@@ -419,8 +419,10 @@ jobs:
           for item in ("const cloudSync=Boolean(supa && user)", "supprimée de ce navigateur uniquement", "répercutée dans ton compte Elunea et sur tes autres appareils"):
               if item not in delete_chat:
                   raise SystemExit("V82 delete confirmation does not distinguish local and cloud state: " + item)
-          if "demande à plusieurs modèles de collaborer" in html:
-              raise SystemExit("V82 chat welcome still suggests a misleading generic model count")
+          if "demande à plusieurs modèles de collaborer" in html or "demande à plusieurs modèles de collaborer" in v14_source:
+              raise SystemExit("V82 static or dynamic chat welcome still suggests a misleading generic model count")
+          if "renderChats();renderMessages();" not in delete_chat:
+              raise SystemExit("V82 chat deletion must refresh the sidebar after removing a conversation")
           if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in v14_source:
               raise SystemExit("V68 chat must use multi-model mode by default")
           if 'value="analysis" selected' not in html:
