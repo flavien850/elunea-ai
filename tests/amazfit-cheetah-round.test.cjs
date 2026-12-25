@@ -19,6 +19,7 @@ const html = read('index.html');
 const portal = read('amazfit.html');
 const sw = read('sw.js');
 const migration = read('supabase/migrations/20261225190000_elunea_amazfit_cheetah_round.sql');
+const privacy = read(appRoot + 'PRIVACY.md');
 
 test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
   assert.equal(manifest.configVersion, 'v3');
@@ -36,6 +37,8 @@ test('watch UI exposes one voice action and no text/chat input', () => {
   assert.doesNotMatch(page, /TEXTAREA|keyboard|chatInput|TextInput/);
   assert.match(page, /create\(id\.PLAYER\)/);
   assert.match(page, /writeFileSync/);
+  assert.match(page, /rmSync/);
+  assert.doesNotMatch(page, /\\basync\\s+|\\bawait\\b|\\bPromise\\./);
 });
 
 test('watch-to-phone transfer is chunked and checked before upload', () => {
@@ -75,6 +78,8 @@ test('Elunea exposes a session-protected pairing portal and caches it offline', 
   assert.match(portal, /writeText\(token\)/);
   assert.doesNotMatch(portal, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(sw, /'\\.\\/amazfit\\.html'/);
+  assert.match(privacy, /12 secondes/);
+  assert.match(privacy, /hash SHA-256/);
 });
 
 test('voice-only gateway transcribes and answers via existing free routes', () => {
