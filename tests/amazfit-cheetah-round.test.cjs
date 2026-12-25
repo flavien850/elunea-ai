@@ -54,7 +54,7 @@ test('watch pairing uses a one-time device token, not a Supabase session key', (
   assert.match(deviceGateway, /token_hash:await hash\(token\)/);
   assert.match(migration, /amazfit-cheetah-round/);
   assert.match(aiGateway, /authWatchDevice/);
-  assert.match(aiGateway, /eq\("board_type","amazfit-cheetah-round"\)/);
+  assert.match(aiGateway, /data\.board_type!==?"amazfit-cheetah-round"/);
   assert.match(aiGateway, /eq\("token_hash",tokenHash\)/);
 });
 
