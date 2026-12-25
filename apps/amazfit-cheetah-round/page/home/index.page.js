@@ -286,6 +286,7 @@ Page(
       this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)
       this.request({ method: 'CHECK_CONNECTION' })
         .then((response) => {
+          if (this.state.destroying) return
           const payload = response && response.result ? response.result : response
           if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Connexion indisponible.')
           if (!payload.voiceInputAvailable) throw new Error('Transcription gratuite indisponible.')
@@ -300,6 +301,7 @@ Page(
           this.setLogoMode('idle')
         })
         .catch((error) => {
+          if (this.state.destroying) return
           this.state.connected = false
           this.state.checkingConnection = false
           const message = String(error && error.message ? error.message : error)
