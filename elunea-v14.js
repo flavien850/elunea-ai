@@ -274,7 +274,7 @@ async function deleteChat(id) {
   }
   chats=chats.filter(item=>item.id!==id);
   if(currentChatId===id) { currentChatId=chats[0]?.id || ''; if(!currentChatId)currentChat(); }
-  saveLocal();renderMessages();
+  saveLocal();renderChats();renderMessages();
   toast(cloudSync?'Conversation supprimée de cet appareil et du compte.':'Conversation supprimée de cet appareil.');
 }
 function renderMessages() {
