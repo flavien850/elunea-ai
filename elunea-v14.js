@@ -302,11 +302,11 @@ function renderMessages() {
     root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Pose une question, importe un fichier ou demande au collectif de comparer plusieurs approches.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
     return;
   }
-  root.innerHTML = chat.messages.map(message => {
+  root.innerHTML = chat.messages.map((message, messageIndex) => {
     if (message.role==='user') return `<article class="message user"><div class="message-head">Toi <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}${message.optimizedPrompt ? `<details class="tiny-note prompt-refinement"><summary>Voir le prompt optimisé utilisé par Elunea</summary><div class="message-body">${markdownToHTML(message.optimizedPrompt)}</div></details>`:''}</article>`;
     const title = message.agentName || message.providerLabel || 'Elunea';
     const route = [message.provider,message.model].filter(Boolean).join(' · ');
-    return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div></article>`;
+    return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${Number.isInteger(message.retryMessageIndex) ? `<button class="message-retry" type="button" data-retry-index="${message.retryMessageIndex}">Réutiliser cette demande</button>` : ''}</article>`;
   }).join('');
   root.scrollTop = root.scrollHeight;
 }
@@ -771,7 +771,8 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
     setStatus('chatStatus',autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
   } catch(error) {
-    addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité'},requestChatId);
+    const failedMessageIndex=chats.find(item=>item.id===requestChatId)?.messages?.indexOf(storedUserMessage);
+    addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité',retryMessageIndex:Number.isInteger(failedMessageIndex)&&failedMessageIndex>=0?failedMessageIndex:null},requestChatId);
     setStatus('chatStatus',error.message,true); addTask(`Échec · ${mode}`,error.message,'En attente / échec');
   } finally {
     isSending=false;$('sendMessage').disabled=false;renderMessages();saveLocal();
@@ -993,7 +994,21 @@ function bindEvents() {
   $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
   $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Mode individuel : un seul modèle gratuit répond, sans comparaison croisée. Pour le mode recommandé, laisse le Collectif multi-IA automatique sélectionné.',team:'Jusqu’à huit spécialistes peuvent contribuer en parallèle. Plusieurs rôles peuvent toutefois utiliser le même modèle gratuit : cela ne garantit pas huit modèles distincts. Elunea compare les contributions et prépare une synthèse.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Mode recommandé : jusqu’à cinq modèles gratuits distincts peuvent être appelés depuis les deux sources autorisées (OpenRouter Free et AI Horde), selon la compatibilité des fichiers, les quotas et la disponibilité. Elunea confronte les réponses reçues puis rédige une synthèse. Le nombre réel de réponses est indiqué après chaque envoi.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
-  $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
+  $('chatMessages').addEventListener('click',event=>{
+    const retry=event.target.closest('[data-retry-index]');
+    if(retry){
+      const index=Number(retry.dataset.retryIndex);
+      const message=currentChat().messages[index];
+      if(!message||message.role!=='user')return;
+      const original=String(message.content||'').split('\\n\\nCONTENU DES FICHIERS JOINTS :')[0];
+      $('chatInput').value=original;
+      $('chatInput').focus();
+      toast('Demande restaurée dans la zone de saisie. Vérifie les pièces jointes puis renvoie-la.');
+      return;
+    }
+    const button=event.target.closest('[data-prompt]');
+    if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}
+  });
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
   $('exportConversation').onclick=renderConversationExport;
   $('agentGrid').addEventListener('change',event=>{const id=event.target.dataset.agent;if(!id)return;const agent=roles.find(item=>item.id===id);if(agent){if(event.target.checked && roles.filter(item=>item.enabled!==false).length>=8){event.target.checked=false;return toast('Huit spécialistes maximum peuvent participer à une même collaboration.');}agent.enabled=event.target.checked;}saveLocal();renderSettingsAgents();saveWorkspace().catch(console.warn);});
