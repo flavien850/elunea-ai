@@ -1,9 +1,10 @@
 # Elunea V14 function deployment notes:
-# ai-gateway-v13 uses JWT verification at the Supabase gateway.
-# elunea-device-gateway disables platform JWT verification because ESP32 device tokens
-# are validated inside the handler; human actions still verify Supabase JWT manually.
+# ai-gateway-v13 disables gateway JWT verification only to accept its dedicated Amazfit
+# device-token action. The handler validates x-elunea-device-token against the device registry.
+# Every non-watch action still calls auth(req) and verifies the Supabase user JWT manually.
+# elunea-device-gateway likewise verifies user JWTs for owner actions inside the handler.
 [functions.ai-gateway-v13]
-verify_jwt = true
+verify_jwt = false
 
 [functions.elunea-device-gateway]
 verify_jwt = false
