@@ -150,10 +150,6 @@ Page(
       this.state.statusText && this.state.statusText.setProperty(hmUI.prop.TEXT, value)
     },
 
-    setMicLabel(value) {
-      this.state.micButton && this.state.micButton.setProperty(hmUI.prop.TEXT, value)
-    },
-
     startRecording() {
       if (this.state.busy || this.state.recording) return
       try {
