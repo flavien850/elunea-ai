@@ -51,6 +51,8 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;return json({devices:data||[]});
   }
   if(action==="pair_watch"){
+   const {error:revokeError}=await db.from("elunea_devices").update({enabled:false}).eq("user_id",user.id).eq("board_type","amazfit-cheetah-round").eq("enabled",true);
+   if(revokeError)throw revokeError;
    const token=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,"0")).join("");
    const {data,error}=await db.from("elunea_devices").insert({user_id:user.id,name:"Amazfit Cheetah Round",board_type:"amazfit-cheetah-round",token_hash:await hash(token)}).select("id,name,board_type").single();
    if(error)throw error;
