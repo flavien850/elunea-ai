@@ -413,8 +413,14 @@ jobs:
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
           if "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
               raise SystemExit("V66 solo chat must apply the precision protocol")
-          if "jusqu’à cinq modèles gratuits distincts" not in v14_source:
-              raise SystemExit("V68 collective mode must advertise five free models")
+          if "jusqu’à cinq modèles gratuits distincts" not in v14_source or "OpenRouter Free et AI Horde" not in v14_source:
+              raise SystemExit("V82 collective mode must document up to five compatible models from the two free sources")
+          delete_chat = v14_source.split("async function deleteChat", 1)[1].split("function renderMessages", 1)[0]
+          for item in ("const cloudSync=Boolean(supa && user)", "supprimée de ce navigateur uniquement", "répercutée dans ton compte Elunea et sur tes autres appareils"):
+              if item not in delete_chat:
+                  raise SystemExit("V82 delete confirmation does not distinguish local and cloud state: " + item)
+          if "demande à plusieurs modèles de collaborer" in html:
+              raise SystemExit("V82 chat welcome still suggests a misleading generic model count")
           if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in v14_source:
               raise SystemExit("V68 chat must use multi-model mode by default")
           if 'value="analysis" selected' not in html:
