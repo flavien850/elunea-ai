@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Appairage sécurisé de l’application vocale Elunea pour Amazfit Cheetah Round.">
+  <title>Elunea Vocal · Amazfit Cheetah Round</title>
+  <link rel="stylesheet" href="./elunea-v87-chat-first.css">
+  <style>
+    body{min-height:100vh;background:#090b16;color:#eef3ff;padding:32px 18px}
+    .watch-wrap{max-width:760px;margin:0 auto}
+    .watch-head{margin:18px 0 26px}
+    .watch-card{background:#121a2b;border:1px solid #293852;border-radius:22px;padding:24px;margin:16px 0}
+    .watch-card h2{margin:0 0 12px;font-size:22px}
+    .watch-muted{color:#aab8ce;line-height:1.55}
+    .watch-token-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .watch-token-row input{min-width:220px;flex:1;background:#0a1020;color:#dbeafe;border:1px solid #344665;border-radius:10px;padding:12px;font-family:monospace}
+    .watch-device{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #293852}
+    .watch-device small{display:block;color:#aab8ce;margin-top:4px}
+    .watch-status{margin-top:14px;min-height:24px;color:#b9c9e2}
+    .watch-status.error{color:#ffb4b4}
+    .watch-status.success{color:#a7efc2}
+    @media(max-width:520px){.watch-card{padding:18px}.watch-device{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="watch-wrap">
+    <a class="text-btn" href="./index.html">← Retour à Elunea</a>
+    <header class="watch-head">
+      <span class="eyebrow">ZEPP OS · AMAZFIT CHEETAH ROUND</span>
+      <h1>Elunea Vocal sur ta montre</h1>
+      <p class="watch-muted">Crée un jeton d’appareil sécurisé pour relier la montre à ton compte Elunea. La montre n’aura qu’un bouton micro ; aucun clavier ni écran de chat ne sera ajouté.</p>
+    </header>
+
+    <section class="watch-card">
+      <h2>1. Associer la montre</h2>
+      <p class="watch-muted">Connecte-toi au même compte Elunea que celui utilisé dans l’application. Un jeton unique de 256 bits sera créé ; il sera affiché une seule fois et stocké uniquement sous forme de hash sur le serveur.</p>
+      <button class="btn primary" id="watchPair" type="button">Générer un jeton d’appairage</button>
+      <div id="watchTokenPanel" hidden>
+        <p class="watch-muted">Copie ce jeton maintenant, puis colle-le dans Zepp App → Elunea Vocal → Paramètres. Il ne sera plus récupérable après fermeture de cette page.</p>
+        <div class="watch-token-row">
+          <input id="watchToken" type="text" readonly autocomplete="off" spellcheck="false" aria-label="Jeton d’appairage Amazfit">
+          <button class="btn secondary" id="watchCopy" type="button">Copier</button>
+        </div>
+      </div>
+      <p class="watch-status" id="watchPairStatus" role="status" aria-live="polite">Vérification de ta session Elunea…</p>
+    </section>
+
+    <section class="watch-card">
+      <h2>2. Appareils associés</h2>
+      <p class="watch-muted">Tu peux révoquer un appareil à tout moment. Générer un nouveau jeton désactive automatiquement le précédent appairage Amazfit de ton compte.</p>
+      <div id="watchDevices"><p class="watch-muted">Chargement…</p></div>
+    </section>
+
+    <section class="watch-card">
+      <h2>Confidentialité vocale</h2>
+      <p class="watch-muted">Le microphone ne s’active qu’après ton appui et l’enregistrement s’arrête au deuxième appui ou après 12 secondes. Le clip est transmis à Elunea pour transcription par Gemini Transcribe 1, puis le texte est envoyé au moteur de chat gratuit configuré sur ton compte. Cartesia ne synthétise la réponse que si son Free Tier est confirmé. Les fichiers de travail sont supprimés de la montre après transfert et lecture ; le service compagnon nettoie ses sessions temporaires après trois minutes. Les politiques de conservation des prestataires externes s’appliquent également. Tu peux révoquer le jeton à tout moment depuis cette page.</p>
+    </section>
+
+    <section class="watch-card">
+      <h2>3. Installer l’application sur la montre</h2>
+      <ol class="watch-muted">
+        <li>Installe ou ouvre Zepp App sur ton téléphone et associe ta Cheetah Round.</li>
+        <li>Dans Zepp App, ouvre Profil → Amazfit Cheetah (Round) → App Store. La version publique sera disponible après validation.</li>
+        <li>Pour l’aperçu développeur, active le mode développeur Zepp et utilise Zeus Preview / QR code.</li>
+        <li>Dans les paramètres d’Elunea Vocal, colle le jeton copié ci-dessus.</li>
+        <li>Associe des écouteurs Bluetooth à la montre pour entendre les réponses : la Cheetah Round ne possède pas de haut-parleur intégré.</li>
+      </ol>
+      <p class="watch-muted">Attention : la préversion développeur et l’installation via App Store ne sont pas la même procédure. Le test sur la vraie montre reste obligatoire avant publication.</p>
+    </section>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      'use strict';
+      const SUPABASE_URL = 'https://hfosegnpsqdpadtsrdcf.supabase.co';
+      const SUPABASE_PUBLIC_KEY = 'sb_publishable_AZigMzMr9ikP29gkIs--rw_OWWPDxoo';
+      const $ = id => document.getElementById(id);
+      let client = null;
+      let activeSession = false;
+
+      function status(message, kind) {
+        const node = $('watchPairStatus');
+        node.textContent = message;
+        node.className = 'watch-status' + (kind ? ' ' + kind : '');
+      }
+
+      async function invoke(body) {
+        if (!client) throw new Error('La connexion Elunea n’est pas encore initialisée.');
+        const { data, error } = await client.functions.invoke('elunea-device-gateway', { body });
+        if (error) throw new Error(error.message || 'La passerelle Elunea est indisponible.');
+        if (data && data.error) throw new Error(data.error);
+        return data || {};
+      }
+
+      async function refreshDevices() {
+        const root = $('watchDevices');
+        try {
+          const data = await invoke({ action: 'list' });
+          const devices = (data.devices || []).filter(device => device.board_type === 'amazfit-cheetah-round');
+          if (!devices.length) {
+            root.innerHTML = '<p class="watch-muted">Aucune montre Amazfit associée.</p>';
+            return;
+          }
+          root.replaceChildren();
+          devices.forEach(device => {
+            const row = document.createElement('div');
+            row.className = 'watch-device';
+            const copy = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = device.name || 'Amazfit Cheetah Round';
+            const detail = document.createElement('small');
+            detail.textContent = device.enabled ? 'Jeton actif' : 'Jeton révoqué';
+            copy.append(title, detail);
+            row.append(copy);
+            if (device.enabled) {
+              const revoke = document.createElement('button');
+              revoke.type = 'button';
+              revoke.className = 'btn secondary';
+              revoke.textContent = 'Révoquer';
+              revoke.addEventListener('click', async () => {
+                if (!confirm('Révoquer immédiatement le jeton de cette montre ?')) return;
+                revoke.disabled = true;
+                try {
+                  await invoke({ action: 'remove', deviceId: device.id });
+                  status('Jeton de la montre révoqué.', 'success');
+                  await refreshDevices();
+                } catch (error) {
+                  status(error.message, 'error');
+                  revoke.disabled = false;
+                }
+              });
+              row.append(revoke);
+            }
+            root.append(row);
+          });
+        } catch (error) {
+          root.textContent = error.message;
+        }
+      }
+
+      async function init() {
+        if (!window.supabase?.createClient) {
+          status('La bibliothèque de connexion ne s’est pas chargée. Recharge la page.', 'error');
+          $('watchPair').disabled = true;
+          return;
+        }
+        client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        const { data, error } = await client.auth.getSession();
+        if (error) {
+          status(error.message, 'error');
+          return;
+        }
+        activeSession = Boolean(data && data.session && data.session.user);
+        if (!activeSession) {
+          status('Connecte-toi d’abord sur la page principale d’Elunea, puis reviens ici.', 'error');
+          $('watchPair').disabled = true;
+          $('watchDevices').textContent = 'Connexion requise.';
+          return;
+        }
+        status('Compte Elunea connecté. Tu peux associer ta montre.', 'success');
+        $('watchPair').disabled = false;
+        await refreshDevices();
+      }
+
+      $('watchPair').addEventListener('click', async () => {
+        if (!activeSession) return;
+        $('watchPair').disabled = true;
+        $('watchTokenPanel').hidden = true;
+        $('watchToken').value = '';
+        status('Création du jeton sécurisé…');
+        try {
+          const result = await invoke({ action: 'pair_watch' });
+          if (!result.deviceToken || !result.device || !result.device.id) throw new Error('Réponse d’appairage incomplète.');
+          $('watchToken').value = result.deviceToken;
+          $('watchTokenPanel').hidden = false;
+          status('Montre associée. Copie maintenant le jeton dans Zepp App.', 'success');
+          await refreshDevices();
+        } catch (error) {
+          status(error.message, 'error');
+        } finally {
+          $('watchPair').disabled = false;
+        }
+      });
+
+      $('watchCopy').addEventListener('click', async () => {
+        const token = $('watchToken').value;
+        if (!token) return;
+        try {
+          await navigator.clipboard.writeText(token);
+          $('watchCopy').textContent = 'Copié ✓';
+        } catch (_) {
+          $('watchToken').focus();
+          $('watchToken').select();
+          document.execCommand('copy');
+          $('watchCopy').textContent = 'Sélectionné';
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
