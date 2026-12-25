@@ -1,0 +1,15 @@
+{
+  "name": "elunea-amazfit-cheetah-round",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mini application Zepp OS vocale uniquement pour Amazfit Cheetah Round",
+  "scripts": {
+    "build": "zeus build"
+  },
+  "dependencies": {
+    "@zeppos/zml": "0.0.9"
+  },
+  "devDependencies": {
+    "@zeppos/device-types": "3.0.0"
+  }
+}
