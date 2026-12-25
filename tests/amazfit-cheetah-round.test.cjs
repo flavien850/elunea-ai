@@ -23,7 +23,9 @@ const privacy = read(appRoot + 'PRIVACY.md');
 
 test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
   assert.equal(manifest.configVersion, 'v3');
-  assert.equal(manifest.runtime.apiVersion.minVersion, '3.0');
+  assert.equal(manifest.runtime.apiVersion.minVersion, '3.6');
+  assert.equal(manifest.runtime.apiVersion.compatible, '3.6');
+  assert.equal(manifest.runtime.apiVersion.target, '3.6');
   assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192257 && p.st === 'r' && p.sr === 'w454'));
   assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192256 && p.st === 'r' && p.sr === 'w454'));
 });
