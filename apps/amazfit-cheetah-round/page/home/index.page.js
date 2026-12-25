@@ -52,12 +52,18 @@ Page(
     state: {
       recorder: null,
       player: null,
-      micButton: null,
+      touchZone: null,
       statusText: null,
+      logoArc: null,
+      logoInnerArc: null,
+      logoPulseId: null,
+      connected: false,
+      checkingConnection: false,
       recording: false,
       destroying: false,
       busy: false,
       timer: null,
+      statusTimer: null,
       sessionId: '',
       replyParts: []
     },
@@ -68,7 +74,8 @@ Page(
       this.state.recorder.addEventListener(this.state.recorder.event.START, (ok) => {
         if (ok) {
           this.state.recording = true
-          this.setStatus('Je t’écoute…')
+          this.setStatus('')
+          this.setLogoMode('listening')
           this.state.timer = setTimeout(() => this.stopRecording(), MAX_RECORD_MS)
         } else {
           this.state.recording = false
@@ -83,105 +90,250 @@ Page(
           try { rmSync({ path: RECORD_FILE }) } catch (_) {}
           return
         }
+        this.setLogoMode('thinking')
         this.sendRecording()
       })
       this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
-        if (ok) this.state.player.start()
+        if (ok) {
+          this.setLogoMode('speaking')
+          this.state.player.start()
+        }
         else {
           try { rmSync({ path: REPLY_FILE }) } catch (_) {}
           this.state.busy = false
-          this.setStatus('Lecture audio impossible')
+          this.setLogoMode('idle')
+          this.showNotice('Lecture audio impossible')
         }
       })
       this.state.player.addEventListener(this.state.player.event.COMPLETE, () => {
         this.state.player.stop()
-        try { rmSync({ path: REPLY_PATH }) } catch (_) {}
-        this.setStatus('Appuie pour parler')
+        try { rmSync({ path: REPLY_FILE }) } catch (_) {}
         this.state.busy = false
+        this.setLogoMode('idle')
       })
     },
 
     build() {
       const { width } = getDeviceInfo()
-      const left = Math.max(px(38), Math.floor((width - px(360)) / 2))
-      hmUI.createWidget(hmUI.widget.TEXT, {
-        x: left,
-        y: px(62),
-        w: width - left * 2,
-        h: px(48),
-        text: 'ELUNEA',
-        color: 0xffffff,
-        text_size: px(30),
-        align_h: hmUI.align.CENTER_H,
-        align_v: hmUI.align.CENTER_V
-      })
-      hmUI.createWidget(hmUI.widget.TEXT, {
-        x: left,
-        y: px(123),
-        w: width - left * 2,
-        h: px(68),
-        text: 'Ton assistant vocal',
-        color: 0xb9c7dc,
-        text_size: px(25),
-        align_h: hmUI.align.CENTER_H,
-        align_v: hmUI.align.CENTER_V,
-        text_style: hmUI.text_style.WRAP
-      })
-      this.state.micButton = hmUI.createWidget(hmUI.widget.BUTTON, {
-        x: Math.floor((width - px(196)) / 2),
-        y: px(205),
-        w: px(196),
-        h: px(196),
-        radius: px(98),
-        text: '🎙',
-        text_size: px(88),
-        color: 0xffffff,
-        normal_color: 0x263e62,
-        press_color: 0x426b9f,
+      const center = Math.floor(width / 2)
+      const outerSize = px(220)
+      const innerSize = px(176)
+
+      // Invisible hit area: the logo itself remains the only visible control.
+      this.state.touchZone = hmUI.createWidget(hmUI.widget.BUTTON, {
+        x: center - px(112),
+        y: center - px(112),
+        w: px(224),
+        h: px(224),
+        radius: px(112),
+        normal_color: 0x080d22,
+        press_color: 0x080d22,
+        text: '',
         click_func: () => {
+          if (!this.state.connected) {
+            this.checkConnection()
+            return
+          }
           if (this.state.busy) return
           if (this.state.recording) this.stopRecording()
           else this.startRecording()
         }
       })
-      this.state.statusText = hmUI.createWidget(hmUI.widget.TEXT, {
-        x: left,
-        y: px(420),
-        w: width - left * 2,
-        h: px(42),
-        text: 'Appuie pour parler',
+
+      // Elunea's mark: two luminous arcs and a compact E-shaped core.
+      this.state.logoArc = hmUI.createWidget(hmUI.widget.ARC, {
+        x: center - Math.floor(outerSize / 2),
+        y: center - Math.floor(outerSize / 2),
+        w: outerSize,
+        h: outerSize,
+        radius: px(102),
+        start_angle: 210,
+        end_angle: 505,
+        line_width: px(10),
+        color: 0x815cff
+      })
+      this.state.logoInnerArc = hmUI.createWidget(hmUI.widget.ARC, {
+        x: center - Math.floor(innerSize / 2),
+        y: center - Math.floor(innerSize / 2),
+        w: innerSize,
+        h: innerSize,
+        radius: px(81),
+        start_angle: 32,
+        end_angle: 205,
+        line_width: px(7),
+        color: 0x49d9ff
+      })
+      hmUI.createWidget(hmUI.widget.CIRCLE, {
+        center_x: center,
+        center_y: center,
+        radius: px(56),
+        color: 0x111a31,
+        alpha: 245
+      })
+      hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: center - px(27),
+        y: center - px(27),
+        w: px(7),
+        h: px(54),
+        color: 0xd5a2ff
+      })
+      hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: center - px(20),
+        y: center - px(27),
+        w: px(44),
+        h: px(7),
+        color: 0x9b7aff
+      })
+      hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: center - px(20),
+        y: center - px(4),
+        w: px(34),
+        h: px(7),
+        color: 0x815cff
+      })
+      hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: center - px(20),
+        y: center + px(20),
+        w: px(44),
+        h: px(7),
+        color: 0x49d9ff
+      })
+      hmUI.createWidget(hmUI.widget.CIRCLE, {
+        center_x: center + px(31),
+        center_y: center - px(28),
+        radius: px(4),
         color: 0xffffff,
-        text_size: px(20),
+        alpha: 255
+      })
+
+      this.state.statusText = hmUI.createWidget(hmUI.widget.TEXT, {
+        x: px(35),
+        y: px(390),
+        w: width - px(70),
+        h: px(52),
+        text: 'Connexion à Elunea…',
+        color: 0xd5e0ff,
+        text_size: px(17),
         align_h: hmUI.align.CENTER_H,
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.WRAP
       })
+
+      this.setLogoMode('connecting')
+      this.checkConnection()
     },
 
     setStatus(value) {
-      this.state.statusText && this.state.statusText.setProperty(hmUI.prop.TEXT, value)
+      if (!this.state.statusText) return
+      this.state.statusText.setProperty(hmUI.prop.TEXT, value)
+      this.state.statusText.setProperty(hmUI.prop.VISIBLE, Boolean(value))
+    },
+
+    showNotice(value) {
+      this.setStatus(value)
+      if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
+      this.state.statusTimer = setTimeout(() => {
+        this.setStatus('')
+        this.state.statusTimer = null
+      }, 4200)
+    },
+
+    setLogoMode(mode) {
+      if (!this.state.logoArc) return
+      const palette = {
+        connecting: { outer: 0x53617e, inner: 0x657995, duration: 1700 },
+        idle: { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 },
+        listening: { outer: 0xff70ba, inner: 0xd5a2ff, duration: 540 },
+        thinking: { outer: 0x815cff, inner: 0x49d9ff, duration: 1150 },
+        speaking: { outer: 0x49d9ff, inner: 0x9b7aff, duration: 680 }
+      }[mode] || { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 }
+
+      this.state.logoArc.setProperty(hmUI.prop.MORE, { color: palette.outer })
+      this.state.logoInnerArc.setProperty(hmUI.prop.MORE, { color: palette.inner })
+      if (this.state.logoPulseId !== null) {
+        try {
+          this.state.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
+            anim_id: this.state.logoPulseId,
+            anim_status: hmUI.anim_status.STOP
+          })
+        } catch (_) {}
+      }
+
+      const center = Math.floor(getDeviceInfo().width / 2)
+      const compact = px(212)
+      const expanded = px(232)
+      const start = center - Math.floor(compact / 2)
+      const end = center - Math.floor(expanded / 2)
+      const animId = this.state.logoArc.setProperty(hmUI.prop.ANIM, {
+        anim_steps: [
+          { anim_prop: hmUI.prop.X, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.Y, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.W, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.ALPHA, anim_from: 165, anim_to: 255, anim_duration: palette.duration, anim_rate: 'easeinout' }
+        ],
+        anim_fps: 20,
+        anim_auto_start: 1,
+        anim_auto_destroy: 0,
+        anim_repeat: -1
+      })
+      this.state.logoPulseId = animId
+      this.state.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
+        anim_id: animId,
+        anim_status: hmUI.anim_status.START
+      })
+    },
+
+    checkConnection() {
+      if (this.state.checkingConnection || this.state.connected) return
+      this.state.checkingConnection = true
+      this.setStatus('Connexion à Elunea…')
+      this.setLogoMode('connecting')
+      this.request({ method: 'CHECK_CONNECTION' })
+        .then((response) => {
+          const payload = response && response.result ? response.result : response
+          if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Connexion indisponible.')
+          if (!payload.voiceInputAvailable) throw new Error('Active la transcription gratuite dans Elunea.')
+          if (!payload.voiceOutputAvailable) throw new Error('Active la voix gratuite dans Elunea.')
+          this.state.connected = true
+          this.state.checkingConnection = false
+          if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
+          this.setStatus('')
+          this.setLogoMode('idle')
+        })
+        .catch((error) => {
+          this.state.connected = false
+          this.state.checkingConnection = false
+          const message = String(error && error.message ? error.message : error)
+          this.setStatus(message.slice(0, 40))
+          this.setLogoMode('connecting')
+        })
     },
 
     startRecording() {
-      if (this.state.busy || this.state.recording) return
+      if (!this.state.connected || this.state.busy || this.state.recording) return
       try {
         this.state.recorder.setFormat(codec.OPUS, { target_file: RECORD_PATH })
-        this.setStatus('Préparation du micro…')
+        this.setStatus('')
+        this.setLogoMode('listening')
         this.state.recorder.start()
       } catch (error) {
-        this.setStatus('Micro non disponible')
+        this.setLogoMode('idle')
+        this.showNotice('Micro indisponible')
         console.log('[Elunea Vocal] recorder start:', String(error))
       }
     },
 
     stopRecording() {
       if (!this.state.recording) return
-      this.setStatus('Envoi de ta voix…')
+      this.setStatus('')
+      this.setLogoMode('thinking')
       try {
         this.state.recorder.stop()
       } catch (error) {
         this.state.recording = false
-        this.setStatus('Arrêt du micro impossible')
+        this.setLogoMode('idle')
+        this.showNotice('Arrêt du micro impossible')
         console.log('[Elunea Vocal] recorder stop:', String(error))
       }
     },
@@ -197,7 +349,8 @@ Page(
         try { rmSync({ path: RECORD_PATH }) } catch (_) {}
         const sessionId = 'watch-' + Date.now()
         this.state.sessionId = sessionId
-        this.setStatus('Envoi de ta voix…')
+        this.setStatus('')
+        this.setLogoMode('thinking')
         this.request({
           method: 'VOICE_BEGIN',
           params: {
@@ -237,14 +390,15 @@ Page(
     },
 
     finishVoiceTurn(sessionId) {
-      this.setStatus('Elunea réfléchit…')
+      this.setLogoMode('thinking')
       this.request({ method: 'VOICE_END', params: { sessionId } })
         .then((response) => {
           const payload = response && response.result ? response.result : response
           if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Elunea n’a pas répondu.')
           if (!payload.audioLength) {
             this.state.busy = false
-            this.setStatus('Voix de réponse à configurer')
+            this.setLogoMode('idle')
+            this.showNotice('Voix de réponse indisponible')
             return
           }
           const total = Math.ceil(payload.audioLength / CHUNK_CHARS)
@@ -260,7 +414,7 @@ Page(
           if (!output.length || output.length > MAX_AUDIO_BYTES) throw new Error('Réponse audio trop volumineuse.')
           writeFileSync({ path: REPLY_PATH, data: output.buffer })
           this.state.player.setSource(this.state.player.source.FILE, { file: REPLY_PATH })
-          this.setStatus('Réponse vocale…')
+          this.setLogoMode('speaking')
           this.state.player.prepare()
         } catch (error) {
           this.handleVoiceError(error)
@@ -280,13 +434,15 @@ Page(
     handleVoiceError(error) {
       this.state.busy = false
       const message = String(error && error.message ? error.message : error)
-      this.setStatus(message.slice(0, 34))
+      this.setLogoMode('idle')
+      this.showNotice(message.slice(0, 40))
       console.log('[Elunea Vocal] transmission:', message)
     },
 
     onDestroy() {
       this.state.destroying = true
       if (this.state.timer) clearTimeout(this.state.timer)
+      if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
       if (this.state.recording) {
         try { this.state.recorder.stop() } catch (_) {}
       }
