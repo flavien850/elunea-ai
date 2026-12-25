@@ -18,3 +18,8 @@
   .chat-account-notice .btn{width:100%}
   .preview-empty{min-height:240px;padding:22px}
 }
+
+/* Recovery action shown only when a response failed. */
+.message-retry{margin:10px 0 2px;padding:7px 11px;border:1px solid rgba(151,133,255,.38);border-radius:9px;background:rgba(116,96,214,.10);color:var(--text);font:inherit;font-size:11px;cursor:pointer}
+.message-retry:hover{background:rgba(116,96,214,.18)}
+.message-retry:focus-visible{outline:2px solid var(--accent,#9b8cff);outline-offset:2px}
