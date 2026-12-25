@@ -1,0 +1,71 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const appRoot = 'apps/amazfit-cheetah-round/';
+const manifest = JSON.parse(read(appRoot + 'app.json'));
+const page = read(appRoot + 'page/home/index.page.js');
+const side = read(appRoot + 'app-side/index.js');
+const settings = read(appRoot + 'setting/index.js');
+const aiGateway = read('supabase/functions/ai-gateway-v13/index.ts');
+const deviceGateway = read('supabase/functions/elunea-device-gateway/index.ts');
+const config = read('supabase/config.toml');
+const migration = read('supabase/migrations/20261225190000_elunea_amazfit_cheetah_round.sql');
+
+test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
+  assert.equal(manifest.configVersion, 'v3');
+  assert.equal(manifest.runtime.apiVersion.minVersion, '3.0');
+  assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192257 && p.st === 'r' && p.sr === 'w454'));
+  assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192256 && p.st === 'r' && p.sr === 'w454'));
+});
+
+test('watch UI exposes one voice action and no text/chat input', () => {
+  assert.equal((page.match(/hmUI\.widget\.BUTTON/g) || []).length, 1);
+  assert.match(page, /create\(id\.RECORDER\)/);
+  assert.match(page, /codec\.OPUS/);
+  assert.match(page, /MAX_RECORD_MS = 12000/);
+  assert.match(page, /readFileSync\(\{ path: RECORD_PATH \}\)/);
+  assert.doesNotMatch(page, /TEXTAREA|keyboard|chatInput|TextInput/);
+  assert.match(page, /create\(id\.PLAYER\)/);
+  assert.match(page, /writeFileSync/);
+});
+
+test('watch-to-phone transfer is chunked and checked before upload', () => {
+  assert.match(page, /method: 'VOICE_BEGIN'/);
+  assert.match(page, /method: 'VOICE_CHUNK'/);
+  assert.match(page, /method: 'VOICE_END'/);
+  assert.match(page, /MAX_AUDIO_BYTES = 600000/);
+  assert.match(side, /expectedChunks/);
+  assert.match(side, /index !== session\.receivedChunks/);
+  assert.match(side, /x-elunea-device-token/);
+  assert.match(side, /watch_voice_turn/);
+  assert.match(side, /VOICE_AUDIO_CHUNK/);
+});
+
+test('watch pairing uses a one-time device token, not a Supabase session key', () => {
+  assert.match(settings, /eluneaWatchDeviceToken/);
+  assert.match(settings, /maxLength: 64/);
+  assert.match(deviceGateway, /action==="pair_watch"/);
+  assert.match(deviceGateway, /token_hash:await hash\(token\)/);
+  assert.match(migration, /amazfit-cheetah-round/);
+  assert.match(aiGateway, /authWatchDevice/);
+  assert.match(aiGateway, /eq\("board_type","amazfit-cheetah-round"\)/);
+  assert.match(aiGateway, /eq\("token_hash",tokenHash\)/);
+});
+
+test('voice-only gateway transcribes and answers via existing free routes', () => {
+  assert.match(aiGateway, /action==="watch_voice_turn"/);
+  assert.match(aiGateway, /geminiTranscribe\(device\.user_id/);
+  assert.match(aiGateway, /chat\(device\.user_id/);
+  assert.match(aiGateway, /CARTESIA_FREE_TIER_CONFIRMED/);
+  assert.match(aiGateway, /ttsAvailable:Boolean\(audio\)/);
+  assert.match(aiGateway, /const FREE_ONLY_DISABLED_ACTIONS/);
+  assert.match(config, /\[functions\.ai-gateway-v13\]\s+verify_jwt = false/);
+  assert.match(aiGateway, /const user=await auth\(req\)/);
+  assert.match(aiGateway, /async function auth\(req:Request\)/);
+});
