@@ -190,7 +190,7 @@ jobs:
           const api = window.EluneaV80Experience;
           if (!api || !api.copy) throw new Error("V80 experience API missing");
           if (!api.copy.accountHint.includes("synchroniser ton espace de travail") || !api.copy.accountHint.includes("Sans compte")) throw new Error("V80 account hint must clarify login and sync requirements");
-          if (!api.copy.chatStorageBody.includes("recharges avec le même compte") || !api.copy.chatStorageBody.includes("sauvegarde")) throw new Error("V80 chat sync and backup notice is incomplete");
+          if (!api.copy.chatStorageBody.includes("recharge avec le même compte") || !api.copy.chatStorageBody.includes("sauvegarde")) throw new Error("V80 chat sync and backup notice is incomplete");
           if (!api.copy.freeRoutes.includes("OpenRouter Free") || !api.copy.freeRoutes.includes("AI Horde")) throw new Error("V80 free route disclosure is incomplete");
           console.log("V80: local chat storage, backup path and strict-free provider names OK");
           NODE
