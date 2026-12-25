@@ -702,6 +702,10 @@ jobs:
           for item in ("PROMPT_REFINEMENT_SYSTEM", "promptOptimizationEnabled", "optimizedPrompt", "optimizedContent", "messages:requestHistory", "EluneaPromptRefinementGuard?.preservesDetails"):
               assert item in app, f"V84/V85 chat prompt refinement contract missing: {item}"
           assert "elunea-prompt-refinement-guard.js?v=85.0" in html, "V85 prompt integrity guard must load before the chat script."
+          for item in ("promptOptimizationStatus='applied'", "promptOptimizationStatus='rejected'", "promptOptimizationStatus='unavailable'", "Affinage écarté"):
+              assert item in app, f"V85 visible prompt refinement state missing: {item}"
+          guide = Path("aide.html").read_text(encoding="utf-8")
+          assert "noms de fichiers, identifiants, dates, chiffres et unités" in guide, "V85 prompt integrity behavior must be documented."
           v74_chat = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
           assert "message.optimizedContent || message.content ||" in v74_chat, "V84 future chat turns must reuse the optimized prompt while preserving the original message."
           landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
