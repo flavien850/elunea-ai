@@ -1,8 +1,8 @@
-# Elunea V80 — première visite, transparence des données et collectif IA
+# Elunea V81 — cohérence des textes publics et transparence des données
 
-## État actuel — V80
+## État actuel — V81
 
-Cette section décrit le comportement de la version actuelle. Les notes V72/V68 plus bas sont un historique des versions précédentes ; leurs mentions de cinq modèles ne décrivent plus le routage strictement gratuit actuel.
+Cette section décrit le comportement de la version actuelle. La page d’aide précise désormais que le collectif s’appuie sur OpenRouter Free et AI Horde, selon disponibilité ; les descriptions sociales sont alignées sur cette promesse. Les notes V72/V68 plus bas sont un historique des versions précédentes ; leurs mentions de cinq modèles ne décrivent plus le routage strictement gratuit actuel.
 
 - **Moteurs IA gratuits côté serveur :** OpenRouter Free et AI Horde. Un moteur ou les deux peuvent répondre selon les quotas, la compatibilité et la disponibilité ; le nombre réel de réponses est affiché. Les rôles d'une équipe ne sont pas autant de modèles indépendants.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
@@ -10,6 +10,14 @@ Cette section décrit le comportement de la version actuelle. Les notes V72/V68 
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+
+## V81 — cohérence éditoriale après audit public
+
+- La présentation d’accueil ne laisse plus entendre qu’un nombre fixe de modèles répond à chaque demande.
+- Le guide explique les deux moteurs gratuits autorisés et indique qu’un moteur ou les deux peuvent répondre.
+- Les descriptions sociales sont alignées sur le besoin de compte et la disponibilité du collectif.
+- La page Données explique la suppression des conversations et le marqueur technique utilisé pour synchroniser la suppression entre appareils.
+- Le cache hors ligne et le marqueur de build passent à V81.
 
 ## V80 — clarifier la première visite et les données
 
