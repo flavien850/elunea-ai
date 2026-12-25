@@ -60,6 +60,7 @@ Page(
       logoImagePulseId: null,
       connected: false,
       checkingConnection: false,
+      connectionRetryTimer: null,
       recording: false,
       destroying: false,
       busy: false,
@@ -161,6 +162,10 @@ Page(
         else this.startRecording()
       })
 
+      this.state.logoArc.setProperty(hmUI.prop.VISIBLE, false)
+      this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, false)
+      this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)
+
       this.state.statusText = hmUI.createWidget(hmUI.widget.TEXT, {
         x: px(35),
         y: px(390),
@@ -174,7 +179,6 @@ Page(
         text_style: hmUI.text_style.WRAP
       })
 
-      this.setLogoMode('connecting')
       this.checkConnection()
     },
 
@@ -194,7 +198,7 @@ Page(
     },
 
     setLogoMode(mode) {
-      if (!this.state.logoArc || !this.state.logoImage) return
+      if (!this.state.connected || !this.state.logoArc || !this.state.logoImage) return
       const palette = {
         connecting: { outer: 0x53617e, inner: 0x657995, duration: 1700 },
         idle: { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 },
@@ -271,18 +275,27 @@ Page(
 
     checkConnection() {
       if (this.state.checkingConnection || this.state.connected) return
+      if (this.state.connectionRetryTimer) {
+        clearTimeout(this.state.connectionRetryTimer)
+        this.state.connectionRetryTimer = null
+      }
       this.state.checkingConnection = true
       this.setStatus('Connexion à Elunea…')
-      this.setLogoMode('connecting')
+      this.state.logoArc.setProperty(hmUI.prop.VISIBLE, false)
+      this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, false)
+      this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)
       this.request({ method: 'CHECK_CONNECTION' })
         .then((response) => {
           const payload = response && response.result ? response.result : response
           if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Connexion indisponible.')
-          if (!payload.voiceInputAvailable) throw new Error('Active la transcription gratuite dans Elunea.')
-          if (!payload.voiceOutputAvailable) throw new Error('Active la voix gratuite dans Elunea.')
+          if (!payload.voiceInputAvailable) throw new Error('Transcription gratuite indisponible.')
+          if (!payload.voiceOutputAvailable) throw new Error('Voix gratuite indisponible.')
           this.state.connected = true
           this.state.checkingConnection = false
           if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
+          this.state.logoArc.setProperty(hmUI.prop.VISIBLE, true)
+          this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, true)
+          this.state.logoImage.setProperty(hmUI.prop.VISIBLE, true)
           this.setStatus('')
           this.setLogoMode('idle')
         })
@@ -291,7 +304,13 @@ Page(
           this.state.checkingConnection = false
           const message = String(error && error.message ? error.message : error)
           this.setStatus(message.slice(0, 40))
-          this.setLogoMode('connecting')
+          this.state.logoArc.setProperty(hmUI.prop.VISIBLE, false)
+          this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, false)
+          this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)
+          this.state.connectionRetryTimer = setTimeout(() => {
+            this.state.connectionRetryTimer = null
+            this.checkConnection()
+          }, 5000)
         })
     },
 
@@ -428,6 +447,7 @@ Page(
       this.state.destroying = true
       if (this.state.timer) clearTimeout(this.state.timer)
       if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
+      if (this.state.connectionRetryTimer) clearTimeout(this.state.connectionRetryTimer)
       if (this.state.recording) {
         try { this.state.recorder.stop() } catch (_) {}
       }
