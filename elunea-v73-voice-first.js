@@ -1,4 +1,4 @@
-/* Elunea V73 — voice-first entry, clearer creation/project roles, beginner Arduino flow. */
+/* Elunea V87 — keep the history-backed chat as the landing screen; retain voice as an explicit mode. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -60,21 +60,14 @@
     const warning=screen.querySelector('.device-warning');if(warning)warning.textContent='Sécurité : Elunea expliquera les précautions au bon moment. Ne branche jamais un moteur directement sur une broche ; aucune action physique ne sera lancée sans confirmation.';
     const heading=designer?.querySelector('h3');if(heading)heading.textContent='Ton idée devient un projet, pas à pas';
   }
-  function voiceFirst(){
+  function prepareVoice(){
     const voice=$('screen-parler');if(!voice)return;
-    const home=$('screen-overview');
-    if(home){
-      const homeButton=document.querySelector('.home-nav-item');
-      if(homeButton){homeButton.dataset.view='parler';homeButton.setAttribute('aria-label','Revenir au chat vocal');homeButton.innerHTML='<span aria-hidden="true">◉</span> Parler';}
-      const brand=document.querySelector('.brand');if(brand){brand.setAttribute('href','#screen-parler');brand.dataset.go='parler';}
-    }
-    // The browser must ask permission after an explicit user gesture; only switch the landing screen.
-    go('parler');
+    // Keep the voice experience available, but never override the user's history-backed Chat landing screen.
     const status=$('quickStatus');
-    if(status)status.textContent='Bienvenue. Appuie sur le bouton central pour autoriser le micro et parler à Elunea.';
+    if(status)status.textContent='Ouvre Vocal temporaire puis appuie sur le bouton central pour autoriser le micro et parler à Elunea.';
     const mic=$('quickMic');if(mic)mic.setAttribute('aria-label','Appuyer pour autoriser le micro et parler à Elunea');
   }
-  function init(){addStyles();clarifyCreationAndProjects();simplifyArduino();voiceFirst();}
+  function init(){addStyles();clarifyCreationAndProjects();simplifyArduino();prepareVoice();}
   once(init);
   window.eluneaV73={version:'v73-voice-first-simple-arduino',go};
 })();
