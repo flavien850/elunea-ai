@@ -16,6 +16,30 @@ function cleanupSessions() {
   })
 }
 
+async function checkConnection() {
+  const token = String(settingsLib.getItem('eluneaWatchDeviceToken') || '').trim()
+  if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('Associe la montre depuis Elunea et ajoute le jeton dans Zepp.')
+  const response = await fetch({
+    url: AI_GATEWAY_URL,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-elunea-device-token': token
+    },
+    body: JSON.stringify({ action: 'watch_device_status' })
+  })
+  const payload = parseBody(response)
+  if (!payload || payload.error || payload.ok !== true) {
+    throw new Error(payload && payload.error ? payload.error : 'Elunea ne répond pas.')
+  }
+  return {
+    ok: true,
+    ready: payload.ready === true,
+    voiceInputAvailable: payload.voiceInputAvailable === true,
+    voiceOutputAvailable: payload.voiceOutputAvailable === true
+  }
+}
+
 async function finishVoiceTurn(sessionId) {
   const session = sessions[sessionId]
   if (!session) throw new Error('Session vocale introuvable.')
@@ -57,11 +81,21 @@ AppSideService(
       console.log('[Elunea Vocal] service compagnon prêt')
     },
 
-    onRequest(req, res) {
+    async onRequest(req, res) {
       cleanupSessions()
       const params = req.params || {}
       const sessionId = String(params.sessionId || '')
       try {
+        if (req.method === 'CHECK_CONNECTION') {
+          try {
+            const result = await checkConnection()
+            res(null, { result })
+          } catch (error) {
+            res(null, { result: { ok: false, error: String(error.message || error).slice(0, 160) } })
+          }
+          return
+        }
+
         if (req.method === 'VOICE_BEGIN') {
           if (!/^watch-\d{10,16}$/.test(sessionId)) throw new Error('Identifiant de session invalide.')
           const expectedChunks = Number(params.chunks)
