@@ -271,7 +271,7 @@ jobs:
           for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
-          if "elunea-build-current\" content=\"v80-first-visit-trust" not in html or 'elunea-v72-guided-chat.js?v=72.0' not in html or 'elunea-v74-chat-performance.js?v=74.0' not in html or 'elunea-v75-arduino-conversation.js?v=75.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=80.0' not in html:
+          if "elunea-build-current\" content=\"v81-public-copy-audit" not in html or 'elunea-v72-guided-chat.js?v=72.0' not in html or 'elunea-v74-chat-performance.js?v=74.0' not in html or 'elunea-v75-arduino-conversation.js?v=75.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=80.0' not in html:
               raise SystemExit("V78 build marker, AI setup center or V75 Arduino asset is missing")
 
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
@@ -286,6 +286,18 @@ jobs:
           for item in ("Sans compte", "espace Supabase", "Télécharger une sauvegarde", "ne peut pas garantir"):
               if item not in Path("donnees.html").read_text(encoding="utf-8"):
                   raise SystemExit("V80 data page is missing a required transparency statement: " + item)
+
+          help_page = Path("aide.html").read_text(encoding="utf-8")
+          if "plusieurs modèles gratuits disponibles analysent la demande" in help_page or "Le nombre réel de modèles s’affiche" in help_page:
+              raise SystemExit("V81 help page still promises multiple independent models")
+          for item in ("OpenRouter Free", "AI Horde", "nombre réel de réponses"):
+              if item not in help_page:
+                  raise SystemExit("V81 help page is missing the current collective explanation: " + item)
+          landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
+          if 'name="twitter:description" content="Chat collectif IA gratuit selon disponibilité' not in landing:
+              raise SystemExit("V81 social description is stale")
+          if "marqueur technique de suppression" not in Path("donnees.html").read_text(encoding="utf-8"):
+              raise SystemExit("V81 data page must explain conversation deletion sync")
 
           v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
           for item in ("screen-studio", "screen-team", "screen-projects", "screen-library", "screen-tasks", "screen-atelier",
