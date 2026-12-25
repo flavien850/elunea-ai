@@ -1,4 +1,22 @@
-# Elunea V72 — guidage approfondi, collectif multi-IA et fichiers étendus
+# Elunea V80 — première visite, transparence des données et collectif IA
+
+## État actuel — V80
+
+Cette section décrit le comportement de la version actuelle. Les notes V72/V68 plus bas sont un historique des versions précédentes ; leurs mentions de cinq modèles ne décrivent plus le routage strictement gratuit actuel.
+
+- **Moteurs IA gratuits côté serveur :** OpenRouter Free et AI Horde. Un moteur ou les deux peuvent répondre selon les quotas, la compatibilité et la disponibilité ; le nombre réel de réponses est affiché. Les rôles d'une équipe ne sont pas autant de modèles indépendants.
+- **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
+- **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
+- **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
+- **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
+- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+
+## V80 — clarifier la première visite et les données
+
+- Le premier parcours explique qu'une session est nécessaire pour envoyer une demande IA et distingue mode local et compte connecté.
+- Le texte du chat et les pages publiques décrivent les deux moteurs autorisés, sans promettre cinq modèles indépendants.
+- Une explication dans le Chat et une page Données & confidentialité détaillent le stockage local, la synchronisation Supabase, les sauvegardes et les services externes.
+- Le cache hors ligne et le sitemap intègrent la page de transparence ; les tests vérifient les nouveaux textes et assets.
 
 ## V72 — guider jusqu’au résultat et mieux expliquer le travail des IA
 
@@ -9,7 +27,7 @@
 - Les lecteurs V22/V45 reconnaissent davantage de fichiers de code et de configuration, ainsi que les livres EPUB et les archives ZIP compatibles.
 - Les pièces jointes affichent leur état réel : texte extrait, image transmise, transcription disponible, métadonnées 3D seulement, ou fichier conservé sans analyse.
 - Les limites restent explicites : cinq fichiers par message, 30 Mo par fichier et 50 Mo par lot. Les images dépendent du décodeur du navigateur et des modèles compatibles ; la vidéo est analysée par images-clés sans transcription audio dans ce parcours ; la transcription audio exige le Free Tier Gemini confirmé. Certains formats binaires propriétaires ou chiffrés restent téléchargeables sans être décodés.
-- Le collectif interroge jusqu’à cinq modèles gratuits distincts en parallèle selon le catalogue et les quotas. Les fournisseurs réellement configurés sont limités par les secrets présents dans Supabase ; aucun fournisseur payant n’est activé en secours.
+- Historique V72 : le collectif visait jusqu’à cinq modèles gratuits distincts selon le catalogue et les quotas. Cette ancienne description est remplacée par le routage strictement gratuit V80 décrit plus haut.
 
 ## V71 — une interface plus simple, sans perdre les outils avancés
 
@@ -24,7 +42,7 @@
 
 ## V68 — chat collectif et flux de fichiers
 
-- Le chat démarre sur le collectif multi-IA : jusqu’à cinq modèles gratuits compatibles répondent indépendamment, puis Elunea confronte les résultats et rédige une réponse unique. Le nombre réel de modèles est indiqué à la fin de chaque demande. Le mode Solo reste disponible volontairement.
+- Historique V68 : le chat sollicitait alors jusqu’à cinq modèles gratuits distincts. Ce comportement décrit une version antérieure et ne correspond plus aux deux moteurs serveur strictement gratuits de la V80.
 - Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
 - Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
 - Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.
