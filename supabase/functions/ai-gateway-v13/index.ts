@@ -498,7 +498,7 @@ async function watchVoiceTurn(device:any,body:any){
  const audioBase64=String(body.audioBase64||"");
  if(!audioBase64||audioBase64.length>600000)throw new Error("Clip vocal vide ou trop volumineux.");
  if(!/^audio\/(?:opus|ogg|webm)$/i.test(String(body.mimeType||"audio/opus")))throw new Error("Format vocal non pris en charge.");
- const transcription=await geminiTranscribe(device.user_id,{audioBase64,mimeType:"audio/opus",fileName:"amazfit-cheetah-round.opus"});
+ const transcription=await geminiTranscribe(device.user_id,{audioBase64,mimeType:"audio/ogg",fileName:"amazfit-cheetah-round.ogg"});
  const answer=await chat(device.user_id,{
   messages:[{role:"user",content:transcription.text}],
   system:"Tu es Elunea, un assistant vocal en français. Réponds naturellement à l'oral, en une à trois phrases courtes. N'utilise ni Markdown, ni listes, ni tableaux. Donne la réponse utile immédiatement et demande une précision seulement si elle est indispensable."
