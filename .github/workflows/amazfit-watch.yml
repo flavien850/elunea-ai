@@ -3,7 +3,7 @@ name: Amazfit Cheetah Round voice app
 on:
   push:
     branches:
-      - "feat/amazfit-cheetah-round-voice"
+      - "feat/amazfit-cheetah-round-voice*"
   pull_request:
     branches:
       - main
