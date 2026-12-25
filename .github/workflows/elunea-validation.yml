@@ -283,7 +283,7 @@ jobs:
           for item in ("v80ChatDataNote", "chatStorageBody", "OpenRouter Free", "AI Horde", "donnees.html"):
               if item not in v80:
                   raise SystemExit("V80 data transparency or first-visit contract is missing: " + item)
-          for item in ("pas synchronisé entre appareils", "Télécharger une sauvegarde", "ne peut pas garantir"):
+          for item in ("Sans compte", "espace Supabase", "Télécharger une sauvegarde", "ne peut pas garantir"):
               if item not in Path("donnees.html").read_text(encoding="utf-8"):
                   raise SystemExit("V80 data page is missing a required transparency statement: " + item)
 
