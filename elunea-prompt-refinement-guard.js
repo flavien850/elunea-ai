@@ -22,7 +22,19 @@
       }
     }
 
-    return Array.from(protectedFragments).every(fragment => candidate.includes(fragment));
+    function containsProtectedFragment(fragment) {
+      if (!/^[-+]?\d+(?:[.,:/-]\d+)*$/.test(fragment)) return candidate.includes(fragment);
+      let index = candidate.indexOf(fragment);
+      while (index !== -1) {
+        const before = index > 0 ? candidate[index - 1] : '';
+        const after = candidate[index + fragment.length] || '';
+        if (!/[\p{L}\d]/u.test(before) && !/[\p{L}\d]/u.test(after)) return true;
+        index = candidate.indexOf(fragment, index + 1);
+      }
+      return false;
+    }
+
+    return Array.from(protectedFragments).every(containsProtectedFragment);
   }
 
   const api = Object.freeze({ preservesDetails });
