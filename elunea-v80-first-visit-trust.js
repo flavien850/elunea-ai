@@ -4,7 +4,7 @@
 
   const copy = Object.freeze({
     accountHint: 'Connecte-toi gratuitement pour envoyer tes demandes aux IA et synchroniser ton espace de travail pris en charge, y compris les conversations du Chat. Sans compte, tes conversations restent uniquement dans ce navigateur.',
-    chatStorageTitle: 'Où sont enregistrées mes conversations ?',
+    chatStorageTitle: 'Où sont conservées mes conversations ?',
     chatStorageBody: 'L’historique du Chat est enregistré dans le stockage local de ce navigateur, sur cet appareil. Il n’est pas synchronisé entre appareils. Pour le transférer, ouvre Réglages → Données → Télécharger une sauvegarde, puis restaure le fichier sur l’autre appareil. Effacer les données du site dans le navigateur peut supprimer cet historique.',
     chatPrivacy: 'Les messages et les fichiers que tu joins sont transmis à la passerelle Elunea puis au moteur gratuit utilisé pour répondre. Consulte la page Données & confidentialité pour comprendre les flux et leurs limites.',
     freeRoutes: 'Le mode collectif utilise les moteurs gratuits autorisés par Elunea : OpenRouter Free et AI Horde. Un moteur ou les deux peuvent répondre selon la configuration, les quotas et la disponibilité.'
