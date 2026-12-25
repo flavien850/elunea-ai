@@ -792,7 +792,11 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{
   const body=await req.json(),action=String(body.action||"");
-  if(action==="watch_device_status"){\n   const device=await authWatchDevice(req);\n   return json(await watchDeviceStatus(device));\n  }\n  if(action==="watch_voice_turn"){
+  if(action==="watch_device_status"){
+   const device=await authWatchDevice(req);
+   return json(await watchDeviceStatus(device));
+  }
+  if(action==="watch_voice_turn"){
    if(new TextEncoder().encode(JSON.stringify(body)).byteLength>700000)throw new Error("Clip vocal supérieur à la limite réseau Elunea.");
    const device=await authWatchDevice(req);
    return json(await watchVoiceTurn(device,body));
