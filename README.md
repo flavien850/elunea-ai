@@ -1,6 +1,6 @@
-# Elunea V82 — cohérence du collectif IA et clarté des suppressions
+# Elunea V83 — routes de chat gratuites et clarté de l’équipe
 
-## État actuel — V82
+## État actuel — V83
 
 Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
 
@@ -10,6 +10,13 @@ Cette section décrit le comportement de la version actuelle. Le collectif s’a
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+
+## V83 — routes gratuites du Chat et rôles d’équipe
+
+- Le sélecteur manuel du Chat ne propose que le mode automatique, OpenRouter Free et AI Horde, conformément à l'allowlist stricte de la passerelle.
+- Le texte d'aide précise que huit rôles spécialisés ne garantissent pas huit modèles distincts.
+- Les contrôles CI vérifient les fournisseurs réellement autorisés, les marqueurs historiques du cache et les textes d'accueil actuels.
+- Le README et le marqueur de build décrivent cette évolution ; la branche V83 n'est pas considérée comme publiée tant que les contrôles ne sont pas validés et la PR fusionnée.
 
 ## V82 — collectif IA et suppression des conversations
 
