@@ -1,4 +1,4 @@
-name: Elunea V17 Parler-first and V16 runtime checks
+name: Elunea V17 Chat-first and V16 runtime checks
 on:
   push:
     branches: [main, elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
@@ -227,7 +227,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v86-chat-prompt-fidelity-plus' in html and 'elunea-build-v83" content="v83-chat-routing-clarity' in html and 'elunea-build-v82" content="v82-first-visit-consistency' in html and 'elunea-build-v80" content="v80-first-visit-trust' in html and 'elunea-build-v81" content="v81-public-copy-audit' in html and 'elunea-build-v82" content="v82-first-visit-consistency' in html and 'elunea-v80-first-visit-trust.js?v=82.0' in html and 'elunea-v72-guided-chat.js?v=82.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=84.0' in html and 'elunea-v75-arduino-conversation.js?v=75.0' in html and 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' in html and 'elunea-v79-simple-mode.js?v=79.0' in html, "V78 build marker, AI setup center or previous guided scripts are missing."
+          assert 'elunea-build-current" content="v87-chat-first-clarity' in html and 'elunea-build-v83" content="v83-chat-routing-clarity' in html and 'elunea-build-v82" content="v82-first-visit-consistency' in html and 'elunea-build-v80" content="v80-first-visit-trust' in html and 'elunea-build-v81" content="v81-public-copy-audit' in html and 'elunea-build-v82" content="v82-first-visit-consistency' in html and 'elunea-v80-first-visit-trust.js?v=82.0' in html and 'elunea-v72-guided-chat.js?v=82.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=87.0' in html and 'elunea-v74-chat-performance.js?v=84.0' in html and 'elunea-v75-arduino-conversation.js?v=75.0' in html and 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' in html and 'elunea-v79-simple-mode.js?v=79.0' in html, "V78 build marker, AI setup center or previous guided scripts are missing."
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
           for item in ("v79ChatNote", "Voir les options avancées", "syncMobileNav", "syncHome", "elunea-simple-mode", "v71BoardChoices", "v71ProjectChoices"):
               if item not in v79:
@@ -307,7 +307,7 @@ jobs:
 
           PY
 
-      - name: Check four-section navigation, Parler-first and preserved features
+      - name: Check four-section navigation, chat-first and preserved features
         run: |
           python - <<'PY'
           import re
@@ -338,7 +338,7 @@ jobs:
 
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
-          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-overview"' in html, "Parler must remain available while V70 opens the beginner-friendly overview."
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-chat"' in html and 'class="screen" id="screen-overview"' in html, "V87 must open the history-backed chat while keeping overview and temporary voice available."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
           assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
@@ -367,7 +367,7 @@ jobs:
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
-          print("V70: four groups preserved; overview-first; Parler and advanced controls remain available on demand; all existing modules and actions remain available.")
+          print("V87: four groups preserved; chat-history-first; temporary voice and advanced controls remain available on demand; all existing modules and actions remain available.")
           PY
 
       - name: Check V19 responsive desktop/mobile design and circular Parler logo
@@ -659,7 +659,7 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'class="screen active" id="screen-overview"' in html and 'data-view="overview" aria-current="page"' in html, 'V70 must open on the overview screen.'
+          assert 'class="screen active" id="screen-chat"' in html and 'data-view="chat" aria-current="page"' in html, 'V87 must open on the history-backed chat screen.'
           assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
           assert 'elunea-v35-simple-onboarding.js?v=70.0' in html and 'elunea-v35-simple-onboarding.js?v=70.0' in sw, 'V70 simple-first onboarding script must be linked and cached.'
           v15_nav_css = Path("elunea-v15.css").read_text()
