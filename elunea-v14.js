@@ -259,8 +259,14 @@ function renderChats() {
 }
 async function deleteChat(id) {
   const chat=chats.find(item=>item.id===id);
-  if(!chat || !confirm(`Supprimer « ${chat.title||'cette conversation'} » ? Cette suppression sera synchronisée dans le compte.`))return;
-  if(supa && user) {
+  if(!chat)return;
+  const cloudSync=Boolean(supa && user);
+  const title=chat.title||'cette conversation';
+  const confirmation=cloudSync
+    ? `Supprimer « ${title} » ? Cette suppression sera répercutée dans ton compte Elunea et sur tes autres appareils.`
+    : `Supprimer « ${title} » ? Cette conversation sera supprimée de ce navigateur uniquement.`;
+  if(!confirm(confirmation))return;
+  if(cloudSync) {
     const {error:tombError}=await supa.from('conversation_tombstones').upsert({user_id:user.id,conversation_id:id,deleted_at:new Date().toISOString()},{onConflict:'user_id,conversation_id'});
     if(tombError)return toast(`Suppression cloud non enregistrée : ${tombError.message}`);
     const {error}=await supa.from('conversations').delete().eq('id',id).eq('user_id',user.id);
@@ -268,7 +274,8 @@ async function deleteChat(id) {
   }
   chats=chats.filter(item=>item.id!==id);
   if(currentChatId===id) { currentChatId=chats[0]?.id || ''; if(!currentChatId)currentChat(); }
-  saveLocal();renderMessages();toast('Conversation supprimée.');
+  saveLocal();renderMessages();
+  toast(cloudSync?'Conversation supprimée de cet appareil et du compte.':'Conversation supprimée de cet appareil.');
 }
 function renderMessages() {
   const root = $('chatMessages'); if (!root) return;
@@ -885,7 +892,7 @@ function bindEvents() {
   const syncPingRounds=value=>{const normalized=String(Math.max(2,Math.min(5,Number(value)||4)));localStorage.setItem(PING_ROUNDS_KEY,normalized);$('chatPingRounds').value=normalized;$('pingRounds').value=normalized;};
   $('chatPingRounds').onchange=()=>syncPingRounds($('chatPingRounds').value);
   $('pingRounds').onchange=()=>syncPingRounds($('pingRounds').value);
-  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Mode individuel : un seul modèle gratuit répond, sans comparaison croisée. Pour le mode recommandé, laisse le Collectif multi-IA automatique sélectionné.',team:'Jusqu’à huit spécialistes peuvent contribuer en parallèle. Les rôles se répartissent les fournisseurs gratuits disponibles ; Elunea compare les contributions et prépare une synthèse.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Mode recommandé : jusqu’à deux moteurs gratuits distincts (OpenRouter Free et AI Horde) peuvent être sollicités ; Elunea confronte les réponses disponibles et rédige une synthèse. Le nombre réel de réponses est indiqué après chaque envoi.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
+  $('chatMode').onchange=()=>{const mode=$('chatMode').value;const hints={chat:'Mode individuel : un seul modèle gratuit répond, sans comparaison croisée. Pour le mode recommandé, laisse le Collectif multi-IA automatique sélectionné.',team:'Jusqu’à huit spécialistes peuvent contribuer en parallèle. Les rôles se répartissent les fournisseurs gratuits disponibles ; Elunea compare les contributions et prépare une synthèse.',pingpong:'Choisis le nombre de prises de parole ci-dessous. Le débat est limité à cinq tours pour maîtriser les quotas gratuits.',analysis:'Mode recommandé : jusqu’à cinq modèles gratuits distincts peuvent être appelés depuis les deux sources autorisées (OpenRouter Free et AI Horde), selon la compatibilité des fichiers, les quotas et la disponibilité. Elunea confronte les réponses reçues puis rédige une synthèse. Le nombre réel de réponses est indiqué après chaque envoi.'};$('chatModeInfo').textContent=hints[mode];$('chatPingRoundsWrap').classList.toggle('hidden',mode!=='pingpong');};
   $('sendMessage').onclick=sendChat;$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}});$('chatInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,160)+'px';});
   $('chatMessages').addEventListener('click',event=>{const button=event.target.closest('[data-prompt]');if(button){$('chatInput').value=button.dataset.prompt;$('chatInput').focus();}});
   $('attachTextBtn').onclick=()=>$('chatFileInput').click();
