@@ -48,7 +48,7 @@ test('closing the watch app never auto-sends an unfinished recording', () => {
   const stopEnd = page.indexOf('this.state.player.addEventListener', stopStart)
   const stopHandler = page.slice(stopStart, stopEnd)
   assert.ok(stopHandler.includes('if (this.state.destroying)'))
-  assert.ok(stopHandler.includes('rmSync({ path: RECORD_PATH })'))
+  assert.ok(stopHandler.includes('rmSync({ path: RECORD_FILE })'))
   assert.ok(page.includes('this.state.destroying = true'))
 })
 
