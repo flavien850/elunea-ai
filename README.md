@@ -1,16 +1,24 @@
-# Elunea V84 — affinage intelligent des prompts du Chat
+# Elunea V85 — intégrité des prompts et Chat renforcé
 
-## État actuel — V84
+## État actuel — V85
 
-Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
+Cette section décrit le comportement de la version actuelle. Le Chat affine les demandes avec contrôle de conservation des détails, tout en gardant la désactivation possible et un retour sûr au message original. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
 
 - **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
-- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
+- **Affinage du prompt protégé :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande. Un contrôle local refuse une reformulation qui perd ou modifie les liens, extraits de code, citations, chemins de fichiers, identifiants, dates, chiffres, unités ou occurrences de contraintes répétées. Dans ce cas, Elunea transmet le texte original. L’état (amélioré, écarté ou indisponible) est visible sous le message, et le prompt utilisé reste consultable.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+
+## V85 — intégrité de la reformulation et transparence du Chat
+
+- Ajout d’un garde-fou local avant transmission : chaque détail protégé doit être conservé, y compris les occurrences répétées et les dates écrites.
+- Les reformulations qui perdent un lien, un code, une citation, un chemin, un identifiant ou une contrainte exacte sont rejetées ; le message original est alors envoyé.
+- L’interface indique clairement si l’affinage a été appliqué, refusé ou rendu indisponible. Le prompt optimisé et le fournisseur sont consultables après envoi.
+- Des tests Node couvrent les liens, extraits, chemins de fichiers, chiffres, unités, dates, répétitions, reformulations naturelles et cas vides.
+- Le service worker, les marqueurs de build et les contrôles CI intègrent le nouvel asset.
 
 ## V84 — affinage intelligent du prompt avant envoi
 
