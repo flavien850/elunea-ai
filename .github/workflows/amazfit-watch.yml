@@ -16,6 +16,10 @@ on:
       - "tests/amazfit-cheetah-round.test.cjs"
       - ".github/workflows/amazfit-watch.yml"
 
+concurrency:
+  group: amazfit-watch-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
