@@ -1000,7 +1000,7 @@ function bindEvents() {
       const index=Number(retry.dataset.retryIndex);
       const message=currentChat().messages[index];
       if(!message||message.role!=='user')return;
-      const original=String(message.content||'').split('\\n\\nCONTENU DES FICHIERS JOINTS :')[0];
+      const original=String(message.content||'').split('\n\nCONTENU DES FICHIERS JOINTS :')[0];
       $('chatInput').value=original;
       $('chatInput').focus();
       toast('Demande restaurée dans la zone de saisie. Vérifie les pièces jointes puis renvoie-la.');
