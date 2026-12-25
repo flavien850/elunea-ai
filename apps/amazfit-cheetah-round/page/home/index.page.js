@@ -273,7 +273,7 @@ Page(
           { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
         ],
         anim_fps: 20,
-        anim_auto_start: 1,
+        anim_auto_start: 0,
         anim_auto_destroy: 0,
         anim_repeat: -1
       })
