@@ -22,6 +22,10 @@ test('rejects a refinement that changes inline code or a quoted passage', () => 
   assert.equal(preservesDetails('Conserve `D9` et le texte «ARRÊT IMMÉDIAT».', 'Conserve `D10` et le texte «ARRÊT». '), false);
 });
 
+test('preserves directory-qualified filenames even without inline code', () => {
+  assert.equal(preservesDetails('Modifie src/main.js sans toucher doc.md.', 'Modifie index.js sans toucher doc.md.'), false);
+});
+
 test('allows a safe natural-language paraphrase when no exact details are present', () => {
   assert.equal(preservesDetails('Aide-moi à expliquer simplement ce concept.', 'Explique ce concept avec des mots simples.'), true);
 });
