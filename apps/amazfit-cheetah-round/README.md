@@ -20,6 +20,15 @@ Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro,
 
 L’entrée vocale utilise le format `audio/ogg` et la route de transcription fixe Gemini Transcribe 1, uniquement quand les confirmations Free Tier du projet sont présentes. La voix de sortie utilise Cartesia uniquement si le compte et le Free Tier sont explicitement confirmés dans les secrets Elunea. Aucun fallback payant n’est ajouté.
 
+## Confidentialité
+
+- Le microphone ne démarre qu'après une action explicite et s'arrête au deuxième appui ou après 12 secondes.
+- Le clip OPUS est transféré au téléphone puis à la passerelle Elunea ; il n'est pas ajouté à l'historique du Chat.
+- La passerelle utilise Gemini Transcribe 1, uniquement avec les confirmations Free Tier existantes. Elle demande ensuite la suppression du fichier temporaire chez Google.
+- Le texte transcrit est transmis au moteur de chat gratuit configuré sur le compte. La réponse peut être envoyée à Cartesia pour la synthèse vocale uniquement si le Free Tier de cette voix est explicitement confirmé.
+- Les fichiers audio de travail sont supprimés de la montre après transfert et après lecture. La mémoire temporaire du service compagnon est nettoyée après trois minutes.
+- Les règles de conservation et journaux propres aux prestataires externes restent applicables. Le jeton d'appairage peut être révoqué depuis Elunea.
+
 ## Appairage
 
 Le service compagnon attend un jeton d’appareil de 64 caractères hexadécimaux, enregistré dans les paramètres de l’application Zepp sous **Jeton d’appairage**. Ce jeton doit être généré par Elunea pour un appareil Amazfit, stocké sous forme de hash côté serveur, puis révocable depuis le compte propriétaire. Ne colle jamais un jeton de session Supabase ou une clé de service dans ce champ.
