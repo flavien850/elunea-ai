@@ -74,3 +74,13 @@ test('legacy voice module no longer overrides the chat-first landing screen', ()
   assert.match(html, /elunea-v73-voice-first\.js\?v=87\.0/);
   assert.match(sw, /elunea-v73-voice-first\.js\?v=87\.0/);
 });
+
+
+test('failed chat requests can be restored for a deliberate retry', () => {
+  assert.match(app, /retryMessageIndex/);
+  assert.match(app, /data-retry-index=/);
+  assert.match(app, /Demande restaurée dans la zone de saisie/);
+  assert.match(app, /Vérifie les pièces jointes puis renvoie-la/);
+  assert.match(app, /split\('\\\\n\\\\nCONTENU DES FICHIERS JOINTS :'/);
+  assert.match(css, /\.message-retry/);
+});
