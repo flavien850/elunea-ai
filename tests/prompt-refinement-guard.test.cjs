@@ -26,6 +26,11 @@ test('preserves directory-qualified filenames even without inline code', () => {
   assert.equal(preservesDetails('Modifie src/main.js sans toucher doc.md.', 'Modifie index.js sans toucher doc.md.'), false);
 });
 
+test('preserves written dates and repeated numeric constraints', () => {
+  assert.equal(preservesDetails('Rendez-vous le 25 décembre 2026 à 14 h. Répète le code 7 deux fois : 7 et 7.', 'Rendez-vous le 26 décembre 2026 à 14 h. Répète le code 7 deux fois : 7 et 7.'), false);
+  assert.equal(preservesDetails('Répète le code 7 deux fois : 7 et 7.', 'Répète le code 7 : 7.'), false);
+});
+
 test('allows a safe natural-language paraphrase when no exact details are present', () => {
   assert.equal(preservesDetails('Aide-moi à expliquer simplement ce concept.', 'Explique ce concept avec des mots simples.'), true);
 });
