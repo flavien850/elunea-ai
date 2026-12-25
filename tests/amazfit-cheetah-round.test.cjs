@@ -15,6 +15,9 @@ const settings = read(appRoot + 'setting/index.js');
 const aiGateway = read('supabase/functions/ai-gateway-v13/index.ts');
 const deviceGateway = read('supabase/functions/elunea-device-gateway/index.ts');
 const config = read('supabase/config.toml');
+const html = read('index.html');
+const portal = read('amazfit.html');
+const sw = read('sw.js');
 const migration = read('supabase/migrations/20261225190000_elunea_amazfit_cheetah_round.sql');
 
 test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
@@ -56,6 +59,19 @@ test('watch pairing uses a one-time device token, not a Supabase session key', (
   assert.match(aiGateway, /authWatchDevice/);
   assert.match(aiGateway, /data\.board_type!==?"amazfit-cheetah-round"/);
   assert.match(aiGateway, /eq\("token_hash",tokenHash\)/);
+});
+
+
+test('Elunea exposes a session-protected pairing portal and caches it offline', () => {
+  assert.match(html, /id="amazfitWatchCard"/);
+  assert.match(html, /href="\\.\\/amazfit\\.html"/);
+  assert.match(portal, /action: 'pair_watch'/);
+  assert.match(portal, /action: 'list'/);
+  assert.match(portal, /action: 'remove'/);
+  assert.match(portal, /getSession\(\)/);
+  assert.match(portal, /writeText\(token\)/);
+  assert.doesNotMatch(portal, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(sw, /'\\.\\/amazfit\\.html'/);
 });
 
 test('voice-only gateway transcribes and answers via existing free routes', () => {
