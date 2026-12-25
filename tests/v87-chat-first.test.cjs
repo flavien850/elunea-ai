@@ -63,3 +63,14 @@ test('V87 cache and public help match the new first-visit flow', () => {
   assert.match(help, /Chat avec historique/);
   assert.match(help, /Vocal temporaire/);
 });
+
+
+test('legacy voice module no longer overrides the chat-first landing screen', () => {
+  const voice = read('elunea-v73-voice-first.js');
+  assert.match(voice, /function prepareVoice/);
+  assert.doesNotMatch(voice, /go\('parler'\)/);
+  assert.doesNotMatch(voice, /homeButton\.dataset\.view='parler'/);
+  assert.match(voice, /Ouvre Vocal temporaire/);
+  assert.match(html, /elunea-v73-voice-first\.js\?v=87\.0/);
+  assert.match(sw, /elunea-v73-voice-first\.js\?v=87\.0/);
+});
