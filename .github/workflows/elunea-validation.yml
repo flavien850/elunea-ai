@@ -234,7 +234,7 @@ jobs:
           if "grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)" not in Path("elunea-v50-chat-workspace.css").read_text(encoding="utf-8"):
               raise SystemExit("V50 desktop side preview layout is missing")
           chat_hint = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "jusqu’à deux moteurs gratuits distincts" not in chat_hint or "simpleGuidedMode" not in chat_hint or "requestedMode==='chat'&&simpleGuidedMode" not in chat_hint:
+          if "deux sources autorisées" not in chat_hint or "jusqu’à cinq modèles gratuits distincts" not in chat_hint or "simpleGuidedMode" not in chat_hint or "requestedMode==='chat'&&simpleGuidedMode" not in chat_hint:
               raise SystemExit("V72 must preserve the multi-AI collective in simple mode")
 
           arduino = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
