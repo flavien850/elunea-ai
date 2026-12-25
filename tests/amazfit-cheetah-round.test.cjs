@@ -41,6 +41,15 @@ test('watch UI exposes one voice action and no text/chat input', () => {
   assert.doesNotMatch(page, /\basync\s+|\bawait\b|\bPromise\./);
 });
 
+test('closing the watch app never auto-sends an unfinished recording', () => {
+  const stopStart = page.indexOf('this.state.recorder.event.STOP')
+  const stopEnd = page.indexOf('this.state.player.addEventListener', stopStart)
+  const stopHandler = page.slice(stopStart, stopEnd)
+  assert.ok(stopHandler.includes('if (this.state.destroying)'))
+  assert.ok(stopHandler.includes('rmSync({ path: RECORD_PATH })'))
+  assert.ok(page.includes('this.state.destroying = true'))
+})
+
 test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(page, /method: 'VOICE_BEGIN'/);
   assert.match(page, /method: 'VOICE_CHUNK'/);
