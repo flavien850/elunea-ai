@@ -271,7 +271,7 @@ jobs:
           for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
-          if "elunea-build-current\" content=\"v83-chat-routing-clarity" not in html or "elunea-build-v83\" content=\"v83-chat-routing-clarity" not in html or 'elunea-v72-guided-chat.js?v=82.0' not in html or 'elunea-v74-chat-performance.js?v=74.0' not in html or 'elunea-v75-arduino-conversation.js?v=75.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=82.0' not in html:
+          if "elunea-build-current\" content=\"v84-chat-prompt-refinement" not in html or "elunea-build-v83\" content=\"v83-chat-routing-clarity" not in html or 'elunea-v72-guided-chat.js?v=82.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v75-arduino-conversation.js?v=75.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=82.0' not in html:
               raise SystemExit("V78 build marker, AI setup center or V75 Arduino asset is missing")
 
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
