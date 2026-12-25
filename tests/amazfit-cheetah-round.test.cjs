@@ -30,15 +30,15 @@ test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
   assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192256 && p.st === 'r' && p.sr === 'w454'));
 });
 
-test('watch UI exposes one animated logo touch control and no chat text', () => {
-  assert.equal(page.split('hmUI.widget.BUTTON').length - 1, 1);
-  assert.ok(page.includes('hmUI.widget.ARC'));
+test('watch UI exposes only the animated Elunea logo as its voice touch target', () => {
+  assert.ok(page.includes("src: 'image/logo.png'"));
+  assert.ok(page.includes('this.state.logoImage.addEventListener(hmUI.event.CLICK_DOWN'));
   assert.ok(page.includes("setLogoMode('listening')"));
   assert.ok(page.includes("setLogoMode('thinking')"));
   assert.ok(page.includes("setLogoMode('speaking')"));
   assert.ok(page.includes("method: 'CHECK_CONNECTION'"));
   assert.ok(page.includes('if (!this.state.connected)'));
-  assert.doesNotMatch(page, /micButton|Appuie pour parler|text: '🎙'/);
+  assert.doesNotMatch(page, /hmUI\.widget\.BUTTON|micButton|Appuie pour parler|text: '🎙'/);
   assert.match(page, /create\(id\.RECORDER\)/);
   assert.match(page, /codec\.OPUS/);
   assert.match(page, /MAX_RECORD_MS = 12000/);
@@ -48,6 +48,8 @@ test('watch UI exposes one animated logo touch control and no chat text', () => 
   assert.match(page, /writeFileSync/);
   assert.match(page, /rmSync/);
   assert.doesNotMatch(page, /\basync\s+|\bawait\b|\bPromise\./);
+  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt.r/image/logo.png')));
+  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt.r/icon.png')));
 });
 
 test('closing the watch app never auto-sends an unfinished recording', () => {
