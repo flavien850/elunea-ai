@@ -175,7 +175,7 @@ Page(
       }
     },
 
-    async sendRecording() {
+    sendRecording() {
       this.state.busy = true
       try {
         const file = readFileSync({ path: RECORD_PATH })
@@ -186,45 +186,91 @@ Page(
         try { rmSync({ path: RECORD_PATH }) } catch (_) {}
         const sessionId = 'watch-' + Date.now()
         this.state.sessionId = sessionId
-        await this.request({
+        this.setStatus('Envoi de ta voix…')
+        this.request({
           method: 'VOICE_BEGIN',
-          params: { sessionId, byteLength: bytes.length, chunks: Math.ceil(encoded.length / CHUNK_CHARS) }
+          params: {
+            sessionId,
+            byteLength: bytes.length,
+            chunks: Math.ceil(encoded.length / CHUNK_CHARS)
+          }
         })
-        for (let offset = 0, index = 0; offset < encoded.length; offset += CHUNK_CHARS, index += 1) {
-          await this.request({
-            method: 'VOICE_CHUNK',
-            params: { sessionId, index, data: encoded.slice(offset, offset + CHUNK_CHARS) }
+          .then((response) => {
+            const payload = response && response.result ? response.result : response
+            if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Impossible de démarrer le transfert audio.')
+            this.sendVoiceChunk(sessionId, encoded, 0)
           })
-        }
-        this.setStatus('Elunea réfléchit…')
-        const result = await this.request({ method: 'VOICE_END', params: { sessionId } })
-        const payload = result && result.result ? result.result : result
-        if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Elunea n’a pas répondu.')
-        if (!payload.audioLength) {
-          this.state.busy = false
-          this.setStatus('Voix de réponse à configurer')
-          return
-        }
-        const audio = []
-        const total = Math.ceil(payload.audioLength / CHUNK_CHARS)
-        for (let index = 0; index < total; index += 1) {
-          const part = await this.request({ method: 'VOICE_AUDIO_CHUNK', params: { sessionId, index } })
-          const chunkResult = part && part.result ? part.result : part
-          if (!chunkResult || typeof chunkResult.data !== 'string') throw new Error('Réponse vocale incomplète.')
-          audio.push(chunkResult.data)
-        }
-        const output = base64ToBytes(audio.join(''))
-        if (!output.length || output.length > MAX_AUDIO_BYTES) throw new Error('Réponse audio trop volumineuse.')
-        writeFileSync({ path: REPLY_PATH, data: output.buffer })
-        this.state.player.setSource(this.state.player.source.FILE, { file: REPLY_PATH })
-        this.setStatus('Réponse vocale…')
-        this.state.player.prepare()
+          .catch((error) => this.handleVoiceError(error))
       } catch (error) {
-        this.state.busy = false
-        const message = String(error && error.message ? error.message : error)
-        this.setStatus(message.slice(0, 34))
-        console.log('[Elunea Vocal] transmission:', message)
+        this.handleVoiceError(error)
       }
+    },
+
+    sendVoiceChunk(sessionId, encoded, offset) {
+      if (offset >= encoded.length) {
+        this.finishVoiceTurn(sessionId)
+        return
+      }
+      const index = Math.floor(offset / CHUNK_CHARS)
+      const data = encoded.slice(offset, offset + CHUNK_CHARS)
+      this.request({
+        method: 'VOICE_CHUNK',
+        params: { sessionId, index, data }
+      })
+        .then((response) => {
+          const payload = response && response.result ? response.result : response
+          if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Un segment audio a été refusé.')
+          this.sendVoiceChunk(sessionId, encoded, offset + CHUNK_CHARS)
+        })
+        .catch((error) => this.handleVoiceError(error))
+    },
+
+    finishVoiceTurn(sessionId) {
+      this.setStatus('Elunea réfléchit…')
+      this.request({ method: 'VOICE_END', params: { sessionId } })
+        .then((response) => {
+          const payload = response && response.result ? response.result : response
+          if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Elunea n’a pas répondu.')
+          if (!payload.audioLength) {
+            this.state.busy = false
+            this.setStatus('Voix de réponse à configurer')
+            return
+          }
+          const total = Math.ceil(payload.audioLength / CHUNK_CHARS)
+          this.fetchVoiceAudio(sessionId, 0, total, [])
+        })
+        .catch((error) => this.handleVoiceError(error))
+    },
+
+    fetchVoiceAudio(sessionId, index, total, parts) {
+      if (index >= total) {
+        try {
+          const output = base64ToBytes(parts.join(''))
+          if (!output.length || output.length > MAX_AUDIO_BYTES) throw new Error('Réponse audio trop volumineuse.')
+          writeFileSync({ path: REPLY_PATH, data: output.buffer })
+          this.state.player.setSource(this.state.player.source.FILE, { file: REPLY_PATH })
+          this.setStatus('Réponse vocale…')
+          this.state.player.prepare()
+        } catch (error) {
+          this.handleVoiceError(error)
+        }
+        return
+      }
+      this.request({ method: 'VOICE_AUDIO_CHUNK', params: { sessionId, index } })
+        .then((response) => {
+          const payload = response && response.result ? response.result : response
+          if (!payload || typeof payload.data !== 'string') throw new Error('Réponse vocale incomplète.')
+          parts.push(payload.data)
+          this.fetchVoiceAudio(sessionId, index + 1, total, parts)
+        })
+        .catch((error) => this.handleVoiceError(error))
+    },
+
+    handleVoiceError(error) {
+      this.state.busy = false
+      const message = String(error && error.message ? error.message : error)
+      this.setStatus(message.slice(0, 34))
+      console.log('[Elunea Vocal] transmission:', message)
     },
 
     onDestroy() {
