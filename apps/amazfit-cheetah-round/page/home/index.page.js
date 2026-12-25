@@ -117,8 +117,15 @@ Page(
     },
 
     build() {
-      const { width } = getDeviceInfo()
+      const { width, height } = getDeviceInfo()
       const center = Math.floor(width / 2)
+      hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: 0,
+        y: 0,
+        w: width,
+        h: height,
+        color: 0x080d22
+      })
       const outerSize = px(220)
       const innerSize = px(176)
 
