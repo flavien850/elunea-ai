@@ -5,7 +5,7 @@ Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro,
 ## Cible
 
 - Amazfit Cheetah (Round), écran rond 454 × 454.
-- Zepp OS 3.5, API_LEVEL 3.6 ; l’application reste compatible à partir de l’API 3.0.
+- Zepp OS 3.5, API_LEVEL 3.6 ; l’application requiert au minimum l’API 3.6 (ZML 0.0.50).
 - Identifiants de modèle Zepp documentés : `8192257` (international) et `8192256` (variante Chine).
 - Microphone pour enregistrer. La Cheetah Round n’a pas de haut-parleur intégré : il faut des écouteurs Bluetooth connectés à la montre pour entendre les réponses.
 
