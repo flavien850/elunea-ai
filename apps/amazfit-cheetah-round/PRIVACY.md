@@ -4,7 +4,7 @@ Dernière mise à jour : 25 décembre 2026.
 
 ## Données traitées
 
-Elunea Vocal ne démarre le microphone qu'après une action explicite de la personne qui porte la montre. L'enregistrement s'arrête au deuxième appui ou après une durée maximale de 12 secondes. L'application n'expose aucun clavier, transcription affichée, historique de discussion, caméra ou suivi permanent du microphone.
+Au premier lancement, Elunea Vocal affiche uniquement l'état de connexion. La montre initie la connexion au téléphone compagnon Zepp puis vérifie le jeton et la disponibilité des services vocaux Elunea. Après validation, seul le logo animé reste visible. Le microphone ne démarre qu'après un toucher explicite du logo ; l'enregistrement s'arrête au deuxième toucher ou après une durée maximale de 12 secondes. L'application n'expose aucun clavier, transcription affichée, historique de discussion, caméra ou suivi permanent du microphone.
 
 Le clip audio OPUS est temporairement conservé dans le répertoire privé de l'application sur la montre, transmis au service compagnon Zepp sur le téléphone, puis à la passerelle sécurisée Elunea. Le clip n'est pas ajouté à l'historique du Chat Elunea.
 
