@@ -57,7 +57,7 @@ Cette section décrit le comportement de la version actuelle. Le collectif s’a
 
 ## V68 — chat collectif et flux de fichiers
 
-- Historique V68 : le chat sollicitait alors jusqu’à cinq modèles gratuits distincts. Ce comportement décrit une version antérieure et ne correspond plus aux deux moteurs serveur strictement gratuits de la V80.
+- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V82 décrit plus précisément les deux sources gratuites autorisées et le maximum actuellement appliqué par la passerelle.
 - Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
 - Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
 - Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.
