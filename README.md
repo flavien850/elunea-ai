@@ -1,16 +1,23 @@
-# Elunea V84 — affinage intelligent des prompts du Chat
+# Elunea V86 — intégrité renforcée des prompts du Chat
 
-## État actuel — V84
+## État actuel — V86
 
 Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
 
 - **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
-- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
+- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Un contrôle déterministe vérifie aussi les URLs, e-mails, citations, chemins de fichiers, UUID, identifiants, mesures, plages et répétitions exactes ; une reformulation est rejetée au moindre élément protégé manquant. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+
+## V86 — contrôle renforcé de l’intégrité du prompt
+
+- Vérifie la conservation exacte des URLs, e-mails, citations, blocs de code, chemins et noms de fichiers, UUID, identifiants et codes en majuscules.
+- Contrôle les nombres, dates, plages, unités et la répétition de valeurs : une valeur présente deux fois doit rester présente deux fois.
+- Si un élément protégé a été supprimé ou modifié, le prompt reformulé est rejeté et Elunea envoie le message original.
+- Ajoute des tests automatisés couvrant les liens, fichiers, contraintes numériques, valeurs répétées, identifiants et reformulations ordinaires.
 
 ## V84 — affinage intelligent du prompt avant envoi
 
