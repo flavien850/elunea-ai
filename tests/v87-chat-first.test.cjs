@@ -81,6 +81,6 @@ test('failed chat requests can be restored for a deliberate retry', () => {
   assert.match(app, /data-retry-index=/);
   assert.match(app, /Demande restaurée dans la zone de saisie/);
   assert.match(app, /Vérifie les pièces jointes puis renvoie-la/);
-  assert.match(app, /split\('\\\\n\\\\nCONTENU DES FICHIERS JOINTS :'/);
+  assert.match(app, /split\('\\n\\nCONTENU DES FICHIERS JOINTS :'/);
   assert.match(css, /\.message-retry/);
 });
