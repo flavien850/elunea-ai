@@ -12,6 +12,8 @@
 // Previous cache namespace retained for V81 compatibility: elunea-v81-public-copy-audit.
 // Previous cache namespace retained for V82 compatibility: elunea-v82-first-visit-consistency.
 // Previous cache namespace retained for V83 compatibility: elunea-v83-chat-routing-clarity.
+// Previous cache namespace retained for V84 compatibility: elunea-v84-chat-prompt-refinement.
+// Previous cache namespace retained for V85 compatibility: elunea-v85-chat-prompt-integrity.
 // V84 adds transparent AI prompt refinement before chat and collective requests.
 // V85 rejects refinements that would drop protected links, code, identifiers, quotes or numeric constraints.
 // V86 checks repeated values, units, UUIDs, email addresses and exact paths before accepting a rewrite.
