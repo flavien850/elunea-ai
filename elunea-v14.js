@@ -657,6 +657,8 @@ async function sendChat() {
             }
             setStatus('chatStatus','Prompt amélioré : Elunea transmet maintenant la demande affinée au modèle…');
           }
+        }else if(optimizedPrompt&&optimizedPrompt!==prompt&&!refinementPreservesDetails){
+          setStatus('chatStatus','Affinage écarté : un lien, chiffre, extrait cité, identifiant ou code aurait été modifié. La demande originale est conservée.');
         }
       }catch(optimizationError){
         console.warn('Elunea prompt refinement unavailable; original prompt retained:',optimizationError);
