@@ -80,7 +80,11 @@ Page(
       })
       this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
         if (ok) this.state.player.start()
-        else this.setStatus('Lecture audio impossible')
+        else {
+          try { rmSync({ path: REPLY_PATH }) } catch (_) {}
+          this.state.busy = false
+          this.setStatus('Lecture audio impossible')
+        }
       })
       this.state.player.addEventListener(this.state.player.event.COMPLETE, () => {
         this.state.player.stop()
