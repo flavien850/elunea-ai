@@ -38,7 +38,7 @@ test('watch UI exposes one voice action and no text/chat input', () => {
   assert.match(page, /create\(id\.PLAYER\)/);
   assert.match(page, /writeFileSync/);
   assert.match(page, /rmSync/);
-  assert.doesNotMatch(page, /\\basync\\s+|\\bawait\\b|\\bPromise\\./);
+  assert.doesNotMatch(page, /\basync\s+|\bawait\b|\bPromise\./);
 });
 
 test('watch-to-phone transfer is chunked and checked before upload', () => {
