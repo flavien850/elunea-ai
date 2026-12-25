@@ -689,6 +689,13 @@ jobs:
               assert item in html, f'V56 must retain every sidebar destination in the HTML: {item}.'
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
+          chat_provider_block = html.split('id="v14ProviderPreference"', 1)[1].split('</select>', 1)[0]
+          for item in ('value="auto"', 'value="openrouter"', 'value="aihorde"'):
+              assert item in chat_provider_block, "V83 Chat must expose automatic mode and both authorized free routes."
+          for item in ('value="nvidia"', 'value="openai"', 'value="openrouter_paid"', 'value="gemini"'):
+              assert item not in chat_provider_block, "V83 Chat must not offer a provider blocked by strict free mode."
+          assert 'Chat strictement gratuit' in html and 'jusqu’à 8 rôles' in html, "V83 free-route disclosure or role naming is missing."
+          assert "cela ne garantit pas huit modèles distincts" in app, "V83 must clarify that eight team roles are not eight distinct models."
           landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
           assert '<h1>Elunea' in html and 'les moteurs IA disponibles, une réponse claire.' in html and 'href="./assistant-ia-gratuit.html"' in html, 'V70 home must explain the multi-AI value and link to the public introduction.'
           assert '<h1>Un assistant IA gratuit' in landing and 'atelier Arduino' in landing, 'The public landing page must describe the target search topic and Arduino capabilities.'
