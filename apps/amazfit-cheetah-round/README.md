@@ -1,6 +1,6 @@
 # Elunea Vocal — Amazfit Cheetah Round
 
-Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro, aucune saisie clavier, aucune fonction secondaire.
+Mini application Zepp OS dédiée à la voix : après la connexion initiale, seul le logo Elunea animé reste à l’écran. Aucun clavier, écran de chat, texte de transcription ni menu.
 
 ## Cible
 
@@ -11,8 +11,8 @@ Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro,
 
 ## Fonctionnement prévu
 
-1. Appuyer sur le bouton central pour démarrer l’enregistrement OPUS.
-2. Appuyer à nouveau, ou attendre 12 secondes, pour arrêter. Un clip est limité à 450 Ko.
+1. Au premier lancement, la montre initie la connexion au téléphone compagnon Zepp et vérifie le jeton d’appairage avec Elunea. Tant que la connexion ou les services vocaux ne sont pas prêts, seul l’état de connexion apparaît.
+2. Une fois connectée, toucher le logo animé démarre l’enregistrement OPUS ; le toucher à nouveau, ou attendre 12 secondes, arrête l’enregistrement. Un clip est limité à 450 Ko.
 3. L’application transmet l’enregistrement OPUS (conteneur Ogg) en petits messages Bluetooth vers le service compagnon Zepp.
 4. Le service compagnon vérifie l’ordre, la taille et l’intégrité des segments avant d’envoyer le clip à la passerelle sécurisée Elunea.
 5. Elunea transcrit le clip, génère une réponse et renvoie un audio MP3 si la voix de sortie gratuite est configurée.
@@ -20,9 +20,9 @@ Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro,
 
 L’entrée vocale utilise le format `audio/ogg` et la route de transcription fixe Gemini Transcribe 1, uniquement quand les confirmations Free Tier du projet sont présentes. La voix de sortie utilise Cartesia uniquement si le compte et le Free Tier sont explicitement confirmés dans les secrets Elunea. Aucun fallback payant n’est ajouté.
 
-## Confidentialité
+## Interface sur la montre\n\n- Au démarrage, l’application affiche l’état de connexion et attend que le compagnon Zepp confirme l’appairage et que la transcription/voix soient prêtes.\n- Après connexion, le texte de statut disparaît : seul le logo Elunea animé est visible. Sa pulsation change selon l’état (repos, écoute, traitement, lecture).\n- Toucher le logo démarre l’écoute ; toucher à nouveau l’arrête. La réponse est lue à voix haute, sans texte affiché.\n\n## Confidentialité
 
-- Le microphone ne démarre qu'après une action explicite et s'arrête au deuxième appui ou après 12 secondes.
+- Le microphone ne démarre qu'après un toucher explicite du logo et s'arrête au deuxième toucher ou après 12 secondes.
 - Le clip OPUS est transféré au téléphone puis à la passerelle Elunea ; il n'est pas ajouté à l'historique du Chat.
 - La passerelle utilise Gemini Transcribe 1, uniquement avec les confirmations Free Tier existantes. Elle demande ensuite la suppression du fichier temporaire chez Google.
 - Le texte transcrit est transmis au moteur de chat gratuit configuré sur le compte. La réponse peut être envoyée à Cartesia pour la synthèse vocale uniquement si le Free Tier de cette voix est explicitement confirmé.
