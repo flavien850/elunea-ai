@@ -102,7 +102,8 @@ const write = (key, value) => localStorage.setItem(scopedKey(key), JSON.stringif
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeFilename = value => String(value || 'creation').trim().replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'creation';
 let supa = null, user = null, session = null, providersState = {pollinations:true,aihorde:true,aihorde_image:true}, providerUsage = {}, quotaTracking = false, catalog = CATALOG_FALLBACK;
-let providerTests = {}, providerFilter = 'all', providerSearch = '';
+let providerTests = {}, providerFilter = 'configured', providerSearch = '';
+let providersVerified = false;
 let chats = [], currentChatId = '', roles = [], projects = [], settings = {}, teamSettings = {}, tasks = [], zipQueue = [];
 function normalizeAndExtendRoles(source, disableAddedDefaults=false) {
   const normalized = (Array.isArray(source) ? source : []).filter(agent => agent && typeof agent === 'object').map((agent,index)=>({
@@ -209,7 +210,7 @@ function showView(name) {
       if (toggle) toggle.setAttribute('aria-expanded','true');
     }
   });
-  const labels = {parler:'Parler avec Elunea',chat:'Chat intelligent',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
+  const labels = {parler:'Vocal temporaire',chat:'Chat avec historique',team:'Équipe & débats',studio:'Studio de création',library:'Bibliothèque',projects:'Projets',tasks:'Tâches & historique',devices:'Cartes & appareils',atelier:'Atelier intelligent',overview:'Vue d’ensemble',providers:'Centre des IA',settings:'Réglages d’Elunea'};
   $('pageTitle').textContent = labels[name] || 'Elunea';
   document.body.classList.remove('sidebar-open');
   if (name==='library') loadLibrary();
@@ -395,9 +396,16 @@ async function initSupabase() {
   session = data?.session || null; user = session?.user || null; switchStorageScope(user); updateAccount();
   if (user) { await loadCloudWorkspace(); await refreshProviders(); await loadLibrary(); }
   supa.auth.onAuthStateChange((_event,next) => {
-    session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
+    session=next;
+    const previous=user?.id;
+    const nextUser=next?.user || null;
+    if(previous!==nextUser?.id){providersState={};providerUsage={};quotaTracking=false;providerTests={};providersVerified=false;}
+    user=nextUser;
+    const scopeChanged=switchStorageScope(user);
+    updateAccount();
+    if(previous!==user?.id)renderProviders();
     if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
-    if (!user) { providersState={}; renderProviders(); window.dispatchEvent(new CustomEvent('elunea:providers-cleared')); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
+    if (!user) { providersState={}; providerUsage={}; quotaTracking=false; providerTests={}; providersVerified=false; syncChatProviderOptions(); renderProviders(); window.dispatchEvent(new CustomEvent('elunea:providers-cleared')); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
 }
 function updateAccount() {
@@ -407,6 +415,9 @@ function updateAccount() {
   $('userAvatar').textContent = logged ? (user.email?.[0] || 'E').toUpperCase() : 'E';
   $('authDot').classList.toggle('ok',logged);
   $('signOut').classList.toggle('hidden',!logged);
+  const chatAccountNotice=$('chatAccountNotice');
+  if(chatAccountNotice)chatAccountNotice.hidden=logged;
+  syncChatProviderOptions();
   setStatus('authStatus',logged ? `Connecté : ${user.email}` : 'Mode local actif. Tes créations restent sur cet appareil ; connecte-toi pour utiliser les IA et synchroniser.');
 }
 async function authenticate(mode) {
@@ -467,10 +478,12 @@ async function gateway(payload) {
 }
 window.eluneaV44Gateway = gateway;
 async function refreshProviders() {
-  if (!user) { renderProviders(); return; }
+  if (!user) { providersVerified=false; syncChatProviderOptions(); renderProviders(); return; }
   try {
     const data = await gateway({action:'providers'});
     providersState={...(data.providers || {}),cartesia:data.cartesiaTts?.ready===true,elevenlabs:data.elevenlabsVoice?.ready===true,pollinations:true,aihorde_image:data.providers?.aihorde===true};
+    providersVerified=true;
+    syncChatProviderOptions();
     providerUsage=Object.fromEntries((data.providerUsage||[]).map(row=>[row.provider,row]));
     quotaTracking=data.quotaTracking===true;
     if(Array.isArray(data.catalog)){
@@ -482,9 +495,27 @@ async function refreshProviders() {
     window.eluneaV44ModelCatalog?.refresh?.();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
     window.dispatchEvent(new CustomEvent('elunea:providers-updated',{detail:data}));
-  } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
+  } catch (error) { providersVerified=false; syncChatProviderOptions(); toast(`Statut des fournisseurs : ${error.message}`); }
 }
 function providerStatus(provider) { return providersState[provider]===true; }
+function syncChatProviderOptions() {
+  const select=$('v14ProviderPreference');
+  if(!select)return;
+  const available=[];
+  [...select.options].filter(option=>option.value!=='auto').forEach(option=>{
+    const ready=!!user&&providersVerified&&providerStatus(option.value);
+    option.disabled=!ready;
+    option.hidden=!ready;
+    if(ready)available.push(option.textContent.trim());
+  });
+  const status=$('chatProviderAvailability');
+  if(status){
+    if(!user)status.textContent='Connecte-toi pour vérifier la disponibilité des moteurs gratuits.';
+    else if(!providersVerified)status.textContent='Disponibilité des moteurs en attente de vérification.';
+    else status.textContent=available.length?('Moteurs sélectionnables : '+available.join(' · ')+'.'):'Aucun moteur manuel confirmé actif. Le mode automatique reste disponible.';
+  }
+  if(select.options[select.selectedIndex]?.disabled)select.value='auto';
+}
 function renderHomeProviders() {
   const root=$('homeProviderList'); if(!root)return;
   const main=['openrouter','aihorde'];
@@ -573,7 +604,7 @@ async function sendChat() {
   if(isSending)return;
   const input=$('chatInput'), prompt=input.value.trim(); if(!prompt && !attachments.length)return;
   if(prompt.length>MAX_CHAT_PROMPT_CHARS){toast(`Ton message dépasse ${MAX_CHAT_PROMPT_CHARS.toLocaleString('fr-FR')} caractères. Répartis-le en plusieurs messages.`);input.focus();return;}
-  if(!user){showView('settings');toast('Connecte-toi avant d’utiliser les IA.');return;}
+  if(!user){showView('settings');document.querySelector('[data-settings-tab="account"]')?.click();toast('Connecte-toi pour envoyer ta demande aux IA.');return;}
   const activeChat=currentChat();
   const requestChatId=activeChat.id;
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
@@ -871,9 +902,14 @@ function currentArtifact() {
 }
 function previewArtifact() {
   const artifact=currentArtifact(), frame=$('artifactPreview');
+  if(!artifact.content.trim()){toast('Ajoute du contenu avant de prévisualiser.');return false;}
   if(artifact.ext==='html') frame.srcdoc=artifact.content;
   else if(artifact.ext==='svg') frame.srcdoc=artifact.content;
   else frame.srcdoc=`<!doctype html><meta charset="utf-8"><style>body{font:14px/1.6 system-ui;padding:20px;color:#182033;white-space:pre-wrap}pre{white-space:pre-wrap}</style><pre>${escapeHTML(artifact.content)}</pre>`;
+  frame.hidden=false;
+  const placeholder=$('artifactPreviewEmpty');
+  if(placeholder)placeholder.hidden=true;
+  return true;
 }
 async function saveCurrentArtifact() {
   const file=currentArtifact(); if(!file.content.trim())return toast('L’éditeur est vide.');
@@ -942,6 +978,8 @@ function bindEvents() {
     button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab));
   });
   activateSettingsTab('ai');
+  const chatConnectAccount=$('chatConnectAccount');
+  if(chatConnectAccount)chatConnectAccount.onclick=()=>{showView('settings');activateSettingsTab('account');$('authEmail').focus();};
   document.addEventListener('click', handleNavigationClick, true);
   $('newChatBtn').onclick=()=>{const chat={id:uid(),title:'Nouvelle conversation',messages:[],createdAt:Date.now(),updatedAt:Date.now()};chats.unshift(chat);currentChatId=chat.id;saveLocal();renderMessages();showView('chat');};
   $('chatList').addEventListener('click',event=>{const open=event.target.closest('[data-open-chat]');const remove=event.target.closest('[data-delete-chat]');if(open){currentChatId=open.dataset.openChat;renderMessages();renderChats();showView('chat');}if(remove)deleteChat(remove.dataset.deleteChat);});
@@ -963,7 +1001,7 @@ function bindEvents() {
   $('teamMode').onchange=()=>{const ping=$('teamMode').value==='pingpong';$('pingRounds').disabled=!ping;};$('runTeam').onclick=runTeamPage;
   document.querySelectorAll('.studio-tab').forEach(button=>button.onclick=()=>showStudioTab(button.dataset.studio));
   $('previewArtifact').onclick=previewArtifact;$('saveArtifact').onclick=saveCurrentArtifact;$('downloadArtifact').onclick=()=>{const file=currentArtifact();downloadData(file.filename,file.content,file.mime+';charset=utf-8');};
-  $('printPreview').onclick=()=>{const frame=$('artifactPreview');if(!frame.srcdoc)previewArtifact();frame.contentWindow?.focus();frame.contentWindow?.print();};
+  $('printPreview').onclick=()=>{const frame=$('artifactPreview');if(!previewArtifact())return;frame.contentWindow?.focus();frame.contentWindow?.print();};
   $('addToZip').onclick=addCurrentToZip;$('downloadZip').onclick=downloadProjectZip;
   $('mediaUpload').onchange=async event=>{await handleMediaUpload([...event.target.files]);event.target.value='';};$('modelUpload').onchange=event=>{const file=event.target.files[0];if(file)loadModelFile(file);event.target.value='';};
   $('refreshLibrary').onclick=loadLibrary;$('librarySearch').oninput=loadLibrary;
