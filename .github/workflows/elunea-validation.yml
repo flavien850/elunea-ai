@@ -296,7 +296,7 @@ jobs:
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
           if 'name="twitter:description" content="Chat collectif IA gratuit selon disponibilité' not in landing:
               raise SystemExit("V81 social description is stale")
-          if "marqueur technique de suppression" not in Path("donnees.html").read_text(encoding="utf-8"):
+          if "marqueur technique pour propager" not in Path("donnees.html").read_text(encoding="utf-8"):
               raise SystemExit("V81 data page must explain conversation deletion sync")
 
           v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
