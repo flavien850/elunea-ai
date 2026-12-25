@@ -36,8 +36,8 @@ async function finishVoiceTurn(sessionId) {
     body: JSON.stringify({
       action: 'watch_voice_turn',
       audioBase64,
-      mimeType: 'audio/opus',
-      fileName: 'amazfit-cheetah-round.opus'
+      mimeType: 'audio/ogg',
+      fileName: 'amazfit-cheetah-round.ogg'
     })
   })
   const payload = parseBody(response)
