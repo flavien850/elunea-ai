@@ -20,7 +20,9 @@ Mini application Zepp OS dédiée à la voix : après la connexion initiale, seu
 
 L’entrée vocale utilise le format `audio/ogg` et la route de transcription fixe Gemini Transcribe 1, uniquement quand les confirmations Free Tier du projet sont présentes. La voix de sortie utilise Cartesia uniquement si le compte et le Free Tier sont explicitement confirmés dans les secrets Elunea. Aucun fallback payant n’est ajouté.
 
-## Interface sur la montre\n\n- Au démarrage, l’application affiche l’état de connexion et attend que le compagnon Zepp confirme l’appairage et que la transcription/voix soient prêtes.\n- Après connexion, le texte de statut disparaît : seul le logo Elunea animé est visible. Sa pulsation change selon l’état (repos, écoute, traitement, lecture).\n- Toucher le logo démarre l’écoute ; toucher à nouveau l’arrête. La réponse est lue à voix haute, sans texte affiché.\n\n## Confidentialité
+## Interface sur la montre
+
+- Au démarrage, l’application affiche l’état de connexion et attend que le compagnon Zepp confirme l’appairage et que la transcription/voix soient prêtes.\n- Après connexion, le texte de statut disparaît : seul le logo Elunea animé est visible. Sa pulsation change selon l’état (repos, écoute, traitement, lecture).\n- Toucher le logo démarre l’écoute ; toucher à nouveau l’arrête. La réponse est lue à voix haute, sans texte affiché.\n\n## Confidentialité
 
 - Le microphone ne démarre qu'après un toucher explicite du logo et s'arrête au deuxième toucher ou après 12 secondes.
 - Le clip OPUS est transféré au téléphone puis à la passerelle Elunea ; il n'est pas ajouté à l'historique du Chat.
