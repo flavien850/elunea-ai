@@ -12,13 +12,13 @@ Mini application Zepp OS dédiée à la voix : un écran, un grand bouton micro,
 ## Fonctionnement prévu
 
 1. Appuyer sur le bouton central pour démarrer l’enregistrement OPUS.
-2. Appuyer à nouveau, ou attendre 12 secondes, pour arrêter.
-3. L’application découpe l’enregistrement en petits messages Bluetooth vers le service compagnon Zepp.
-4. Le service compagnon envoie le clip à la passerelle sécurisée Elunea.
+2. Appuyer à nouveau, ou attendre 12 secondes, pour arrêter. Un clip est limité à 450 Ko.
+3. L’application transmet l’enregistrement OPUS (conteneur Ogg) en petits messages Bluetooth vers le service compagnon Zepp.
+4. Le service compagnon vérifie l’ordre, la taille et l’intégrité des segments avant d’envoyer le clip à la passerelle sécurisée Elunea.
 5. Elunea transcrit le clip, génère une réponse et renvoie un audio MP3 si la voix de sortie gratuite est configurée.
 6. La montre lit la réponse avec le lecteur audio Zepp.
 
-L’entrée vocale utilise la route de transcription fixe Gemini Transcribe 1, uniquement quand les confirmations Free Tier du projet sont présentes. La voix de sortie utilise Cartesia uniquement si le compte et le Free Tier sont explicitement confirmés dans les secrets Elunea. Aucun fallback payant n’est ajouté.
+L’entrée vocale utilise le format `audio/ogg` et la route de transcription fixe Gemini Transcribe 1, uniquement quand les confirmations Free Tier du projet sont présentes. La voix de sortie utilise Cartesia uniquement si le compte et le Free Tier sont explicitement confirmés dans les secrets Elunea. Aucun fallback payant n’est ajouté.
 
 ## Appairage
 
@@ -46,7 +46,7 @@ Activer le mode développeur de l’application Zepp, puis utiliser Zeus Preview
 
 - Pas encore vérifiée sur une Cheetah Round physique.
 - La passerelle Elunea doit être déployée avec son contrôle de jeton dédié et l’appairage doit être disponible dans l’interface Elunea.
-- Sans configuration TTS gratuite, la montre indique que la voix de réponse n’est pas configurée au lieu de basculer vers un service payant.
+- Sans configuration TTS gratuite, la montre indique que la voix de réponse n’est pas configurée au lieu de basculer vers un service payant. Les réponses vocales sont limitées pour rester dans le budget de transfert Bluetooth.
 - Aucun historique texte, clavier, chat visuel, caméra ou autre outil n’est présent sur l’écran de la montre.
 
 Documentation Zepp : Recorder / Media, BasePage / BaseSideService et Fetch API.
