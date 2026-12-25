@@ -52,11 +52,12 @@ Page(
     state: {
       recorder: null,
       player: null,
-      touchZone: null,
       statusText: null,
+      logoImage: null,
       logoArc: null,
       logoInnerArc: null,
       logoPulseId: null,
+      logoImagePulseId: null,
       connected: false,
       checkingConnection: false,
       recording: false,
@@ -120,28 +121,7 @@ Page(
       const outerSize = px(220)
       const innerSize = px(176)
 
-      // Invisible hit area: the logo itself remains the only visible control.
-      this.state.touchZone = hmUI.createWidget(hmUI.widget.BUTTON, {
-        x: center - px(112),
-        y: center - px(112),
-        w: px(224),
-        h: px(224),
-        radius: px(112),
-        normal_color: 0x080d22,
-        press_color: 0x080d22,
-        text: '',
-        click_func: () => {
-          if (!this.state.connected) {
-            this.checkConnection()
-            return
-          }
-          if (this.state.busy) return
-          if (this.state.recording) this.stopRecording()
-          else this.startRecording()
-        }
-      })
-
-      // Elunea's mark: two luminous arcs and a compact E-shaped core.
+      // Deux anneaux lumineux encadrent le véritable logo Elunea.
       this.state.logoArc = hmUI.createWidget(hmUI.widget.ARC, {
         x: center - Math.floor(outerSize / 2),
         y: center - Math.floor(outerSize / 2),
@@ -164,47 +144,21 @@ Page(
         line_width: px(7),
         color: 0x49d9ff
       })
-      hmUI.createWidget(hmUI.widget.CIRCLE, {
-        center_x: center,
-        center_y: center,
-        radius: px(56),
-        color: 0x111a31,
-        alpha: 245
+      this.state.logoImage = hmUI.createWidget(hmUI.widget.IMG, {
+        x: center - px(48),
+        y: center - px(48),
+        w: px(96),
+        h: px(96),
+        src: 'image/logo.png'
       })
-      hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: center - px(27),
-        y: center - px(27),
-        w: px(7),
-        h: px(54),
-        color: 0xd5a2ff
-      })
-      hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: center - px(20),
-        y: center - px(27),
-        w: px(44),
-        h: px(7),
-        color: 0x9b7aff
-      })
-      hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: center - px(20),
-        y: center - px(4),
-        w: px(34),
-        h: px(7),
-        color: 0x815cff
-      })
-      hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: center - px(20),
-        y: center + px(20),
-        w: px(44),
-        h: px(7),
-        color: 0x49d9ff
-      })
-      hmUI.createWidget(hmUI.widget.CIRCLE, {
-        center_x: center + px(31),
-        center_y: center - px(28),
-        radius: px(4),
-        color: 0xffffff,
-        alpha: 255
+      this.state.logoImage.addEventListener(hmUI.event.CLICK_DOWN, () => {
+        if (!this.state.connected) {
+          this.checkConnection()
+          return
+        }
+        if (this.state.busy) return
+        if (this.state.recording) this.stopRecording()
+        else this.startRecording()
       })
 
       this.state.statusText = hmUI.createWidget(hmUI.widget.TEXT, {
@@ -240,7 +194,7 @@ Page(
     },
 
     setLogoMode(mode) {
-      if (!this.state.logoArc) return
+      if (!this.state.logoArc || !this.state.logoImage) return
       const palette = {
         connecting: { outer: 0x53617e, inner: 0x657995, duration: 1700 },
         idle: { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 },
@@ -251,6 +205,8 @@ Page(
 
       this.state.logoArc.setProperty(hmUI.prop.MORE, { color: palette.outer })
       this.state.logoInnerArc.setProperty(hmUI.prop.MORE, { color: palette.inner })
+
+      const center = Math.floor(getDeviceInfo().width / 2)
       if (this.state.logoPulseId !== null) {
         try {
           this.state.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
@@ -259,27 +215,56 @@ Page(
           })
         } catch (_) {}
       }
+      if (this.state.logoImagePulseId !== null) {
+        try {
+          this.state.logoImage.setProperty(hmUI.prop.ANIM_STATUS, {
+            anim_id: this.state.logoImagePulseId,
+            anim_status: hmUI.anim_status.STOP
+          })
+        } catch (_) {}
+      }
 
-      const center = Math.floor(getDeviceInfo().width / 2)
       const compact = px(212)
       const expanded = px(232)
       const start = center - Math.floor(compact / 2)
       const end = center - Math.floor(expanded / 2)
-      const animId = this.state.logoArc.setProperty(hmUI.prop.ANIM, {
+      const ringAnimId = this.state.logoArc.setProperty(hmUI.prop.ANIM, {
         anim_steps: [
           { anim_prop: hmUI.prop.X, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.Y, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.W, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
-          { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' }
         ],
         anim_fps: 20,
         anim_auto_start: 0,
         anim_auto_destroy: 0,
         anim_repeat: -1
       })
-      this.state.logoPulseId = animId
+      this.state.logoPulseId = ringAnimId
       this.state.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
-        anim_id: animId,
+        anim_id: ringAnimId,
+        anim_status: hmUI.anim_status.START
+      })
+
+      const logoCompact = px(92)
+      const logoExpanded = px(104)
+      const logoStart = center - Math.floor(logoCompact / 2)
+      const logoEnd = center - Math.floor(logoExpanded / 2)
+      const imageAnimId = this.state.logoImage.setProperty(hmUI.prop.ANIM, {
+        anim_steps: [
+          { anim_prop: hmUI.prop.X, anim_from: logoStart, anim_to: logoEnd, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.Y, anim_from: logoStart, anim_to: logoEnd, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.W, anim_from: logoCompact, anim_to: logoExpanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
+          { anim_prop: hmUI.prop.H, anim_from: logoCompact, anim_to: logoExpanded, anim_duration: palette.duration, anim_rate: 'easeinout' }
+        ],
+        anim_fps: 20,
+        anim_auto_start: 0,
+        anim_auto_destroy: 0,
+        anim_repeat: -1
+      })
+      this.state.logoImagePulseId = imageAnimId
+      this.state.logoImage.setProperty(hmUI.prop.ANIM_STATUS, {
+        anim_id: imageAnimId,
         anim_status: hmUI.anim_status.START
       })
     },
