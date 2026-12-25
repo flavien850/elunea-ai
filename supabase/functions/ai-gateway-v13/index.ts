@@ -3,7 +3,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 if (!SUPABASE_URL || !SERVICE_KEY) throw new Error("Supabase server secrets missing.");
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-elunea-device-token","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json"}});
 const META:Record<string,{name:string;daily:number;global:number}> = {
  nvidia:{name:"NVIDIA NIM",daily:60,global:60},
@@ -81,6 +81,14 @@ async function auth(req:Request){
  const {data,error}=await admin.auth.getUser(header.slice(7));
  if(error||!data.user)throw new Error("Session utilisateur invalide.");
  return data.user;
+}
+async function authWatchDevice(req:Request){
+ const token=req.headers.get("x-elunea-device-token")||"";
+ if(!/^[a-f0-9]{64}$/i.test(token))throw new Error("Jeton Amazfit invalide.");
+ const tokenHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)))).map(b=>b.toString(16).padStart(2,"0")).join("");
+ const {data,error}=await admin.from("elunea_devices").select("id,user_id,board_type").eq("token_hash",tokenHash).eq("enabled",true).maybeSingle();
+ if(error||!data||data.board_type!=="amazfit-cheetah-round")throw new Error("Montre Elunea inconnue, désactivée ou non autorisée.");
+ return data;
 }
 async function reserve(userId:string,id:string){
  const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
@@ -486,6 +494,39 @@ async function geminiTranscribe(userId:string,body:any){
   }
  }
 }
+async function watchDeviceStatus(device:any){
+ const gemini=config().gemini;
+ const transcriptionReady=Boolean(gemini&&gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true");
+ const ttsReady=Boolean(
+  Deno.env.get("CARTESIA_API_KEY")&&
+  Deno.env.get("CARTESIA_ALLOWED_USER_ID")===device.user_id&&
+  Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true"
+ );
+ await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
+ return {ok:true,device:"amazfit-cheetah-round",voiceInputAvailable:transcriptionReady,voiceOutputAvailable:ttsReady,ready:transcriptionReady&&ttsReady};
+}
+async function watchVoiceTurn(device:any,body:any){
+ const audioBase64=String(body.audioBase64||"");
+ if(!audioBase64||audioBase64.length>600000)throw new Error("Clip vocal vide ou trop volumineux.");
+ if(!/^audio\/(?:opus|ogg|webm)$/i.test(String(body.mimeType||"audio/opus")))throw new Error("Format vocal non pris en charge.");
+ const transcription=await geminiTranscribe(device.user_id,{audioBase64,mimeType:"audio/ogg",fileName:"amazfit-cheetah-round.ogg"});
+ const answer=await chat(device.user_id,{
+  messages:[{role:"user",content:transcription.text}],
+  system:"Tu es Elunea, un assistant vocal en français. Réponds naturellement à l'oral, en une à trois phrases courtes. N'utilise ni Markdown, ni listes, ni tableaux. Donne la réponse utile immédiatement et demande une précision seulement si elle est indispensable."
+ });
+ let audio=null;
+ const ttsFreeConfirmed=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
+ if(ttsFreeConfirmed){
+  try{
+   const spoken=await cartesiaTts(device.user_id,{text:String(answer.text||"").slice(0,360),voice:"ines"});
+   audio=String(spoken.audioBase64||"").length<=600000?spoken.audioBase64:null;
+  }catch(error){
+   console.warn("Amazfit response audio unavailable:",(error as Error).message);
+  }
+ }
+ await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
+ return {transcript:transcription.text,reply:answer.text,audioBase64:audio,ttsAvailable:Boolean(audio)};
+}
 async function aihordeImageCreate(userId:string,body:any){
  const prompt=safePrompt(body.prompt,900);
  const catalogResponse=await fetch("https://aihorde.net/api/v2/status/models?type=image",{signal:AbortSignal.timeout(20000)});
@@ -749,7 +790,18 @@ const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenla
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
- try{const user=await auth(req),body=await req.json(),action=String(body.action||"");
+ try{
+  const body=await req.json(),action=String(body.action||"");
+  if(action==="watch_device_status"){
+   const device=await authWatchDevice(req);
+   return json(await watchDeviceStatus(device));
+  }
+  if(action==="watch_voice_turn"){
+   if(new TextEncoder().encode(JSON.stringify(body)).byteLength>700000)throw new Error("Clip vocal supérieur à la limite réseau Elunea.");
+   const device=await authWatchDevice(req);
+   return json(await watchVoiceTurn(device,body));
+  }
+  const user=await auth(req);
    if(FREE_ONLY_DISABLED_ACTIONS.has(action))return json({error:"Fonction désactivée en mode strictement gratuit : aucun service facturable ou à crédits ne sera appelé."},403);
   if(action==="providers")return json(await status(user.id));
   if(action==="model_catalog")return json(await modelCatalog(user.id));
@@ -775,5 +827,5 @@ Deno.serve(async(req:Request)=>{
   if(action==="team")return json(await team(user.id,body));
   if(action==="pingpong")return json(await pingpong(user.id,body));
   return json({error:"Action inconnue."},400);
- }catch(e){const message=(e as Error).message||"Erreur serveur.";const statusCode=/Session|connecte/i.test(message)?401:/propriétaire|réservé/i.test(message)?403:/quota|configuré|gratuit|aucun moteur/i.test(message)?429:500;return json({error:message},statusCode);}
+ }catch(e){const message=(e as Error).message||"Erreur serveur.";const statusCode=/Session|connecte|Jeton|Montre/i.test(message)?401:/propriétaire|réservé/i.test(message)?403:/quota|configuré|gratuit|aucun moteur/i.test(message)?429:500;return json({error:message},statusCode);}
 });

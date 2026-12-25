@@ -1,0 +1,52 @@
+name: Amazfit Cheetah Round voice app
+
+on:
+  push:
+    branches:
+      - "feat/amazfit-cheetah-round-voice*"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/amazfit-cheetah-round/**"
+      - "supabase/functions/ai-gateway-v13/index.ts"
+      - "supabase/functions/elunea-device-gateway/index.ts"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - "tests/amazfit-cheetah-round.test.cjs"
+      - ".github/workflows/amazfit-watch.yml"
+
+concurrency:
+  group: amazfit-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-zepp:
+    name: Build and verify Zepp OS mini app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Zeus CLI
+        run: npm install --global @zeppos/zeus-cli@1.10.3
+      - name: Install app dependencies
+        working-directory: apps/amazfit-cheetah-round
+        run: npm install --no-audit --no-fund
+      - name: Run watch and gateway regression tests
+        run: node --test tests/amazfit-cheetah-round.test.cjs
+      - name: Check Zepp JavaScript syntax
+        run: |
+          node --check apps/amazfit-cheetah-round/app.js
+          node --check apps/amazfit-cheetah-round/page/home/index.page.js
+          node --check apps/amazfit-cheetah-round/app-side/index.js
+          node --check apps/amazfit-cheetah-round/setting/index.js
+      - name: Build Zepp package
+        working-directory: apps/amazfit-cheetah-round
+        run: npm run build
