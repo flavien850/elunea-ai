@@ -25,6 +25,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check elunea-v14.js
+          node --check elunea-v73-voice-first.js
           node --check elunea-v40-ai-install-wizard.js
           node --check sw.js
       - name: Run regression tests
