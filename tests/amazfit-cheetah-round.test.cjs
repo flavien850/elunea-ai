@@ -45,6 +45,9 @@ test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(page, /MAX_AUDIO_BYTES = 450000/);
   assert.match(side, /expectedChunks/);
   assert.match(side, /index !== session\.receivedChunks/);
+  assert.match(side, /cleanupSessions/);
+  assert.match(side, /session\.byteLength/);
+  assert.match(side, /mimeType: 'audio\/ogg'/);
   assert.match(side, /x-elunea-device-token/);
   assert.match(side, /watch_voice_turn/);
   assert.match(side, /VOICE_AUDIO_CHUNK/);
@@ -80,6 +83,8 @@ test('voice-only gateway transcribes and answers via existing free routes', () =
   assert.match(aiGateway, /chat\(device\.user_id/);
   assert.match(aiGateway, /CARTESIA_FREE_TIER_CONFIRMED/);
   assert.match(aiGateway, /ttsAvailable:Boolean\(audio\)/);
+  assert.match(aiGateway, /slice\(0,360\)/);
+  assert.match(aiGateway, /length<=600000/);
   assert.match(aiGateway, /const FREE_ONLY_DISABLED_ACTIONS/);
   assert.match(config, /\[functions\.ai-gateway-v13\]\s+verify_jwt = false/);
   assert.match(aiGateway, /const user=await auth\(req\)/);
