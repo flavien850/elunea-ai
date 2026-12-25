@@ -10,6 +10,7 @@
 // Previous cache namespace retained for V79 compatibility: elunea-v79-simpler-guided-mode.
 // Previous cache namespace retained for V80 compatibility: elunea-v80-first-visit-trust.
 // Previous cache namespace retained for V81 compatibility: elunea-v81-public-copy-audit.
+// Previous cache namespace retained for V82 compatibility: elunea-v82-first-visit-consistency.
 // V72 cache includes the collective-chat guidance, extended file readers and V72 client logic.
 // Previous cache namespace retained for V75 compatibility: elunea-v75-guided-arduino-vision-upload.
 const CACHE='elunea-v83-chat-routing-clarity';
