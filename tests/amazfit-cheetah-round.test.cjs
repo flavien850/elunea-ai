@@ -30,14 +30,14 @@ test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
   assert.ok(manifest.targets.gt.platforms.some(p => p.deviceSource === 8192256 && p.st === 'r' && p.sr === 'w454'));
 });
 
-test('watch UI exposes one voice action and no text/chat input', () => {
-  assert.equal((page.match(/hmUI\\.widget\\.BUTTON/g) || []).length, 1);
-  assert.match(page, /hmUI\\.widget\\.ARC/);
-  assert.match(page, /setLogoMode\\('listening'\\)/);
-  assert.match(page, /setLogoMode\\('thinking'\\)/);
-  assert.match(page, /setLogoMode\\('speaking'\\)/);
-  assert.match(page, /method: 'CHECK_CONNECTION'/);
-  assert.match(page, /if \\(!this\\.state\\.connected\\)/);
+test('watch UI exposes one animated logo touch control and no chat text', () => {
+  assert.equal((page.match(/hmUI\.widget\.BUTTON/g) || []).length, 1);
+  assert.ok(page.includes('hmUI.widget.ARC'));
+  assert.ok(page.includes("setLogoMode('listening')"));
+  assert.ok(page.includes("setLogoMode('thinking')"));
+  assert.ok(page.includes("setLogoMode('speaking')"));
+  assert.ok(page.includes("method: 'CHECK_CONNECTION'"));
+  assert.ok(page.includes('if (!this.state.connected)'));
   assert.doesNotMatch(page, /micButton|Appuie pour parler|text: '🎙'/);
   assert.match(page, /create\(id\.RECORDER\)/);
   assert.match(page, /codec\.OPUS/);
