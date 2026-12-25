@@ -70,14 +70,14 @@ test('watch pairing uses a one-time device token, not a Supabase session key', (
 
 test('Elunea exposes a session-protected pairing portal and caches it offline', () => {
   assert.match(html, /id="amazfitWatchCard"/);
-  assert.match(html, /href="\\.\\/amazfit\\.html"/);
+  assert.ok(html.includes('href="./amazfit.html"'));
   assert.match(portal, /action: 'pair_watch'/);
   assert.match(portal, /action: 'list'/);
   assert.match(portal, /action: 'remove'/);
   assert.match(portal, /getSession\(\)/);
   assert.match(portal, /writeText\(token\)/);
   assert.doesNotMatch(portal, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(sw, /'\\.\\/amazfit\\.html'/);
+  assert.ok(sw.includes("'./amazfit.html'"));
   assert.match(privacy, /12 secondes/);
   assert.match(privacy, /hash SHA-256/);
 });
