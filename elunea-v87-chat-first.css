@@ -1,0 +1,20 @@
+/* Elunea V87 — clearer chat-first entry and explicit empty states. */
+.chat-account-notice{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:12px 0 14px;padding:14px 16px;border:1px solid rgba(151,133,255,.32);border-radius:16px;background:rgba(116,96,214,.09)}
+.chat-account-notice[hidden]{display:none!important}
+.chat-account-copy{min-width:0}
+.chat-account-copy strong{display:block;color:var(--text);font-size:13px;font-weight:700}
+.chat-account-copy p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.chat-account-notice .btn{flex:0 0 auto;white-space:nowrap}
+.chat-provider-availability{margin:5px 0 10px}
+.preview-panel{position:relative}
+.preview-empty{min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:30px;text-align:center;border:1px dashed rgba(173,157,255,.28);border-radius:14px;background:rgba(255,255,255,.018);color:var(--muted)}
+.preview-empty[hidden]{display:none!important}
+.preview-empty>span{font-size:30px;opacity:.72}
+.preview-empty strong{color:var(--text);font-size:14px}
+.preview-empty p{max-width:380px;margin:0;font-size:12px;line-height:1.5}
+.preview-panel iframe[hidden]{display:none!important}
+@media(max-width:760px){
+  .chat-account-notice{align-items:stretch;flex-direction:column;gap:12px}
+  .chat-account-notice .btn{width:100%}
+  .preview-empty{min-height:240px;padding:22px}
+}
