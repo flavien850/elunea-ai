@@ -8,7 +8,7 @@ import { BasePage } from '@zeppos/zml/base-page'
 const RECORD_PATH = 'data://elunea-question.opus'
 const REPLY_PATH = 'data://elunea-reponse.mp3'
 const MAX_RECORD_MS = 12000
-const MAX_AUDIO_BYTES = 600000
+const MAX_AUDIO_BYTES = 450000
 const CHUNK_CHARS = 1800
 
 function bytesToBase64(bytes) {
