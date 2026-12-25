@@ -53,6 +53,7 @@ Page(
       micButton: null,
       statusText: null,
       recording: false,
+      destroying: false,
       busy: false,
       timer: null,
       sessionId: '',
@@ -76,6 +77,10 @@ Page(
         this.state.recording = false
         if (this.state.timer) clearTimeout(this.state.timer)
         this.state.timer = null
+        if (this.state.destroying) {
+          try { rmSync({ path: RECORD_PATH }) } catch (_) {}
+          return
+        }
         this.sendRecording()
       })
       this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
@@ -278,6 +283,7 @@ Page(
     },
 
     onDestroy() {
+      this.state.destroying = true
       if (this.state.timer) clearTimeout(this.state.timer)
       if (this.state.recording) {
         try { this.state.recorder.stop() } catch (_) {}
