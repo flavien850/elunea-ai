@@ -700,8 +700,8 @@ jobs:
           assert "cela ne garantit pas huit modèles distincts" in app, "V83 must clarify that eight team roles are not eight distinct models."
           assert 'id="chatPromptOptimize" type="checkbox" checked' in html, "V84 prompt refinement must be enabled by default and user-controllable."
           for item in ("PROMPT_REFINEMENT_SYSTEM", "promptOptimizationEnabled", "optimizedPrompt", "optimizedContent", "messages:requestHistory", "EluneaPromptRefinementGuard?.preservesDetails", "y compris les répétitions", "les plages"):
-              assert item in app, f"V84/V85 chat prompt refinement contract missing: {item}"
-          assert "elunea-prompt-refinement-guard.js?v=85.0" in html, "V85 prompt integrity guard must load before the chat script."
+              assert item in app, f"V84/V86 chat prompt refinement contract missing: {item}"
+          assert "elunea-prompt-refinement-guard.js?v=86.0" in html, "V86 prompt fidelity guard must load before the chat script."
           v74_chat = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
           assert "message.optimizedContent || message.content ||" in v74_chat, "V84 future chat turns must reuse the optimized prompt while preserving the original message."
           landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
