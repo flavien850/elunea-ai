@@ -23,7 +23,7 @@
   function connectionSummary(data) {
     const providers = data && data.providers && typeof data.providers === 'object' ? data.providers : {};
     return Object.freeze({
-      openrouterConfigured: providers.openrouter === true,
+      openrouterSecretPresent: providers.openrouter === true,
       aihordeConnectorAvailable: providers.aihorde === true,
       strictFreeMode: data?.freeOnly === true,
       geminiTranscriptionReady: data?.geminiFreeMedia?.transcription === true
@@ -195,7 +195,7 @@
 
     const horde = make('article', 'v77-ai-card');
     const hordeHead = make('div', 'v77-ai-card-head');
-    hordeHead.append(make('h4', '', 'AI Horde'), make('span', 'v77-ai-pill', 'Sans clé · déjà intégré'));
+    hordeHead.append(make('h4', '', 'AI Horde'), make('span', 'v77-ai-pill', 'Sans clé · route communautaire'));
     horde.append(hordeHead,
       make('p', '', 'Le chat et les images passent par des workers communautaires. Le service ne demande pas de clé, mais les modèles, les files d’attente et les délais varient.'));
     const hordeStatus = make('p', 'v77-ai-provider-status', 'État non vérifié : connecte-toi puis lance la vérification.');
