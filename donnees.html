@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Comprendre où Elunea conserve les conversations, les projets et les créations, et quels contenus sont transmis aux moteurs IA.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://flavien850.github.io/elunea-ai/donnees.html">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <title>Données & confidentialité | Elunea</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090b16;--panel:#151c2d;--line:#30394d;--text:#eef1fb;--muted:#aab4c8;--accent:#b0a1ff;--green:#87d8c1}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% -18%,#252044 0,transparent 46%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+    a{color:var(--accent);text-underline-offset:3px}
+    a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    main{width:min(900px,calc(100% - 32px));margin:0 auto;padding:28px 0 54px}
+    .eyebrow{color:var(--accent);font-size:.76rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+    h2{font-size:1.28rem;line-height:1.25;margin:0 0 8px}
+    p,li{color:var(--muted)}
+    .lead{font-size:1.08rem;max-width:72ch}
+    .panel{margin:15px 0;padding:clamp(16px,3vw,23px);border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+    .notice{border-left:3px solid var(--green);border-radius:0 12px 12px 0;background:#87d8c110;padding:13px 15px}
+    .notice p{margin:0}
+    ul{padding-left:22px;margin:9px 0 0}
+    li{margin:7px 0}
+    .links{display:flex;flex-wrap:wrap;gap:15px;margin-top:22px}
+    footer{margin-top:27px;padding-top:16px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+<main>
+  <span class="eyebrow">TRANSPARENCE · VERSION V80</span>
+  <h1>Données & confidentialité</h1>
+  <p class="lead">Cette page décrit le fonctionnement technique observé dans le code public d’Elunea : ce qui reste dans ton navigateur, ce qui est synchronisé avec ton compte et ce qui part vers un moteur IA.</p>
+  <section class="panel notice">
+    <p><strong>À lire correctement :</strong> ce résumé technique n’est pas une politique juridique complète et ne promet pas que les fournisseurs externes ne conservent jamais les requêtes. Leurs propres conditions et règles de traitement s’appliquent aux données qu’ils reçoivent.</p>
+  </section>
+
+  <section class="panel">
+    <h2>1. Conversations du Chat</h2>
+    <p>L’historique du Chat est enregistré localement dans le navigateur, sur l’appareil utilisé. Il est séparé selon l’espace local associé à la session, mais il n’est pas synchronisé dans le cloud entre appareils.</p>
+    <ul>
+      <li>Pour déplacer ton historique, utilise <strong>Réglages → Données → Télécharger une sauvegarde</strong>, puis importe le fichier sur l’autre appareil.</li>
+      <li>Effacer les données du site ou le stockage du navigateur peut supprimer les conversations locales.</li>
+      <li>Le fichier de sauvegarde peut contenir le texte de tes conversations : conserve-le comme un document privé.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>2. Compte et espace de travail</h2>
+    <p>La connexion Elunea est nécessaire pour envoyer des demandes à la passerelle IA. Le compte permet aussi de synchroniser les éléments pris en charge de l’espace de travail, notamment les projets, les rôles et les préférences.</p>
+    <p><strong>Important :</strong> la synchronisation de l’espace de travail ne signifie pas que l’historique du Chat est synchronisé. Les conversations restent locales à chaque navigateur.</p>
+  </section>
+
+  <section class="panel">
+    <h2>3. Fichiers et créations</h2>
+    <p>Les fichiers joints à une demande sont transmis à la passerelle Elunea pour être traités par le moteur utilisé. N’envoie pas de documents sensibles ou confidentiels sans avoir vérifié que le service externe convient à leur niveau de confidentialité.</p>
+    <p>Pour la Bibliothèque, une création enregistrée sans compte reste sur l’appareil. Lorsque tu es connecté, les créations archivées sont envoyées vers le stockage Supabase du projet et rattachées à ton compte Elunea.</p>
+  </section>
+
+  <section class="panel">
+    <h2>4. Moteurs IA et services externes</h2>
+    <p>Dans le mode serveur strictement gratuit actuel, la passerelle autorise <strong>OpenRouter Free</strong> et <strong>AI Horde</strong>. OpenRouter nécessite une clé conservée côté serveur ; AI Horde fonctionne via son réseau communautaire. Un moteur ou les deux peuvent répondre selon la configuration, les quotas, les modèles et les workers disponibles.</p>
+    <p>Les messages et fichiers nécessaires à la réponse sont transmis au service externe sélectionné. Les pratiques de journalisation, de conservation et de traitement de ce service sont déterminées par ce fournisseur. Elunea ne peut pas garantir à sa place une durée de conservation ou une absence d’utilisation secondaire.</p>
+    <p>Le mode strictement gratuit de la passerelle ne bascule pas automatiquement vers une API payante. Les quotas et disponibilités gratuits peuvent néanmoins changer ou être épuisés.</p>
+  </section>
+
+  <section class="panel">
+    <h2>5. Voix et dictée</h2>
+    <p>L’assistant vocal rapide ne crée pas le même historique que le Chat et son échange affiché est temporaire dans la page. Pour répondre, le texte de la demande est tout de même transmis au moteur IA sélectionné.</p>
+    <p>La dictée dépend des fonctions vocales du navigateur ou de l’appareil. Selon le navigateur et le système, la reconnaissance vocale peut faire appel à un service externe ; ne considère pas automatiquement l’audio comme traité uniquement sur l’appareil.</p>
+  </section>
+
+  <section class="panel">
+    <h2>6. Ce qui reste à documenter avant une ouverture grand public</h2>
+    <p>Le code public permet de décrire les principaux flux ci-dessus, mais il ne suffit pas à constituer une information juridique complète. Il reste notamment à publier :</p>
+    <ul>
+      <li>l’identité et les coordonnées complètes de l’éditeur ;</li>
+      <li>les finalités, bases légales et durées de conservation applicables à chaque catégorie de données ;</li>
+      <li>la procédure de demande d’accès, de rectification et d’effacement des données du compte ;</li>
+      <li>les informations contractuelles et de transfert de données des fournisseurs externes.</li>
+    </ul>
+    <p>Ne présente donc pas cette page comme une garantie de conformité juridique. Complète ces informations avant une ouverture commerciale ou un lancement auprès du grand public.</p>
+  </section>
+
+  <div class="links">
+    <a href="./index.html">← Retour à Elunea</a>
+    <a href="./aide.html">Guide de démarrage</a>
+    <a href="./assistant-ia-gratuit.html">Présentation d’Elunea</a>
+    <a href="https://github.com/flavien850/elunea-ai/issues">Signaler un problème</a>
+  </div>
+  <footer>Elunea · Résumé technique du fonctionnement de la version V80 · Ce document ne remplace pas une politique de confidentialité ni les informations légales de l’éditeur.</footer>
+</main>
+</body>
+</html>
