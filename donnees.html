@@ -41,11 +41,14 @@
 
   <section class="panel">
     <h2>1. Conversations du Chat</h2>
-    <p>L’historique du Chat est enregistré localement dans le navigateur, sur l’appareil utilisé. Il est séparé selon l’espace local associé à la session, mais il n’est pas synchronisé dans le cloud entre appareils.</p>
+    <p>Les conversations sont conservées sous deux formes selon ton état de connexion :</p>
     <ul>
-      <li>Pour déplacer ton historique, utilise <strong>Réglages → Données → Télécharger une sauvegarde</strong>, puis importe le fichier sur l’autre appareil.</li>
-      <li>Effacer les données du site ou le stockage du navigateur peut supprimer les conversations locales.</li>
-      <li>Le fichier de sauvegarde peut contenir le texte de tes conversations : conserve-le comme un document privé.</li>
+      <li><strong>Sans compte :</strong> l’historique reste dans le stockage local du navigateur utilisé. Il ne suit pas automatiquement l’utilisateur vers un autre appareil.</li>
+      <li><strong>Avec un compte Elunea :</strong> chaque conversation envoyée est aussi enregistrée dans la table de données <code>conversations</code> du projet Supabase. Lorsque tu te reconnectes avec le même compte, Elunea recharge les conversations distantes et les rapproche de la copie locale.</li>
+      <li><strong>En cas de panne réseau :</strong> la copie locale est conservée ; l’application affiche un avertissement si la synchronisation cloud échoue. La version cloud ne doit donc pas être considérée comme confirmée lorsqu’un tel avertissement apparaît.</li>
+      <li>Pour archiver ou transférer manuellement ton historique, utilise <strong>Réglages → Données → Télécharger une sauvegarde</strong>, puis restaure le fichier sur l’autre appareil.</li>
+      <li>Effacer les données du site peut supprimer la copie locale, mais ne supprime pas automatiquement les données déjà sauvegardées dans Supabase.</li>
+      <li>Le fichier de sauvegarde et l’historique cloud peuvent contenir le texte de tes conversations : traite-les comme des données privées.</li>
     </ul>
   </section>
 
