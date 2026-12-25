@@ -50,6 +50,12 @@ Deno.serve(async(req:Request)=>{
    const {data,error}=await db.from("elunea_devices").select("id,name,board_type,enabled,last_seen_at,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
    if(error)throw error;return json({devices:data||[]});
   }
+  if(action==="pair_watch"){
+   const token=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,"0")).join("");
+   const {data,error}=await db.from("elunea_devices").insert({user_id:user.id,name:"Amazfit Cheetah Round",board_type:"amazfit-cheetah-round",token_hash:await hash(token)}).select("id,name,board_type").single();
+   if(error)throw error;
+   return json({device:data,deviceToken:token});
+  }
   if(action==="pair"){
    const name=String(body.name||"").trim(),board=String(body.boardType||"");
    if(name.length<1||name.length>80||!["esp32","esp32-s3","esp32-c3","esp32-cam"].includes(board))throw new Error("Nom ou type de carte invalide.");
