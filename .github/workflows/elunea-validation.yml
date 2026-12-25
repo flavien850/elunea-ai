@@ -399,7 +399,7 @@ jobs:
 
           if 'v70-onboarding-seo-multi-ai' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-prompt-refinement-guard.js?v=85.0','./elunea-v14.js?v=85.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=75.2' not in html:
+          if './elunea-prompt-refinement-guard.js?v=85.0' not in html or './elunea-v14.js?v=85.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=75.2' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           onboarding = Path("elunea-v35-simple-onboarding.js").read_text(encoding="utf-8")
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
