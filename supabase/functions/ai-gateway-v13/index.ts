@@ -507,8 +507,8 @@ async function watchVoiceTurn(device:any,body:any){
  const ttsFreeConfirmed=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
  if(ttsFreeConfirmed){
   try{
-   const spoken=await cartesiaTts(device.user_id,{text:String(answer.text||"").slice(0,1600),voice:"ines"});
-   audio=spoken.audioBase64||null;
+   const spoken=await cartesiaTts(device.user_id,{text:String(answer.text||"").slice(0,360),voice:"ines"});
+   audio=String(spoken.audioBase64||"").length<=600000?spoken.audioBase64:null;
   }catch(error){
    console.warn("Amazfit response audio unavailable:",(error as Error).message);
   }
