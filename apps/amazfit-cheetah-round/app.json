@@ -43,13 +43,15 @@
           "name": "Amazfit Cheetah Round (global)",
           "deviceSource": 8192257,
           "st": "r",
-          "sr": "w454"
+          "sr": "w454",
+          "dw": 480
         },
         {
           "name": "Amazfit Cheetah Round (Chine)",
           "deviceSource": 8192256,
           "st": "r",
-          "sr": "w454"
+          "sr": "w454",
+          "dw": 480
         }
       ],
       "designWidth": 480
