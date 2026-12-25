@@ -31,7 +31,14 @@ test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
 });
 
 test('watch UI exposes one voice action and no text/chat input', () => {
-  assert.equal((page.match(/hmUI\.widget\.BUTTON/g) || []).length, 1);
+  assert.equal((page.match(/hmUI\\.widget\\.BUTTON/g) || []).length, 1);
+  assert.match(page, /hmUI\\.widget\\.ARC/);
+  assert.match(page, /setLogoMode\\('listening'\\)/);
+  assert.match(page, /setLogoMode\\('thinking'\\)/);
+  assert.match(page, /setLogoMode\\('speaking'\\)/);
+  assert.match(page, /method: 'CHECK_CONNECTION'/);
+  assert.match(page, /if \\(!this\\.state\\.connected\\)/);
+  assert.doesNotMatch(page, /micButton|Appuie pour parler|text: '🎙'/);
   assert.match(page, /create\(id\.RECORDER\)/);
   assert.match(page, /codec\.OPUS/);
   assert.match(page, /MAX_RECORD_MS = 12000/);
@@ -51,6 +58,18 @@ test('closing the watch app never auto-sends an unfinished recording', () => {
   assert.ok(stopHandler.includes('rmSync({ path: RECORD_FILE })'))
   assert.ok(page.includes('this.state.destroying = true'))
 })
+
+test('watch starts with connection and only unlocks voice when input and output are ready', () => {
+  assert.match(side, /req\\.method === 'CHECK_CONNECTION'/);
+  assert.match(side, /watch_device_status/);
+  assert.match(aiGateway, /action==="watch_device_status"/);
+  assert.match(aiGateway, /voiceInputAvailable:transcriptionReady/);
+  assert.match(aiGateway, /voiceOutputAvailable:ttsReady/);
+  assert.match(aiGateway, /ready:transcriptionReady&&ttsReady/);
+  assert.match(page, /if \\(!payload\\.voiceInputAvailable\\)/);
+  assert.match(page, /if \\(!payload\\.voiceOutputAvailable\\)/);
+  assert.match(page, /this\\.state\\.statusText\\.setProperty\\(hmUI\\.prop\\.VISIBLE, Boolean\\(value\\)\\)/);
+});
 
 test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(page, /method: 'VOICE_BEGIN'/);
