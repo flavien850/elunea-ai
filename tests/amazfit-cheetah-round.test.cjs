@@ -60,15 +60,15 @@ test('closing the watch app never auto-sends an unfinished recording', () => {
 })
 
 test('watch starts with connection and only unlocks voice when input and output are ready', () => {
-  assert.match(side, /req\\.method === 'CHECK_CONNECTION'/);
-  assert.match(side, /watch_device_status/);
-  assert.match(aiGateway, /action==="watch_device_status"/);
-  assert.match(aiGateway, /voiceInputAvailable:transcriptionReady/);
-  assert.match(aiGateway, /voiceOutputAvailable:ttsReady/);
-  assert.match(aiGateway, /ready:transcriptionReady&&ttsReady/);
-  assert.match(page, /if \\(!payload\\.voiceInputAvailable\\)/);
-  assert.match(page, /if \\(!payload\\.voiceOutputAvailable\\)/);
-  assert.match(page, /this\\.state\\.statusText\\.setProperty\\(hmUI\\.prop\\.VISIBLE, Boolean\\(value\\)\\)/);
+  assert.ok(side.includes("req.method === 'CHECK_CONNECTION'"));
+  assert.ok(side.includes('watch_device_status'));
+  assert.ok(aiGateway.includes('action==="watch_device_status"'));
+  assert.ok(aiGateway.includes('voiceInputAvailable:transcriptionReady'));
+  assert.ok(aiGateway.includes('voiceOutputAvailable:ttsReady'));
+  assert.ok(aiGateway.includes('ready:transcriptionReady&&ttsReady'));
+  assert.ok(page.includes('if (!payload.voiceInputAvailable)'));
+  assert.ok(page.includes('if (!payload.voiceOutputAvailable)'));
+  assert.ok(page.includes('this.state.statusText.setProperty(hmUI.prop.VISIBLE, Boolean(value))'));
 });
 
 test('watch-to-phone transfer is chunked and checked before upload', () => {
