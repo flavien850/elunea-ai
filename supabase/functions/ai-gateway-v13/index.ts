@@ -494,6 +494,17 @@ async function geminiTranscribe(userId:string,body:any){
   }
  }
 }
+async function watchDeviceStatus(device:any){
+ const gemini=config().gemini;
+ const transcriptionReady=Boolean(gemini&&gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true");
+ const ttsReady=Boolean(
+  Deno.env.get("CARTESIA_API_KEY")&&
+  Deno.env.get("CARTESIA_ALLOWED_USER_ID")===device.user_id&&
+  Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true"
+ );
+ await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
+ return {ok:true,device:"amazfit-cheetah-round",voiceInputAvailable:transcriptionReady,voiceOutputAvailable:ttsReady,ready:transcriptionReady&&ttsReady};
+}
 async function watchVoiceTurn(device:any,body:any){
  const audioBase64=String(body.audioBase64||"");
  if(!audioBase64||audioBase64.length>600000)throw new Error("Clip vocal vide ou trop volumineux.");
@@ -781,7 +792,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{
   const body=await req.json(),action=String(body.action||"");
-  if(action==="watch_voice_turn"){
+  if(action==="watch_device_status"){\n   const device=await authWatchDevice(req);\n   return json(await watchDeviceStatus(device));\n  }\n  if(action==="watch_voice_turn"){
    if(new TextEncoder().encode(JSON.stringify(body)).byteLength>700000)throw new Error("Clip vocal supérieur à la limite réseau Elunea.");
    const device=await authWatchDevice(req);
    return json(await watchVoiceTurn(device,body));
