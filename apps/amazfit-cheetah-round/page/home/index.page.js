@@ -5,8 +5,10 @@ import { create, id, codec } from '@zos/media'
 import { readFileSync, writeFileSync, rmSync } from '@zos/fs'
 import { BasePage } from '@zeppos/zml/base-page'
 
-const RECORD_PATH = 'data://elunea-question.opus'
-const REPLY_PATH = 'data://elunea-reponse.mp3'
+const RECORD_FILE = 'elunea-question.opus'
+const REPLY_FILE = 'elunea-reponse.mp3'
+const RECORD_PATH = 'data://' + RECORD_FILE
+const REPLY_PATH = 'data://' + REPLY_FILE
 const MAX_RECORD_MS = 12000
 const MAX_AUDIO_BYTES = 450000
 const CHUNK_CHARS = 1800
@@ -78,7 +80,7 @@ Page(
         if (this.state.timer) clearTimeout(this.state.timer)
         this.state.timer = null
         if (this.state.destroying) {
-          try { rmSync({ path: RECORD_PATH }) } catch (_) {}
+          try { rmSync({ path: RECORD_FILE }) } catch (_) {}
           return
         }
         this.sendRecording()
@@ -86,7 +88,7 @@ Page(
       this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
         if (ok) this.state.player.start()
         else {
-          try { rmSync({ path: REPLY_PATH }) } catch (_) {}
+          try { rmSync({ path: REPLY_FILE }) } catch (_) {}
           this.state.busy = false
           this.setStatus('Lecture audio impossible')
         }
