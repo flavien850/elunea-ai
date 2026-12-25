@@ -246,7 +246,7 @@
     hint.id = 'v71AccountHint';
     hint.className = 'v71-guide v71-account-hint';
     hint.dataset.v71SimpleOnly = 'true';
-    hint.innerHTML = '<p>Pour utiliser les fonctions IA et synchroniser ton espace, connecte-toi à ton compte. Les créations locales restent disponibles.</p>';
+    hint.innerHTML = '<p>Connecte-toi gratuitement pour envoyer tes demandes aux IA et synchroniser les éléments pris en charge de ton espace de travail. Les conversations du Chat restent sur cet appareil ; tu peux les transférer avec une sauvegarde.</p>';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn secondary';
