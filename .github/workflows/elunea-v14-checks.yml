@@ -223,14 +223,17 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
-          assert 'elunea-build-current" content="v77-ai-connection-status-truthful' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=74.0' in html and 'elunea-v75-arduino-conversation.js?v=75.0' in html and 'elunea-v77-ai-connection-status.js?v=77.0' in html, "V77 build marker, AI setup center or previous guided scripts are missing."
+          assert 'elunea-build-current" content="v78-auto-sync-ai-provider-status' in html and 'elunea-v72-guided-chat.js?v=72.0' in html and 'elunea-v71-guided-mode.js?v=71.0' in html and 'elunea-v73-voice-first.js?v=73.0' in html and 'elunea-v74-chat-performance.js?v=74.0' in html and 'elunea-v75-arduino-conversation.js?v=75.0' in html and 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' in html, "V78 build marker, AI setup center or previous guided scripts are missing."
+          v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
+          assert "new CustomEvent('elunea:providers-updated',{detail:data})" in v14_source, "V78 must publish provider status after refresh/login."
+          assert "new CustomEvent('elunea:providers-cleared')" in v14_source, "V78 must clear provider status on logout."
           guided = Path("elunea-v71-guided-mode.js").read_text(encoding="utf-8")
           for item in ("v71SimpleNav", "v71BoardStep", "v71ProjectStep", "v71ConversationStep",
                        "v71BuildPlan", "maxQuestions = 3", "freeOnly:true", "v71ConfirmOtherBoard"):
               assert item in guided, f"V71 guided beginner flow is missing: {item}"
           for item in ('data-v71-launch', "askNext", "submitAnswer", "showView"):
               assert item in guided, f"V71 conversational navigation is missing: {item}"
-          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v75-guided-arduino-vision-upload" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v73-voice-first.js?v=73.0'" in sw and "'./elunea-v74-chat-performance.js?v=74.0'" in sw and "'./elunea-v75-arduino-conversation.js?v=75.0'" in sw and "'./elunea-v77-ai-connection-status.js?v=77.0'" in sw and "'./elunea-v14.js?v=74.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=75.2'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V75 offline cache is missing current application assets."
+          assert "elunea-v72-guided-multi-ai-files" in sw and "elunea-v75-guided-arduino-vision-upload" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=71.0'" in sw and "'./elunea-v72-guided-chat.js?v=72.0'" in sw and "'./elunea-v73-voice-first.js?v=73.0'" in sw and "'./elunea-v74-chat-performance.js?v=74.0'" in sw and "'./elunea-v75-arduino-conversation.js?v=75.0'" in sw and "'./elunea-v78-auto-sync-ai-provider-status.js?v=78.0'" in sw and "'./elunea-v14.js?v=74.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=75.2'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V75 offline cache is missing current application assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)

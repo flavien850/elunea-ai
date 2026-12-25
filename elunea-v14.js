@@ -374,7 +374,7 @@ async function initSupabase() {
   supa.auth.onAuthStateChange((_event,next) => {
     session=next; const previous=user?.id; user=next?.user || null; const scopeChanged=switchStorageScope(user); updateAccount();
     if (user && (user.id!==previous || scopeChanged)) setTimeout(async()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadCloudWorkspace();await refreshProviders();await loadLibrary();},0);
-    if (!user) { providersState={}; renderProviders(); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
+    if (!user) { providersState={}; renderProviders(); window.dispatchEvent(new CustomEvent('elunea:providers-cleared')); setTimeout(()=>{renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();loadLibrary();},0); }
   });
 }
 function updateAccount() {
@@ -458,6 +458,7 @@ async function refreshProviders() {
     renderProviders(); renderHomeProviders(); renderAgents(); updateMetrics();
     window.eluneaV44ModelCatalog?.refresh?.();
     $('teamAvailability').textContent = `${data.enabledProviders || 0} fournisseur(s) activé(s) · ${data.freeOnly ? 'routes gratuites uniquement' : 'vérifier la politique'}`;
+    window.dispatchEvent(new CustomEvent('elunea:providers-updated',{detail:data}));
   } catch (error) { toast(`Statut des fournisseurs : ${error.message}`); }
 }
 function providerStatus(provider) { return providersState[provider]===true; }
