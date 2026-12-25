@@ -18,6 +18,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check elunea-v14.js
+          node --check elunea-prompt-refinement-guard.js
+          node --test tests/prompt-refinement-guard.test.cjs
           node --check elunea-v45-agent-orchestrator.js
           node --check elunea-v71-guided-mode.js
           node --check elunea-v72-guided-chat.js
