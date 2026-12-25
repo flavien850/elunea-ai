@@ -39,7 +39,7 @@ test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(page, /method: 'VOICE_BEGIN'/);
   assert.match(page, /method: 'VOICE_CHUNK'/);
   assert.match(page, /method: 'VOICE_END'/);
-  assert.match(page, /MAX_AUDIO_BYTES = 600000/);
+  assert.match(page, /MAX_AUDIO_BYTES = 450000/);
   assert.match(side, /expectedChunks/);
   assert.match(side, /index !== session\.receivedChunks/);
   assert.match(side, /x-elunea-device-token/);
