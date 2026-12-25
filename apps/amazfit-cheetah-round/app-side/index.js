@@ -9,12 +9,21 @@ function parseBody(response) {
   return typeof response.body === 'string' ? JSON.parse(response.body) : response.body
 }
 
+function cleanupSessions() {
+  const cutoff = Date.now() - 3 * 60 * 1000
+  Object.keys(sessions).forEach((key) => {
+    if (!sessions[key] || sessions[key].createdAt < cutoff) delete sessions[key]
+  })
+}
+
 async function finishVoiceTurn(sessionId) {
   const session = sessions[sessionId]
   if (!session) throw new Error('Session vocale introuvable.')
   if (session.receivedChunks !== session.expectedChunks) throw new Error('Transmission audio incomplète.')
   const audioBase64 = session.parts.join('')
-  if (!audioBase64 || audioBase64.length > MAX_BASE64_CHARS) throw new Error('Audio vide ou trop volumineux.')
+  if (!audioBase64 || audioBase64.length > MAX_BASE64_CHARS || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(audioBase64)) throw new Error('Audio vide, invalide ou trop volumineux.')
+  const padding = audioBase64.endsWith('==') ? 2 : audioBase64.endsWith('=') ? 1 : 0
+  if (Math.floor(audioBase64.length * 3 / 4) - padding !== session.byteLength) throw new Error('La taille de l’enregistrement ne correspond pas aux segments reçus.')
   const token = String(settingsLib.getItem('eluneaWatchDeviceToken') || '').trim()
   if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('Associe ta montre depuis Elunea puis ajoute le jeton dans les paramètres Zepp.')
   const response = await fetch({
@@ -49,6 +58,7 @@ AppSideService(
     },
 
     onRequest(req, res) {
+      cleanupSessions()
       const params = req.params || {}
       const sessionId = String(params.sessionId || '')
       try {
@@ -58,7 +68,7 @@ AppSideService(
           const byteLength = Number(params.byteLength)
           if (!Number.isInteger(expectedChunks) || expectedChunks < 1 || expectedChunks > 500) throw new Error('Nombre de segments invalide.')
           if (!Number.isInteger(byteLength) || byteLength < 1 || byteLength > 450000) throw new Error('Taille audio invalide.')
-          sessions[sessionId] = { expectedChunks, receivedChunks: 0, byteLength, parts: [], output: '', done: false }
+          sessions[sessionId] = { expectedChunks, receivedChunks: 0, byteLength, parts: [], output: '', done: false, createdAt: Date.now() }
           res(null, { result: { ok: true } })
           return
         }
@@ -89,7 +99,9 @@ AppSideService(
           if (!Number.isInteger(index) || index < 0) throw new Error('Segment de réponse invalide.')
           const start = index * CHUNK_CHARS
           if (start >= session.output.length) throw new Error('Fin de la réponse vocale.')
-          res(null, { result: { index, data: session.output.slice(start, start + CHUNK_CHARS) } })
+          const data = session.output.slice(start, start + CHUNK_CHARS)
+          res(null, { result: { index, data } })
+          if (start + data.length >= session.output.length) delete sessions[sessionId]
           return
         }
 
