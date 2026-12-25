@@ -1,22 +1,31 @@
-# Elunea V83 — routes de chat gratuites et clarté de l’équipe
+# Elunea V84 — affinage intelligent des prompts du Chat
 
-## État actuel — V83
+## État actuel — V84
 
 Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
 
 - **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
+- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
 
-## V83 — routes gratuites du Chat et rôles d’équipe
+## V84 — affinage intelligent du prompt avant envoi
+
+- Une première IA reformule la dernière demande avant de la transmettre au modèle ou au collectif chargé de répondre.
+- La reformulation conserve le sens, les contraintes, les noms, les chiffres, les formats de sortie, les URLs, le code et les extraits exacts ; elle utilise l’historique uniquement pour résoudre les références.
+- Le texte d’origine reste affiché. Un panneau repliable montre le prompt optimisé réellement transmis.
+- L’affinage est activé par défaut et peut être désactivé dans les options du Chat. Il nécessite un appel IA gratuit supplémentaire ; en cas d’échec, Elunea envoie la demande d’origine.
+- L’historique des tours suivants reprend le prompt optimisé tout en conservant le message original pour l’affichage et les pièces jointes.
+
+## V83 — routes gratuites du Chat et rôles d’équipe (historique)
 
 - Le sélecteur manuel du Chat ne propose que le mode automatique, OpenRouter Free et AI Horde, conformément à l'allowlist stricte de la passerelle.
 - Le texte d'aide précise que huit rôles spécialisés ne garantissent pas huit modèles distincts.
 - Les contrôles CI vérifient les fournisseurs réellement autorisés, les marqueurs historiques du cache et les textes d'accueil actuels.
-- Le README et le marqueur de build décrivent cette évolution ; la branche V83 n'est pas considérée comme publiée tant que les contrôles ne sont pas validés et la PR fusionnée.
+- Cette évolution constitue la base de la V84 ; ses marqueurs et contrôles restent conservés pour les migrations.
 
 ## V82 — collectif IA et suppression des conversations
 

@@ -19,7 +19,7 @@
     let used = 0;
     for (let index = source.length - 1; index >= 0; index -= 1) {
       const message = source[index];
-      let content = String(message.content || '');
+      let content = String(message.optimizedContent || message.content || '');
       const limit = index === source.length - 1 ? LATEST_MESSAGE_CHARS : OLDER_MESSAGE_CHARS;
       if (content.length > limit) {
         content = '[Début du message abrégé pour préserver le contexte récent.]\n' + content.slice(-limit);
