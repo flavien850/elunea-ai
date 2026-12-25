@@ -66,7 +66,6 @@ Page(
         if (ok) {
           this.state.recording = true
           this.setStatus('Je t’écoute…')
-          this.setMicLabel('■')
           this.state.timer = setTimeout(() => this.stopRecording(), MAX_RECORD_MS)
         } else {
           this.state.recording = false
@@ -77,7 +76,6 @@ Page(
         this.state.recording = false
         if (this.state.timer) clearTimeout(this.state.timer)
         this.state.timer = null
-        this.setMicLabel('…')
         this.sendRecording()
       })
       this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
@@ -87,7 +85,6 @@ Page(
       this.state.player.addEventListener(this.state.player.event.COMPLETE, () => {
         this.state.player.stop()
         this.setStatus('Appuie pour parler')
-        this.setMicLabel('🎙')
         this.state.busy = false
       })
     },
@@ -208,7 +205,6 @@ Page(
         if (!payload.audioLength) {
           this.state.busy = false
           this.setStatus('Voix de réponse à configurer')
-          this.setMicLabel('🎙')
           return
         }
         const audio = []
@@ -227,7 +223,6 @@ Page(
         this.state.player.prepare()
       } catch (error) {
         this.state.busy = false
-        this.setMicLabel('🎙')
         const message = String(error && error.message ? error.message : error)
         this.setStatus(message.slice(0, 34))
         console.log('[Elunea Vocal] transmission:', message)
