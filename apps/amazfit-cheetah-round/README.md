@@ -1,6 +1,6 @@
 # Elunea Vocal — Amazfit Cheetah Round
 
-Mini application Zepp OS dédiée à la voix : après la connexion initiale, seul le logo Elunea animé reste à l’écran. Aucun clavier, écran de chat, texte de transcription ni menu.
+Mini application Zepp OS dédiée à la voix : après la connexion initiale, seul le véritable logo Elunea animé reste à l’écran. Aucun clavier, écran de chat, texte de transcription ni menu.
 
 ## Cible
 
