@@ -302,7 +302,7 @@ function renderMessages() {
     return;
   }
   root.innerHTML = chat.messages.map(message => {
-    if (message.role==='user') return `<article class="message user"><div class="message-head">Toi <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}${message.optimizedPrompt ? `<details class="tiny-note prompt-refinement"><summary>Voir le prompt optimisé utilisé par Elunea</summary><div class="message-body">${markdownToHTML(message.optimizedPrompt)}</div></details>`:''}</article>`;
+    if (message.role==='user') return `<article class="message user"><div class="message-head">Toi <small>${new Date(message.at || Date.now()).toLocaleString('fr-FR')}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div>${message.attachments?.length ? `<div class="tiny-note">Fichiers joints : ${escapeHTML(message.attachments.join(', '))}</div>`:''}${message.promptOptimizationStatus==='rejected' ? '<div class="tiny-note">Affinage écarté : un détail exact n’était pas conservé. La demande originale a été transmise.</div>' : message.promptOptimizationStatus==='unavailable' ? '<div class="tiny-note">Affinage indisponible : la demande originale a été transmise.</div>' : ''}${message.optimizedPrompt ? `<details class="tiny-note prompt-refinement"><summary>Voir le prompt optimisé utilisé par Elunea${message.promptOptimizationProvider ? ' · '+escapeHTML(message.promptOptimizationProvider) : ''}</summary><div class="message-body">${markdownToHTML(message.optimizedPrompt)}</div></details>`:''}</article>`;
     const title = message.agentName || message.providerLabel || 'Elunea';
     const route = [message.provider,message.model].filter(Boolean).join(' · ');
     return `<article class="message"><div class="message-head">✧ ${escapeHTML(title)} <small>${escapeHTML(route)}</small></div><div class="message-body">${markdownToHTML(message.content || '')}</div></article>`;
@@ -650,6 +650,7 @@ async function sendChat() {
             if(storedUserMessage){
               storedUserMessage.optimizedPrompt=optimizedPrompt;
               storedUserMessage.optimizedContent=optimizedContent;
+              storedUserMessage.promptOptimizationStatus='applied';
               storedUserMessage.promptOptimizationProvider=String(optimizationResult.providerLabel||optimizationResult.provider||'IA gratuite');
               storedUserMessage.promptOptimizationAt=new Date().toISOString();
               saveLocal();
@@ -658,9 +659,11 @@ async function sendChat() {
             setStatus('chatStatus','Prompt amélioré : Elunea transmet maintenant la demande affinée au modèle…');
           }
         }else if(optimizedPrompt&&optimizedPrompt!==prompt&&!refinementPreservesDetails){
+          if(storedUserMessage){storedUserMessage.promptOptimizationStatus='rejected';saveLocal();renderMessages();}
           setStatus('chatStatus','Affinage écarté : un lien, chiffre, extrait cité, identifiant ou code aurait été modifié. La demande originale est conservée.');
         }
       }catch(optimizationError){
+        if(storedUserMessage){storedUserMessage.promptOptimizationStatus='unavailable';saveLocal();renderMessages();}
         console.warn('Elunea prompt refinement unavailable; original prompt retained:',optimizationError);
         setStatus('chatStatus','Affinage indisponible : ta demande originale sera utilisée.');
       }
