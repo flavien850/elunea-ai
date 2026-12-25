@@ -79,7 +79,8 @@ Page(
           this.state.timer = setTimeout(() => this.stopRecording(), MAX_RECORD_MS)
         } else {
           this.state.recording = false
-          this.setStatus('Micro indisponible')
+          this.setLogoMode('idle')
+          this.showNotice('Micro indisponible')
         }
       })
       this.state.recorder.addEventListener(this.state.recorder.event.STOP, () => {
@@ -270,7 +271,6 @@ Page(
           { anim_prop: hmUI.prop.Y, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.W, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
-          { anim_prop: hmUI.prop.ALPHA, anim_from: 165, anim_to: 255, anim_duration: palette.duration, anim_rate: 'easeinout' }
         ],
         anim_fps: 20,
         anim_auto_start: 1,
