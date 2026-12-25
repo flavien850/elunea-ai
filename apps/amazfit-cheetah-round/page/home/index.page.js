@@ -2,7 +2,7 @@ import * as hmUI from '@zos/ui'
 import { px } from '@zos/utils'
 import { getDeviceInfo } from '@zos/device'
 import { create, id, codec } from '@zos/media'
-import { readFileSync, writeFileSync } from '@zos/fs'
+import { readFileSync, writeFileSync, rmSync } from '@zos/fs'
 import { BasePage } from '@zeppos/zml/base-page'
 
 const RECORD_PATH = 'data://elunea-question.opus'
@@ -84,6 +84,7 @@ Page(
       })
       this.state.player.addEventListener(this.state.player.event.COMPLETE, () => {
         this.state.player.stop()
+        try { rmSync({ path: REPLY_PATH }) } catch (_) {}
         this.setStatus('Appuie pour parler')
         this.state.busy = false
       })
@@ -182,6 +183,7 @@ Page(
         const bytes = new Uint8Array(file)
         if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) throw new Error('Enregistrement trop volumineux.')
         const encoded = bytesToBase64(bytes)
+        try { rmSync({ path: RECORD_PATH }) } catch (_) {}
         const sessionId = 'watch-' + Date.now()
         this.state.sessionId = sessionId
         await this.request({
@@ -233,6 +235,7 @@ Page(
       if (this.state.player) {
         try { this.state.player.stop() } catch (_) {}
       }
+      try { rmSync({ path: RECORD_PATH }); rmSync({ path: REPLY_PATH }) } catch (_) {}
     }
   })
 )
