@@ -13,28 +13,36 @@
       /\b[A-Z][A-Z0-9_-]{1,}\b/g,
       /(?<![\p{L}\d])[-+]?\d+(?:[.,:/-]\d+)*(?:\s*(?:%|€|\$|°[CF]|V|mA|A|kΩ|Ω|mm|cm|m|kg|g|Hz|kHz|MHz|GHz|ms|s|W|kW|Wh|kWh|Mo|Go|px|dpi))?(?![\p{L}\d])/giu,
       /(?:[\p{L}\d._-]+\/)*[\p{L}\d][\p{L}\d._-]*\.(?:ino|js|mjs|cjs|ts|tsx|jsx|py|html?|css|json|ya?ml|md|pdf|docx?|xlsx?|pptx?|zip|svg|csv|sql|txt)\b/giu
+      /\b\d{1,2}\s+(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}\b/giu,
+      /\b(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+\d{1,2}\s+(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+\d{4})?\b/giu
     ];
 
-    const protectedFragments = new Set();
+    const protectedFragments = new Map();
     for (const pattern of protectedPatterns) {
       for (const match of source.matchAll(pattern)) {
-        if (match[0]) protectedFragments.add(match[0]);
+        if (match[0]) protectedFragments.set(match[0], (protectedFragments.get(match[0]) || 0) + 1);
       }
     }
 
-    function containsProtectedFragment(fragment) {
-      if (!/^[-+]?\d+(?:[.,:/-]\d+)*$/.test(fragment)) return candidate.includes(fragment);
+    function countOccurrences(fragment) {
+      let count = 0;
       let index = candidate.indexOf(fragment);
       while (index !== -1) {
-        const before = index > 0 ? candidate[index - 1] : '';
-        const after = candidate[index + fragment.length] || '';
-        if (!/[\p{L}\d]/u.test(before) && !/[\p{L}\d]/u.test(after)) return true;
-        index = candidate.indexOf(fragment, index + 1);
+        if (/^[-+]?\d+(?:[.,:/-]\d+)*$/.test(fragment)) {
+          const before = index > 0 ? candidate[index - 1] : '';
+          const after = candidate[index + fragment.length] || '';
+          if (/[\p{L}\d]/u.test(before) || /[\p{L}\d]/u.test(after)) {
+            index = candidate.indexOf(fragment, index + 1);
+            continue;
+          }
+        }
+        count += 1;
+        index = candidate.indexOf(fragment, index + fragment.length);
       }
-      return false;
+      return count;
     }
 
-    return Array.from(protectedFragments).every(containsProtectedFragment);
+    return Array.from(protectedFragments).every(([fragment, requiredCount]) => countOccurrences(fragment) >= requiredCount);
   }
 
   const api = Object.freeze({ preservesDetails });
