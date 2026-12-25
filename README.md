@@ -1,20 +1,27 @@
-# Elunea V81 — cohérence des textes publics et transparence des données
+# Elunea V82 — cohérence du collectif IA et clarté des suppressions
 
-## État actuel — V81
+## État actuel — V82
 
-Cette section décrit le comportement de la version actuelle. La page d’aide précise désormais que le collectif s’appuie sur OpenRouter Free et AI Horde, selon disponibilité ; les descriptions sociales sont alignées sur cette promesse. Les notes V72/V68 plus bas sont un historique des versions précédentes ; leurs mentions de cinq modèles ne décrivent plus le routage strictement gratuit actuel.
+Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
 
-- **Moteurs IA gratuits côté serveur :** OpenRouter Free et AI Horde. Un moteur ou les deux peuvent répondre selon les quotas, la compatibilité et la disponibilité ; le nombre réel de réponses est affiché. Les rôles d'une équipe ne sont pas autant de modèles indépendants.
+- **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
 - **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
 - **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
 
+## V82 — collectif IA et suppression des conversations
+
+- L’interface explique que les deux sources gratuites autorisées peuvent fournir jusqu’à cinq modèles compatibles, sans promettre ce maximum à chaque demande.
+- Les huit rôles spécialisés sont présentés comme des missions, pas comme huit modèles indépendants garantis.
+- La confirmation de suppression distingue une conversation locale d’une conversation synchronisée avec le compte.
+- Les tests hérités sont remis en cohérence avec la capacité réelle de la passerelle et les marqueurs de version actuels.
+
 ## V81 — cohérence éditoriale après audit public
 
 - La présentation d’accueil ne laisse plus entendre qu’un nombre fixe de modèles répond à chaque demande.
-- Le guide explique les deux moteurs gratuits autorisés et indique qu’un moteur ou les deux peuvent répondre.
+- Le guide explique les deux sources gratuites autorisées et le maximum de cinq modèles compatibles, selon disponibilité.
 - Les descriptions sociales sont alignées sur le besoin de compte et la disponibilité du collectif.
 - La page Données explique la suppression des conversations et le marqueur technique utilisé pour synchroniser la suppression entre appareils.
 - Le cache hors ligne et le marqueur de build passent à V81.
@@ -50,7 +57,7 @@ Cette section décrit le comportement de la version actuelle. La page d’aide p
 
 ## V68 — chat collectif et flux de fichiers
 
-- Historique V68 : le chat sollicitait alors jusqu’à cinq modèles gratuits distincts. Ce comportement décrit une version antérieure et ne correspond plus aux deux moteurs serveur strictement gratuits de la V80.
+- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V82 décrit plus précisément les deux sources gratuites autorisées et le maximum actuellement appliqué par la passerelle.
 - Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
 - Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
 - Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.

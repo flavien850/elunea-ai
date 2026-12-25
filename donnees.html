@@ -48,7 +48,7 @@
       <li><strong>En cas de panne réseau :</strong> la copie locale est conservée ; l’application affiche un avertissement si la synchronisation cloud échoue. La version cloud ne doit donc pas être considérée comme confirmée lorsqu’un tel avertissement apparaît.</li>
       <li>Pour archiver ou transférer manuellement ton historique, utilise <strong>Réglages → Données → Télécharger une sauvegarde</strong>, puis restaure le fichier sur l’autre appareil.</li>
       <li>Effacer les données du site peut supprimer la copie locale, mais ne supprime pas automatiquement les données déjà sauvegardées dans Supabase.</li>
-      <li>Lorsqu’une suppression depuis la liste du Chat aboutit, Elunea enregistre un marqueur technique pour propager cette action entre appareils, puis supprime la ligne de conversation du cloud. Ce marqueur ne contient pas le texte de la conversation ; sa durée de conservation doit encore être documentée. Si l’écriture du marqueur ou la suppression cloud échoue, l’application affiche une erreur : la suppression n’est alors pas confirmée.</li>
+      <li>Sans compte, supprimer une conversation depuis la liste du Chat ne supprime que la copie locale de ce navigateur. Avec un compte connecté, Elunea enregistre d’abord un marqueur technique pour propager la suppression entre appareils, puis supprime la ligne de conversation du cloud. Ce marqueur ne contient pas le texte de la conversation ; sa durée de conservation doit encore être documentée. Si l’écriture du marqueur ou la suppression cloud échoue, l’application affiche une erreur et la suppression du compte n’est pas confirmée.</li>
       <li>Le fichier de sauvegarde et l’historique cloud peuvent contenir le texte de tes conversations : traite-les comme des données privées.</li>
     </ul>
   </section>
@@ -67,7 +67,7 @@
 
   <section class="panel">
     <h2>4. Moteurs IA et services externes</h2>
-    <p>Dans le mode serveur strictement gratuit actuel, la passerelle autorise <strong>OpenRouter Free</strong> et <strong>AI Horde</strong>. OpenRouter nécessite une clé conservée côté serveur ; AI Horde fonctionne via son réseau communautaire. Un moteur ou les deux peuvent répondre selon la configuration, les quotas, les modèles et les workers disponibles.</p>
+    <p>Dans le mode serveur strictement gratuit actuel, la passerelle s’appuie sur deux sources : <strong>OpenRouter Free</strong> et <strong>AI Horde</strong>. Elles peuvent fournir jusqu’à cinq modèles compatibles pour une requête collective, sans garantie d’atteindre ce maximum. OpenRouter nécessite une clé conservée côté serveur ; AI Horde fonctionne via son réseau communautaire. Les réponses dépendent de la configuration, des quotas, des modèles et des workers disponibles.</p>
     <p>Les messages et fichiers nécessaires à la réponse sont transmis au service externe sélectionné. Les pratiques de journalisation, de conservation et de traitement de ce service sont déterminées par ce fournisseur. Elunea ne peut pas garantir à sa place une durée de conservation ou une absence d’utilisation secondaire.</p>
     <p>Le mode strictement gratuit de la passerelle ne bascule pas automatiquement vers une API payante. Les quotas et disponibilités gratuits peuvent néanmoins changer ou être épuisés.</p>
   </section>

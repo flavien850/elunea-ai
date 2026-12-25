@@ -162,9 +162,9 @@
     if (!mode || !info) return;
     const simple = window.eluneaGuidedMode?.isSimple?.() === true;
     if (simple) {
-      info.textContent = 'Mode simple : le collectif utilise les moteurs gratuits disponibles dans la passerelle (OpenRouter Free et AI Horde). Un moteur ou les deux peuvent répondre selon les quotas et la compatibilité des fichiers. Le nombre réel de réponses est indiqué après chaque envoi.';
+      info.textContent = 'Mode simple : le collectif s’appuie sur deux sources gratuites (OpenRouter Free et AI Horde) qui peuvent fournir jusqu’à cinq modèles compatibles. Le nombre réel de réponses varie selon les quotas, les fichiers et les modèles disponibles ; il est indiqué après chaque envoi.';
     } else if (mode.value === 'analysis') {
-      info.textContent = 'Collectif recommandé : jusqu’à deux moteurs gratuits distincts (OpenRouter Free et AI Horde) peuvent analyser la demande. Elunea confronte les réponses reçues puis rédige une synthèse. Le nombre réel de réponses est indiqué après chaque envoi.';
+      info.textContent = 'Collectif recommandé : jusqu’à cinq modèles gratuits distincts peuvent analyser la demande depuis les deux sources autorisées (OpenRouter Free et AI Horde). Elunea confronte les réponses reçues puis rédige une synthèse. Ce maximum dépend des quotas, de la compatibilité et de la disponibilité ; le nombre réel est indiqué après chaque envoi.';
     } else if (mode.value === 'chat') {
       info.textContent = 'Mode Solo express : un seul modèle gratuit répond. Pour comparer plusieurs avis indépendants, utilise le Collectif multi-IA.';
     } else if (mode.value === 'team') {

@@ -7,7 +7,7 @@
     chatStorageTitle: 'Où sont conservées mes conversations ?',
     chatStorageBody: 'Sans compte, l’historique du Chat reste dans le stockage local de ce navigateur. Lorsque tu es connecté, Elunea sauvegarde aussi les conversations dans ton espace Supabase et les recharge avec le même compte sur tes autres appareils. Si la synchronisation échoue, la copie locale est conservée et un message te le signale. Pour archiver ou transférer manuellement tes données, ouvre Réglages → Données → Télécharger une sauvegarde. Effacer les données du navigateur peut supprimer la copie locale ; cela ne supprime pas automatiquement une copie cloud.',
     chatPrivacy: 'Les messages et les fichiers nécessaires à la réponse sont transmis à la passerelle Elunea puis au moteur externe sélectionné (OpenRouter Free ou AI Horde). Consulte la page Données & confidentialité pour connaître les flux et les limites de conservation que nous pouvons confirmer.',
-    freeRoutes: 'Le mode collectif utilise les moteurs gratuits autorisés par Elunea : OpenRouter Free et AI Horde. Un moteur ou les deux peuvent répondre selon la configuration, les quotas et la disponibilité.'
+    freeRoutes: 'Le mode collectif s’appuie sur deux sources gratuites autorisées : OpenRouter Free et AI Horde. Elles peuvent fournir jusqu’à cinq modèles compatibles ; le nombre réel dépend des quotas et de la disponibilité.'
   });
 
   const $ = selector => document.querySelector(selector);
