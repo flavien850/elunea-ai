@@ -31,7 +31,7 @@ test('Zepp manifest is targeted at the round Cheetah and Zepp API 3+', () => {
 });
 
 test('watch UI exposes one animated logo touch control and no chat text', () => {
-  assert.equal((page.match(/hmUI\.widget\.BUTTON/g) || []).length, 1);
+  assert.equal(page.split('hmUI.widget.BUTTON').length - 1, 1);
   assert.ok(page.includes('hmUI.widget.ARC'));
   assert.ok(page.includes("setLogoMode('listening')"));
   assert.ok(page.includes("setLogoMode('thinking')"));
