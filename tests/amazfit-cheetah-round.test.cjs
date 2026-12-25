@@ -48,8 +48,8 @@ test('watch UI exposes only the animated Elunea logo as its voice touch target',
   assert.match(page, /writeFileSync/);
   assert.match(page, /rmSync/);
   assert.doesNotMatch(page, /\basync\s+|\bawait\b|\bPromise\./);
-  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt.r/image/logo.png')));
-  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt.r/icon.png')));
+  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt/image/logo.png')));
+  assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt/icon.png')));
 });
 
 test('closing the watch app never auto-sends an unfinished recording', () => {
