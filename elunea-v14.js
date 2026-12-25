@@ -639,7 +639,8 @@ async function sendChat() {
         const rawOptimizedPrompt=String(optimizationResult.text||'').trim() || (optimizationResult.outputs||[]).find(output=>String(output.text||'').trim())?.text || '';
         const optimizedPrompt=String(rawOptimizedPrompt).replace(/^\s*\x60{3}(?:text|markdown)?\s*/i,'').replace(/\s*\x60{3}\s*$/,'').replace(/^(?:prompt optimisé|demande reformulée)\s*:\s*/i,'').trim();
         const optimizedLimit=Math.min(8500,Math.max(1400,prompt.length*3+600));
-        if(optimizedPrompt&&optimizedPrompt!==prompt&&optimizedPrompt.length<=optimizedLimit&&optimizedPrompt.length>=Math.min(5,prompt.length)){
+        const refinementPreservesDetails=window.EluneaPromptRefinementGuard?.preservesDetails?.(prompt,optimizedPrompt)===true;
+        if(optimizedPrompt&&optimizedPrompt!==prompt&&optimizedPrompt.length<=optimizedLimit&&optimizedPrompt.length>=Math.min(5,prompt.length)&&refinementPreservesDetails){
           const attachmentSuffix=fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:'';
           const optimizedContent=optimizedPrompt+attachmentSuffix;
           let latestUserIndex=-1;
