@@ -20,12 +20,13 @@
   <meta name="twitter:title" content="Elunea — Assistant IA gratuit en français et chat multi-IA">
   <meta name="twitter:description" content="Chat collectif IA gratuit selon disponibilité, analyse de fichiers, création de documents et aide Arduino. Compte requis pour envoyer une demande IA.">
   <meta name="twitter:image" content="https://flavien850.github.io/elunea-ai/elunea-icon-512.png">
-  <meta name="elunea-build" content="v86-chat-prompt-fidelity-plus">
+  <meta name="elunea-build" content="v87-chat-first-clarity">
   <meta name="elunea-build-v20" content="v20-provider-lab-design">
   <meta name="elunea-build-v72" content="v72-guided-multi-ai-files">
   <meta name="elunea-build-v71" content="v71-simple-guided-assistant">
   <meta name="elunea-build-v70" content="v70-onboarding-seo-multi-ai">
-  <meta name="elunea-build-current" content="v86-chat-prompt-fidelity-plus">
+  <meta name="elunea-build-current" content="v87-chat-first-clarity">
+  <meta name="elunea-build-v87" content="v87-chat-first-clarity">
   <meta name="elunea-build-v86" content="v86-chat-prompt-fidelity-plus">
   <meta name="elunea-build-v85" content="v85-chat-prompt-integrity">
   <meta name="elunea-build-v84" content="v84-chat-prompt-refinement">
@@ -62,6 +63,7 @@
   <link rel="stylesheet" href="./elunea-v46-polish.css">
   <link rel="stylesheet" href="./elunea-v47-accessibility.css">
   <link rel="stylesheet" href="./elunea-v50-chat-workspace.css">
+  <link rel="stylesheet" href="./elunea-v87-chat-first.css">
 
   <title>Assistant IA gratuit en français | Elunea multi-IA</title>
   <script type="application/ld+json">
@@ -72,7 +74,7 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"}}</script>
   <script defer src="./elunea-prompt-refinement-guard.js?v=86.0"></script>
-  <script defer src="./elunea-v14.js?v=86.0"></script>
+  <script defer src="./elunea-v14.js?v=87.0"></script>
   <script defer src="./elunea-v14-serial.js"></script>
   <script defer src="./elunea-v14-voice-camera.js"></script>
   <script defer src="./elunea-v14-research.js"></script>
@@ -120,13 +122,13 @@
       <span class="brand-mark"><img src="./elunea-icon-192.png" alt=""></span><span><b>ELUNEA</b><small>atelier multi-intelligences</small></span>
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
-      <button class="nav-item home-nav-item active" type="button" data-view="overview" aria-current="page" aria-label="Revenir à l’accueil"><span aria-hidden="true">⌂</span> Accueil</button>
-      <section class="nav-group" data-nav-group="start">
-        <button class="nav-group-toggle" type="button" data-nav-toggle="start" aria-expanded="false" aria-controls="nav-group-start"><span class="nav-group-icon" aria-hidden="true">◉</span><span class="nav-group-label">Démarrer</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
+      <button class="nav-item home-nav-item" type="button" data-view="overview" aria-label="Revenir à l’accueil"><span aria-hidden="true">⌂</span> Accueil</button>
+      <section class="nav-group is-open is-current" data-nav-group="start">
+        <button class="nav-group-toggle" type="button" data-nav-toggle="start" aria-expanded="true" aria-controls="nav-group-start"><span class="nav-group-icon" aria-hidden="true">◉</span><span class="nav-group-label">Démarrer</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
         <div class="nav-group-items" id="nav-group-start">
-          <button class="nav-item" data-view="parler"><span>◉</span> Assistant vocal</button>
+          <button class="nav-item active" data-view="chat" aria-current="page"><span>✧</span> Chat avec historique</button>
           <button class="new-chat" id="newChatBtn"><span>＋</span> Nouvelle conversation</button>
-          <button class="nav-item" data-view="chat"><span>✧</span> Chat intelligent</button>
+          <button class="nav-item" data-view="parler"><span>◉</span> Vocal temporaire</button>
         </div>
         <div class="history-section"><div class="history-header"><span>CONVERSATIONS RÉCENTES</span><small id="chatCount">0</small></div><div id="chatList" class="chat-list"><div class="chat-empty">Aucune conversation.</div></div></div>
       </section>
@@ -162,11 +164,11 @@
   <main class="main-area" id="main-content" tabindex="-1">
     <header class="topbar">
       <button class="icon-btn mobile-only" id="sidebarToggle" aria-label="Ouvrir le menu">☰</button>
-      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Accueil Elunea</div></div>
+      <div><div class="top-eyebrow">ESPACE DE TRAVAIL IA</div><div class="top-title" id="pageTitle">Chat avec historique</div></div>
       <div class="section-toolbar" id="sectionToolbar" aria-label="Options de la rubrique"></div><div class="top-actions"><span class="free-pill"><i></i> Aucun fournisseur payant automatique</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
     </header>
 
-    <section class="screen active" id="screen-overview">
+    <section class="screen" id="screen-overview">
       <div class="hero-panel">
         <div class="hero-copy"><span class="eyebrow">BIENVENUE · ASSISTANT IA EN FRANÇAIS</span><h1>Elunea<br><em>les moteurs IA disponibles, une réponse claire.</em></h1><p>Pose une question, ajoute un fichier ou imagine un projet. En mode collectif, les moteurs IA gratuits disponibles examinent ta demande et Elunea rassemble les réponses reçues. Tu peux aussi créer des documents et préparer des projets Arduino, sans devoir tout configurer au départ.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Poser une question <span>→</span></button><button class="btn secondary" data-go="studio">Créer un fichier</button></div><a class="text-btn" href="./assistant-ia-gratuit.html">Découvrir le collectif multi-IA et ses limites →</a></div>
         <div class="orbital-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="core"><img src="./elunea-icon-192.png" alt=""></div><span class="orbit-node node-a">N</span><span class="orbit-node node-b">P</span><span class="orbit-node node-c">F</span><span class="orbit-node node-d">M</span></div>
@@ -185,11 +187,16 @@
       <div class="notice-line"><span>ⓘ</span><p>Les quotas des fournisseurs sont indépendants. Le remplacement automatique utilise uniquement les connecteurs activés comme gratuits ; si toutes les réserves sont épuisées, Elunea suspend la requête.</p></div>
     </section>
 
-    <section class="screen" id="screen-chat">
+    <section class="screen active" id="screen-chat">
       <div class="chat-layout">
         <div class="chat-head"><div><span class="eyebrow">CONVERSATION</span><h2 id="chatTitle">Nouvelle conversation</h2></div><div class="chat-head-actions"><details class="chat-advanced-disclosure"><summary>Options du chat</summary><div class="chat-advanced-panel"><select id="v14ProviderPreference" class="select-control" aria-label="Moteur gratuit du Chat"><option value="auto">Automatique · recommandé</option><option value="openrouter">OpenRouter Free</option><option value="aihorde">AI Horde · réseau communautaire</option></select><select id="chatMode" class="select-control" aria-label="Mode de réponse IA"><option value="analysis" selected>Collectif multi-IA automatique · selon disponibilité</option><option value="chat">Solo IA · 1 modèle (rapide)</option><option value="team">Équipe multi-IA · jusqu’à 8 rôles</option><option value="pingpong">Ping-pong entre IA</option></select><label class="settings-option chat-prompt-option"><span><b>Affiner le prompt automatiquement</b><small>Une IA clarifie ta demande sans changer ton intention. Cela utilise un appel IA gratuit supplémentaire selon les quotas.</small></span><input id="chatPromptOptimize" type="checkbox" checked></label><label id="chatPingRoundsWrap" class="chat-round-selector hidden">Tours <select id="chatPingRounds" class="select-control" aria-label="Nombre de tours ping-pong"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label><button class="icon-btn" id="renameConversation" title="Renommer la conversation" aria-label="Renommer la conversation">✎</button><button class="icon-btn" id="exportConversation" title="Exporter la conversation" aria-label="Exporter la conversation">⇩</button></div></details></div></div>
         <div id="chatModeInfo" class="mode-hint">Mode recommandé : les moteurs gratuits disponibles analysent ta demande ; Elunea confronte les réponses reçues et prépare une synthèse.</div>
+        <p class="tiny-note chat-provider-availability" id="chatProviderAvailability" role="status" aria-live="polite">Connecte-toi pour vérifier la disponibilité des moteurs gratuits.</p>
         <p class="tiny-note chat-free-route-note">Chat strictement gratuit : seules OpenRouter Free et AI Horde sont autorisées ici. Les autres fournisseurs du catalogue restent désactivés pour cette fonction.</p>
+        <aside class="chat-account-notice" id="chatAccountNotice" role="status" aria-live="polite">
+          <div class="chat-account-copy"><strong>Connecte-toi pour recevoir les réponses des IA</strong><p>Tu peux préparer ta demande ici. Sans compte, tes conversations restent dans ce navigateur ; la connexion permet de les synchroniser avec ton compte.</p></div>
+          <button class="btn primary" type="button" id="chatConnectAccount">Se connecter / créer un compte</button>
+        </aside>
         <div id="chatMessages" class="chat-messages"><div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Pose une question, importe un fichier ou demande au collectif de comparer plusieurs approches.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div></div>
         <div class="composer-wrap"><div id="attachedFiles" class="attached-files"></div><div class="composer"><textarea id="chatInput" rows="1" placeholder="Écris à Elunea… (Entrée pour envoyer, Maj+Entrée pour une ligne)" aria-label="Message"></textarea><div class="composer-tools"><div><button class="tool-btn" id="attachTextBtn" title="Cinq fichiers maximum, 30 Mo par fichier et 50 Mo cumulés. Les gros documents compatibles sont analysés par segments. L’audio jusqu’à 5 Mo peut être transcrit par Gemini Transcribe 1 si le Free Tier est confirmé.">＋ Joindre un fichier (documents, images, audio, vidéo, 3D…)</button><button class="tool-btn" id="chatStopFileAnalysis" type="button" hidden>■ Arrêter l’analyse du document</button><button class="tool-btn" id="v14VoiceStart" type="button">🎙 Parler</button><button class="tool-btn" id="v14VoiceStop" type="button" disabled hidden>■ Stop micro</button><button class="tool-btn" id="v14SpeakToggle" type="button" aria-pressed="false">🔊 Lire la réponse</button><span class="composer-note" id="chatStatus">Tes réponses apparaîtront dans cette conversation.</span></div><button class="send-btn" id="sendMessage">↑</button></div></div><input id="chatFileInput" type="file" multiple hidden accept="*"></div>
       </div>
@@ -254,7 +261,7 @@
     <section class="screen" id="screen-studio">
       <div class="screen-intro"><span class="eyebrow">ATELIER DE PRODUCTION</span><h1>Donne forme à tes idées.</h1><p>Créez des fichiers téléchargeables, préparez des projets et prévisualisez les médias importés. Les moteurs non activés sont explicitement signalés.</p></div>
       <div class="studio-tabs"><button class="studio-tab active" data-studio="files">Fichiers & code</button><button class="studio-tab" data-studio="media">Image, vidéo & audio</button><button class="studio-tab" data-studio="three">Visualiseur 3D</button><button class="studio-tab" data-studio="generate3d">Génération 3D IA</button></div>
-      <div class="studio-pane active" id="studio-files"><div class="studio-editor-grid"><article class="panel editor-panel"><div class="panel-head"><h3>Éditeur de création</h3><select id="artifactType" class="select-control"><option value="md">Markdown / texte</option><option value="html">HTML</option><option value="css">CSS</option><option value="js">JavaScript</option><option value="ts">TypeScript</option><option value="py">Python</option><option value="json">JSON</option><option value="csv">CSV</option><option value="sql">SQL</option><option value="svg">SVG</option></select></div><input id="artifactTitle" class="text-control" placeholder="Nom du fichier (ex. mon-projet)"><textarea id="artifactEditor" class="code-editor" spellcheck="false" placeholder="Écris ton contenu ici…"></textarea><div class="editor-actions"><button class="btn secondary" id="previewArtifact">Prévisualiser</button><button class="btn secondary" id="saveArtifact">Enregistrer dans la bibliothèque</button><button class="btn primary" id="downloadArtifact">Télécharger le fichier</button></div><p class="tiny-note" id="studioStatus">Les fichiers sont générés localement dans le navigateur.</p></article><article class="panel preview-panel"><div class="panel-head"><h3>Aperçu</h3><button class="text-btn" id="printPreview">Imprimer / PDF</button></div><iframe id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts"></iframe></article></div><article class="panel project-export"><div><h3>Assembler un mini-projet</h3><p>Ajoutez plusieurs fichiers au même paquet puis téléchargez-les ensemble dans une archive ZIP.</p></div><div class="project-file-row"><input id="zipFileName" class="text-control" placeholder="Nom du projet" value="elunea-projet"><button class="btn secondary" id="addToZip">Ajouter le fichier courant</button><button class="btn primary" id="downloadZip">Télécharger le ZIP</button></div><div id="zipQueue" class="zip-queue">Aucun fichier ajouté au paquet.</div></article></div>
+      <div class="studio-pane active" id="studio-files"><div class="studio-editor-grid"><article class="panel editor-panel"><div class="panel-head"><h3>Éditeur de création</h3><select id="artifactType" class="select-control"><option value="md">Markdown / texte</option><option value="html">HTML</option><option value="css">CSS</option><option value="js">JavaScript</option><option value="ts">TypeScript</option><option value="py">Python</option><option value="json">JSON</option><option value="csv">CSV</option><option value="sql">SQL</option><option value="svg">SVG</option></select></div><input id="artifactTitle" class="text-control" placeholder="Nom du fichier (ex. mon-projet)"><textarea id="artifactEditor" class="code-editor" spellcheck="false" placeholder="Écris ton contenu ici…"></textarea><div class="editor-actions"><button class="btn secondary" id="previewArtifact">Prévisualiser</button><button class="btn secondary" id="saveArtifact">Enregistrer dans la bibliothèque</button><button class="btn primary" id="downloadArtifact">Télécharger le fichier</button></div><p class="tiny-note" id="studioStatus">Les fichiers sont générés localement dans le navigateur.</p></article><article class="panel preview-panel"><div class="panel-head"><h3>Aperçu</h3><button class="text-btn" id="printPreview">Imprimer / PDF</button></div><div class="preview-empty" id="artifactPreviewEmpty" role="status"><span aria-hidden="true">▧</span><strong>Aucun aperçu pour le moment</strong><p>Ajoute du contenu puis clique sur « Prévisualiser » pour afficher le résultat ici.</p></div><iframe id="artifactPreview" title="Aperçu de la création" sandbox="allow-scripts" hidden></iframe></article></div><article class="panel project-export"><div><h3>Assembler un mini-projet</h3><p>Ajoutez plusieurs fichiers au même paquet puis téléchargez-les ensemble dans une archive ZIP.</p></div><div class="project-file-row"><input id="zipFileName" class="text-control" placeholder="Nom du projet" value="elunea-projet"><button class="btn secondary" id="addToZip">Ajouter le fichier courant</button><button class="btn primary" id="downloadZip">Télécharger le ZIP</button></div><div id="zipQueue" class="zip-queue">Aucun fichier ajouté au paquet.</div></article></div>
       <div class="studio-pane" id="studio-media">
         <div class="media-grid">
           <article class="media-card"><span class="media-icon">▧</span><h3>Image IA</h3><p>Runway Dev route vers plusieurs familles de modèles image, selon le modèle configuré côté serveur.</p><span class="state-tag pending" id="mediaImageStatus">Vérification du compte…</span></article>
@@ -414,8 +421,8 @@
         <div class="provider-summary" id="providerSummary"><span><b>0</b> configuré(s)</span><span><b>0</b> à connecter</span><span><b>0</b> testé(s) OK</span></div>
         <div class="provider-lab-search"><input type="search" id="providerSearch" class="text-control" placeholder="Rechercher une IA ou une capacité…" aria-label="Rechercher un fournisseur IA"></div>
         <div class="provider-filters" role="group" aria-label="Filtrer les fournisseurs">
-          <button type="button" class="provider-filter active" data-provider-filter="all">Tous</button>
-          <button type="button" class="provider-filter" data-provider-filter="configured">Configurés</button>
+          <button type="button" class="provider-filter" data-provider-filter="all">Tous</button>
+          <button type="button" class="provider-filter active" data-provider-filter="configured">Configurés</button>
           <button type="button" class="provider-filter" data-provider-filter="pending">À connecter</button>
           <button type="button" class="provider-filter" data-provider-filter="tested">Testés OK</button>
           <button type="button" class="provider-filter" data-provider-filter="text">Texte & code</button>
