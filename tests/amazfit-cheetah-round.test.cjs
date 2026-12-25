@@ -61,7 +61,15 @@ test('closing the watch app never auto-sends an unfinished recording', () => {
   assert.ok(page.includes('this.state.destroying = true'))
 })
 
-test('watch starts with connection and only unlocks voice when input and output are ready', () => {
+test('watch shows connection only until voice services are ready, then reveals the logo', () => {
+  assert.ok(page.includes('this.state.logoArc.setProperty(hmUI.prop.VISIBLE, false)'));
+  assert.ok(page.includes('this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, false)'));
+  assert.ok(page.includes('this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)'));
+  assert.ok(page.includes('this.state.logoImage.setProperty(hmUI.prop.VISIBLE, true)'));
+  assert.ok(page.includes('this.state.connectionRetryTimer = setTimeout'));
+  assert.ok(page.includes('}, 5000)'));
+  assert.ok(page.includes('if (this.state.destroying) return'));
+  assert.ok(page.includes("this.setStatus('Connexion à Elunea…')"));
   assert.ok(side.includes("req.method === 'CHECK_CONNECTION'"));
   assert.ok(side.includes('watch_device_status'));
   assert.ok(aiGateway.includes('action==="watch_device_status"'));
