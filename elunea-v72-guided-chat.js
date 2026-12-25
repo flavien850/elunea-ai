@@ -162,13 +162,13 @@
     if (!mode || !info) return;
     const simple = window.eluneaGuidedMode?.isSimple?.() === true;
     if (simple) {
-      info.textContent = 'Mode simple : le collectif multi-IA gratuit est utilisé automatiquement. Jusqu’à cinq modèles distincts peuvent travailler en parallèle selon les modèles gratuits disponibles, les quotas et la compatibilité des fichiers. Le nombre réel de réponses est indiqué après chaque envoi.';
+      info.textContent = 'Mode simple : le collectif utilise les moteurs gratuits disponibles dans la passerelle (OpenRouter Free et AI Horde). Un moteur ou les deux peuvent répondre selon les quotas et la compatibilité des fichiers. Le nombre réel de réponses est indiqué après chaque envoi.';
     } else if (mode.value === 'analysis') {
-      info.textContent = 'Collectif recommandé : jusqu’à cinq modèles gratuits distincts analysent la demande en parallèle. Elunea confronte les résultats puis rédige une synthèse. Le nombre réel de modèles ayant répondu est indiqué après chaque envoi.';
+      info.textContent = 'Collectif recommandé : jusqu’à deux moteurs gratuits distincts (OpenRouter Free et AI Horde) peuvent analyser la demande. Elunea confronte les réponses reçues puis rédige une synthèse. Le nombre réel de réponses est indiqué après chaque envoi.';
     } else if (mode.value === 'chat') {
       info.textContent = 'Mode Solo express : un seul modèle gratuit répond. Pour comparer plusieurs avis indépendants, utilise le Collectif multi-IA.';
     } else if (mode.value === 'team') {
-      info.textContent = 'Jusqu’à huit spécialistes peuvent contribuer. Les fournisseurs gratuits réellement disponibles sont répartis entre les rôles, puis Elunea prépare une synthèse.';
+      info.textContent = 'Jusqu’à huit rôles spécialisés peuvent contribuer. Ils s’appuient sur les moteurs gratuits réellement disponibles ; cela ne signifie pas que huit modèles indépendants répondent.';
     } else if (mode.value === 'pingpong') {
       info.textContent = 'Les spécialistes débattent tour à tour. Cette méthode est plus longue et consomme davantage de quotas ; le nombre de tours est réglable.';
     }
