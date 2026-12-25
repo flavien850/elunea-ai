@@ -7,9 +7,9 @@
     "build": "zeus build"
   },
   "dependencies": {
-    "@zeppos/zml": "0.0.9"
+    "@zeppos/zml": "^0.0.50"
   },
   "devDependencies": {
-    "@zeppos/device-types": "3.0.0"
+    "@zeppos/device-types": "^3.0.0"
   }
 }
