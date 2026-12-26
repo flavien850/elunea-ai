@@ -36,7 +36,7 @@ async function checkConnection() {
     ok: true,
     ready: payload.ready === true,
     voiceInputAvailable: payload.voiceInputAvailable === true,
-    voiceOutputAvailable: payload.voiceOutputAvailable === true
+    textOutputAvailable: payload.textOutputAvailable === true
   }
 }
 
@@ -66,13 +66,9 @@ async function finishVoiceTurn(sessionId) {
   })
   const payload = parseBody(response)
   if (!payload || payload.error) throw new Error(payload && payload.error ? payload.error : 'Passerelle Elunea indisponible.')
-  session.output = String(payload.audioBase64 || '')
+  session.output = String(payload.reply || '').trim()
   session.done = true
-  return {
-    ok: true,
-    audioLength: session.output.length,
-    voiceReady: session.output.length > 0
-  }
+  return { ok: true, textLength: session.output.length, textReady: session.output.length > 0 }
 }
 
 AppSideService(
@@ -126,13 +122,13 @@ AppSideService(
           return
         }
 
-        if (req.method === 'VOICE_AUDIO_CHUNK') {
+        if (req.method === 'VOICE_TEXT_CHUNK') {
           const session = sessions[sessionId]
-          if (!session || !session.done || !session.output) throw new Error('Aucune réponse vocale disponible.')
+          if (!session || !session.done || !session.output) throw new Error('Aucune réponse texte disponible.')
           const index = Number(params.index)
-          if (!Number.isInteger(index) || index < 0) throw new Error('Segment de réponse invalide.')
+          if (!Number.isInteger(index) || index < 0) throw new Error('Segment de réponse texte invalide.')
           const start = index * CHUNK_CHARS
-          if (start >= session.output.length) throw new Error('Fin de la réponse vocale.')
+          if (start >= session.output.length) throw new Error('Fin de la réponse texte.')
           const data = session.output.slice(start, start + CHUNK_CHARS)
           res(null, { result: { index, data } })
           if (start + data.length >= session.output.length) delete sessions[sessionId]
