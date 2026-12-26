@@ -1,36 +1,25 @@
 # Politique de confidentialité — Elunea Vocal pour Amazfit Cheetah Round
 
-Dernière mise à jour : 25 décembre 2026.
+Dernière mise à jour : 26 décembre 2026.
 
 ## Données traitées
 
-Au premier lancement, Elunea Vocal affiche uniquement l'état de connexion. La montre initie la connexion au téléphone compagnon Zepp puis vérifie le jeton et la disponibilité des services vocaux Elunea. Après validation, seul le véritable logo animé reste visible. Le microphone ne démarre qu'après un toucher explicite du logo ; l'enregistrement s'arrête au deuxième toucher ou après une durée maximale de 12 secondes. L'application n'expose aucun clavier, transcription affichée, historique de discussion, caméra ou suivi permanent du microphone.
+Le microphone démarre uniquement après un toucher explicite du logo Elunea. L'enregistrement s'arrête au deuxième toucher ou après 12 secondes. Le clip OPUS est transmis au téléphone compagnon Zepp, puis à la passerelle Elunea.
 
-Le clip audio OPUS est temporairement conservé dans le répertoire privé de l'application sur la montre, transmis au service compagnon Zepp sur le téléphone, puis à la passerelle sécurisée Elunea. Le clip n'est pas ajouté à l'historique du Chat Elunea.
+## Prestataires
 
-## Prestataires et finalités
+- Cartesia reçoit le clip audio pour transcription en français via le modèle `ink-whisper`.
+- Le texte transcrit est transmis au moteur de chat configuré dans le compte Elunea afin de générer une réponse.
+- Seule la réponse finale est renvoyée à la montre et affichée. La question, sa transcription et l'historique ne sont pas affichés sur la montre.
+- Aucun service de synthèse vocale n'est utilisé.
 
-- Google Gemini Transcribe 1 reçoit le clip pour produire une transcription. Elunea demande ensuite la suppression du fichier temporaire via l'API Google.
-- Le texte transcrit est transmis au moteur de chat gratuit activé dans le compte Elunea afin de générer une réponse.
-- Cartesia peut recevoir le texte de la réponse pour synthèse vocale MP3, uniquement lorsque la configuration Free Tier de Cartesia est explicitement confirmée dans Elunea.
-- Le service compagnon conserve brièvement les segments en mémoire pendant le transfert. Les sessions expirent après trois minutes ; aucun fichier audio n'est stocké durablement par le service compagnon.
+Les conditions de conservation, les journaux techniques et les politiques de traitement de Cartesia et du moteur de chat sélectionné restent applicables. Évitez de dicter des informations sensibles que vous ne souhaitez pas transmettre à ces prestataires.
 
-Les conditions de conservation, la sécurité, les journaux techniques et les politiques de traitement propres à Google, au moteur de chat sélectionné et à Cartesia restent applicables. Ne dictez pas d'informations sensibles que vous ne souhaitez pas transmettre à ces prestataires.
+## Conservation
 
-## Conservation sur la montre
-
-Le fichier d'enregistrement est supprimé après lecture par le service compagnon. Le fichier de réponse MP3 est supprimé après lecture. En cas d'arrêt inattendu de l'application, les fichiers temporaires sont supprimés lors de la fermeture normale ; un arrêt brutal peut laisser un fichier temporaire jusqu'à son remplacement ou sa suppression manuelle/désinstallation.
-
-Aucun texte de transcription ou historique de conversation n'est écrit dans les fichiers de l'application sur la montre.
+Le fichier audio temporaire est supprimé de la montre après transfert. Les segments de transfert sont conservés temporairement en mémoire par le compagnon Zepp et expirent après trois minutes. Aucun historique de conversation n'est stocké dans l'application de la montre.
 
 ## Appairage et sécurité
 
-Pour associer une montre, Elunea génère un jeton aléatoire de 256 bits. La valeur en clair est présentée une seule fois à l'utilisateur. Elunea stocke uniquement le hash SHA-256 du jeton dans le registre d'appareils. Le jeton est conservé dans les paramètres de l'application Zepp sur le téléphone, et peut être révoqué depuis le compte Elunea. Un nouvel appairage révoque le jeton Amazfit précédent du compte.
+Elunea génère un jeton d'appareil aléatoire. La valeur en clair est présentée une seule fois ; seul son hash SHA-256 est stocké côté serveur. Le jeton est conservé dans les paramètres de l'application Zepp et peut être révoqué depuis Elunea.
 
-Ne partagez pas le jeton. Il ne s'agit pas d'une clé Supabase et il ne doit jamais être utilisé comme jeton de session d'un autre service.
-
-## Contrôle de l'utilisateur
-
-L'application ne transmet rien tant qu'un enregistrement n'a pas été déclenché. Fermez l'application pour arrêter toute opération en cours. Vous pouvez révoquer l'accès de la montre depuis la page d'appairage Elunea ou supprimer l'application Zepp.
-
-Pour toute question relative à cette politique, utilisez le contact indiqué dans le compte ou sur le site Elunea.
