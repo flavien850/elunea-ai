@@ -3,7 +3,16 @@ name: Amazfit Cheetah Round voice app
 on:
   push:
     branches:
+      - main
       - "feat/amazfit-cheetah-round-voice*"
+    paths:
+      - "apps/amazfit-cheetah-round/**"
+      - "supabase/functions/ai-gateway-v13/index.ts"
+      - "supabase/functions/elunea-device-gateway/index.ts"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - "tests/amazfit-cheetah-round.test.cjs"
+      - ".github/workflows/amazfit-watch.yml"
   pull_request:
     branches:
       - main
@@ -50,3 +59,10 @@ jobs:
       - name: Build Zepp package
         working-directory: apps/amazfit-cheetah-round
         run: npm run build
+      - name: Upload installable Zepp package
+        uses: actions/upload-artifact@v4
+        with:
+          name: elunea-amazfit-cheetah-round
+          path: apps/amazfit-cheetah-round/dist/
+          if-no-files-found: error
+          retention-days: 14
