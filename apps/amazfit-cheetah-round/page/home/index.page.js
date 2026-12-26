@@ -2,13 +2,11 @@ import * as hmUI from '@zos/ui'
 import { px } from '@zos/utils'
 import { getDeviceInfo } from '@zos/device'
 import { create, id, codec } from '@zos/media'
-import { readFileSync, writeFileSync, rmSync } from '@zos/fs'
+import { readFileSync, rmSync } from '@zos/fs'
 import { BasePage } from '@zeppos/zml/base-page'
 
 const RECORD_FILE = 'elunea-question.opus'
-const REPLY_FILE = 'elunea-reponse.mp3'
 const RECORD_PATH = 'data://' + RECORD_FILE
-const REPLY_PATH = 'data://' + REPLY_FILE
 const MAX_RECORD_MS = 12000
 const MAX_AUDIO_BYTES = 450000
 const CHUNK_CHARS = 1800
