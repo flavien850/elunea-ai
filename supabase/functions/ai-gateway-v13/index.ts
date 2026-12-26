@@ -494,38 +494,48 @@ async function geminiTranscribe(userId:string,body:any){
   }
  }
 }
-async function watchDeviceStatus(device:any){
- const gemini=config().gemini;
- const transcriptionReady=Boolean(gemini&&gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true");
- const ttsReady=Boolean(
-  Deno.env.get("CARTESIA_API_KEY")&&
-  Deno.env.get("CARTESIA_ALLOWED_USER_ID")===device.user_id&&
-  Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true"
- );
- await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
- return {ok:true,device:"amazfit-cheetah-round",voiceInputAvailable:transcriptionReady,voiceOutputAvailable:ttsReady,ready:transcriptionReady&&ttsReady};
-}
-async function watchVoiceTurn(device:any,body:any){
+
+async function cartesiaStt(userId:string,body:any){
+ const key=Deno.env.get("CARTESIA_API_KEY")||"",owner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"";
+ if(!key)throw new Error("Transcription vocale non configurée : ajoute CARTESIA_API_KEY dans les secrets Supabase.");
+ if(!owner||owner!==userId)throw new Error("La transcription vocale est réservée au compte propriétaire. Vérifie CARTESIA_ALLOWED_USER_ID.");
  const audioBase64=String(body.audioBase64||"");
  if(!audioBase64||audioBase64.length>600000)throw new Error("Clip vocal vide ou trop volumineux.");
- if(!/^audio\/(?:opus|ogg|webm)$/i.test(String(body.mimeType||"audio/opus")))throw new Error("Format vocal non pris en charge.");
- const transcription=await geminiTranscribe(device.user_id,{audioBase64,mimeType:"audio/ogg",fileName:"amazfit-cheetah-round.ogg"});
+ const mimeType=String(body.mimeType||"audio/ogg").toLowerCase();
+ if(!/^audio\/(?:opus|ogg|webm)$/i.test(mimeType))throw new Error("Format vocal non pris en charge.");
+ const bytes=Uint8Array.from(atob(audioBase64),ch=>ch.charCodeAt(0));
+ if(!bytes.length||bytes.length>450000)throw new Error("Clip vocal supérieur à la limite Elunea.");
+ const form=new FormData();
+ form.append("file",new Blob([bytes],{type:mimeType}),"amazfit-cheetah-round.ogg");
+ form.append("model","ink-whisper");
+ form.append("language","fr");
+ const response=await fetch("https://api.cartesia.ai/stt",{
+  method:"POST",
+  headers:{"Authorization":"Bearer "+key,"Cartesia-Version":"2026-08-14"},
+  body:form,signal:AbortSignal.timeout(60000)
+ });
+ const raw=await response.text();
+ if(!response.ok)throw new Error("Cartesia STT HTTP "+response.status+": "+raw.slice(0,240));
+ const result=JSON.parse(raw),text=String(result.text||"").trim();
+ if(!text)throw new Error("Je n'ai pas compris. Parle un peu plus près du micro puis réessaie.");
+ return {provider:"cartesia",model:"ink-whisper",text};
+}
+
+async function watchDeviceStatus(device:any){
+ const cartesiaReady=Boolean(Deno.env.get("CARTESIA_API_KEY")&&Deno.env.get("CARTESIA_ALLOWED_USER_ID")===device.user_id);
+ await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
+ return {ok:true,device:"amazfit-cheetah-round",voiceInputAvailable:cartesiaReady,textOutputAvailable:true,ready:cartesiaReady};
+}
+async function watchVoiceTurn(device:any,body:any){
+ const transcription=await cartesiaStt(device.user_id,body);
  const answer=await chat(device.user_id,{
   messages:[{role:"user",content:transcription.text}],
-  system:"Tu es Elunea, un assistant vocal en français. Réponds naturellement à l'oral, en une à trois phrases courtes. N'utilise ni Markdown, ni listes, ni tableaux. Donne la réponse utile immédiatement et demande une précision seulement si elle est indispensable."
+  system:"Tu es Elunea, un assistant vocal en français. Réponds naturellement en une à trois phrases courtes. N'affiche jamais la question ni sa transcription. N'utilise ni Markdown, ni listes, ni tableaux. Donne directement la réponse utile."
  });
- let audio=null;
- const ttsFreeConfirmed=Deno.env.get("CARTESIA_FREE_TIER_CONFIRMED")==="true";
- if(ttsFreeConfirmed){
-  try{
-   const spoken=await cartesiaTts(device.user_id,{text:String(answer.text||"").slice(0,360),voice:"ines"});
-   audio=String(spoken.audioBase64||"").length<=600000?spoken.audioBase64:null;
-  }catch(error){
-   console.warn("Amazfit response audio unavailable:",(error as Error).message);
-  }
- }
+ const reply=String(answer.text||"").trim();
+ if(!reply)throw new Error("Elunea n'a pas produit de réponse. Réessaie.");
  await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
- return {transcript:transcription.text,reply:answer.text,audioBase64:audio,ttsAvailable:Boolean(audio)};
+ return {reply};
 }
 async function aihordeImageCreate(userId:string,body:any){
  const prompt=safePrompt(body.prompt,900);
