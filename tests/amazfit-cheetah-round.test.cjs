@@ -35,7 +35,6 @@ test('watch UI exposes only the animated Elunea logo as its voice touch target',
   assert.ok(page.includes('this.state.logoImage.addEventListener(hmUI.event.CLICK_DOWN'));
   assert.ok(page.includes("setLogoMode('listening')"));
   assert.ok(page.includes("setLogoMode('thinking')"));
-  assert.ok(page.includes("setLogoMode('speaking')"));
   assert.ok(page.includes("method: 'CHECK_CONNECTION'"));
   assert.ok(page.includes('if (!this.state.connected)'));
   assert.doesNotMatch(page, /hmUI\.widget\.BUTTON|micButton|Appuie pour parler|text: '🎙'/);
@@ -44,8 +43,6 @@ test('watch UI exposes only the animated Elunea logo as its voice touch target',
   assert.match(page, /MAX_RECORD_MS = 12000/);
   assert.match(page, /readFileSync\(\{ path: RECORD_PATH \}\)/);
   assert.doesNotMatch(page, /TEXTAREA|keyboard|chatInput|TextInput/);
-  assert.match(page, /create\(id\.PLAYER\)/);
-  assert.match(page, /writeFileSync/);
   assert.match(page, /rmSync/);
   assert.doesNotMatch(page, /\basync\s+|\bawait\b|\bPromise\./);
   assert.ok(fs.existsSync(path.join(root, appRoot, 'assets/gt/image/logo.png')));
@@ -74,10 +71,9 @@ test('watch shows connection only until voice services are ready, then reveals t
   assert.ok(side.includes('watch_device_status'));
   assert.ok(aiGateway.includes('action==="watch_device_status"'));
   assert.ok(aiGateway.includes('voiceInputAvailable:transcriptionReady'));
-  assert.ok(aiGateway.includes('voiceOutputAvailable:ttsReady'));
-  assert.ok(aiGateway.includes('ready:transcriptionReady&&ttsReady'));
+  assert.ok(aiGateway.includes('textOutputAvailable:true'));
+  assert.ok(aiGateway.includes('ready:cartesiaReady'));
   assert.ok(page.includes('if (!payload.voiceInputAvailable)'));
-  assert.ok(page.includes('if (!payload.voiceOutputAvailable)'));
   assert.ok(page.includes('this.state.statusText.setProperty(hmUI.prop.VISIBLE, Boolean(value))'));
 });
 
@@ -93,7 +89,9 @@ test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(side, /mimeType: 'audio\/ogg'/);
   assert.match(side, /x-elunea-device-token/);
   assert.match(side, /watch_voice_turn/);
-  assert.match(side, /VOICE_AUDIO_CHUNK/);
+  assert.match(side, /VOICE_TEXT_CHUNK/);
+  assert.match(page, /fetchReplyText/);
+  assert.match(page, /this\.setStatus\(reply\)/);
 });
 
 test('watch pairing uses a one-time device token, not a Supabase session key', () => {
@@ -124,12 +122,11 @@ test('Elunea exposes a session-protected pairing portal and caches it offline', 
 
 test('voice-only gateway transcribes and answers via existing free routes', () => {
   assert.match(aiGateway, /action==="watch_voice_turn"/);
-  assert.match(aiGateway, /geminiTranscribe\(device\.user_id/);
+  assert.match(aiGateway, /cartesiaStt\(device\.user_id,body\)/);
   assert.match(aiGateway, /chat\(device\.user_id/);
-  assert.match(aiGateway, /CARTESIA_FREE_TIER_CONFIRMED/);
-  assert.match(aiGateway, /ttsAvailable:Boolean\(audio\)/);
-  assert.match(aiGateway, /slice\(0,360\)/);
-  assert.match(aiGateway, /length<=600000/);
+  assert.match(aiGateway, /model","ink-whisper/);
+  assert.match(aiGateway, /return \{reply\}/);
+  assert.doesNotMatch(aiGateway.slice(aiGateway.indexOf('async function watchVoiceTurn'), aiGateway.indexOf('async function aihordeImageCreate')), /cartesiaTts|audioBase64:audio|transcript:/);
   assert.match(aiGateway, /const FREE_ONLY_DISABLED_ACTIONS/);
   assert.match(config, /\[functions\.ai-gateway-v13\]\s+verify_jwt = false/);
   assert.match(aiGateway, /const user=await auth\(req\)/);
