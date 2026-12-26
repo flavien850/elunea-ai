@@ -30,28 +30,11 @@ function bytesToBase64(bytes) {
   return output
 }
 
-function base64ToBytes(value) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-  const clean = String(value || '').replace(/[^A-Za-z0-9+/=]/g, '')
-  const bytes = []
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = alphabet.indexOf(clean[i])
-    const b = alphabet.indexOf(clean[i + 1])
-    const c = clean[i + 2] === '=' ? 0 : alphabet.indexOf(clean[i + 2])
-    const d = clean[i + 3] === '=' ? 0 : alphabet.indexOf(clean[i + 3])
-    if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error('Audio reçu invalide.')
-    bytes.push((a << 2) | (b >> 4))
-    if (clean[i + 2] !== '=') bytes.push(((b & 15) << 4) | (c >> 2))
-    if (clean[i + 3] !== '=') bytes.push(((c & 3) << 6) | d)
-  }
-  return new Uint8Array(bytes)
-}
-
 Page(
   BasePage({
     state: {
       recorder: null,
-      player: null,
+      replyVisible: false,
       statusText: null,
       logoImage: null,
       logoArc: null,
@@ -72,7 +55,6 @@ Page(
 
     onInit() {
       this.state.recorder = create(id.RECORDER)
-      this.state.player = create(id.PLAYER)
       this.state.recorder.addEventListener(this.state.recorder.event.START, (ok) => {
         if (ok) {
           this.state.recording = true
@@ -95,24 +77,6 @@ Page(
         }
         this.setLogoMode('thinking')
         this.sendRecording()
-      })
-      this.state.player.addEventListener(this.state.player.event.PREPARE, (ok) => {
-        if (ok) {
-          this.setLogoMode('speaking')
-          this.state.player.start()
-        }
-        else {
-          try { rmSync({ path: REPLY_FILE }) } catch (_) {}
-          this.state.busy = false
-          this.setLogoMode('idle')
-          this.showNotice('Lecture audio impossible')
-        }
-      })
-      this.state.player.addEventListener(this.state.player.event.COMPLETE, () => {
-        this.state.player.stop()
-        try { rmSync({ path: REPLY_FILE }) } catch (_) {}
-        this.state.busy = false
-        this.setLogoMode('idle')
       })
     },
 
@@ -175,15 +139,19 @@ Page(
 
       this.state.statusText = hmUI.createWidget(hmUI.widget.TEXT, {
         x: px(35),
-        y: px(390),
+        y: px(105),
         w: width - px(70),
-        h: px(52),
+        h: px(270),
         text: 'Connexion à Elunea…',
         color: 0xd5e0ff,
-        text_size: px(17),
+        text_size: px(21),
         align_h: hmUI.align.CENTER_H,
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.WRAP
+      })
+
+      this.state.statusText.addEventListener(hmUI.event.CLICK_DOWN, () => {
+        if (this.state.connected && this.state.replyVisible && !this.state.busy) this.startRecording()
       })
 
       this.checkConnection()
@@ -297,7 +265,7 @@ Page(
           const payload = response && response.result ? response.result : response
           if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Connexion indisponible.')
           if (!payload.voiceInputAvailable) throw new Error('Transcription gratuite indisponible.')
-          if (!payload.voiceOutputAvailable) throw new Error('Voix gratuite indisponible.')
+          if (!payload.textOutputAvailable) throw new Error('Réponse texte indisponible.')
           this.state.connected = true
           this.state.checkingConnection = false
           if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
@@ -325,6 +293,11 @@ Page(
 
     startRecording() {
       if (!this.state.connected || this.state.busy || this.state.recording) return
+      this.state.replyVisible = false
+      this.setStatus('')
+      this.state.logoArc.setProperty(hmUI.prop.VISIBLE, true)
+      this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, true)
+      this.state.logoImage.setProperty(hmUI.prop.VISIBLE, true)
       try {
         this.state.recorder.setFormat(codec.OPUS, { target_file: RECORD_PATH })
         this.setStatus('')
@@ -408,38 +381,34 @@ Page(
         .then((response) => {
           const payload = response && response.result ? response.result : response
           if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Elunea n’a pas répondu.')
-          if (!payload.audioLength) {
-            this.state.busy = false
-            this.setLogoMode('idle')
-            this.showNotice('Voix de réponse indisponible')
-            return
-          }
-          const total = Math.ceil(payload.audioLength / CHUNK_CHARS)
-          this.fetchVoiceAudio(sessionId, 0, total, [])
+          if (!payload.textLength) throw new Error('Elunea n’a pas produit de réponse.')
+          const total = Math.ceil(payload.textLength / CHUNK_CHARS)
+          this.fetchReplyText(sessionId, 0, total, [])
         })
         .catch((error) => this.handleVoiceError(error))
     },
 
-    fetchVoiceAudio(sessionId, index, total, parts) {
+    fetchReplyText(sessionId, index, total, parts) {
       if (index >= total) {
-        try {
-          const output = base64ToBytes(parts.join(''))
-          if (!output.length || output.length > MAX_AUDIO_BYTES) throw new Error('Réponse audio trop volumineuse.')
-          writeFileSync({ path: REPLY_PATH, data: output.buffer })
-          this.state.player.setSource(this.state.player.source.FILE, { file: REPLY_PATH })
-          this.setLogoMode('speaking')
-          this.state.player.prepare()
-        } catch (error) {
-          this.handleVoiceError(error)
+        const reply = parts.join('').trim()
+        if (!reply) {
+          this.handleVoiceError(new Error('Réponse vide.'))
+          return
         }
+        this.state.busy = false
+        this.state.replyVisible = true
+        this.state.logoArc.setProperty(hmUI.prop.VISIBLE, false)
+        this.state.logoInnerArc.setProperty(hmUI.prop.VISIBLE, false)
+        this.state.logoImage.setProperty(hmUI.prop.VISIBLE, false)
+        this.setStatus(reply)
         return
       }
-      this.request({ method: 'VOICE_AUDIO_CHUNK', params: { sessionId, index } })
+      this.request({ method: 'VOICE_TEXT_CHUNK', params: { sessionId, index } })
         .then((response) => {
           const payload = response && response.result ? response.result : response
-          if (!payload || typeof payload.data !== 'string') throw new Error('Réponse vocale incomplète.')
+          if (!payload || typeof payload.data !== 'string') throw new Error('Réponse texte incomplète.')
           parts.push(payload.data)
-          this.fetchVoiceAudio(sessionId, index + 1, total, parts)
+          this.fetchReplyText(sessionId, index + 1, total, parts)
         })
         .catch((error) => this.handleVoiceError(error))
     },
@@ -460,10 +429,7 @@ Page(
       if (this.state.recording) {
         try { this.state.recorder.stop() } catch (_) {}
       }
-      if (this.state.player) {
-        try { this.state.player.stop() } catch (_) {}
-      }
-      try { rmSync({ path: RECORD_PATH }); rmSync({ path: REPLY_PATH }) } catch (_) {}
+      try { rmSync({ path: RECORD_PATH }) } catch (_) {}
     }
   })
 )
