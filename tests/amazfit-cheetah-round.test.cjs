@@ -91,6 +91,7 @@ test('watch-to-phone transfer is chunked and checked before upload', () => {
   assert.match(side, /watch_voice_turn/);
   assert.match(side, /VOICE_TEXT_CHUNK/);
   assert.match(page, /fetchReplyText/);
+  assert.doesNotMatch(page, /id\.PLAYER|REPLY_FILE|VOICE_AUDIO_CHUNK|writeFileSync/);
   assert.match(page, /this\.setStatus\(reply\)/);
 });
 
