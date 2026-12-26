@@ -51,7 +51,7 @@ Le compte développeur Zepp doit remplacer l’`appId` d’exemple (`20001`) par
 
 ## Installation de test
 
-Activer le mode développeur de l’application Zepp, puis utiliser Zeus Preview / QR code pour installer la préversion sur la montre. Après appairage, vérifier le démarrage du micro, le transfert Bluetooth, la transcription et la lecture dans les écouteurs. Ces tests matériels ne sont pas exécutés par CI.
+Activer le mode développeur de l’application Zepp, puis utiliser Zeus Preview / QR code pour installer la préversion sur la montre. Après appairage, vérifier le démarrage du micro, le transfert Bluetooth, la transcription et l’affichage de la réponse. Ces tests matériels ne sont pas exécutés par CI.
 
 ## Limites de cette première version
 
