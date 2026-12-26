@@ -70,7 +70,7 @@ test('watch shows connection only until voice services are ready, then reveals t
   assert.ok(side.includes("req.method === 'CHECK_CONNECTION'"));
   assert.ok(side.includes('watch_device_status'));
   assert.ok(aiGateway.includes('action==="watch_device_status"'));
-  assert.ok(aiGateway.includes('voiceInputAvailable:transcriptionReady'));
+  assert.ok(aiGateway.includes('voiceInputAvailable:cartesiaReady'));
   assert.ok(aiGateway.includes('textOutputAvailable:true'));
   assert.ok(aiGateway.includes('ready:cartesiaReady'));
   assert.ok(page.includes('if (!payload.voiceInputAvailable)'));
