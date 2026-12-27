@@ -346,12 +346,13 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&(!needsImage||input.includes("image"))&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
    }).sort((a:any,b:any)=>Number(b?.context_length||0)-Number(a?.context_length||0));
    const seenOwners=new Set<string>();
+    const openRouterLimit=ids.includes("aihorde")?2:4;
    for(const model of valid){
     const id=String(model.id),owner=id.split("/")[0]||id;
     if(seenOwners.has(owner))continue;
     seenOwners.add(owner);
     targets.push({provider:"openrouter",id,name:String(model.name||id)});
-    if(targets.filter(x=>x.provider==="openrouter").length>=4)break;
+    if(targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit)break;
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
