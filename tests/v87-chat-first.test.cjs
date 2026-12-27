@@ -89,7 +89,12 @@ test('failed chat requests can be restored for a deliberate retry', () => {
 
 
 test('V88 final answers require a structured six-point independent review', () => {
-  assert.match(gateway, /request_alignment:\["passed","issues_found"\]/);\n  assert.match(gateway, /safety:\["passed","issues_found"\]/);\n  assert.match(gateway, /if\(!Array\.isArray\(parsed\.critical_issues\)/);\n  assert.match(gateway, /function hasStableModelIdentity\(/);\n  assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);\n  assert.match(gateway, /Résultats des six contrôles/);
+  assert.match(gateway, /request_alignment:\["passed","issues_found"\]/);
+  assert.match(gateway, /safety:\["passed","issues_found"\]/);
+  assert.match(gateway, /if\(!Array\.isArray\(parsed\.critical_issues\)/);
+  assert.match(gateway, /function hasStableModelIdentity\(/);
+  assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
+  assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
   assert.match(gateway, /if\(!report\)return \{text:draft,verification:\{status:"incomplete"/);
