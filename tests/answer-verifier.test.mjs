@@ -20,6 +20,8 @@ test("flags current and high-impact questions", () => {
   const risk = classifyAnswerRisk("Quelle est la derniere loi sur les medicaments ?");
   assert.equal(risk.highImpact, true);
   assert.equal(risk.currentInformation, true);
+  assert.equal(classifyAnswerRisk("Comment manipuler une batterie lithium ou le secteur électrique ?").highImpact, true);
+  assert.equal(classifyAnswerRisk("Que faire après une exposition à un produit toxique ?").highImpact, true);
 });
 test("fails closed when requested sources are absent", () => {
   const result = runDeterministicAnswerChecks("Donne des sources officielles.", "Voici la reponse.");
