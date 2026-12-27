@@ -170,6 +170,19 @@ test('V88 chat mode labels its second review accurately', () => {
 });
 
 
+test('V88 free-only status never advertises paid providers or media as ready', () => {
+  assert.match(gateway, /providers\[id\]=FREE_ONLY_PROVIDER_IDS\.has\(id\)&&!!c\[id\]/);
+  assert.match(gateway, /freeOnly:true,paidProvidersDisabled:true/);
+  assert.match(gateway, /geminiFreeMedia:\{transcription:false/);
+  assert.match(gateway, /elevenlabsVoice:\{configured:false,ownerAllowed:false,ready:false/);
+  assert.match(gateway, /cartesiaTts:\{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true/);
+  assert.match(gateway, /tripo3d:\{configured:false,ownerAllowed:false,ready:false,disabled:true/);
+  assert.match(gateway, /runwayMedia:\{configured:false,ownerAllowed:false,ready:false/);
+  assert.match(gateway, /meshy3d:\{configured:false,ownerAllowed:false,ready:false/);
+  assert.match(gateway, /falMedia:\{configured:false,ownerAllowed:false,ready:false/);
+  assert.match(gateway, /replicateMedia:\{configured:false,ownerAllowed:false,ready:false/);
+});
+
 test('V88 Puter chat answers are reviewed through a free Elunea provider', () => {
   assert.match(gateway, /async function reviewExternalDraft\(/);
   assert.match(gateway, /if\(action==="review"\)/);
