@@ -273,8 +273,8 @@ function hasStableModelIdentity(provider:string,model:string){
 }
 async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string){
   const independent=!!reviewer&&(reviewer.provider!==primaryProvider||(!!reviewer.id&&hasStableModelIdentity(primaryProvider,primaryModel)&&String(reviewer.id)!==String(primaryModel||"")));
-  if(!reviewer)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Contrôle croisé non effectué : aucun second modèle gratuit compatible n'était disponible. La réponse reste provisoire ; vérifie les points importants avant de t'y fier.",independent:false}};
-  if(!independent)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Aucun second modèle gratuit distinct n'a pu être confirmé. Aucun nouvel appel n'est effectué vers le même modèle ; la réponse reste provisoire et doit être vérifiée séparément.",independent:false}};
+  if(!reviewer)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Contrôle croisé non effectué : aucun second modèle gratuit compatible n'était disponible. Aucun brouillon n'est affiché tant que le contrôle indépendant n'est pas disponible.",independent:false}};
+  if(!independent)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Aucun second modèle gratuit distinct n'a pu être confirmé. Aucun nouvel appel n'est effectué vers le même modèle ; le brouillon n'est pas affiché et doit être vérifié séparément.",independent:false}};
   const questionText=messages.filter((message:any)=>message.role==="user").map((message:any)=>plain(message.content)).join("\n");
   const deterministicBefore=runDeterministicAnswerChecks(questionText,draft);
   const reviewSystem=[
@@ -294,20 +294,20 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
   try{
     const result=await call(reviewer.provider,userId,reviewMessages,reviewSystem,"analysis",reviewer.id||undefined);
     const report=parseReviewReport(result.text);
-    if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. La réponse initiale est conservée et n'est pas certifiée."}};
+    if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. Le brouillon initial n'est pas affiché et n'est pas conservé comme réponse."}};
     const risk=classifyAnswerRisk(questionText);
     if(risk.highImpact||risk.currentInformation){
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,note:"Réponse suspendue : ce sujet est à fort impact ou dépend d'informations actuelles. La passerelle ne dispose pas d'une recherche Web ni d'une validation indépendante auprès d'une source officielle ; la double relecture IA ne suffit pas pour l'afficher."}};
     }
     const numericEvidence=hasNumericEvidence(messages,draft,report.finalAnswer);
     if(report.checks.numbers_units==="not_applicable"&&numericEvidence){
-      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la demande, le brouillon ou la réponse contient des données chiffrées. Brouillon conservé ; contrôle incomplet."}};
+      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la demande, le brouillon ou la réponse contient des données chiffrées. Brouillon non affiché ; contrôle incomplet."}};
     }
     const codeBlockPattern=new RegExp("\\x60{3}(?:[a-z0-9_+-]+)?[\\s\\S]*?\\x60{3}","gi");
     const originalCodeBlocks=String(draft||"").match(codeBlockPattern)||[];
     const reviewedCodeBlocks=report.finalAnswer.match(codeBlockPattern)||[];
     if(originalCodeBlocks.length>0&&reviewedCodeBlocks.length===0){
-      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"L'auditeur a supprimé un ou plusieurs blocs de code du brouillon. Le contenu original est conservé et le contrôle est marqué incomplet."}};
+      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"L'auditeur a supprimé un ou plusieurs blocs de code du brouillon. Aucun bloc de code n'est affiché ; le contrôle est marqué incomplet."}};
     }
     const deterministicAfter=runDeterministicAnswerChecks(questionText,report.finalAnswer);
     if(!deterministicAfter.ok){
@@ -350,7 +350,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     if(robotBlocks.length)finalAnswer=finalAnswer.replace(robotPattern,"").trimEnd()+"\n\n"+robotBlocks.join("\n\n");
     return {text:finalAnswer,verification:{status:caveats?"reviewed_with_caveats":"cross_checked",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,deterministicChecks:deterministicAfter.checks,criticalIssues:report.criticalIssues,unverifiedClaims:report.unverifiedClaims,note:noteParts.join(" ")}};
   }catch(error){
-    return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:reviewer.provider,reviewerModel:reviewer.id,independent,note:"Le second contrôle a échoué ("+String((error as Error).message||"indisponibilité").slice(0,180)+"). La réponse initiale est conservée mais doit être considérée comme provisoire."}};
+    return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:reviewer.provider,reviewerModel:reviewer.id,independent,note:"Le second contrôle a échoué ("+String((error as Error).message||"indisponibilité").slice(0,180)+"). La réponse initiale n'est pas affichée car le second contrôle a échoué."}};
   }
 }
 async function reviewExternalDraft(userId:string,body:any){
