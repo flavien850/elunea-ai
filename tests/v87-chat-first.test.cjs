@@ -54,11 +54,11 @@ test('Studio preview starts with an empty state and refuses to print blank conte
   assert.match(css, /\.preview-empty/);
 });
 
-test('V87 cache and public help match the new first-visit flow', () => {
-  assert.match(html, /name="elunea-build-current" content="v87-chat-first-clarity"/);
-  assert.match(html, /elunea-v14\.js\?v=87\.0/);
-  assert.match(sw, /elunea-v87-chat-first-clarity/);
-  assert.match(sw, /elunea-v14\.js\?v=87\.0/);
+test('V88 answer-review cache preserves the chat-first onboarding flow', () => {
+  assert.match(html, /name="elunea-build-current" content="v88-answer-cross-checks"/);
+  assert.match(html, /elunea-v14\.js\?v=88\.0/);
+  assert.match(sw, /elunea-v88-answer-cross-checks/);
+  assert.match(sw, /elunea-v14\.js\?v=88\.0/);
   assert.match(sw, /elunea-v87-chat-first\.css/);
   assert.match(help, /Chat avec historique/);
   assert.match(help, /Vocal temporaire/);
