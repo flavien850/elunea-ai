@@ -221,7 +221,7 @@ function hasNumericEvidence(messages:any[],draft:string,answer=""){
   return /\d/.test(source+" "+String(draft||"")+" "+String(answer||""));
 }
 function incompleteDraftText(_messages:any[],_draft:string){
-  return "Réponse suspendue : la double vérification obligatoire n'a pas abouti. Aucun brouillon non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles ; pour un sujet sensible, vérifie aussi auprès d'une source officielle ou d'un professionnel.";
+  return "Réponse suspendue : un contrôle obligatoire a échoué ou une validation externe est requise. Aucun brouillon non vérifié n'est affiché. Consulte la note de contrôle ci-dessous ; pour un sujet sensible, utilise une source officielle ou demande l'avis d'un professionnel qualifié.";
 }
 function shouldSuspendForReview(messages:any[],draft:string,report:any){
   const checks=report?.checks||{};
