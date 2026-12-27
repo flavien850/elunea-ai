@@ -308,16 +308,16 @@ async function chat(userId:string,body:any){
   const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";
   const targets=await liveAnalysisTargets(c,ids,task);
   const primaryTarget=modelId?{provider:preference,id:modelId,name:modelId}:targets.find((target:any)=>target.provider===ids[0]);
-  let primary:any=null;
+  let primary:any=null,primaryRequestedModel:string|undefined;
   if(primaryTarget){
-    try{primary=await call(primaryTarget.provider,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",primaryTarget.id);}
+    try{primary=await call(primaryTarget.provider,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",primaryTarget.id);primaryRequestedModel=primaryTarget.id;}
     catch(error){errors.push((META[primaryTarget.provider]?.name||primaryTarget.provider)+": "+(error as Error).message);}
   }
   if(!primary){
-    for(const id of ids){try{primary=await call(id,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",modelId&&id===preference?modelId:undefined);break;}catch(error){errors.push((META[id]?.name||id)+": "+(error as Error).message);}}
+    for(const id of ids){try{const fallbackModel=modelId&&id===preference?modelId:undefined;primary=await call(id,userId,messages,(body.system||"Tu es Elunea. Réponds en français, clairement et honnêtement.")+precision,task==="vision"?"analysis":"fast",fallbackModel);primaryRequestedModel=fallbackModel;break;}catch(error){errors.push((META[id]?.name||id)+": "+(error as Error).message);}}
   }
   if(!primary)throw new Error("Aucun moteur disponible. "+errors.join(" | "));
-  const primaryModelId=primaryTarget?.id||String(primary.model||"");
+  const primaryModelId=primaryRequestedModel||String(primary.model||"");
   let reviewer=targets.find((target:any)=>!(target.provider===primary.provider&&target.id===primaryModelId));
   if(!reviewer)reviewer={provider:primary.provider,id:primaryTarget?.id||modelId||undefined,name:primary.model||"seconde passe"};
   const reviewed=await reviewDraft(userId,messages,primary.text,reviewer,primary.provider,primaryModelId);
