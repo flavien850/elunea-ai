@@ -105,6 +105,8 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
   assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
+  assert.match(gateway, /if\(!independent\)return \{text:draft,verification:\{status:"incomplete"/);
+  assert.match(gateway, /Aucun nouvel appel n'est effectué vers le même modèle/);
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
   assert.match(gateway, /if\(!report\)return \{text:draft,verification:\{status:"incomplete"/);
   assert.match(gateway, /status:caveats\?"reviewed_with_caveats":"cross_checked"/);
