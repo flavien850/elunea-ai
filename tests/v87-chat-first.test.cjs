@@ -134,6 +134,7 @@ test('V88 answer routing and every synthesis stay on confirmed free providers', 
 
 test('V88 reserves AI Horde requests for synthesis and final review', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,5-targets\.length\)/);
+  assert.match(gateway, /const openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
   assert.match(gateway, /hordeLimited\?3:8/);
   assert.match(gateway, /hordeLimited\?2:4/);
   assert.match(gateway, /hordeLimited\?1:Math\.min/);
