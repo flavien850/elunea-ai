@@ -276,7 +276,7 @@ jobs:
           for item in ("buildPdfBytes","buildDocxBlob","buildXlsxBlob","buildPptxBlob","downloadAllArtifacts"):
               assert item in office, f"V68 file export missing: {item}"
           assert 'String(artifact?.language||\'\').toLowerCase()===\'base64\'' in office and 'return new Blob([bytes],{type:MIME[ext]||\'application/octet-stream\'})' in office, "V68 arbitrary named binary output is missing."
-          assert "return targets.slice(0,5)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "V66 collective mode must fan out to five distinct free models."
+          assert "return targets.slice(0,5)" in gateway and 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' in gateway, "V88 collective mode must respect the free-provider fanout and review quota reserve."
           assert "v44RefreshChatModels" in Path("elunea-v44-model-catalog.js").read_text(encoding="utf-8"), "V66 chat must expose a direct free-model catalogue refresh control."
           assert "team:selected.slice(0,8)" in chat and "getSelectedAgents().slice(0,8)" in chat, "Chat UI must support up to eight specialist roles."
           assert "roles.filter(item=>item.enabled!==false).length>=8" in chat, "UI must allow enabling all eight specialist roles."
@@ -288,7 +288,7 @@ jobs:
           assert "const hordeLimit=Math.min(3,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway and 'const openRouterLimit=ids.includes("aihorde")?2:4' in gateway, "Collective mode must reserve AI Horde reviewer quota alongside OpenRouter candidates."
           assert 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' in gateway, "Collective mode must respect its provider-aware OpenRouter fanout limit."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
-          assert 'agents=(body.team||[]).slice(0,hordeLimited?3:8)' in gateway, "Gateway must accept up to eight specialist roles."
+          assert 'agents=(body.team||[]).slice(0,hordeLimited?3:8)' in gateway, "Gateway must support eight roles normally and conservatively cap collaborations when AI Horde is a fallback."
           print("V68 multi-model file chat, free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
 
