@@ -698,7 +698,7 @@ jobs:
               assert item not in chat_provider_block, "V83 Chat must not offer a provider blocked by strict free mode."
           assert 'Chat strictement gratuit' in html and 'jusqu’à 8 rôles' in html, "V83 free-route disclosure or role naming is missing."
           assert "cela ne garantit pas huit modèles distincts" in app, "V83 must clarify that eight team roles are not eight distinct models."
-          assert 'id="chatPromptOptimize" type="checkbox" checked' in html, "V84 prompt refinement must be enabled by default and user-controllable."
+          assert 'id="chatPromptOptimize" type="checkbox"' in html and 'id="chatPromptOptimize" type="checkbox" checked' not in html and "désactivée par défaut pour conserver ta formulation" in html, "V88 prompt refinement must be opt-in by default and user-controllable."
           for item in ("PROMPT_REFINEMENT_SYSTEM", "promptOptimizationEnabled", "optimizedPrompt", "optimizedContent", "messages:requestHistory", "EluneaPromptRefinementGuard?.preservesDetails", "y compris les répétitions", "les plages"):
               assert item in app, f"V84/V86 chat prompt refinement contract missing: {item}"
           assert "elunea-prompt-refinement-guard.js?v=86.0" in html, "V86 prompt fidelity guard must load before the chat script."
