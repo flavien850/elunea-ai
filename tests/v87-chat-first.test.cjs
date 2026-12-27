@@ -134,6 +134,8 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
   assert.match(gateway, /if\(!report\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
   assert.match(gateway, /status:caveats\?"reviewed_with_caveats":"cross_checked"/);
+  assert.match(gateway, /const codeNotExecuted=classify\(messages\)==="coding"/);
+  assert.match(gateway, /il n'a pas été compilé ni exécuté/);
   assert.match(app, /message\.verificationNote \? `<div class="tiny-note verification-note" role="note">/);
 });
 
