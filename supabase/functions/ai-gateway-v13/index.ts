@@ -522,7 +522,7 @@ async function cartesiaStt(userId:string,body:any){
 }
 
 async function watchDeviceStatus(device:any){
- const cartesiaReady=Boolean(Deno.env.get("CARTESIA_API_KEY")&&Deno.env.get("CARTESIA_ALLOWED_USER_ID")===device.user_id);
+ const cartesiaReady=false; // Mode strictement gratuit : Cartesia STT/TTS est désactivé.
  await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
  return {ok:true,device:"amazfit-cheetah-round",voiceInputAvailable:cartesiaReady,textOutputAvailable:true,ready:cartesiaReady};
 }
@@ -796,7 +796,7 @@ async function testProvider(userId:string,body:any){
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
 }
-const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
+const FREE_ONLY_DISABLED_ACTIONS=new Set(["voice_tts","elevenlabs_tts","elevenlabs_stt","watch_voice_turn","runway_create","runway_task","meshy_create","meshy_task","fal_create","fal_task","replicate_create","replicate_task","tripo_create","tripo_task"]);
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
@@ -807,6 +807,7 @@ Deno.serve(async(req:Request)=>{
    return json(await watchDeviceStatus(device));
   }
   if(action==="watch_voice_turn"){
+   return json({error:"Entrée vocale de la montre désactivée en mode strictement gratuit : aucun appel Cartesia ne sera effectué."},403);
    if(new TextEncoder().encode(JSON.stringify(body)).byteLength>700000)throw new Error("Clip vocal supérieur à la limite réseau Elunea.");
    const device=await authWatchDevice(req);
    return json(await watchVoiceTurn(device,body));
