@@ -106,6 +106,12 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
   assert.match(gateway, /if\(!independent\)return \{text:draft,verification:\{status:"incomplete"/);
+  assert.match(gateway, /function incompleteDraftText\(messages:any\[\],draft:string\)/);
+  assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,checks:any\)/);
+  assert.match(gateway, /checks\?\.safety!=="passed"/);
+  assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\.checks\)\)/);
+  assert.match(gateway, /Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché/);
+
   assert.match(gateway, /Aucun nouvel appel n'est effectué vers le même modèle/);
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
   assert.match(gateway, /if\(!report\)return \{text:draft,verification:\{status:"incomplete"/);
