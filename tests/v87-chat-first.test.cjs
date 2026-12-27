@@ -121,7 +121,7 @@ test('V88 final answers require a structured six-point independent review', () =
 
 test('V88 review failures and missing synthesis are disclosed, not certified', () => {
   assert.match(gateway, /La conclusion finale n'a pas pu être produite/);
-  assert.match(gateway, /Les contributions individuelles ne bénéficient pas d'une relecture finale indépendante/);
+  assert.match(gateway, /les contributions individuelles ne bénéficient pas d'une relecture finale indépendante/i);
   assert.match(gateway, /Le second contrôle a échoué/);
   assert.match(app, /Elunea · contrôle incomplet/);
   assert.match(app, /Contrôle incomplet/);
