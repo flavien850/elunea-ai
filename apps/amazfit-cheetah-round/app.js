@@ -1,2 +1,3 @@
-// Temporary diagnostic: exclude ZML to isolate the preview compiler.
-App({})
+import { BaseApp } from '@zeppos/zml/base-app'
+
+App(BaseApp())
