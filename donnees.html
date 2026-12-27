@@ -68,7 +68,8 @@
   <section class="panel">
     <h2>4. Moteurs IA et services externes</h2>
     <p>Dans le mode serveur strictement gratuit actuel, la passerelle s’appuie sur deux sources : <strong>OpenRouter Free</strong> et <strong>AI Horde</strong>. Elles peuvent fournir jusqu’à cinq modèles compatibles pour une requête collective, sans garantie d’atteindre ce maximum. OpenRouter nécessite une clé conservée côté serveur ; AI Horde fonctionne via son réseau communautaire. Les réponses dépendent de la configuration, des quotas, des modèles et des workers disponibles.</p>
-    <p>Les messages et fichiers nécessaires à la réponse sont transmis au service externe sélectionné. Les pratiques de journalisation, de conservation et de traitement de ce service sont déterminées par ce fournisseur. Elunea ne peut pas garantir à sa place une durée de conservation ou une absence d’utilisation secondaire.</p>
+    <p>Les messages et fichiers nécessaires à la réponse sont transmis au service externe sélectionné. Pour le Chat et les synthèses des modes collectifs, Elunea effectue aussi une seconde passe de contrôle : le contexte utile et la réponse candidate peuvent donc être transmis à un autre modèle gratuit afin de rechercher erreurs, contradictions, calculs incohérents, risques et incertitudes. En mode Automatique, ce second modèle peut relever d’OpenRouter Free ou d’AI Horde ; lorsque tu choisis manuellement un fournisseur, la relecture reste dans ce fournisseur si un second modèle compatible est disponible. Si ce contrôle échoue ou ne produit pas un rapport exploitable, l’interface doit l’indiquer comme incomplet.</p>
+     <p>Cette relecture est une vérification IA interne, pas une recherche indépendante sur le Web ni une validation par une source officielle ou un professionnel. Les sujets sensibles ou dépendants de l’actualité peuvent nécessiter une confirmation supplémentaire. Les pratiques de journalisation, de conservation et de traitement des services externes restent déterminées par leurs fournisseurs ; Elunea ne peut pas garantir à leur place une durée de conservation ou une absence d’utilisation secondaire.</p>
     <p>Le mode strictement gratuit de la passerelle ne bascule pas automatiquement vers une API payante. Les quotas et disponibilités gratuits peuvent néanmoins changer ou être épuisés.</p>
   </section>
 
@@ -96,7 +97,7 @@
     <a href="./assistant-ia-gratuit.html">Présentation d’Elunea</a>
     <a href="https://github.com/flavien850/elunea-ai/issues">Signaler un problème</a>
   </div>
-  <footer>Elunea · Résumé technique du fonctionnement de la version V80 · Ce document ne remplace pas une politique de confidentialité ni les informations légales de l’éditeur.</footer>
+  <footer>Elunea · Résumé technique du fonctionnement de la version V88 · Ce document ne remplace pas une politique de confidentialité ni les informations légales de l’éditeur.</footer>
 </main>
 </body>
 </html>
