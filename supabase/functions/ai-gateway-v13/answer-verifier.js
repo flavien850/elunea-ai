@@ -72,7 +72,7 @@ export function runDeterministicAnswerChecks(question, answer) {
 
   const asksSources = /(?:sources?|references?|citations?|official documentation|documentation officielle|bibliographie)/i.test(q);
   const hasLink = /https?:\/\/[^\s)]+/i.test(a);
-  if (asksSources && !hasLink) add("requested_sources", "warning", "Sources were requested, but no link is present.");
+  if (asksSources && !hasLink) add("requested_sources", "failed", "Sources were requested, but no verified source link is available.", "major");
   else add("requested_sources", "passed", "This check does not independently verify external sources.");
 
   const risk = classifyAnswerRisk(q);
