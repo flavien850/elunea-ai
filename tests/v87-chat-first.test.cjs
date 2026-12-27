@@ -249,7 +249,9 @@ test('V88 collective modes only display independently reviewed final syntheses',
 
 test('V88 frontend fails closed when verification metadata is missing', () => {
   assert.match(app, /const verificationReady=\['cross_checked','reviewed_with_caveats'\]/);
-  assert.match(app, /const displayedAnswer=!verificationReady&&requiresReview/);
+  assert.match(app, /const displayedAnswer=!verificationReady\?/);
+  assert.doesNotMatch(app, /const requiresReview=/);
+  assert.match(app, /Aucun brouillon non vérifié n’est affiché/);
   assert.match(app, /Réponse suspendue : le statut de contrôle obligatoire est absent ou incomplet/);
   assert.match(app, /Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification/);
   assert.match(app, /const cards=verificationPassed\?\[\{title:'Elunea · Conclusion contrôlée'/);
