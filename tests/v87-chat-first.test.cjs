@@ -105,6 +105,11 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
   assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
+  assert.match(gateway, /import \{ runDeterministicAnswerChecks \} from "\.\/answer-verifier\.js"/);
+  assert.match(gateway, /runDeterministicAnswerChecks\(questionText,draft\)/);
+  assert.match(gateway, /runDeterministicAnswerChecks\(questionText,report\.finalAnswer\)/);
+  assert.match(gateway, /if\(!deterministicAfter\.ok\)/);
+  assert.match(gateway, /deterministicChecks:deterministicAfter\.checks/);
   assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
   assert.match(gateway, /function incompleteDraftText\(messages:any\[\],draft:string\)/);
   assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,report:any\)/);
