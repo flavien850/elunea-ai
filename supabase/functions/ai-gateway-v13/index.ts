@@ -319,8 +319,9 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const warnings=[...report.criticalIssues,...report.unverifiedClaims,...deterministicWarnings];
     if(unverifiedLinks.length)warnings.push("Lien(s) présent(s) dans la réponse mais non ouverts ni validés par une recherche externe.");
     const externalNeeded=needsExternalVerification(messages);
+    const codeNotExecuted=classify(messages)==="coding"||/\x60{3}/.test(String(draft||""))||/\x60{3}/.test(report.finalAnswer);
     const checksHaveWarnings=Object.values(report.checks).some((value:any)=>["issues_found","unverified"].includes(String(value).toLowerCase()));
-    const caveats=warnings.length>0||checksHaveWarnings||report.reviewStatus!=="passed"||externalNeeded||!independent;
+    const caveats=warnings.length>0||checksHaveWarnings||report.reviewStatus!=="passed"||externalNeeded||codeNotExecuted||!independent;
     const labels:Record<string,string>={request_alignment:"demande",factual_support:"faits",numbers_units:"nombres/unités",internal_consistency:"cohérence",safety:"sécurité",uncertainty:"incertitudes"};
     const checkSummary=Object.entries(report.checks).map(([key,value]:[string,any])=>labels[key]+": "+(value==="passed"?"OK":value==="not_applicable"?"N/A":value==="unverified"?"non vérifié":"réserve")).join(" · ");
     const noteParts=[
@@ -330,6 +331,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
       deterministicBefore.failures.length>0?"Les contrôles automatiques avaient repéré un défaut dans le brouillon initial ; la version finale a réussi les contrôles déterministes.":"",
       warnings.length?"Points signalés par l'auditeur : "+warnings.slice(0,3).join(" ; "):"",
       externalNeeded?"Sujet sensible ou dépendant d'informations récentes : aucune recherche Web ni validation auprès d'une source officielle n'a été exécutée dans ce chat.":"Aucune source Web indépendante n'a été consultée dans ce chat.",
+      codeNotExecuted?"Le code a reçu une seconde lecture et quelques contrôles automatiques de cohérence ; il n'a pas été compilé ni exécuté.":"",
       "Une relecture IA réduit certains risques mais ne garantit pas l'exactitude."
     ].filter(Boolean);
     let finalAnswer=report.finalAnswer;
