@@ -237,8 +237,15 @@ function parseReviewReport(raw:string){
     return {finalAnswer,reviewStatus:String(parsed.review_status||"uncertain").toLowerCase(),checks,criticalIssues:list(parsed.critical_issues),unverifiedClaims:list(parsed.unverified_claims)};
   }catch{return null;}
 }
+function hasStableModelIdentity(provider:string,model:string){
+  const value=String(model||"").trim();
+  if(!value||/^(openrouter\/free|mod[eè]le ai horde dynamique|default|auto)$/i.test(value))return false;
+  if(provider==="openrouter")return /^[^/]+\/[^/]+/.test(value);
+  if(provider==="aihorde")return /^[^/]+\/[^/]+/.test(value)||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value);
+  return false;
+}
 async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string){
-  const independent=!!reviewer&&(reviewer.provider!==primaryProvider||(!!reviewer.id&&String(reviewer.id)!==String(primaryModel||"")));
+  const independent=!!reviewer&&(reviewer.provider!==primaryProvider||(!!reviewer.id&&hasStableModelIdentity(primaryProvider,primaryModel)&&String(reviewer.id)!==String(primaryModel||"")));
   if(!reviewer)return {text:draft,verification:{status:"incomplete",note:"Contrôle croisé non effectué : aucun second modèle gratuit compatible n'était disponible. La réponse reste provisoire ; vérifie les points importants avant de t'y fier.",independent:false}};
   const reviewSystem=[
     "Tu es l'auditeur qualité indépendant d'Elunea. Tu ne dois pas approuver automatiquement la réponse candidate.",
