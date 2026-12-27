@@ -116,12 +116,16 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /classify\(messages\)==="coding"/);
   assert.match(gateway, /hasNumericEvidence\(messages,draft\)/);
   assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,report:any\)/);
+  assert.match(gateway, /if\(checks\.request_alignment!=="passed"\)return true/);
+  assert.match(gateway, /if\(checks\.factual_support!=="passed"\)return true/);
   assert.match(gateway, /if\(checks\.safety!=="passed"\)return true/);
-  assert.match(gateway, /checks\.request_alignment!=="passed"/);
-  assert.match(gateway, /checks\.factual_support!=="passed"/);
+  assert.match(gateway, /if\(checks\.internal_consistency!=="passed"\)return true/);
+  assert.match(gateway, /if\(checks\.uncertainty!=="passed"\)return true/);
   assert.match(gateway, /numericEvidence&&checks\.numbers_units!=="passed"/);
   assert.match(gateway, /report\?\.reviewStatus==="uncertain"/);
   assert.match(gateway, /report\.criticalIssues\.length>0/);
+  assert.match(gateway, /Aucun brouillon non contrôlé n'est affiché/);
+  assert.doesNotMatch(gateway.slice(gateway.indexOf('function shouldSuspendForReview('),gateway.indexOf('function parseReviewReport(')), /if\(!restricted\)return false/);
   assert.match(gateway, /Le contrôle des nombres est obligatoire dès que la demande/);
   assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\)\)/);
   assert.match(gateway, /Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché/);
@@ -131,6 +135,16 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /if\(!report\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
   assert.match(gateway, /status:caveats\?"reviewed_with_caveats":"cross_checked"/);
   assert.match(app, /message\.verificationNote \? `<div class="tiny-note verification-note" role="note">/);
+});
+
+test('V88 every answer is blocked unless all six independent checks pass', () => {
+  const guard = gateway.slice(gateway.indexOf('function shouldSuspendForReview('), gateway.indexOf('function parseReviewReport('));
+  assert.match(gateway, /Réponse suspendue : la double vérification obligatoire n'a pas abouti/);
+  for (const check of ['request_alignment','factual_support','safety','internal_consistency','uncertainty']) {
+    assert.ok(guard.includes('checks.'+check+'!="passed"'));
+  }
+  assert.match(guard, /numericEvidence&&checks\.numbers_units!=="passed"/);
+  assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
 });
 
 test('V88 review failures and missing synthesis are disclosed, not certified', () => {
