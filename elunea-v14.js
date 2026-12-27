@@ -799,17 +799,11 @@ async function runTeamPage() {
       result=await gateway({action:'pingpong',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, modératrice d’un débat entre spécialistes. Tout en français.'+CHAT_QUALITY_GUIDELINES,participants:selected.slice(0,4).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('pingRounds').value),synthesize:$('teamSynthesis').checked});
        verificationPassed=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
        const cards=verificationPassed?[{title:'Elunea · Conclusion contrôlée',text:result.synthesis+'\n\n'+[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')}]:[{title:'Contrôle incomplet · débat suspendu',text:result.verification?.note||'La conclusion finale n’a pas passé le contrôle obligatoire. Les interventions non vérifiées ne sont pas affichées.'}];
-      if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
-       else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
-      if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     } else {
       result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,8).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
        verificationPassed=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
        const cards=verificationPassed?[{title:'Elunea · Synthèse contrôlée',text:result.synthesis+'\n\n'+[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')}]:[{title:'Contrôle incomplet · équipe suspendue',text:result.verification?.note||'La synthèse finale n’a pas passé le contrôle obligatoire. Les contributions non vérifiées ne sont pas affichées.'}];
-      if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
-       else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
-      if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     }
     addTask(mode==='pingpong'?'Débat ping-pong':'Conception en équipe',`${selected.length} rôles · ${Math.round((Date.now()-started)/1000)} s`,verificationPassed?'Réussie':'Réponse non certifiée');
