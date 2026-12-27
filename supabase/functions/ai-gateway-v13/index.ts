@@ -272,6 +272,16 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     return {text:draft,verification:{status:"incomplete",reviewerProvider:reviewer.provider,reviewerModel:reviewer.id,independent,note:"Le second contrôle a échoué ("+String((error as Error).message||"indisponibilité").slice(0,180)+"). La réponse initiale est conservée mais doit être considérée comme provisoire."}};
   }
 }
+async function reviewExternalDraft(userId:string,body:any){
+  const messages=clean(body.messages||[]),draft=String(body.draft||"").trim();
+  if(!draft)throw new Error("Aucune réponse candidate à contrôler.");
+  const task=classify(messages),configData=config(),ids=selectedCandidates(configData,task,{providerPreference:String(body.providerPreference||"auto")});
+  const sourceProvider=String(body.sourceProvider||"external").slice(0,40),sourceModel=String(body.sourceModel||"").slice(0,160);
+  if(!ids.length)return await reviewDraft(userId,messages,draft,null,sourceProvider,sourceModel);
+  const targets=await liveAnalysisTargets(configData,ids,task);
+  const reviewer=targets[0]||{provider:ids[0],id:undefined,name:"moteur gratuit de contrôle"};
+  return await reviewDraft(userId,messages,draft,reviewer,sourceProvider,sourceModel);
+}
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
   if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
@@ -920,6 +930,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="replicate_task")return json(await replicateTask(user.id,body));
   if(action==="tripo_create")return json(await tripoCreate(user.id,body));
   if(action==="tripo_task")return json(await tripoTask(user.id,body));
+   if(action==="review")return json(await reviewExternalDraft(user.id,body));
   if(action==="chat")return json(await chat(user.id,body));
   if(action==="analysis")return json(await analysis(user.id,body));
   if(action==="team")return json(await team(user.id,body));
