@@ -111,10 +111,10 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /if\(!deterministicAfter\.ok\)/);
   assert.match(gateway, /deterministicChecks:deterministicAfter\.checks/);
   assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
-  assert.match(gateway, /function incompleteDraftText\(messages:any\[\],draft:string\)/);
+  assert.match(gateway, /function incompleteDraftText\(_messages:any\[\],_draft:string\)/);
   assert.match(gateway, /function hasNumericEvidence\(messages:any\[\],draft:string,answer=""\)/);
-  assert.match(gateway, /classify\(messages\)==="coding"/);
-  assert.match(gateway, /hasNumericEvidence\(messages,draft\)/);
+  assert.match(gateway, /function classify\(messages:any\[\]\)/);
+  assert.match(gateway, /hasNumericEvidence\(messages,draft,report\?\.finalAnswer\)/);
   assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,report:any\)/);
   assert.match(gateway, /if\(checks\.request_alignment!=="passed"\)return true/);
   assert.match(gateway, /if\(checks\.factual_support!=="passed"\)return true/);
@@ -141,7 +141,8 @@ test('V88 recognizes common programming languages and tools as coding requests',
   for (const language of ['typescript','python','bash','rust','kotlin','react','docker','terminal']) {
     assert.ok(gateway.includes(language), 'missing coding classifier coverage for '+language);
   }
-  assert.match(gateway, /classify\(messages\)==="coding"/);
+  assert.match(gateway, /function classify\(messages:any\[\]\)/);
+  assert.match(gateway, /program\(\?:me\|ming\|mer\|mation\)/);
 });
 
 test('V88 every answer is blocked unless all six independent checks pass', () => {
