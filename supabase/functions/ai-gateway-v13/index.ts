@@ -286,6 +286,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     if(shouldSuspendForReview(messages,draft,report.checks)){
       const reasons=report.criticalIssues.slice(0,3).join(" ; ");
       return {text:"Réponse suspendue : le contrôle obligatoire n'a pas confirmé la sécurité ou la fiabilité nécessaire pour ce sujet. Aucun contenu à risque n'est affiché. Reformule la demande ou vérifie auprès d'une source officielle ou d'un professionnel.",verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,criticalIssues:report.criticalIssues,unverifiedClaims:report.unverifiedClaims,note:"La réponse a été bloquée après contrôle : "+Object.entries(report.checks).map(([key,value]:[string,any])=>key+"="+value).join(" · ")+(reasons?" ; points signalés : "+reasons:"")+". Aucune version non vérifiée n'a été affichée."}};
+    }
     const sourceText=messages.map((m:any)=>plain(m.content)).join("\n");
     const sourceUrls=new Set((sourceText.match(/https?:\/\/[^\s)<>]+/gi)||[]));
     const answerUrls=(report.finalAnswer.match(/https?:\/\/[^\s)<>]+/gi)||[]);
