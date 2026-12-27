@@ -99,7 +99,7 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /function hasStableModelIdentity\(/);
   assert.ok(gateway.includes("primaryRequestedModel:string|undefined"));
   assert.match(gateway, /primaryRequestedModel=fallbackModel/);
-  assert.ok(gateway.includes('report.checks.numbers_units==="not_applicable"&&/\\d/.test(report.finalAnswer)'));
+  assert.ok(gateway.includes('const numericEvidence=/\\d/.test(messages.map((m:any)=>plain(m.content)).join("\\n")+" "+String(draft||"")+" "+report.finalAnswer)'));
   assert.match(gateway, /originalCodeBlocks\.length>0&&reviewedCodeBlocks\.length===0/);
   assert.ok(gateway.includes('const primaryModelId=primaryRequestedModel||String(primary.model||"")'));
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
@@ -107,9 +107,15 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
   assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
   assert.match(gateway, /function incompleteDraftText\(messages:any\[\],draft:string\)/);
-  assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,checks:any\)/);
-  assert.match(gateway, /checks\?\.safety!=="passed"/);
-  assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\.checks\)\)/);
+  assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,report:any\)/);
+  assert.match(gateway, /if\(checks\.safety!=="passed"\)return true/);
+  assert.match(gateway, /checks\.request_alignment!=="passed"/);
+  assert.match(gateway, /checks\.factual_support!=="passed"/);
+  assert.match(gateway, /numericEvidence&&checks\.numbers_units!=="passed"/);
+  assert.match(gateway, /report\?\.reviewStatus==="uncertain"/);
+  assert.match(gateway, /report\.criticalIssues\.length>0/);
+  assert.match(gateway, /Le contrôle des nombres est obligatoire dès que la demande/);
+  assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\)\)/);
   assert.match(gateway, /Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché/);
 
   assert.match(gateway, /Aucun nouvel appel n'est effectué vers le même modèle/);
