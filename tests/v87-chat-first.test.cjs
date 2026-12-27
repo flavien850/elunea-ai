@@ -97,11 +97,11 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /safety:\["passed","issues_found"\]/);
   assert.match(gateway, /if\(!Array\.isArray\(parsed\.critical_issues\)/);
   assert.match(gateway, /function hasStableModelIdentity\(/);
-  assert.match(gateway, /primaryRequestedModel:string\\|undefined/);
+  assert.ok(gateway.includes("primaryRequestedModel:string|undefined"));
   assert.match(gateway, /primaryRequestedModel=fallbackModel/);
   assert.ok(gateway.includes('report.checks.numbers_units==="not_applicable"&&/\\d/.test(report.finalAnswer)'));
   assert.match(gateway, /originalCodeBlocks\.length>0&&reviewedCodeBlocks\.length===0/);
-  assert.match(gateway, /const primaryModelId=primaryRequestedModel\\|\\|String\\(primary\\.model/);
+  assert.ok(gateway.includes('const primaryModelId=primaryRequestedModel||String(primary.model||"")'));
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
   assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
