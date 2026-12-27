@@ -746,37 +746,25 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA. Chaque moteur doit examiner la demande indépendamment, exposer les faits et hypothèses, puis Elunea doit comparer les accords, désaccords, angles morts et limites dans une synthèse en français.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
       const successfulOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
       modelsConsulted=Number(result.modelsConsulted)||successfulOutputs.length;
-      if(autoDeepThinking) {
-        const usableSynthesis=result.synthesis&&!/synthèse automatique indisponible/i.test(result.synthesis)?result.synthesis:'';
-        const unified=usableSynthesis || successfulOutputs.map(output=>(output.providerLabel||output.provider||'IA')+':\n'+output.text).join('\n\n') || String(result.text||'').trim();
-        if(!unified)throw new Error('Aucune IA n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie plus tard.');
-        const contributors=modelsConsulted||successfulOutputs.length;
-        const collectiveLabel=contributors===1?'1 IA':contributors+' IA';
-        addMessage('assistant',unified,{agentName:'Elunea · Synthèse collective ('+collectiveLabel+')',provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||contributors+' modèles indépendants',verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
-      } else {
-        if(!successfulOutputs.length&&!result.synthesis&&!result.text)throw new Error('Aucune IA n’a renvoyé de contribution exploitable. Vérifie les fournisseurs configurés.');
-        for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.modelLabel || output.model,modelId:output.model},requestChatId);
-        if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
-       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
-        if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
-      }
+      const verifiedFinal=!!result.synthesis&&!/synthèse automatique indisponible/i.test(result.synthesis)&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+      if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la synthèse collective n’a pas passé les six contrôles obligatoires. Aucune contribution individuelle non vérifiée n’est affichée.');
+      const contributors=modelsConsulted||successfulOutputs.length;
+      const collectiveLabel=contributors===1?'1 IA':contributors+' IA';
+      addMessage('assistant',result.synthesis,{agentName:(autoDeepThinking?'Elunea · Synthèse collective ('+collectiveLabel+')':'Elunea · Synthèse contrôlée ('+collectiveLabel+')'),provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||contributors+' modèles indépendants',verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,8); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
       const result=await gateway({action:'team',messages:requestHistory,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
-      const successfulTeamOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
-      if(!successfulTeamOutputs.length&&!result.synthesis)throw new Error((result.outputs||[]).map(output=>output.error).filter(Boolean).join(' · ')||'Aucun spécialiste n’a renvoyé de réponse exploitable.');
-      for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model},requestChatId);
-      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
-       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
+      const verifiedFinal=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+      if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la synthèse de l’équipe n’a pas passé les six contrôles obligatoires. Les contributions brutes ne sont pas affichées.');
+      const contributorCount=(result.outputs||[]).filter(output=>String(output.text||'').trim()).length;
+      addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse contrôlée ('+contributorCount+' spécialiste(s))',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
-      const successfulTurns=(result.turns||[]).filter(turn=>String(turn.text||'').trim());
-      if(!successfulTurns.length&&!result.synthesis)throw new Error((result.turns||[]).map(turn=>turn.error).filter(Boolean).join(' · ')||'Le débat n’a produit aucune contribution exploitable.');
-      for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model},requestChatId);
-      if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
-       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
-
+      const verifiedFinal=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+      if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la conclusion du débat n’a pas passé les six contrôles obligatoires. Les tours bruts ne sont pas affichés.');
+      const contributorCount=(result.turns||[]).filter(turn=>String(turn.text||'').trim()).length;
+      addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion contrôlée du débat ('+contributorCount+' intervention(s))',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
     setStatus('chatStatus',autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
