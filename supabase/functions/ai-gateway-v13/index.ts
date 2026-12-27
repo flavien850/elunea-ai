@@ -222,6 +222,7 @@ function parseReviewReport(raw:string){
     const required=["request_alignment","factual_support","numbers_units","internal_consistency","safety","uncertainty"];
     const allowed=new Set(["passed","issues_found","unverified","not_applicable"]);
     if(!checks||typeof checks!=="object"||required.some(key=>!allowed.has(String(checks[key]||"").toLowerCase())))return null;
+    if(!["passed","corrected","uncertain"].includes(String(parsed.review_status||"").toLowerCase()))return null;
     const finalAnswer=String(parsed.final_answer||"").trim();
     if(finalAnswer.length<8||finalAnswer.length>30000)return null;
     const list=(value:any)=>Array.isArray(value)?value.map((item:any)=>String(item||"").trim()).filter(Boolean).slice(0,8):[];
@@ -326,7 +327,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
    // AI Horde's per-user free quota is five requests/day; reserve one for the final synthesis.
-   const hordeLimit=Math.min(4,5-targets.length);
+    // Reserve capacity for a final synthesis and an independent reviewer: the daily free limit is five calls.
    valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
     provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
    }));
@@ -366,23 +367,24 @@ async function analysis(userId:string,body:any){
  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,8);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeOnly=ids.length===1&&ids[0]==="aihorde",requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeOnly?3:8);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
  let synthesis="",synthesisProvider="",synthesisModel="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}}
  let verification:any=null;
  if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- return {outputs,synthesis,synthesisProvider,synthesisModel,verification};
+ const quotaNotice=hordeOnly&&requestedRoles>3?"AI Horde seul : 3 rôles maximum ont été exécutés pour réserver des appels gratuits à la synthèse et au contrôle final.":"";
+ return {outputs,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 async function pingpong(userId:string,body:any){
- const agents=(body.participants||[]).slice(0,4);if(agents.length<2)throw new Error("Le débat nécessite deux rôles.");
- const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),messages=clean(body.messages||[]);if(!ids.length)throw new Error("Aucun moteur IA disponible.");
+ const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),hordeOnly=ids.length===1&&ids[0]==="aihorde",requestedParticipants=(body.participants||[]).length,agents=(body.participants||[]).slice(0,hordeOnly?2:4),messages=clean(body.messages||[]);if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");if(!ids.length)throw new Error("Aucun moteur IA disponible.");
  const turns:any[]=[];let prior="";
- for(let round=1;round<=Math.min(5,Math.max(2,Number(body.rounds)||2));round++){for(let i=0;i<agents.length;i++){const start=(round+i)%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{const r=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}}}
+ for(let round=1;round<=(hordeOnly?1:Math.min(5,Math.max(2,Number(body.rounds)||2)));round++){for(let i=0;i<agents.length;i++){const start=(round+i)%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{const r=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}}}
  let synthesis="",synthesisProvider="",synthesisModel="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}
  let verification:any=null;
  if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- return {turns,synthesis,synthesisProvider,synthesisModel,verification};
+ const quotaNotice=hordeOnly?"AI Horde seul : ping-pong limité à 2 rôles et 1 tour pour conserver des requêtes gratuites pour la synthèse et le contrôle final.":"";
+ return {turns,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 function providerOwner(provider:string,userId:string){
  const ownerKeys:Record<string,string>={runway:"RUNWAY_ALLOWED_USER_ID",meshy:"MESHY_ALLOWED_USER_ID",elevenlabs:"ELEVENLABS_ALLOWED_USER_ID",falai:"FAL_ALLOWED_USER_ID",replicate:"REPLICATE_ALLOWED_USER_ID"};
