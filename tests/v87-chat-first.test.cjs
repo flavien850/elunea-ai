@@ -12,6 +12,7 @@ const css = read('elunea-v87-chat-first.css');
 const wizard = read('elunea-v40-ai-install-wizard.js');
 const sw = read('sw.js');
 const help = read('aide.html');
+const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 
 test('opens on the history-backed chat, not temporary voice or overview', () => {
   assert.match(html, /<section class="screen active" id="screen-chat">/);
@@ -83,4 +84,48 @@ test('failed chat requests can be restored for a deliberate retry', () => {
   assert.match(app, /Vérifie les pièces jointes puis renvoie-la/);
   assert.match(app, /split\('\\n\\nCONTENU DES FICHIERS JOINTS :'/);
   assert.match(css, /\.message-retry/);
+});
+
+
+test('V88 final answers require a structured six-point independent review', () => {
+  assert.match(gateway, /const required=\["request_alignment","factual_support","numbers_units","internal_consistency","safety","uncertainty"\]/);
+  assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
+  assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
+  assert.match(gateway, /if\(!report\)return \{text:draft,verification:\{status:"incomplete"/);
+  assert.match(gateway, /status:caveats\?"reviewed_with_caveats":"cross_checked"/);
+  assert.match(app, /message\.verificationNote \? `<div class="tiny-note verification-note" role="note">/);
+});
+
+test('V88 review failures and missing synthesis are disclosed, not certified', () => {
+  assert.match(gateway, /La synthèse finale n'a pas pu être produite/);
+  assert.match(gateway, /Les contributions individuelles ne bénéficient pas d'une relecture finale indépendante/);
+  assert.match(gateway, /Le second contrôle a échoué/);
+  assert.match(app, /Elunea · contrôle incomplet/);
+  assert.match(app, /Contrôle incomplet/);
+});
+
+test('V88 answer routing and every synthesis stay on confirmed free providers', () => {
+  assert.match(gateway, /const FREE_ONLY_PROVIDER_IDS = new Set\(\["openrouter","aihorde"\]\)/);
+  const analysis = gateway.slice(gateway.indexOf('async function analysis('), gateway.indexOf('async function team('));
+  const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
+  const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
+  assert.match(analysis, /const synthesisIds=ids/);
+  assert.match(team, /const order=ids/);
+  assert.match(debate, /const order=ids/);
+  assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
+});
+
+test('V88 reserves AI Horde requests for synthesis and final review', () => {
+  assert.match(gateway, /const hordeLimit=Math\.min\(3,5-targets\.length\)/);
+  assert.match(gateway, /hordeOnly\?3:8/);
+  assert.match(gateway, /hordeOnly\?2:4/);
+  assert.match(gateway, /hordeOnly\?1:Math\.min/);
+  assert.match(gateway, /AI Horde seul : 3 rôles maximum/);
+  assert.match(gateway, /AI Horde seul : ping-pong limité à 2 rôles et 1 tour/);
+});
+
+test('V88 keeps original user wording unless prompt refinement is explicitly enabled', () => {
+  assert.match(html, /id="chatPromptOptimize" type="checkbox"/);
+  assert.doesNotMatch(html, /id="chatPromptOptimize"[^>]*checked/);
+  assert.match(html, /désactivée par défaut pour conserver ta formulation/);
 });
