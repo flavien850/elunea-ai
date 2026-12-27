@@ -245,6 +245,16 @@ test('V88 collective modes only display independently reviewed final syntheses',
   assert.match(debate, /tours bruts ne sont pas affichés/);
 });
 
+test('V88 frontend fails closed when verification metadata is missing', () => {
+  assert.match(app, /const verificationReady=\['cross_checked','reviewed_with_caveats'\]/);
+  assert.match(app, /const displayedAnswer=!verificationReady&&requiresReview/);
+  assert.match(app, /Réponse suspendue : le statut de contrôle obligatoire est absent ou incomplet/);
+  assert.match(app, /Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification/);
+  assert.match(app, /const cards=verificationPassed\?\[\{title:'Elunea · Conclusion contrôlée'/);
+  assert.match(app, /const cards=verificationPassed\?\[\{title:'Elunea · Synthèse contrôlée'/);
+  assert.doesNotMatch(app, /const cards=\(result\.outputs\|\|\[\]\)\.map\(out=>/);
+  assert.doesNotMatch(app, /for\(const entry of \(mode==='pingpong'/);
+});
 test('V88 specialised tools expose review status and do not hide missing checks', () => {
   assert.match(arduinoConversation, /data\.warnings\.unshift\(result\.verification\?\.note/);
   assert.match(arduinoConversation, /Contrôle qualité final non confirmé/);
