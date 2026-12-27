@@ -123,11 +123,11 @@ test('V88 answer routing and every synthesis stay on confirmed free providers', 
 
 test('V88 reserves AI Horde requests for synthesis and final review', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,5-targets\.length\)/);
-  assert.match(gateway, /hordeOnly\?3:8/);
-  assert.match(gateway, /hordeOnly\?2:4/);
-  assert.match(gateway, /hordeOnly\?1:Math\.min/);
-  assert.match(gateway, /AI Horde seul : 3 rôles maximum/);
-  assert.match(gateway, /AI Horde seul : ping-pong limité à 2 rôles et 1 tour/);
+  assert.match(gateway, /hordeLimited\?3:8/);
+  assert.match(gateway, /hordeLimited\?2:4/);
+  assert.match(gateway, /hordeLimited\?1:Math\.min/);
+  assert.match(gateway, /AI Horde participe au routage : 3 rôles maximum/);
+  assert.match(gateway, /AI Horde participe au routage : ping-pong limité à 2 rôles et 1 tour/);
 });
 
 test('V88 keeps original user wording unless prompt refinement is explicitly enabled', () => {
@@ -148,7 +148,7 @@ test('V88 privacy and help pages disclose the second model and its limitations',
 
 test('V88 chat mode labels its second review accurately', () => {
   assert.match(html, /Solo IA \+ relecture IA \(si disponible\)/);
-  assert.match(gateway, /jusqu’à 3 analyses gratuites sont conservées/);
+  assert.match(gateway, /AI Horde participe au routage : jusqu’à 3 analyses gratuites sont conservées/);
 });
 
 
