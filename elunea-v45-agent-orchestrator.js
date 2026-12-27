@@ -272,9 +272,9 @@ async function autoConfigureArduino(){
   var message='IA : '+applied.length+' réglage(s) préparé(s). '+(applied.join(' · ')||'Aucun champ matériel validé.')+'.';
   if(waiting.length)message+=' À compléter après connexion : '+waiting.join(' · ')+'.';
   if(warnings.length)message+=' À vérifier : '+warnings.join(' · ')+'.';
-  message+=' Aucune sortie physique n’a été activée.';
+  message+=' Aucune sortie physique n’a été activée.';message+=' '+(result.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité final non confirmé.');
   status.textContent=message;
-  $('v45ArduinoStatus').textContent='Le projet a été analysé et préparé par l’IA. Vérifie le schéma, la carte, les tensions et les broches avant de générer ou téléverser le firmware. Aucune commande physique n’a été envoyée.';
+  $('v45ArduinoStatus').textContent='Le projet a été analysé et préparé par l’IA. Vérifie le schéma, la carte, les tensions et les broches avant de générer ou téléverser le firmware. Aucune commande physique n’a été envoyée. '+(result.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité final non confirmé.');
  }finally{
   button.disabled=false;button.textContent='Laisser l’IA remplir les champs';
  }
