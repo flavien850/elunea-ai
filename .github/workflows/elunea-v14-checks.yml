@@ -285,8 +285,8 @@ jobs:
               assert role in gateway, f"Independent multi-model review mission missing: {role}"
           assert 'reviewStrategy:"independent-perspectives-v2"' in gateway, "The multi-model synthesis must identify the independent review strategy."
           assert '· Mission : "+(x.analysisRole||"Analyse générale")' in gateway, "The synthesis input must preserve each model's review mission."
-          assert "const hordeLimit=Math.min(3,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway, "Collective mode must reserve the AI Horde quota and fill remaining model slots dynamically."
-          assert 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models."
+          assert "const hordeLimit=Math.min(3,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway and 'const openRouterLimit=ids.includes("aihorde")?2:4' in gateway, "Collective mode must reserve AI Horde reviewer quota alongside OpenRouter candidates."
+          assert 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' in gateway, "Collective mode must respect its provider-aware OpenRouter fanout limit."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
           assert 'agents=(body.team||[]).slice(0,hordeLimited?3:8)' in gateway, "Gateway must accept up to eight specialist roles."
           print("V68 multi-model file chat, free collective and eight-role team checks passed.")
