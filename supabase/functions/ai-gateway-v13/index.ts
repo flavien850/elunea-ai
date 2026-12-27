@@ -364,7 +364,8 @@ async function analysis(userId:string,body:any){
   const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La synthèse n'a pas été produite ; aucune réponse finale n'a pu passer le contrôle croisé."};
- return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
+  const quotaNotice=ids.length===1&&ids[0]==="aihorde"?"AI Horde seul : jusqu’à 3 analyses gratuites sont conservées pour réserver du quota à la synthèse et à son contrôle final.":"";
+  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeOnly=ids.length===1&&ids[0]==="aihorde",requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeOnly?3:8);
