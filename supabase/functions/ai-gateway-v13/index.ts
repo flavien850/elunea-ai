@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { runDeterministicAnswerChecks } from "./answer-verifier.js";
+import { classifyAnswerRisk, runDeterministicAnswerChecks } from "./answer-verifier.js";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 if (!SUPABASE_URL || !SERVICE_KEY) throw new Error("Supabase server secrets missing.");
@@ -295,6 +295,10 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const result=await call(reviewer.provider,userId,reviewMessages,reviewSystem,"analysis",reviewer.id||undefined);
     const report=parseReviewReport(result.text);
     if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. La réponse initiale est conservée et n'est pas certifiée."}};
+    const risk=classifyAnswerRisk(questionText);
+    if(risk.highImpact||risk.currentInformation){
+      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,note:"Réponse suspendue : ce sujet est à fort impact ou dépend d'informations actuelles. La passerelle ne dispose pas d'une recherche Web ni d'une validation indépendante auprès d'une source officielle ; la double relecture IA ne suffit pas pour l'afficher."}};
+    }
     const numericEvidence=hasNumericEvidence(messages,draft,report.finalAnswer);
     if(report.checks.numbers_units==="not_applicable"&&numericEvidence){
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la demande, le brouillon ou la réponse contient des données chiffrées. Brouillon conservé ; contrôle incomplet."}};
@@ -318,6 +322,9 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const sourceUrls=new Set((sourceText.match(/https?:\/\/[^\s)<>]+/gi)||[]));
     const answerUrls=(report.finalAnswer.match(/https?:\/\/[^\s)<>]+/gi)||[]);
     const unverifiedLinks=answerUrls.filter((url:string)=>!sourceUrls.has(url));
+    if(unverifiedLinks.length){
+      return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,criticalIssues:["unverified_source_link"],note:"Réponse suspendue : elle contenait au moins un lien que la passerelle n'a pas ouvert ni validé. Aucun lien externe non vérifié n'est présenté comme source."}};
+    }
     const deterministicWarnings=[...deterministicBefore.warnings,...deterministicAfter.warnings].map((item:any)=>item.detail);
     const warnings=[...report.criticalIssues,...report.unverifiedClaims,...deterministicWarnings];
     if(unverifiedLinks.length)warnings.push("Lien(s) présent(s) dans la réponse mais non ouverts ni validés par une recherche externe.");
