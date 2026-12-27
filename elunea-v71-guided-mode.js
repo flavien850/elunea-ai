@@ -541,6 +541,7 @@
         const fallback = raw || 'Je te propose de partir sur la solution la plus simple.';
         state.history.push({role:'assistant',content:fallback});
         addBubble('assistant',fallback);
+         addStatus(result?.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité final non confirmé.');
         if (state.questions >= maxQuestions) {
           state.ready = true;
           $('v71ReadySummary').textContent = 'Je pars sur la solution la plus simple compatible avec ta carte. Les détails non précisés seront signalés comme hypothèses.';
@@ -565,11 +566,11 @@
         $('v71ReadySummary').textContent = message;
         $('v71ReadyStep').hidden = false;
         $('v71ProgressBar').style.width = '100%';
-        addStatus('Parfait. Tu peux maintenant demander à Elunea de préparer le schéma.');
+        addStatus('Parfait. Tu peux maintenant demander à Elunea de préparer le schéma. '+(result?.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité final non confirmé.'));
       } else {
         state.questions += 1;
         renderAnswer(String(data.question || message),Array.isArray(data.choices)?data.choices:[]);
-        addStatus('Question ' + state.questions + ' sur ' + maxQuestions + ' · réponds simplement, sans jargon.');
+        addStatus('Question ' + state.questions + ' sur ' + maxQuestions + ' · réponds simplement, sans jargon. '+(result?.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité final non confirmé.'));
         $('v71ProgressBar').style.width = Math.min(100,(state.questions / maxQuestions) * 100) + '%';
       }
     } catch (error) {
