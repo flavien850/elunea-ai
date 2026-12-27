@@ -210,7 +210,7 @@ async function callWithFallback(ids:string[],userId:string,messages:any[],system
 }
 function needsExternalVerification(messages:any[]){
   const text=messages.map((m:any)=>plain(m.content)).join(" ").toLowerCase();
-  return /\b(aujourd'hui|actuellement|en ce moment|récent|derni[eè]re|nouveau|version actuelle|prix actuel|cours actuel|loi|r[eè]glement|juridique|contrat|imp[oô]t|fiscal|investissement|bourse|cr[eé]dit|assurance|m[eé]dicament|dosage|sympt[oô]me|diagnostic|urgence|sant[eé]|[eé]lectrique|haute tension|moteur|frein|airbag|gaz|incendie|toxique)\b/i.test(text);
+  return /\b(aujourd'hui|demain|hier|actuellement|en ce moment|actualit[eé]|r[eé]cemment|r[eè]cent|derni[eè]re|nouveau|version actuelle|prix actuel|cours actuel|loi|droit|jurisprudence|r[eè]glement|norme|conformit[eé]|juridique|contrat|avocat|imp[oô]t|fiscal|investissement|bourse|rendement|crypto|cr[eé]dit|assurance|m[eé]dicament|dosage|traitement|sympt[oô]me|diagnostic|urgence|sant[eé]|m[eé]dical|[eé]lectrique|[eé]lectricit[eé]|haute tension|frein|airbag|gaz|incendie|toxique|recherche|sources?|citations?|r[eé]f[eé]rences?|bibliographie|arduino|esp32|gpio|broche|c[aâ]blage|circuit|batterie|secteur)\b/i.test(text);
 }
 function parseReviewReport(raw:string){
   const cleanText=String(raw||"").replace(new RegExp("\\x60{3}(?:json)?","gi"),"").trim();
@@ -326,8 +326,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
-   // AI Horde's per-user free quota is five requests/day; reserve one for the final synthesis.
-    // Reserve capacity for a final synthesis and an independent reviewer: the daily free limit is five calls.
+   // AI Horde's per-user free quota is five requests/day; reserve one for synthesis and one for the independent review.
    const hordeLimit=Math.min(3,5-targets.length);
    valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
     provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
