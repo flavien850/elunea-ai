@@ -328,6 +328,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
    // AI Horde's per-user free quota is five requests/day; reserve one for the final synthesis.
     // Reserve capacity for a final synthesis and an independent reviewer: the daily free limit is five calls.
+   const hordeLimit=Math.min(3,5-targets.length);
    valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
     provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
    }));
