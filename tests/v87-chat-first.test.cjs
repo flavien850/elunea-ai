@@ -259,11 +259,17 @@ test('V88 frontend fails closed when verification metadata is missing', () => {
   assert.doesNotMatch(app, /const cards=\(result\.outputs\|\|\[\]\)\.map\(out=>/);
   assert.doesNotMatch(app, /for\(const entry of \(mode==='pingpong'/);
 });
-test('V88 specialised tools expose review status and do not hide missing checks', () => {
-  assert.match(arduinoConversation, /data\.warnings\.unshift\(result\.verification\?\.note/);
-  assert.match(arduinoConversation, /Contrôle qualité final non confirmé/);
-  assert.match(agentOrchestrator, /result\.verification\?\.note/);
-  assert.match(agentOrchestrator, /final\.verification\?\.note/);
-  assert.match(guidedArduino, /result\?\.verification\?\.note/);
-  assert.match(codeReview, /result\.verification\?\.note/);
+test('V88 specialised tools require reviewed final answers before displaying or acting', () => {
+  assert.match(arduinoConversation, /function verifiedResponseText\(result, purpose\)/);
+  assert.equal((arduinoConversation.match(/verifiedResponseText\(result,/g)||[]).length,4);
+  assert.match(agentOrchestrator, /function hasVerifiedAnswer\(result\)/);
+  assert.match(agentOrchestrator, /function requireVerifiedChatText\(result,purpose\)/);
+  assert.match(agentOrchestrator, /function analysisText\(result\)/);
+  assert.match(agentOrchestrator, /requireVerifiedChatText\(result,'le résumé du segment'\)/);
+  assert.match(agentOrchestrator, /var finalText=analysisText\(final\)\.trim\(\)/);
+  assert.match(guidedArduino, /const verificationReady = \['cross_checked','reviewed_with_caveats'\]/);
+  assert.match(guidedArduino, /aucune réponse non vérifiée ne peut piloter la conception Arduino/);
+  assert.match(codeReview, /const verificationReady=\['cross_checked','reviewed_with_caveats'\]/);
+  assert.match(codeReview, /aucune analyse de code non vérifiée ne sera affichée/);
+  assert.doesNotMatch(codeReview, /\(result\.outputs\|\|\[\]\)\.filter/);
 });
