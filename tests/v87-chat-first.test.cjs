@@ -148,7 +148,7 @@ test('V88 every answer is blocked unless all six independent checks pass', () =>
   const guard = gateway.slice(gateway.indexOf('function shouldSuspendForReview('), gateway.indexOf('function parseReviewReport('));
   assert.match(gateway, /Réponse suspendue : la double vérification obligatoire n'a pas abouti/);
   for (const check of ['request_alignment','factual_support','safety','internal_consistency','uncertainty']) {
-    assert.ok(guard.includes('checks.'+check+'!="passed"'));
+    assert.ok(guard.includes('checks.'+check+'!=="passed"'));
   }
   assert.match(guard, /numericEvidence&&checks\.numbers_units!=="passed"/);
   assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
