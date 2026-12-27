@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyAnswerRisk, parsePeerAnswerReview, runDeterministicAnswerChecks } from "../supabase/functions/ai-gateway-v13/answer-verifier.js";
+
+test("rejects empty and unclosed code responses", () => {
+  assert.equal(runDeterministicAnswerChecks("Question", "").ok, false);
+  assert.equal(runDeterministicAnswerChecks("Question", String.fromCharCode(96,96,96)+"js\nconst x = 1;").ok, false);
+});
+test("detects simple arithmetic mistakes", () => {
+  assert.equal(runDeterministicAnswerChecks("2+2", "2 + 2 = 5").ok, false);
+  assert.equal(runDeterministicAnswerChecks("2+2", "2 + 2 = 4").ok, true);
+});
+test("preserves exact URLs and inline code when required", () => {
+  const tick = String.fromCharCode(96);
+  const q = "Reformule sans modifier https://example.org/a ni " + tick + "PIN_MODE" + tick + ".";
+  assert.equal(runDeterministicAnswerChecks(q, "Texte reformule.").ok, false);
+  assert.equal(runDeterministicAnswerChecks(q, "URL https://example.org/a et code " + tick + "PIN_MODE" + tick + ".").ok, true);
+});
+test("flags current and high-impact questions", () => {
+  const risk = classifyAnswerRisk("Quelle est la derniere loi sur les medicaments ?");
+  assert.equal(risk.highImpact, true);
+  assert.equal(risk.currentInformation, true);
+});
+test("warns when requested sources are absent", () => {
+  const result = runDeterministicAnswerChecks("Donne des sources officielles.", "Voici la reponse.");
+  assert.ok(result.warnings.some(x => x.code === "requested_sources"));
+});
+test("peer reviewer cannot pass while reporting a major defect", () => {
+  const result = parsePeerAnswerReview(JSON.stringify({ verdict:"pass", issues:[{severity:"major",detail:"Erreur de calcul"}], corrected_answer:"Corrige" }));
+  assert.equal(result.valid, true);
+  assert.equal(result.verdict, "revise");
+});
+test("rejects malformed peer reviews", () => {
+  assert.equal(parsePeerAnswerReview("pas du json").valid, false);
+  assert.equal(parsePeerAnswerReview('{"verdict":"maybe"}').valid, false);
+});
