@@ -742,7 +742,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
       if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
        const verificationReady=['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
-       const displayedAnswer=!verificationReady?"Réponse suspendue : le statut de contrôle obligatoire est absent ou incomplet. Aucun brouillon non vérifié n’est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles.":answer;
+       const displayedAnswer=!verificationReady?"Réponse suspendue : le contrôle obligatoire est absent ou incomplet. Aucun brouillon non vérifié n’est affiché. Consulte la note ci-dessous pour connaître la raison.":answer;
        const verificationNote=result.verification?.note||"Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification. La réponse ne doit pas être considérée comme validée.";
        addMessage('assistant',displayedAnswer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel,verificationNote,agentName:verificationReady?(result.verification.status==='cross_checked'?'Elunea · réponse relue':'Elunea · réponse avec réserves'):'Elunea · contrôle incomplet'},requestChatId);
     } else if(mode==='analysis') {
