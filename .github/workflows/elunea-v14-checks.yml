@@ -288,7 +288,7 @@ jobs:
           assert "const hordeLimit=Math.min(3,5-targets.length)" in gateway and "valid.slice(0,hordeLimit)" in gateway, "Collective mode must reserve the AI Horde quota and fill remaining model slots dynamically."
           assert 'targets.filter(x=>x.provider==="openrouter").length>=4' in gateway, "Collective mode must use up to four distinct OpenRouter models."
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in gateway, "Multi-model fanout must preserve strict free-only providers."
-          assert 'agents=(body.team||[]).slice(0,hordeOnly?3:8)' in gateway, "Gateway must accept up to eight specialist roles."
+          assert 'agents=(body.team||[]).slice(0,hordeLimited?3:8)' in gateway, "Gateway must accept up to eight specialist roles."
           print("V68 multi-model file chat, free collective and eight-role team checks passed.")
           print("V16 runtime safeguards passed.")
 
