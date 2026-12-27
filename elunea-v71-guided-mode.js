@@ -535,7 +535,10 @@
         system:'Tu es Elunea, un guide Arduino patient pour débutants. Pose UNE seule question à la fois, courte, en français courant. Ne demande jamais de broches, de références électriques ou de jargon que la personne ne connaît pas. Tu as déjà la carte et le type général de projet : ne les redemande pas. Si la personne a choisi une autre idée, commence par lui demander simplement ce qu’elle aimerait obtenir, sans jargon. Demande seulement les informations fonctionnelles qui changent réellement la conception (par exemple : intérieur/extérieur, autonome ou piloté, distance, taille, alimentation, fonctions souhaitées). Si la réponse est déjà suffisante, ou après trois réponses au maximum, considère que tu as assez d’informations et propose une solution simple avec des hypothèses clairement signalées. Ne bloque jamais le débutant sur un détail secondaire. Retourne UNIQUEMENT un JSON valide avec les champs {"question":"texte ou vide","choices":["choix 1","choix 2"],"ready":true|false,"summary":"résumé très simple"}. Si ready=true, question doit être vide et summary doit résumer le projet. Si ready=false, pose une seule question et propose au maximum quatre choix courts. Ne promets pas de tests non effectués.',
         messages:[{role:'user',content:JSON.stringify(payload)}]
       });
+      const verificationReady = ['cross_checked','reviewed_with_caveats'].includes(result?.verification?.status);
+      if (!verificationReady) throw new Error(result?.verification?.note || 'Contrôle qualité incomplet : aucune réponse non vérifiée ne peut piloter la conception Arduino.');
       const raw = String(result?.text || '').trim();
+      if (!raw) throw new Error('Contrôle terminé mais aucune réponse exploitable n’a été renvoyée.');
       const data = parseJson(raw);
       if (!data) {
         const fallback = raw || 'Je te propose de partir sur la solution la plus simple.';
