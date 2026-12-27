@@ -750,6 +750,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
         if(!successfulOutputs.length&&!result.synthesis&&!result.text)throw new Error('Aucune IA n’a renvoyé de contribution exploitable. Vérifie les fournisseurs configurés.');
         for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.providerLabel || output.provider,provider:output.provider,model:output.modelLabel || output.model,modelId:output.model},requestChatId);
         if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
+       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
         if(!result.outputs?.length && !result.synthesis && result.text)addMessage('assistant',result.text,{provider:result.provider,model:result.model},requestChatId);
       }
     } else if(mode==='team') {
@@ -759,6 +760,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!successfulTeamOutputs.length&&!result.synthesis)throw new Error((result.outputs||[]).map(output=>output.error).filter(Boolean).join(' · ')||'Aucun spécialiste n’a renvoyé de réponse exploitable.');
       for(const output of result.outputs||[]) addMessage('assistant',output.text || output.error || 'Contribution indisponible.',{agentName:output.roleName,provider:output.provider,model:output.model},requestChatId);
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
+       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
@@ -766,6 +768,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       if(!successfulTurns.length&&!result.synthesis)throw new Error((result.turns||[]).map(turn=>turn.error).filter(Boolean).join(' · ')||'Le débat n’a produit aucune contribution exploitable.');
       for(const turn of result.turns||[]) addMessage('assistant',turn.text || turn.error || 'Tour indisponible.',{agentName:`${turn.roleName} · tour ${turn.round}`,provider:turn.provider,model:turn.model},requestChatId);
       if(result.synthesis)addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion du débat',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
+       else if(result.verification?.note)addMessage('assistant',result.verification.note,{agentName:'Elunea · contrôle incomplet'},requestChatId);
 
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
@@ -795,12 +798,14 @@ async function runTeamPage() {
       result=await gateway({action:'pingpong',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, modératrice d’un débat entre spécialistes. Tout en français.'+CHAT_QUALITY_GUIDELINES,participants:selected.slice(0,4).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('pingRounds').value),synthesize:$('teamSynthesis').checked});
       const cards=(result.turns||[]).map(turn=>({title:`${turn.roleName} · tour ${turn.round} · ${turn.provider} / ${turn.model}`,text:turn.text||turn.error||''}));
       if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
+       else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
       if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     } else {
       result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,8).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
       const cards=(result.outputs||[]).map(out=>({title:`${out.roleName} · ${out.provider} / ${out.model}`,text:out.text||out.error||''}));
       if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
+       else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
       if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     }
