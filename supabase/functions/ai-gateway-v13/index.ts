@@ -92,6 +92,7 @@ async function authWatchDevice(req:Request){
  return data;
 }
 async function reserve(userId:string,id:string){
+ if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Quota bloqué : fournisseur hors liste strictement gratuite.");
  const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
@@ -131,7 +132,9 @@ function selectedCandidates(c:Record<string,any>,task:string,body:any){
  return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
+ if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul OpenRouter Free ou AI Horde est autorisé à l'exécution.");
  const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
+ if(id==="openrouter"&&!requestedModel&&p.model!=="openrouter/free")throw new Error("Blocage de sécurité : route OpenRouter non identifiée comme gratuite.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
  let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
  if(requestedModel&&id==="openrouter"){
