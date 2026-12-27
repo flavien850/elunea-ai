@@ -223,6 +223,20 @@ test('V88 Puter chat answers are reviewed through a free Elunea provider', () =>
 });
 
 
+test('V88 collective modes only display independently reviewed final syntheses', () => {
+  const analysis = app.slice(app.indexOf("} else if(mode==='analysis')"), app.indexOf("} else if(mode==='team')"));
+  const team = app.slice(app.indexOf("} else if(mode==='team')"), app.indexOf("} else if(mode==='pingpong')"));
+  const debate = app.slice(app.indexOf("} else if(mode==='pingpong')"), app.indexOf("    addTask(`Conversation · ${mode}`"));
+  for (const section of [analysis,team,debate]) {
+    assert.match(section, /verifiedFinal=!!result\.synthesis/);
+    assert.match(section, /cross_checked','reviewed_with_caveats/);
+  }
+  assert.doesNotMatch(analysis+team+debate, /for\(const (?:output|turn) of result\.(?:outputs|turns)\|\|\[\]\) addMessage/);
+  assert.match(analysis, /contributions individuelles non vérifiées n’est pas affichée/);
+  assert.match(team, /contributions brutes ne sont pas affichées/);
+  assert.match(debate, /tours bruts ne sont pas affichés/);
+});
+
 test('V88 specialised tools expose review status and do not hide missing checks', () => {
   assert.match(arduinoConversation, /data\.warnings\.unshift\(result\.verification\?\.note/);
   assert.match(arduinoConversation, /Contrôle qualité final non confirmé/);
