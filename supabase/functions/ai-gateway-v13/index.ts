@@ -262,6 +262,15 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const result=await call(reviewer.provider,userId,reviewMessages,reviewSystem,"analysis",reviewer.id||undefined);
     const report=parseReviewReport(result.text);
     if(!report)return {text:draft,verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. La réponse initiale est conservée et n'est pas certifiée."}};
+    if(report.checks.numbers_units==="not_applicable"&&/\\d/.test(report.finalAnswer)){
+      return {text:draft,verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la réponse finale contient des chiffres. Brouillon conservé ; contrôle incomplet."}};
+    }
+    const codeBlockPattern=new RegExp("\\x60{3}(?:[a-z0-9_+-]+)?[\\s\\S]*?\\x60{3}","gi");
+    const originalCodeBlocks=String(draft||"").match(codeBlockPattern)||[];
+    const reviewedCodeBlocks=report.finalAnswer.match(codeBlockPattern)||[];
+    if(originalCodeBlocks.length>0&&reviewedCodeBlocks.length===0){
+      return {text:draft,verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"L'auditeur a supprimé un ou plusieurs blocs de code du brouillon. Le contenu original est conservé et le contrôle est marqué incomplet."}};
+    }
     const sourceText=messages.map((m:any)=>plain(m.content)).join("\n");
     const sourceUrls=new Set((sourceText.match(/https?:\/\/[^\s)<>]+/gi)||[]));
     const answerUrls=(report.finalAnswer.match(/https?:\/\/[^\s)<>]+/gi)||[]);
