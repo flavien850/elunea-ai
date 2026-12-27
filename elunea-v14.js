@@ -741,7 +741,12 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       }
       const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
       if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
-      addMessage('assistant',answer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel,...(result.verification?.note?{verificationNote:result.verification.note,agentName:result.verification.status==='cross_checked'?'Elunea · réponse relue':result.verification.status==='reviewed_with_caveats'?'Elunea · réponse avec réserves':'Elunea · contrôle incomplet'}:{})},requestChatId);
+       const verificationReady=['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+       const requestText=requestHistory.filter(message=>message.role==='user').map(message=>String(message.content||'')).join(' ');
+       const requiresReview=/aujourd'hui|demain|actuellement|actualit[eé]|loi|juridique|contrat|imp[oô]t|fiscal|investissement|bourse|cr[eé]dit|assurance|m[eé]dicament|dosage|sympt[oô]me|diagnostic|urgence|sant[eé]|grossesse|allergie|[eé]lectricit[eé]|tension|courant|puissance|c[aâ]blage|s[eé]curit[eé]|danger|risque|arduino|esp32|gpio|broche|code|firmware/i.test(requestText)||/\x60{3}/.test(answer)||/elunea-robot-plan/i.test(answer);
+       const displayedAnswer=!verificationReady&&requiresReview?"Réponse suspendue : le statut de contrôle obligatoire est absent ou incomplet. Aucun conseil sensible, code ou plan matériel non contrôlé n’est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles.":answer;
+       const verificationNote=result.verification?.note||"Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification. La réponse ne doit pas être considérée comme validée.";
+       addMessage('assistant',displayedAnswer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel,verificationNote,agentName:verificationReady?(result.verification.status==='cross_checked'?'Elunea · réponse relue':'Elunea · réponse avec réserves'):'Elunea · contrôle incomplet'},requestChatId);
     } else if(mode==='analysis') {
       const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA. Chaque moteur doit examiner la demande indépendamment, exposer les faits et hypothèses, puis Elunea doit comparer les accords, désaccords, angles morts et limites dans une synthèse en français.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
       const successfulOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
@@ -788,26 +793,29 @@ async function runTeamPage() {
   const selected=getSelectedAgents().slice(0,8); if(!selected.length)return toast('Activez au moins un spécialiste.');
   const mode=$('teamMode').value, started=Date.now(); $('runTeam').disabled=true; $('teamResults').innerHTML='<div class="empty-state">Elunea distribue les missions aux fournisseurs gratuits…</div>';
   try {
+     let verificationPassed=false;
     let result;
     if(mode==='pingpong') {
       result=await gateway({action:'pingpong',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, modératrice d’un débat entre spécialistes. Tout en français.'+CHAT_QUALITY_GUIDELINES,participants:selected.slice(0,4).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('pingRounds').value),synthesize:$('teamSynthesis').checked});
-      const cards=(result.turns||[]).map(turn=>({title:`${turn.roleName} · tour ${turn.round} · ${turn.provider} / ${turn.model}`,text:turn.text||turn.error||''}));
+       verificationPassed=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+       const cards=verificationPassed?[{title:'Elunea · Conclusion contrôlée',text:result.synthesis+'\n\n'+[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')}]:[{title:'Contrôle incomplet · débat suspendu',text:result.verification?.note||'La conclusion finale n’a pas passé le contrôle obligatoire. Les interventions non vérifiées ne sont pas affichées.'}];
       if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
        else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
       if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     } else {
       result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,8).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
-      const cards=(result.outputs||[]).map(out=>({title:`${out.roleName} · ${out.provider} / ${out.model}`,text:out.text||out.error||''}));
+       verificationPassed=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+       const cards=verificationPassed?[{title:'Elunea · Synthèse contrôlée',text:result.synthesis+'\n\n'+[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')}]:[{title:'Contrôle incomplet · équipe suspendue',text:result.verification?.note||'La synthèse finale n’a pas passé le contrôle obligatoire. Les contributions non vérifiées ne sont pas affichées.'}];
       if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
        else if(result.verification?.note)cards.push({title:'Contrôle incomplet',text:result.verification.note});
       if(result.quotaNotice)cards.push({title:'Limite de quota gratuit',text:result.quotaNotice});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     }
-    addTask(mode==='pingpong'?'Débat ping-pong':'Conception en équipe',`${selected.length} rôles · ${Math.round((Date.now()-started)/1000)} s`,'Réussie');
+    addTask(mode==='pingpong'?'Débat ping-pong':'Conception en équipe',`${selected.length} rôles · ${Math.round((Date.now()-started)/1000)} s`,verificationPassed?'Réussie':'Réponse non certifiée');
     const chat=currentChat(); chat.messages.push({role:'user',content:`[${mode==='pingpong'?'Débat ping-pong':'Conception en équipe'}] ${prompt}`,at:new Date().toISOString()});
-    for(const entry of (mode==='pingpong'?(result.turns||[]):(result.outputs||[]))) if(entry.text)chat.messages.push({role:'assistant',content:entry.text,provider:entry.provider,model:entry.model,providerLabel:entry.roleName,at:new Date().toISOString()});
-    if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' '),at:new Date().toISOString()});
+     if(verificationPassed&&result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse contrôlée',verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' '),at:new Date().toISOString()});
+     else chat.messages.push({role:'assistant',content:result.verification?.note||'Contrôle incomplet : aucune sortie collective non vérifiée n’est conservée comme réponse.',providerLabel:'Elunea · contrôle incomplet',at:new Date().toISOString()});
     saveLocal(); saveCurrentChatToCloud().catch(console.warn);
   } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
   finally {$('runTeam').disabled=false;}
