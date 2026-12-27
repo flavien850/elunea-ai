@@ -128,7 +128,7 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.doesNotMatch(gateway.slice(gateway.indexOf('function shouldSuspendForReview('),gateway.indexOf('function parseReviewReport(')), /if\(!restricted\)return false/);
   assert.match(gateway, /Le contrôle des nombres est obligatoire dès que la demande/);
   assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\)\)/);
-  assert.match(gateway, /Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché/);
+  assert.match(gateway, /Aucun brouillon non contrôlé n'est affiché/);
 
   assert.match(gateway, /Aucun nouvel appel n'est effectué vers le même modèle/);
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
