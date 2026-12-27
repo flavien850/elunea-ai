@@ -1,0 +1,62 @@
+name: Amazfit preview diagnostic
+
+on:
+  push:
+    branches:
+      - "feat/amazfit-cheetah-round-voice-diagnostic"
+    paths:
+      - "apps/amazfit-cheetah-round/**"
+      - ".github/workflows/amazfit-preview-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preview-diagnostic:
+    name: Diagnose Zepp preview compilation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Zeus CLI
+        run: npm install --global @zeppos/zeus-cli@1.10.3
+      - name: Install app dependencies
+        working-directory: apps/amazfit-cheetah-round
+        run: npm install --no-audit --no-fund
+      - name: Run local preview for Amazfit Cheetah Round
+        shell: bash
+        run: |
+          set +e
+          timeout --signal=INT --kill-after=5s 45s zeus preview --target "Amazfit Cheetah (Round)" --local --host 127.0.0.1 2>&1 | tee preview.log
+          preview_status=${PIPESTATUS[0]}
+          set -e
+          if grep -q "SyntaxError: invalid property name" preview.log; then
+            echo "::error::Preview reproduced the QJSC invalid property name error."
+            exit 1
+          fi
+          if grep -Eq "\\[QJSC\\].*done!" preview.log; then
+            echo "QJSC completed successfully during preview."
+            exit 0
+          fi
+          if grep -qiE "not logged|login required|authentication required|unauthorized" preview.log; then
+            echo "::warning::Preview needs a Zepp login; this CI runner has no interactive Zepp session."
+            exit 0
+          fi
+          if [ "$preview_status" -eq 124 ] || [ "$preview_status" -eq 130 ]; then
+            echo "::warning::Preview timed out before a conclusive compiler result. Inspect preview.log."
+            exit 0
+          fi
+          echo "::error::Preview ended without a recognizable QJSC result (exit $preview_status)."
+          exit "$preview_status"
+      - name: Upload preview diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amazfit-preview-diagnostic-log
+          path: preview.log
+          if-no-files-found: warn
+          retention-days: 7
