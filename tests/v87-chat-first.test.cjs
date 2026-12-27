@@ -103,7 +103,7 @@ test('V88 final answers require a structured six-point independent review', () =
 });
 
 test('V88 review failures and missing synthesis are disclosed, not certified', () => {
-  assert.match(gateway, /La synthèse finale n'a pas pu être produite/);
+  assert.match(gateway, /La conclusion finale n'a pas pu être produite/);
   assert.match(gateway, /Les contributions individuelles ne bénéficient pas d'une relecture finale indépendante/);
   assert.match(gateway, /Le second contrôle a échoué/);
   assert.match(app, /Elunea · contrôle incomplet/);
@@ -143,7 +143,7 @@ test('V88 privacy and help pages disclose the second model and its limitations',
   assert.match(privacy, /pas une recherche indépendante sur le Web/);
   assert.match(help, /seconde lecture à un autre modèle gratuit/);
   assert.match(help, /six points/);
-  assert.match(help, /ne garantit pas l'absence d'erreur/);
+  assert.match(help, /ne garantit pas l.absence d.erreur/);
 });
 
 test('V88 chat mode labels its second review accurately', () => {
