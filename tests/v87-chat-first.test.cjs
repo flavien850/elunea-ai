@@ -137,6 +137,13 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(app, /message\.verificationNote \? `<div class="tiny-note verification-note" role="note">/);
 });
 
+test('V88 recognizes common programming languages and tools as coding requests', () => {
+  for (const language of ['typescript','python','bash','rust','kotlin','react','docker','terminal']) {
+    assert.ok(gateway.includes(language), 'missing coding classifier coverage for '+language);
+  }
+  assert.match(gateway, /classify\(messages\)==="coding"/);
+});
+
 test('V88 every answer is blocked unless all six independent checks pass', () => {
   const guard = gateway.slice(gateway.indexOf('function shouldSuspendForReview('), gateway.indexOf('function parseReviewReport('));
   assert.match(gateway, /Réponse suspendue : la double vérification obligatoire n'a pas abouti/);
