@@ -145,3 +145,13 @@ test('V88 chat mode labels its second review accurately', () => {
   assert.match(html, /Solo IA \+ relecture IA \(si disponible\)/);
   assert.match(gateway, /jusqu’à 3 analyses gratuites sont conservées/);
 });
+
+
+test('V88 Puter chat answers are reviewed through a free Elunea provider', () => {
+  assert.match(gateway, /async function reviewExternalDraft\(/);
+  assert.match(gateway, /if\(action==="review"\)/);
+  assert.match(app, /sourceProvider:'puter'/);
+  assert.match(app, /action:'review'/);
+  assert.match(privacy, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
+  assert.match(help, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
+});
