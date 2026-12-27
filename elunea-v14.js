@@ -794,18 +794,18 @@ async function runTeamPage() {
     if(mode==='pingpong') {
       result=await gateway({action:'pingpong',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, modératrice d’un débat entre spécialistes. Tout en français.'+CHAT_QUALITY_GUIDELINES,participants:selected.slice(0,4).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('pingRounds').value),synthesize:$('teamSynthesis').checked});
       const cards=(result.turns||[]).map(turn=>({title:`${turn.roleName} · tour ${turn.round} · ${turn.provider} / ${turn.model}`,text:turn.text||turn.error||''}));
-      if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis});
+      if(result.synthesis)cards.push({title:'Elunea · Conclusion',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     } else {
       result=await gateway({action:'team',messages:[{role:'user',content:prompt}],system:'Tu es Elunea, coordinatrice d’une équipe de conception. Tout en français.'+CHAT_QUALITY_GUIDELINES,team:selected.slice(0,8).map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:$('teamSynthesis').checked});
       const cards=(result.outputs||[]).map(out=>({title:`${out.roleName} · ${out.provider} / ${out.model}`,text:out.text||out.error||''}));
-      if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis});
+      if(result.synthesis)cards.push({title:'Elunea · Synthèse finale',text:result.synthesis+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'')});
       $('teamResults').innerHTML=cards.map(card=>`<article class="result-card"><h4>${escapeHTML(card.title)}</h4><p>${escapeHTML(card.text)}</p></article>`).join('') || '<div class="empty-state">Aucune réponse.</div>';
     }
     addTask(mode==='pingpong'?'Débat ping-pong':'Conception en équipe',`${selected.length} rôles · ${Math.round((Date.now()-started)/1000)} s`,'Réussie');
     const chat=currentChat(); chat.messages.push({role:'user',content:`[${mode==='pingpong'?'Débat ping-pong':'Conception en équipe'}] ${prompt}`,at:new Date().toISOString()});
     for(const entry of (mode==='pingpong'?(result.turns||[]):(result.outputs||[]))) if(entry.text)chat.messages.push({role:'assistant',content:entry.text,provider:entry.provider,model:entry.model,providerLabel:entry.roleName,at:new Date().toISOString()});
-    if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',at:new Date().toISOString()});
+    if(result.synthesis)chat.messages.push({role:'assistant',content:result.synthesis,provider:result.synthesisProvider,model:result.synthesisModel,providerLabel:'Elunea · Synthèse',verificationNote:result.verification?.note||'',at:new Date().toISOString()});
     saveLocal(); saveCurrentChatToCloud().catch(console.warn);
   } catch(error) { $('teamResults').innerHTML=`<div class="empty-state">La collaboration n’a pas abouti : ${escapeHTML(error.message)}</div>`; addTask('Collaboration indisponible',error.message,'En attente / échec'); }
   finally {$('runTeam').disabled=false;}
