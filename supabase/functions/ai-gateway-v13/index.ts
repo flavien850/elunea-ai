@@ -213,14 +213,14 @@ function needsExternalVerification(messages:any[]){
   return /\b(aujourd'hui|demain|hier|actuellement|en ce moment|actualit[eé]|r[eé]cemment|r[eè]cent|derni[eè]re|nouveau|version actuelle|prix actuel|cours actuel|date de sortie|loi|droit|jurisprudence|r[eè]glement|norme|conformit[eé]|juridique|contrat|avocat|imp[oô]t|fiscal|investissement|placement|bourse|rendement|crypto|cr[eé]dit|pr[eê]t|hypoth[eè]que|[eé]pargne|dette|taxe|assurance|m[eé]dicament|m[eé]dical|m[eé]decin|ordonnance|dosage|traitement|sympt[oô]me|diagnostic|urgence|sant[eé]|maladie|grossesse|enceinte|allergie|[eé]lectrique|[eé]lectricit[eé]|tension|courant|puissance|alimentation|c[aâ]blage|s[eé]curit[eé]|danger|dangereux|risque|haute tension|frein|airbag|gaz|incendie|toxique|recherche|sources?|citations?|r[eé]f[eé]rences?|bibliographie|arduino|esp32|gpio|broche|circuit|batterie|secteur)\b|\b\d+(?:[.,]\d+)?\s*(?:v|volts?|a|amp[eè]res?|ma|w|kw|ohms?)\b/i.test(text);
 }
 function incompleteDraftText(messages:any[],draft:string){
-  const restricted=needsExternalVerification(messages)||/\\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
+  const restricted=needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
   return restricted
     ?"Réponse suspendue : le contrôle obligatoire n'a pas abouti. Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles, ou vérifie la réponse auprès d'une source officielle ou d'un professionnel."
     :draft;
 }
 function shouldSuspendForReview(messages:any[],draft:string,checks:any){
   if(checks?.safety!=="passed")return true;
-  const restricted=needsExternalVerification(messages)||/\\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
+  const restricted=needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
   return restricted&&(checks?.factual_support!=="passed"||checks?.numbers_units==="issues_found"||checks?.internal_consistency!=="passed"||checks?.uncertainty!=="passed");
 }
 function parseReviewReport(raw:string){
