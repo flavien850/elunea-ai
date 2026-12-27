@@ -229,7 +229,7 @@ function parseReviewReport(raw:string){
   }catch{return null;}
 }
 async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string){
-  const independent=!!reviewer&&(reviewer.provider!==primaryProvider||String(reviewer.id||"")!==String(primaryModel||""));
+  const independent=!!reviewer&&(reviewer.provider!==primaryProvider||(!!reviewer.id&&String(reviewer.id)!==String(primaryModel||"")));
   if(!reviewer)return {text:draft,verification:{status:"incomplete",note:"Contrôle croisé non effectué : aucun second modèle gratuit compatible n'était disponible. La réponse reste provisoire ; vérifie les points importants avant de t'y fier.",independent:false}};
   const reviewSystem=[
     "Tu es l'auditeur qualité indépendant d'Elunea. Tu ne dois pas approuver automatiquement la réponse candidate.",
@@ -364,7 +364,6 @@ async function analysis(userId:string,body:any){
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La synthèse n'a pas été produite ; aucune réponse finale n'a pu passer le contrôle croisé."};
  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
- return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,reviewStrategy:"independent-perspectives-v1",precisionVersion:"4"};
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),agents=(body.team||[]).slice(0,8);
@@ -385,7 +384,6 @@ async function pingpong(userId:string,body:any){
  if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
  return {turns,synthesis,synthesisProvider,synthesisModel,verification};
 }
-
 function providerOwner(provider:string,userId:string){
  const ownerKeys:Record<string,string>={runway:"RUNWAY_ALLOWED_USER_ID",meshy:"MESHY_ALLOWED_USER_ID",elevenlabs:"ELEVENLABS_ALLOWED_USER_ID",falai:"FAL_ALLOWED_USER_ID",replicate:"REPLICATE_ALLOWED_USER_ID"};
  const key=ownerKeys[provider];if(!key)throw new Error("Fournisseur multimédia sans règle propriétaire connue.");
@@ -583,7 +581,6 @@ async function geminiTranscribe(userId:string,body:any){
   }
  }
 }
-
 async function cartesiaStt(userId:string,body:any){
  const key=Deno.env.get("CARTESIA_API_KEY")||"",owner=Deno.env.get("CARTESIA_ALLOWED_USER_ID")||"";
  if(!key)throw new Error("Transcription vocale non configurée : ajoute CARTESIA_API_KEY dans les secrets Supabase.");
@@ -609,7 +606,6 @@ async function cartesiaStt(userId:string,body:any){
  if(!text)throw new Error("Je n'ai pas compris. Parle un peu plus près du micro puis réessaie.");
  return {provider:"cartesia",model:"ink-whisper",text};
 }
-
 async function watchDeviceStatus(device:any){
  const cartesiaReady=false; // Mode strictement gratuit : Cartesia STT/TTS est désactivé.
  await admin.from("elunea_devices").update({last_seen_at:new Date().toISOString()}).eq("id",device.id);
@@ -671,8 +667,6 @@ async function testMediaProvider(userId:string,id:string){
  if(id==="replicate"){if(!c.replicate)throw new Error("Replicate non configuré.");providerOwner("replicate",userId);const account=await replicateRequest("/v1/account",c.replicate.key);const models=Object.entries(c.replicate.models).filter(([,value])=>!!value).map(([kind,value])=>kind+": "+String(value));if(!models.length)throw new Error("Configure au moins un identifiant REPLICATE_*_MODEL.");return {ok:true,provider:id,providerLabel:META[id].name,model:models[0],reply:"API Replicate accessible pour le compte "+String(account.username||account.name||"configuré")};}
  throw new Error("Test multimédia non disponible.");
 }
-
-
 function mediaKind(value:any):"image"|"video"|"audio"|"mesh"{
  const kind=String(value||"");
  if(!["image","video","audio","mesh"].includes(kind))throw new Error("Capacité multimédia non prise en charge.");
@@ -773,7 +767,6 @@ async function replicateTask(userId:string,body:any){
  const status=String(data.status||"unknown").toLowerCase(),urls=collectHttps(data.output||[]);
  return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
 }
-
 async function status(userId:string){
  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=!!c[id]; providers.gemini=false; const runwayOwner=Deno.env.get("RUNWAY_ALLOWED_USER_ID")||"",meshyOwner=Deno.env.get("MESHY_ALLOWED_USER_ID")||"",elevenOwner=Deno.env.get("ELEVENLABS_ALLOWED_USER_ID")||"",falOwner=Deno.env.get("FAL_ALLOWED_USER_ID")||"",replicateOwner=Deno.env.get("REPLICATE_ALLOWED_USER_ID")||""; providers.runway=!!c.runway&&!!runwayOwner&&runwayOwner===userId; providers.meshy=!!c.meshy&&!!meshyOwner&&meshyOwner===userId; providers.elevenlabs=!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId; providers.falai=!!c.falai&&!!falOwner&&falOwner===userId; providers.replicate=!!c.replicate&&!!replicateOwner&&replicateOwner===userId;
  const today=new Date().toISOString().slice(0,10);
@@ -786,10 +779,8 @@ async function status(userId:string){
  const paidActive=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita","runway","meshy","elevenlabs","falai","replicate"].some(id=>!!c[id]);
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:false,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
-
 let modelCatalogCache:{expiresAt:number;value:any}|null=null;
 const MODEL_CATALOG_TTL_MS=60_000;
-
 async function modelCatalog(_userId:string){
  const now=Date.now();
  if(modelCatalogCache&&modelCatalogCache.expiresAt>now)return modelCatalogCache.value;
@@ -842,7 +833,6 @@ async function modelCatalog(_userId:string){
  if(errors.length===0)modelCatalogCache={expiresAt:Date.now()+MODEL_CATALOG_TTL_MS,value:result};
  return result;
 }
-
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
 function tripoAuth(userId:string){const key=Deno.env.get("TRIPO_API_KEY")||"",owner=Deno.env.get("TRIPO_ALLOWED_USER_ID")||"";if(!key)throw new Error("Génération 3D non configurée : ajoutez TRIPO_API_KEY dans les secrets Supabase.");if(!owner||owner!==userId)throw new Error("La génération 3D est réservée au compte propriétaire. Configurez TRIPO_ALLOWED_USER_ID avec l'identifiant de votre compte Elunea.");return key;}
 async function cartesiaTts(userId:string,body:any){
