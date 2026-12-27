@@ -175,6 +175,8 @@ test('V88 privacy and help pages disclose the second model and its limitations',
   assert.match(privacy, /pas une recherche indépendante sur le Web/);
   assert.match(help, /seconde lecture à un autre modèle gratuit/);
   assert.match(help, /six points/);
+  assert.match(help, /second contrôle automatique vérifie aussi les calculs simples/);
+  assert.match(help, /si un défaut déterministe reste présent, la réponse est suspendue/);
   assert.match(help, /ne garantit pas l.absence d.erreur/);
 });
 
