@@ -158,7 +158,7 @@ test('V89 high-impact/current answers and unverified links fail closed', () => {
 
 test('V88 every answer is blocked unless all six independent checks pass', () => {
   const guard = gateway.slice(gateway.indexOf('function shouldSuspendForReview('), gateway.indexOf('function parseReviewReport('));
-  assert.match(gateway, /Réponse suspendue : la double vérification obligatoire n'a pas abouti/);
+  assert.match(gateway, /Réponse suspendue : un contrôle obligatoire a échoué ou une validation externe est requise/);
   for (const check of ['request_alignment','factual_support','safety','internal_consistency','uncertainty']) {
     assert.ok(guard.includes('checks.'+check+'!=="passed"'));
   }
