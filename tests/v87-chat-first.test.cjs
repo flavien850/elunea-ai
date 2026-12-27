@@ -99,7 +99,7 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /function hasStableModelIdentity\(/);
   assert.ok(gateway.includes("primaryRequestedModel:string|undefined"));
   assert.match(gateway, /primaryRequestedModel=fallbackModel/);
-  assert.ok(gateway.includes('const numericEvidence=/\\d/.test(messages.map((m:any)=>plain(m.content)).join("\\n")+" "+String(draft||"")+" "+report.finalAnswer)'));
+  assert.ok(gateway.includes('const numericEvidence=hasNumericEvidence(messages,draft,report.finalAnswer)'));
   assert.match(gateway, /originalCodeBlocks\.length>0&&reviewedCodeBlocks\.length===0/);
   assert.ok(gateway.includes('const primaryModelId=primaryRequestedModel||String(primary.model||"")'));
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
@@ -112,6 +112,9 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /deterministicChecks:deterministicAfter\.checks/);
   assert.match(gateway, /if\(!independent\)return \{text:incompleteDraftText\(messages,draft\),verification:\{status:"incomplete"/);
   assert.match(gateway, /function incompleteDraftText\(messages:any\[\],draft:string\)/);
+  assert.match(gateway, /function hasNumericEvidence\(messages:any\[\],draft:string,answer=""\)/);
+  assert.match(gateway, /classify\(messages\)==="coding"/);
+  assert.match(gateway, /hasNumericEvidence\(messages,draft\)/);
   assert.match(gateway, /function shouldSuspendForReview\(messages:any\[\],draft:string,report:any\)/);
   assert.match(gateway, /if\(checks\.safety!=="passed"\)return true/);
   assert.match(gateway, /checks\.request_alignment!=="passed"/);
