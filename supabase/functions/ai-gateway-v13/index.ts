@@ -698,7 +698,12 @@ async function status(userId:string){
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini&&c.gemini.transcription===true&&Deno.env.get("GEMINI_FREE_CONFIRMED")==="true"&&Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"},freeOnly:!paidActive,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:false,runwayMedia:{configured:!!c.runway,ownerAllowed:!!runwayOwner&&runwayOwner===userId,ready:!!c.runway&&!!runwayOwner&&runwayOwner===userId,models:c.runway?{image:c.runway.imageModel,video:c.runway.videoModel,mesh:c.runway.meshModel}:null},meshy3d:{configured:!!c.meshy,ownerAllowed:!!meshyOwner&&meshyOwner===userId,ready:!!c.meshy&&!!meshyOwner&&meshyOwner===userId,model:c.meshy?.model||null},elevenlabsVoice:{configured:!!c.elevenlabs,ownerAllowed:!!elevenOwner&&elevenOwner===userId,ready:!!c.elevenlabs&&!!elevenOwner&&elevenOwner===userId,ttsModel:c.elevenlabs?.ttsModel||null,sttModel:c.elevenlabs?.sttModel||null},falMedia:{configured:!!c.falai,ownerAllowed:!!falOwner&&falOwner===userId,ready:!!c.falai&&!!falOwner&&falOwner===userId,models:c.falai?.models||{}},replicateMedia:{configured:!!c.replicate,ownerAllowed:!!replicateOwner&&replicateOwner===userId,ready:!!c.replicate&&!!replicateOwner&&replicateOwner===userId,models:c.replicate?.models||{}},cartesiaTts:{configured:cartesiaKey,ownerAllowed:!!cartesiaOwner&&cartesiaOwner===userId,freeTierConfirmed:cartesiaFree,ready:cartesiaKey&&!!cartesiaOwner&&cartesiaOwner===userId&&cartesiaFree},tripo3d:{configured:tripoKey,ownerAllowed:!!tripoOwner&&tripoOwner===userId,ready:tripoKey&&!!tripoOwner&&tripoOwner===userId}};
 }
 
+let modelCatalogCache:{expiresAt:number;value:any}|null=null;
+const MODEL_CATALOG_TTL_MS=60_000;
+
 async function modelCatalog(_userId:string){
+ const now=Date.now();
+ if(modelCatalogCache&&modelCatalogCache.expiresAt>now)return modelCatalogCache.value;
  const c=config(),textModels:any[]=[],imageModels:any[]=[],errors:string[]=[];
  try{
   const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
@@ -743,7 +748,10 @@ async function modelCatalog(_userId:string){
  }catch(error){errors.push("AI Horde images: "+String((error as Error).message||error).slice(0,180));}
  const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.provider+"::"+item.id,item])).values());
  const text=unique(textModels),images=unique(imageModels);
- return {updatedAt:new Date().toISOString(),textModels:text,imageModels:images,counts:{openrouterFree:text.filter(x=>x.provider==="openrouter").length,aiHordeText:text.filter(x=>x.provider==="aihorde").length,aiHordeImages:images.length,textTotal:text.length,imageTotal:images.length,total:text.length+images.length,readyText:text.filter(x=>x.selectable&&x.ready).length,readyImages:images.filter(x=>x.ready).length},errors};
+ const result={updatedAt:new Date().toISOString(),textModels:text,imageModels:images,counts:{openrouterFree:text.filter(x=>x.provider==="openrouter").length,aiHordeText:text.filter(x=>x.provider==="aihorde").length,aiHordeImages:images.length,textTotal:text.length,imageTotal:images.length,total:text.length+images.length,readyText:text.filter(x=>x.selectable&&x.ready).length,readyImages:images.filter(x=>x.ready).length},errors};
+ // Only cache complete catalogues; temporary upstream errors are retried on the next request.
+ if(errors.length===0)modelCatalogCache={expiresAt:Date.now()+MODEL_CATALOG_TTL_MS,value:result};
+ return result;
 }
 
 function tripoPrice(model:string,texture:boolean){return model==="v3.5-20261108"?(texture?0.40:0.30):(texture?0.20:0.10);}
