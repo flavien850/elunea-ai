@@ -217,27 +217,24 @@ function hasNumericEvidence(messages:any[],draft:string,answer=""){
   const source=messages.map((m:any)=>plain(m.content)).join("\n");
   return /\d/.test(source+" "+String(draft||"")+" "+String(answer||""));
 }
-function incompleteDraftText(messages:any[],draft:string){
-  const restricted=classify(messages)==="coding"||needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""))||hasNumericEvidence(messages,draft);
-  return restricted
-    ?"Réponse suspendue : le contrôle obligatoire n'a pas abouti. Aucun conseil sensible, code, résultat chiffré ou plan matériel non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles, ou vérifie la réponse auprès d'une source officielle ou d'un professionnel."
-    :draft;
+function incompleteDraftText(_messages:any[],_draft:string){
+  return "Réponse suspendue : la double vérification obligatoire n'a pas abouti. Aucun brouillon non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles ; pour un sujet sensible, vérifie aussi auprès d'une source officielle ou d'un professionnel.";
 }
 function shouldSuspendForReview(messages:any[],draft:string,report:any){
   const checks=report?.checks||{};
-  if(checks.safety!=="passed")return true;
   const numericEvidence=hasNumericEvidence(messages,draft,report?.finalAnswer);
-  const restricted=classify(messages)==="coding"||needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""))||numericEvidence;
-  if(!restricted)return false;
-  return report?.reviewStatus==="uncertain"||
-    (Array.isArray(report?.criticalIssues)&&report.criticalIssues.length>0)||
-    (Array.isArray(report?.unverifiedClaims)&&report.unverifiedClaims.length>0)||
-    checks.request_alignment!=="passed"||
-    checks.factual_support!=="passed"||
-    checks.numbers_units==="issues_found"||
-    (numericEvidence&&checks.numbers_units!=="passed")||
-    checks.internal_consistency!=="passed"||
-    checks.uncertainty!=="passed";
+  if(report?.reviewStatus==="uncertain")return true;
+  if(Array.isArray(report?.criticalIssues)&&report.criticalIssues.length>0)return true;
+  if(Array.isArray(report?.unverifiedClaims)&&report.unverifiedClaims.length>0)return true;
+  if(checks.request_alignment!=="passed")return true;
+  if(checks.factual_support!=="passed")return true;
+  if(checks.safety!=="passed")return true;
+  if(checks.internal_consistency!=="passed")return true;
+  if(checks.uncertainty!=="passed")return true;
+  if(checks.numbers_units==="issues_found")return true;
+  if(numericEvidence&&checks.numbers_units!=="passed")return true;
+  if(!numericEvidence&&!["passed","not_applicable"].includes(String(checks.numbers_units||"")))return true;
+  return false;
 }
 function parseReviewReport(raw:string){
   const cleanText=String(raw||"").replace(new RegExp("\\x60{3}(?:json)?","gi"),"").trim();
