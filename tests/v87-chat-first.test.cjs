@@ -167,6 +167,14 @@ test('V88 review failures and missing synthesis are disclosed, not certified', (
 
 test('V88 answer routing and every synthesis stay on confirmed free providers', () => {
   assert.match(gateway, /const FREE_ONLY_PROVIDER_IDS = new Set\(\["openrouter","aihorde"\]\)/);
+  const call = gateway.slice(gateway.indexOf('async function call('), gateway.indexOf('const msgs=',gateway.indexOf('async function call(')));
+  const reserve = gateway.slice(gateway.indexOf('async function reserve('), gateway.indexOf('function plain(',gateway.indexOf('async function reserve(')));
+  assert.match(call, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
+  assert.match(call, /p\.model!=="openrouter\/free"/);
+  assert.match(call, /endsWith\(":free"\)/);
+  assert.match(call, /Number\(pricing\.prompt\)!==0/);
+  assert.match(call, /Number\(pricing\.completion\)!==0/);
+  assert.match(reserve, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
   const analysis = gateway.slice(gateway.indexOf('async function analysis('), gateway.indexOf('async function team('));
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
   const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
