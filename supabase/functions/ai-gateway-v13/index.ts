@@ -806,12 +806,7 @@ Deno.serve(async(req:Request)=>{
    const device=await authWatchDevice(req);
    return json(await watchDeviceStatus(device));
   }
-  if(action==="watch_voice_turn"){
-   return json({error:"Entrée vocale de la montre désactivée en mode strictement gratuit : aucun appel Cartesia ne sera effectué."},403);
-   if(new TextEncoder().encode(JSON.stringify(body)).byteLength>700000)throw new Error("Clip vocal supérieur à la limite réseau Elunea.");
-   const device=await authWatchDevice(req);
-   return json(await watchVoiceTurn(device,body));
-  }
+  if(action==="watch_voice_turn")return json({error:"Entrée vocale de la montre désactivée en mode strictement gratuit : aucun appel Cartesia ne sera effectué."},403);
   const user=await auth(req);
    if(FREE_ONLY_DISABLED_ACTIONS.has(action))return json({error:"Fonction désactivée en mode strictement gratuit : aucun service facturable ou à crédits ne sera appelé."},403);
   if(action==="providers")return json(await status(user.id));
