@@ -12,6 +12,7 @@ const css = read('elunea-v87-chat-first.css');
 const wizard = read('elunea-v40-ai-install-wizard.js');
 const sw = read('sw.js');
 const help = read('aide.html');
+const privacy = read('donnees.html');
 const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 
 test('opens on the history-backed chat, not temporary voice or overview', () => {
@@ -128,4 +129,19 @@ test('V88 keeps original user wording unless prompt refinement is explicitly ena
   assert.match(html, /id="chatPromptOptimize" type="checkbox"/);
   assert.doesNotMatch(html, /id="chatPromptOptimize"[^>]*checked/);
   assert.match(html, /désactivée par défaut pour conserver ta formulation/);
+});
+
+
+test('V88 privacy and help pages disclose the second model and its limitations', () => {
+  assert.match(privacy, /seconde passe de contrôle/);
+  assert.match(privacy, /un autre modèle gratuit/);
+  assert.match(privacy, /pas une recherche indépendante sur le Web/);
+  assert.match(help, /seconde lecture à un autre modèle gratuit/);
+  assert.match(help, /six points/);
+  assert.match(help, /ne garantit pas l'absence d'erreur/);
+});
+
+test('V88 chat mode labels its second review accurately', () => {
+  assert.match(html, /Solo IA \+ relecture IA \(si disponible\)/);
+  assert.match(gateway, /jusqu’à 3 analyses gratuites sont conservées/);
 });
