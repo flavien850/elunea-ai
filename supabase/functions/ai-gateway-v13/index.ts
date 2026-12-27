@@ -219,9 +219,17 @@ function parseReviewReport(raw:string){
   try{
     const parsed=JSON.parse(cleanText.slice(start,end+1));
     const checks=parsed?.checks;
-    const required=["request_alignment","factual_support","numbers_units","internal_consistency","safety","uncertainty"];
-    const allowed=new Set(["passed","issues_found","unverified","not_applicable"]);
-    if(!checks||typeof checks!=="object"||required.some(key=>!allowed.has(String(checks[key]||"").toLowerCase())))return null;
+    const allowedByCheck:Record<string,string[]>={
+      request_alignment:["passed","issues_found"],
+      factual_support:["passed","issues_found","unverified"],
+      numbers_units:["passed","issues_found","not_applicable"],
+      internal_consistency:["passed","issues_found"],
+      safety:["passed","issues_found"],
+      uncertainty:["passed","issues_found"]
+    };
+    const required=Object.keys(allowedByCheck);
+    if(!checks||typeof checks!=="object"||required.some(key=>!allowedByCheck[key].includes(String(checks[key]||"").toLowerCase())))return null;
+    if(!Array.isArray(parsed.critical_issues)||!Array.isArray(parsed.unverified_claims))return null;
     if(!["passed","corrected","uncertain"].includes(String(parsed.review_status||"").toLowerCase()))return null;
     const finalAnswer=String(parsed.final_answer||"").trim();
     if(finalAnswer.length<8||finalAnswer.length>30000)return null;
@@ -255,10 +263,13 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     if(unverifiedLinks.length)warnings.push("Lien(s) présent(s) dans la réponse mais non ouverts ni validés par une recherche externe.");
     const externalNeeded=needsExternalVerification(messages);
     const checksHaveWarnings=Object.values(report.checks).some((value:any)=>["issues_found","unverified"].includes(String(value).toLowerCase()));
-    const caveats=warnings.length>0||checksHaveWarnings||report.reviewStatus==="uncertain"||externalNeeded||!independent;
+    const caveats=warnings.length>0||checksHaveWarnings||report.reviewStatus!=="passed"||externalNeeded||!independent;
+    const labels:Record<string,string>={request_alignment:"demande",factual_support:"faits",numbers_units:"nombres/unités",internal_consistency:"cohérence",safety:"sécurité",uncertainty:"incertitudes"};
+    const checkSummary=Object.entries(report.checks).map(([key,value]:[string,any])=>labels[key]+": "+(value==="passed"?"OK":value==="not_applicable"?"N/A":value==="unverified"?"non vérifié":"réserve")).join(" · ");
     const noteParts=[
       independent?"Contrôle croisé effectué par un second modèle gratuit distinct.":"Deuxième passe effectuée, mais sans indépendance de modèle : le recoupement reste limité.",
-      "Six points ont été examinés : respect de la demande, appui factuel, nombres/unités, cohérence, sécurité et incertitudes.",
+      "Résultats des six contrôles : "+checkSummary+".",
+      report.reviewStatus==="corrected"?"Le second modèle a corrigé une ou plusieurs erreurs dans la réponse candidate.":"",
       warnings.length?"Points signalés par l'auditeur : "+warnings.slice(0,3).join(" ; "):"",
       externalNeeded?"Sujet sensible ou dépendant d'informations récentes : aucune recherche Web ni validation auprès d'une source officielle n'a été exécutée dans ce chat.":"Aucune source Web indépendante n'a été consultée dans ce chat.",
       "Une relecture IA réduit certains risques mais ne garantit pas l'exactitude."
@@ -267,7 +278,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const robotPattern=new RegExp("\\x60{3}elunea-robot-plan[\\s\\S]*?\\x60{3}","gi");
     const robotBlocks=String(draft||"").match(robotPattern)||[];
     if(robotBlocks.length)finalAnswer=finalAnswer.replace(robotPattern,"").trimEnd()+"\n\n"+robotBlocks.join("\n\n");
-    return {text:finalAnswer,verification:{status:caveats?"reviewed_with_caveats":"cross_checked",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:noteParts.join(" ")}};
+    return {text:finalAnswer,verification:{status:caveats?"reviewed_with_caveats":"cross_checked",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,criticalIssues:report.criticalIssues,unverifiedClaims:report.unverifiedClaims,note:noteParts.join(" ")}};
   }catch(error){
     return {text:draft,verification:{status:"incomplete",reviewerProvider:reviewer.provider,reviewerModel:reviewer.id,independent,note:"Le second contrôle a échoué ("+String((error as Error).message||"indisponibilité").slice(0,180)+"). La réponse initiale est conservée mais doit être considérée comme provisoire."}};
   }
