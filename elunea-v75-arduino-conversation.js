@@ -28,6 +28,16 @@
     return texts.join('\n\n') || String(result && result.text || '');
   }
 
+  function verifiedResponseText(result, purpose) {
+    const status = result && result.verification && result.verification.status;
+    const accepted = status === 'cross_checked' || status === 'reviewed_with_caveats';
+    const synthesis = result && result.synthesis;
+    if (!accepted || !synthesis || (typeof synthesis !== 'string' && typeof synthesis !== 'object')) {
+      throw new Error((result && result.verification && result.verification.note) || 'Contrôle qualité incomplet : aucune réponse Arduino non vérifiée ne sera utilisée pour ' + purpose + '.');
+    }
+    return typeof synthesis === 'string' ? synthesis.trim() : JSON.stringify(synthesis);
+  }
+
   function extractSketch(value) {
     const raw = String(value || '');
     const parsed = parsePayload(raw);
@@ -274,7 +284,7 @@
           ...contextMessages()
         ]
       });
-      const data=parsePayload(responseText(result));
+      const data=parsePayload(verifiedResponseText(result,'la conception matérielle'));
       if(!data || typeof data!=='object' || typeof data.readyForCode!=='boolean')throw new Error('La réponse IA n’a pas respecté le format de conception. Réessaie ou reformule ta dernière réponse.');
       data.moduleIds=Array.isArray(data.moduleIds)?data.moduleIds.filter(item=>typeof item==='string').slice(0,100):[];
       data.components=Array.isArray(data.components)?data.components.slice(0,24):[];
@@ -341,7 +351,7 @@
         ].join(' '),
         messages:[{role:'user',content:fullProjectBrief()+'\n\nÉcris le sketch final et les bibliothèques requises.'}]
       });
-      const raw=responseText(result),sketch=extractSketch(raw);
+      const raw=verifiedResponseText(result,'la génération du firmware'),sketch=extractSketch(raw);
       if(!validateSketch(sketch.code))throw new Error('Le résultat ne contient pas un sketch .ino complet avec setup() et loop(). Demande une correction ou précise le matériel.');
       state.code=sketch.code;state.libraries=sketch.libraries;
       $('v75CodeOutput').textContent=state.code;
@@ -442,7 +452,7 @@
         system:'Tu es un assistant de vision pour un projet Arduino. Décris uniquement ce qui est visible sur cette image. Distingue observation certaine, incertitude et suggestion de correction. Ne prétends pas lire les mesures internes ni l’état électrique invisible. Ne propose aucune commande physique et ne déclenche rien. Réponds en français, brièvement et concrètement.',
         messages:[{role:'user',content:[{type:'text',text:'Voici une image de la caméra du projet. Compare-la au résumé : '+String(state.plan?.projectSummary||'projet Arduino')+'. Dis-moi ce qui semble fonctionner et ce qui mérite une vérification.'},{type:'image_url',image_url:{url:image}}]}]
       });
-      const text=responseText(result).trim();
+      const text=verifiedResponseText(result,'l’analyse visuelle').trim();
       if(!text)throw new Error('Aucune analyse visuelle exploitable retournée.');
       const output=$('v75CameraResult');if(output){output.hidden=false;output.textContent=text.slice(0,7000)+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'\n\nContrôle qualité final non confirmé.');}
       if(status)status.textContent='Image analysée. Prochaine observation selon ton choix.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.');
