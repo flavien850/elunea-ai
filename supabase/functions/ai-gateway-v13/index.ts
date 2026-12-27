@@ -213,18 +213,22 @@ function needsExternalVerification(messages:any[]){
   const text=messages.map((m:any)=>plain(m.content)).join(" ").toLowerCase();
   return /\b(aujourd'hui|demain|hier|actuellement|en ce moment|actualit[eé]|r[eé]cemment|r[eè]cent|derni[eè]re|nouveau|version actuelle|prix actuel|cours actuel|date de sortie|loi|droit|jurisprudence|r[eè]glement|norme|conformit[eé]|juridique|contrat|avocat|imp[oô]t|fiscal|investissement|placement|bourse|rendement|crypto|cr[eé]dit|pr[eê]t|hypoth[eè]que|[eé]pargne|dette|taxe|assurance|m[eé]dicament|m[eé]dical|m[eé]decin|ordonnance|dosage|traitement|sympt[oô]me|diagnostic|urgence|sant[eé]|maladie|grossesse|enceinte|allergie|[eé]lectrique|[eé]lectricit[eé]|tension|courant|puissance|alimentation|c[aâ]blage|s[eé]curit[eé]|danger|dangereux|risque|haute tension|frein|airbag|gaz|incendie|toxique|recherche|sources?|citations?|r[eé]f[eé]rences?|bibliographie|arduino|esp32|gpio|broche|circuit|batterie|secteur)\b|\b\d+(?:[.,]\d+)?\s*(?:v|volts?|a|amp[eè]res?|ma|w|kw|ohms?)\b/i.test(text);
 }
+function hasNumericEvidence(messages:any[],draft:string,answer=""){
+  const source=messages.map((m:any)=>plain(m.content)).join("\n");
+  return /\d/.test(source+" "+String(draft||"")+" "+String(answer||""));
+}
 function incompleteDraftText(messages:any[],draft:string){
-  const restricted=needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
+  const restricted=classify(messages)==="coding"||needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""))||hasNumericEvidence(messages,draft);
   return restricted
-    ?"Réponse suspendue : le contrôle obligatoire n'a pas abouti. Aucun conseil sensible, code ou plan matériel non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles, ou vérifie la réponse auprès d'une source officielle ou d'un professionnel."
+    ?"Réponse suspendue : le contrôle obligatoire n'a pas abouti. Aucun conseil sensible, code, résultat chiffré ou plan matériel non contrôlé n'est affiché. Réessaie lorsque deux modèles gratuits distincts seront disponibles, ou vérifie la réponse auprès d'une source officielle ou d'un professionnel."
     :draft;
 }
 function shouldSuspendForReview(messages:any[],draft:string,report:any){
   const checks=report?.checks||{};
   if(checks.safety!=="passed")return true;
-  const restricted=needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""));
+  const numericEvidence=hasNumericEvidence(messages,draft,report?.finalAnswer);
+  const restricted=classify(messages)==="coding"||needsExternalVerification(messages)||/\x60{3}/.test(String(draft||""))||/elunea-robot-plan/i.test(String(draft||""))||numericEvidence;
   if(!restricted)return false;
-  const numericEvidence=/\d/.test(messages.map((m:any)=>plain(m.content)).join("\n")+" "+String(draft||"")+" "+String(report?.finalAnswer||""));
   return report?.reviewStatus==="uncertain"||
     (Array.isArray(report?.criticalIssues)&&report.criticalIssues.length>0)||
     (Array.isArray(report?.unverifiedClaims)&&report.unverifiedClaims.length>0)||
@@ -290,7 +294,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const result=await call(reviewer.provider,userId,reviewMessages,reviewSystem,"analysis",reviewer.id||undefined);
     const report=parseReviewReport(result.text);
     if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. La réponse initiale est conservée et n'est pas certifiée."}};
-    const numericEvidence=/\d/.test(messages.map((m:any)=>plain(m.content)).join("\n")+" "+String(draft||"")+" "+report.finalAnswer);
+    const numericEvidence=hasNumericEvidence(messages,draft,report.finalAnswer);
     if(report.checks.numbers_units==="not_applicable"&&numericEvidence){
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la demande, le brouillon ou la réponse contient des données chiffrées. Brouillon conservé ; contrôle incomplet."}};
     }
