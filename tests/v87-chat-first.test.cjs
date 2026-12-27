@@ -14,6 +14,10 @@ const sw = read('sw.js');
 const help = read('aide.html');
 const privacy = read('donnees.html');
 const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
+const arduinoConversation = read('elunea-v75-arduino-conversation.js');
+const agentOrchestrator = read('elunea-v45-agent-orchestrator.js');
+const guidedArduino = read('elunea-v71-guided-mode.js');
+const codeReview = read('elunea-v14-research.js');
 
 test('opens on the history-backed chat, not temporary voice or overview', () => {
   assert.match(html, /<section class="screen active" id="screen-chat">/);
@@ -159,4 +163,14 @@ test('V88 Puter chat answers are reviewed through a free Elunea provider', () =>
   assert.match(app, /action:'review'/);
   assert.match(privacy, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
   assert.match(help, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
+});
+
+
+test('V88 specialised tools expose review status and do not hide missing checks', () => {
+  assert.match(arduinoConversation, /data\.warnings\.unshift\(result\.verification\?\.note/);
+  assert.match(arduinoConversation, /Contrôle qualité final non confirmé/);
+  assert.match(agentOrchestrator, /result\.verification\?\.note/);
+  assert.match(agentOrchestrator, /final\.verification\?\.note/);
+  assert.match(guidedArduino, /result\?\.verification\?\.note/);
+  assert.match(codeReview, /result\.verification\?\.note/);
 });
