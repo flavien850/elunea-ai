@@ -21,9 +21,10 @@ test("flags current and high-impact questions", () => {
   assert.equal(risk.highImpact, true);
   assert.equal(risk.currentInformation, true);
 });
-test("warns when requested sources are absent", () => {
+test("fails closed when requested sources are absent", () => {
   const result = runDeterministicAnswerChecks("Donne des sources officielles.", "Voici la reponse.");
-  assert.ok(result.warnings.some(x => x.code === "requested_sources"));
+  assert.equal(result.ok, false);
+  assert.ok(result.failures.some(x => x.code === "requested_sources" && x.severity === "major"));
 });
 test("peer reviewer cannot pass while reporting a major defect", () => {
   const result = parsePeerAnswerReview(JSON.stringify({ verdict:"pass", issues:[{severity:"major",detail:"Erreur de calcul"}], corrected_answer:"Corrige" }));
