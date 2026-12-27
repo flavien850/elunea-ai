@@ -283,6 +283,7 @@
       data.missingInfo=Array.isArray(data.missingInfo)?data.missingInfo.filter(item=>typeof item==='string').slice(0,20):[];
       data.codeRequirements=Array.isArray(data.codeRequirements)?data.codeRequirements.filter(item=>typeof item==='string').slice(0,30):[];
       data.settings=data.settings&&typeof data.settings==='object'?data.settings:{};
+      data.warnings.unshift(result.verification?.note?'Contrôle qualité : '+result.verification.note:'Contrôle qualité non confirmé : le statut du contrôle final est indisponible. Considère le plan comme provisoire.');
       if(data.question && data.readyForCode)data.readyForCode=false;
       if(!data.readyForCode && !data.question){
         data.question='Pour choisir la solution la plus adaptée, qu’est-ce qui est le plus important pour toi : simplicité, petit budget ou autonomie ?';
@@ -295,7 +296,7 @@
       const input=$('v75ArduinoInput');
       if(input){input.value='';input.placeholder=data.question?'Réponds à la question d’Elunea…':'Ajoute une précision si tu le souhaites…';}
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
-      if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.':'Elunea a besoin de cette précision pour continuer.';
+      if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
       if($('v75ArduinoNextActions'))$('v75ArduinoNextActions').hidden=!data.readyForCode;
       if(data.readyForCode)applyPlan(data);
     } finally {
@@ -345,9 +346,9 @@
       state.code=sketch.code;state.libraries=sketch.libraries;
       $('v75CodeOutput').textContent=state.code;
       $('v75CodePanel').hidden=false;
-      if(status)status.textContent='Code prêt. Il n’a pas encore été compilé ni testé sur une carte.';
+      if(status)status.textContent='Code prêt. Il n’a pas encore été compilé ni testé sur une carte.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.');
       const notes=sketch.notes.length?'\n\nÀ vérifier :\n'+sketch.notes.join('\n'):'';
-      if($('v75UploadStatus'))$('v75UploadStatus').textContent='Bibliothèques : '+(state.libraries.join(', ')||'aucune bibliothèque externe déclarée')+'.'+notes;
+      if($('v75UploadStatus'))$('v75UploadStatus').textContent='Bibliothèques : '+(state.libraries.join(', ')||'aucune bibliothèque externe déclarée')+'.'+notes+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'\n\nContrôle qualité final non confirmé.')
       syncUploadActions();
     } finally {
       state.busy=false;
@@ -443,8 +444,8 @@
       });
       const text=responseText(result).trim();
       if(!text)throw new Error('Aucune analyse visuelle exploitable retournée.');
-      const output=$('v75CameraResult');if(output){output.hidden=false;output.textContent=text.slice(0,7000);}
-      if(status)status.textContent='Image analysée. Prochaine observation selon ton choix.';
+      const output=$('v75CameraResult');if(output){output.hidden=false;output.textContent=text.slice(0,7000)+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'\n\nContrôle qualité final non confirmé.');}
+      if(status)status.textContent='Image analysée. Prochaine observation selon ton choix.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.');
     } finally {state.cameraBusy=false;}
   }
 
