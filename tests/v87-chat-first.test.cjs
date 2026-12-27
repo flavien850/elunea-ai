@@ -147,6 +147,15 @@ test('V88 recognizes common programming languages and tools as coding requests',
   assert.match(gateway, /program\(\?:me\|ming\|mer\|mation\)/);
 });
 
+test('V89 high-impact/current answers and unverified links fail closed', () => {
+  assert.match(gateway, /classifyAnswerRisk, runDeterministicAnswerChecks/);
+  assert.match(gateway, /if\(risk\.highImpact\|\|risk\.currentInformation\)/);
+  assert.match(gateway, /La passerelle ne dispose pas d'une recherche Web ni d'une validation indépendante auprès d'une source officielle/);
+  assert.match(gateway, /if\(unverifiedLinks\.length\)/);
+  assert.match(gateway, /Aucun lien externe non vérifié n'est présenté comme source/);
+  assert.match(gateway, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
+});
+
 test('V88 every answer is blocked unless all six independent checks pass', () => {
   const guard = gateway.slice(gateway.indexOf('function shouldSuspendForReview('), gateway.indexOf('function parseReviewReport('));
   assert.match(gateway, /Réponse suspendue : la double vérification obligatoire n'a pas abouti/);
