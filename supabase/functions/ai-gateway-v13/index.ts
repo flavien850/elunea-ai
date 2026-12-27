@@ -350,7 +350,7 @@ async function analysis(userId:string,body:any){
  const outputs=targets.length
   ? await Promise.all(targets.map(async(target,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(target.provider,userId,messages,roleSystem,"analysis",target.id),modelLabel:target.name,modelId:target.id,analysisRole:lens.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,analysisRole:lens.name,error:(e as Error).message,text:""};}}))
   : await Promise.all(ids.map(async(id,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(id,userId,messages,roleSystem,"analysis"),analysisRole:lens.name};}catch(e){return {provider:id,providerLabel:META[id].name,analysisRole:lens.name,error:(e as Error).message,text:""};}}));
- const ok=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
+ const ok:any[]=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
  let synthesis="",synthesisProvider="",synthesisModel="";
  const synthesisIds=ids;
  const synthesisInput=ok.map((x:any,index)=>"ANALYSE "+(index+1)+" · "+(x.modelLabel||x.providerLabel)+" · Mission : "+(x.analysisRole||"Analyse générale")+" :\n"+x.text).join("\n\n").slice(0,26000);
