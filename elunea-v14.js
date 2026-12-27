@@ -729,9 +729,16 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
 ` : '';
     if(selectedProvider==='puter' && mode!=='chat') throw new Error('Puter est disponible dans le mode Solo intelligent. Pour l’équipe, le ping-pong et l’analyse, sélectionne Automatique ou un fournisseur serveur.');
     if(mode==='chat') {
-      const result=selectedProvider==='puter'
-        ? await window.eluneaPuterChat({system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory})
-        : await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory,taskType:'chat'});
+      let result;
+      if(selectedProvider==='puter'){
+        const primary=await window.eluneaPuterChat({system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
+        const draft=String(primary.text||'').trim() || (primary.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\\n\\n');
+        if(!draft)throw new Error('Puter n’a pas renvoyé de réponse exploitable.');
+        const checked=await gateway({action:'review',providerPreference:'auto',sourceProvider:'puter',sourceModel:primary.model||primary.modelId||'compte Puter',messages:requestHistory,draft});
+        result={...primary,...checked,provider:primary.provider||'puter',providerLabel:primary.providerLabel||'Puter',model:primary.model||primary.modelId||'compte Puter'};
+      }else{
+        result=await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory,taskType:'chat'});
+      }
       const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
       if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
       addMessage('assistant',answer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel,...(result.verification?.note?{verificationNote:result.verification.note,agentName:result.verification.status==='cross_checked'?'Elunea · réponse relue':result.verification.status==='reviewed_with_caveats'?'Elunea · réponse avec réserves':'Elunea · contrôle incomplet'}:{})},requestChatId);
