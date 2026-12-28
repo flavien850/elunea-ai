@@ -204,7 +204,9 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
   const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
   assert.match(analysis, /const synthesisIds=ids/);
-  assert.match(team, /const roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(team, /const roleProviders=Array\.from\(new Set\(roleTargets\.map/);
+  assert.match(team, /const roleIds=roleProviders\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(team, /const hordeLimited=roleProviders\.includes\(\"aihorde\"\)&&roleIds\.length<2/);
   assert.match(debate, /roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
   assert.match(team, /const roleLimit=hordeLimited\?\(roleIds\.length===0\?2:3\):Math\.min\(8,Math\.max\(1,singleProviderLimit-3\)\)/);
   assert.match(team, /Tu es Elunea, l'unique coordinateur et chef de projet/);
@@ -213,10 +215,12 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
-test('V90 reserves AI Horde quota and uses configured API providers for primary collaboration', () => {
+test('V93 reserves AI Horde quota using only providers with live compatible models', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /roleProviders=ids/);
+  assert.match(gateway, /roleProviders=Array\.from\(new Set\(roleTargets\.map/);
+  assert.match(gateway, /roleIds=roleProviders\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(gateway, /hordeLimited=roleProviders\.includes\(\"aihorde\"\)&&roleIds\.length<2/);
   assert.match(gateway, /specialistPool=liveTargets\.filter\(\(target:any\)=>ids\.includes\(target\.provider\)\)/);
   assert.match(gateway, /target\.provider!==\"aihorde\"\?specialistTargets\.find/);
   assert.match(gateway, /A-Za-z0-9._-\]\{2,159\}/);
