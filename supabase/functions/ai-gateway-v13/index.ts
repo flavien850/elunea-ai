@@ -513,11 +513,11 @@ async function analysis(userId:string,body:any){
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body);
- const roleIds=ids.filter(id=>id!=="aihorde"),hordeOnly=roleIds.length===0,requestedRoles=(body.team||[]).length;
+ const roleIds=ids.filter(id=>id!=="aihorde"),hordeOnly=roleIds.length===0,roleProviders=hordeOnly?ids:roleIds,requestedRoles=(body.team||[]).length;
  const agents=(body.team||[]).slice(0,hordeOnly?3:8);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{
-  const start=i%roleIds.length,order=[...roleIds.slice(start),...roleIds.slice(0,start)];
+  const start=i%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
   try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}
   catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}
  }));
@@ -545,7 +545,7 @@ async function team(userId:string,body:any){
 }
 async function pingpong(userId:string,body:any){
  const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),roleIds=ids.filter(id=>id!=="aihorde");
- const hordeOnly=roleIds.length===0,requestedParticipants=(body.participants||[]).length;
+ const hordeOnly=roleIds.length===0,roleProviders=hordeOnly?ids:roleIds,requestedParticipants=(body.participants||[]).length;
  const agents=(body.participants||[]).slice(0,hordeOnly?2:4),messages=clean(body.messages||[]);
  if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");
  if(!ids.length)throw new Error("Aucun moteur IA disponible.");
@@ -553,7 +553,7 @@ async function pingpong(userId:string,body:any){
  const rounds=Math.min(maxRounds,requestedRounds),turns:any[]=[];let prior="";
  for(let round=1;round<=rounds;round++){
   for(let i=0;i<agents.length;i++){
-   const start=(round-1+i)%roleIds.length,order=[...roleIds.slice(start),...roleIds.slice(0,start)];
+   const start=(round-1+i)%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
    try{
     const result=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");
     turns.push({...result,roleName:agents[i].roleName,round});prior+="\n\n"+agents[i].roleName+": "+result.text;
@@ -564,7 +564,7 @@ async function pingpong(userId:string,body:any){
  const good=turns.filter(x=>x.text);
  if(body.synthesize!==false&&good.length){
   try{
-   const final=await callWithFallback(ids,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");
+   const final=await callWithFallback(ids,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");
    synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
   }catch{}
  }
