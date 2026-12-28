@@ -98,6 +98,7 @@ Page(
     build() {
       const info = getDeviceInfo()
       const width = info.width
+      const designWidth = Math.floor(width / px(1))
       const center = Math.floor(width / 2)
       hmUI.createWidget(hmUI.widget.FILL_RECT, {
         x: 0, y: 0, w: width, h: info.height, color: 0x080d22
@@ -118,9 +119,9 @@ Page(
       })
       this.state.widgets.status = status
 
-      this.state.widgets.email = this.createText(34, 86, width - 68, 42, 'Adresse e-mail', 17, 0xdde8ff, hmUI.align.LEFT)
+      this.state.widgets.email = this.createText(34, 86, designWidth - 68, 42, 'Adresse e-mail', 17, 0xdde8ff, hmUI.align.LEFT)
       this.state.widgets.password = this.createText(34, 137, width - 68, 42, 'Mot de passe', 17, 0xdde8ff, hmUI.align.LEFT)
-      this.state.widgets.login = this.createText(42, 207, width - 84, 42, 'SE CONNECTER', 19, 0x7de2ff, hmUI.align.CENTER_H)
+      this.state.widgets.login = this.createText(42, 207, designWidth - 84, 42, 'SE CONNECTER', 19, 0x7de2ff, hmUI.align.CENTER_H)
       this.state.widgets.signup = this.createText(42, 254, width - 84, 42, 'CRÉER UN COMPTE', 17, 0xc3b5ff, hmUI.align.CENTER_H)
 
       this.state.widgets.email.addEventListener(hmUI.event.CLICK_DOWN, () => this.openKeyboard('email'))
@@ -128,7 +129,7 @@ Page(
       this.state.widgets.login.addEventListener(hmUI.event.CLICK_DOWN, () => this.submitAuth(false))
       this.state.widgets.signup.addEventListener(hmUI.event.CLICK_DOWN, () => this.submitAuth(true))
 
-      this.state.widgets.keyboardPreview = this.createText(32, 174, width - 64, 42, '', 16, 0xffffff, hmUI.align.CENTER_H)
+      this.state.widgets.keyboardPreview = this.createText(32, 174, designWidth - 64, 42, '', 16, 0xffffff, hmUI.align.CENTER_H)
 
       this.createKeyboardKeys(width)
 
@@ -345,8 +346,8 @@ Page(
       }
       this.renderKeyboardPreview()
       visible(this.state.widgets.keyboardPreview, true)
+      visible(this.state.widgets.status, false)
       for (let i = 0; i < this.state.keyboardKeys.length; i++) visible(this.state.keyboardKeys[i], true)
-      this.setStatus('Saisis ton texte, puis appuie sur OK.')
     },
 
     renderKeyboardPreview() {
@@ -416,6 +417,8 @@ Page(
         if (!payload || payload.ok !== true) throw new Error(payload && payload.error ? payload.error : 'Connexion impossible.')
         if (payload.needsEmailConfirmation) {
           this.state.busy = false
+          this.state.password = ''
+          this.updateLoginFields()
           this.showLogin('Compte créé. Confirme ton e-mail, puis connecte-toi.')
           return
         }
@@ -724,10 +727,6 @@ Page(
       this.state.widgets.logoImage.setProperty(hmUI.prop.ANIM_STATUS, {
         anim_id: imageAnimId, anim_status: hmUI.anim_status.START
       })
-    },
-
-    request(params) {
-      return this.request(params)
     },
 
     onDestroy() {
