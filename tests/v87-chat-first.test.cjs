@@ -63,7 +63,7 @@ test('Studio preview starts with an empty state and refuses to print blank conte
 });
 
 test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes provider assets', () => {
-  assert.match(html, /name="elunea-build-current" content="v92-creation-director-image-generation"/);
+  assert.match(html, /name="elunea-build-current" content="v93-single-coordinator-parallel-free-ai/);
   assert.match(html, /name="elunea-build-v90" content="v90-zero-cost-ai-router"/);
   assert.match(html, /elunea-v14\.js\?v=90\.0/);
   assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);
@@ -204,21 +204,33 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
   const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
   assert.match(analysis, /const synthesisIds=ids/);
-  assert.match(team, /const roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(team, /const roleProviders=Array\.from\(new Set\(roleTargets\.map/);
+  assert.match(team, /const roleIds=roleProviders\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(team, /const hordeLimited=roleProviders\.includes\(\"aihorde\"\)&&roleIds\.length<2/);
   assert.match(debate, /roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
-  assert.match(team, /roleLimit=creationKind===\"image\"\?\(roleIds\.length===0\?1:\(hordeLimited\?2:8\)\):\(hordeLimited\?3:8\)/);
+  assert.match(team, /const roleLimit=hordeLimited\?\(roleIds\.length===0\?2:3\):Math\.min\(8,Math\.max\(1,singleProviderLimit-3\)\)/);
+  assert.match(team, /Tu es Elunea, l'unique coordinateur et chef de projet/);
+  assert.match(team, /Promise\.all\(agents\.map/);
+  assert.match(team, /const preferredSynthesisTargets=roleTargets\.filter/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
-test('V90 reserves AI Horde quota and uses configured API providers for primary collaboration', () => {
+test('V93 reserves AI Horde quota using only providers with live compatible models', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /roleProviders=roleIds\.length<2\?ids:roleIds/);
-  assert.match(gateway, /roleLimit=creationKind===\"image\"\?\(roleIds\.length===0\?1:\(hordeLimited\?2:8\)\):\(hordeLimited\?3:8\)/);
+  assert.match(gateway, /roleProviders=Array\.from\(new Set\(roleTargets\.map/);
+  assert.match(gateway, /roleIds=roleProviders\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(gateway, /hordeLimited=roleProviders\.includes\(\"aihorde\"\)&&roleIds\.length<2/);
+  assert.match(gateway, /specialistPool=liveTargets\.filter\(\(target:any\)=>ids\.includes\(target\.provider\)\)/);
+  assert.match(gateway, /target\.provider!==\"aihorde\"\?specialistTargets\.find/);
+  assert.match(gateway, /A-Za-z0-9._-\]\{2,159\}/);
+  assert.match(gateway, /const roleLimit=hordeLimited\?\(roleIds\.length===0\?2:3\):Math\.min\(8,Math\.max\(1,singleProviderLimit-3\)\)/);
+  assert.match(gateway, /coordinateur final et assembleur/);
+  assert.match(gateway, /distinctModelsUsed/);
   assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeLimited\?2:4\)/);
   assert.match(gateway, /const maxRounds=hordeLimited\?1:\(roleIds\.length===2\?2:3\)/);
   assert.match(gateway, /AI Horde/);
-  assert.match(gateway, /Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde/);
+  assert.match(gateway, /Les spécialistes sont distribués en priorité aux fournisseurs gratuits configurés/);
   assert.match(gateway, /Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde/);
 });
 
@@ -230,10 +242,12 @@ test('V88 keeps original user wording unless prompt refinement is explicitly ena
 
 
 test('V88 privacy and help pages disclose the second model and its limitations', () => {
-  assert.match(privacy, /seconde passe de contrôle/);
-  assert.match(privacy, /un autre modèle gratuit/);
+  assert.match(privacy, /brief utile peut être transmis au coordinateur, puis aux spécialistes/);
+  assert.match(privacy, /modèle de relecture distinct lorsque celui-ci est disponible/);
+  assert.match(privacy, /modèle de relecture distinct/);
   assert.match(privacy, /pas une recherche indépendante sur le Web/);
-  assert.match(help, /seconde lecture à un autre modèle gratuit/);
+  assert.match(help, /Elunea est le coordinateur unique/);
+  assert.match(help, /relecture à un modèle distinct lorsqu’il est disponible/);
   assert.match(help, /six points/);
   assert.match(help, /second contrôle automatique vérifie aussi les calculs simples/);
   assert.match(help, /si un défaut déterministe reste présent, la réponse est suspendue/);
