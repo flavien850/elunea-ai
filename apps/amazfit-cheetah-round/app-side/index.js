@@ -38,6 +38,9 @@ function requestAuth(path, data) {
     if (response.status && (response.status < 200 || response.status >= 300)) {
       throw new Error(messageOf(payload, 'Connexion au compte Elunea impossible.'))
     }
+    if (payload && !payload.access_token && (payload.error || payload.msg || payload.error_description)) {
+      throw new Error(messageOf(payload, 'Connexion au compte Elunea impossible.'))
+    }
     return payload
   })
 }
