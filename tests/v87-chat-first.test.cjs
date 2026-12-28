@@ -223,7 +223,7 @@ test('V90 reserves AI Horde quota and uses configured API providers for primary 
   assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeLimited\?2:4\)/);
   assert.match(gateway, /const maxRounds=hordeLimited\?1:\(roleIds\.length===2\?2:3\)/);
   assert.match(gateway, /AI Horde/);
-  assert.match(gateway, /Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde/);
+  assert.match(gateway, /Les spécialistes sont distribués en priorité aux fournisseurs gratuits configurés/);
   assert.match(gateway, /Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde/);
 });
 
