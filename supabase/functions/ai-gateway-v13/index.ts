@@ -124,33 +124,28 @@ function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.
 function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");
  if(messages.some(m=>Array.isArray(m?.content)&&m.content.some((part:any)=>part?.type==="input_file"&&/^audio\//i.test(String(part.mimeType||"")))))throw new Error("Pour transcrire un fichier audio sans basculer vers un modèle de chat potentiellement facturé, utilise Studio multimédia → Transcription audio.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
 function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/\b(?:arduino|esp32|firmware|code|coding|program(?:me|ming|mer|mation)|programmation|script|shell|bash|powershell|javascript|typescript|python|java|kotlin|swift|rust|golang|ruby|php|sql|html|css|react|vue|node(?:\.js)?|deno|api|json|yaml|toml|regex|terminal|cli|compiler|compile|compilation|debug|debugger|bug|fonction|function|algorithm|algorithme|repository|git|github|docker|linux|windows|powershell|arduino ide|gpio|broche|circuit|microcontroller|microcontrôleur)\b|\bc\+\+\b|\bc#\b/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
+const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde","gemini","groq","cloudflare","cohere"]);
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
-  if(!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Fournisseur désactivé : Elunea fonctionne en mode strictement gratuit.");
-  if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
-  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
-  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
-  if(task==="vision"&& !["nvidia","aihorde","gemini"].includes(preference))throw new Error("La vision est indisponible sur ce fournisseur.");
+  if(!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Fournisseur désactivé : Elunea fonctionne en mode zéro dépense.");
+  if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré avec ses confirmations gratuites.");
+  if(preference==="gemini"&&!c.gemini?.model)throw new Error("Configure GEMINI_CHAT_MODEL après avoir vérifié le Free Tier de ton projet.");
+  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini multimodal confirmé sans facturation.");
+  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirme l’accès multimodal gratuit.");
+  if(task==="vision"&&!["openrouter","aihorde","gemini"].includes(preference))throw new Error("Ce fournisseur ne déclare pas de capacité vision gratuite dans Elunea.");
+  if(task==="media"&&preference!=="gemini")throw new Error("Seul Gemini Free Tier peut traiter ces fichiers dans le mode zéro dépense.");
   return [preference];
  }
- if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
- const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"openrouter","aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
- return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
+ if(task==="media")return c.gemini?.model&&c.gemini?.multimodal?["gemini"]:[];
+ if(task==="vision")return ["gemini","openrouter","aihorde"].filter(id=>id==="gemini"?(!!c.gemini?.model&&!!c.gemini?.multimodal):!!c[id]);
+ const order=task==="coding"
+  ?["groq","gemini","openrouter","aihorde","cloudflare","cohere"]
+  :["gemini","openrouter","groq","aihorde","cloudflare","cohere"];
+ return order.filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini?.model));
 }
-const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);
 function selectedCandidates(c:Record<string,any>,task:string,body:any){
  const preference=String(body.providerPreference||"auto");
- const visionOnly=(ids:string[])=>task==="vision"
-  ?ids.filter(id=>id==="aihorde"||(id==="openrouter"&&!!c.openrouter)||(id==="nvidia"&&!!c.nvidia)||(id==="gemini"&&!!c.gemini?.multimodal))
-  :ids;
- if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
-  return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
- }
- if(preference!=="auto"){
-  return visionOnly(candidates(c,task,preference,true));
- }
- return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
+ return candidates(c,task,preference,true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
  if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul OpenRouter Free ou AI Horde est autorisé à l'exécution.");
