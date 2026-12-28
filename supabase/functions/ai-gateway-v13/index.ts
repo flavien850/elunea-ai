@@ -399,7 +399,7 @@ async function reviewExternalDraft(userId:string,body:any){
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
   if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
-  const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3);
+  const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6);
   if(!ids.length)throw new Error("Aucun moteur strictement gratuit n'est actuellement disponible.");
   const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";
   const targets=await liveAnalysisTargets(c,ids,task);
@@ -421,6 +421,25 @@ async function chat(userId:string,body:any){
 }
 async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string){
  const targets:any[]=[],needsImage=task==="vision";
+ if(ids.includes("gemini")&&c.gemini?.model&&(!needsImage||c.gemini.multimodal)){
+  try{
+   const response=await fetch(c.gemini.nativeUrl+encodeURIComponent(c.gemini.model),{headers:{"x-goog-api-key":c.gemini.key,"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Gemini modèle HTTP "+response.status);
+   const model=await response.json();
+   if(Array.isArray(model?.supportedGenerationMethods)&&model.supportedGenerationMethods.includes("generateContent"))targets.push({provider:"gemini",id:c.gemini.model,name:String(model.displayName||c.gemini.model)});
+  }catch(error){console.warn("Elunea Gemini Free:",(error as Error).message);}
+ }
+ if(ids.includes("groq")&&c.groq&&!needsImage){
+  try{
+   const response=await fetch(c.groq.modelsUrl,{headers:{"Authorization":"Bearer "+c.groq.key,"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Groq modèles HTTP "+response.status);
+   const payload=await response.json(),models=Array.isArray(payload?.data)?payload.data:[];
+   const model=models.find((item:any)=>String(item?.id||"")===c.groq.model);
+   if(model)targets.push({provider:"groq",id:c.groq.model,name:String(model.name||c.groq.model)});
+  }catch(error){console.warn("Elunea Groq Free:",(error as Error).message);}
+ }
+ if(ids.includes("cloudflare")&&c.cloudflare&&!needsImage)targets.push({provider:"cloudflare",id:c.cloudflare.model,name:c.cloudflare.model});
+ if(ids.includes("cohere")&&c.cohere&&!needsImage)targets.push({provider:"cohere",id:c.cohere.model,name:c.cohere.model});
  if(ids.includes("openrouter")&&c.openrouter){
   try{
    const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
@@ -431,8 +450,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
     return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&(!needsImage||input.includes("image"))&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
    }).sort((a:any,b:any)=>Number(b?.context_length||0)-Number(a?.context_length||0));
-   const seenOwners=new Set<string>();
-    const openRouterLimit=ids.includes("aihorde")?2:4;
+   const seenOwners=new Set<string>(),openRouterLimit=ids.includes("aihorde")?2:4;
    for(const model of valid){
     const id=String(model.id),owner=id.split("/")[0]||id;
     if(seenOwners.has(owner))continue;
@@ -442,7 +460,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
- if(ids.includes("aihorde")&&c.aihorde&&targets.length<5){
+ if(ids.includes("aihorde")&&c.aihorde){
   try{
    const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(12000)});
    if(!response.ok)throw new Error("AI Horde HTTP "+response.status);
@@ -451,14 +469,12 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
-   // AI Horde's per-user free quota is five requests/day; reserve one for synthesis and one for the independent review.
-   const hordeLimit=Math.min(3,5-targets.length);
-   valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
-    provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
-   }));
+   // Preserve two AI Horde requests for synthesis and review under its five-request Elunea quota.
+   const hordeLimit=Math.min(3,Math.max(0,8-targets.length));
+   valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
  }
- return targets.slice(0,5);
+ return targets.slice(0,8);
 }
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
@@ -493,7 +509,7 @@ async function analysis(userId:string,body:any){
   return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeLimited?3:8);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,Math.min(6,Math.max(3,ids.length)));
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
  let synthesis="",synthesisProvider="",synthesisModel="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}}
@@ -898,13 +914,13 @@ async function replicateTask(userId:string,body:any){
  return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
 }
 async function status(userId:string){
-  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id];
+  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model);
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":(FREE_ONLY_PROVIDER_IDS.has(id)?"pending":"off"),category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:FREE_ONLY_PROVIDER_IDS.has(id)?(PROVIDER_SETUP[id]?.note||""):"Désactivé par le mode gratuit strict : aucun appel facturable ne sera lancé.",integrated:PROVIDER_SETUP[id]?.integrated===true}));
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:false,reason:"Désactivé par le mode gratuit strict."},freeOnly:true,paidProvidersDisabled:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:false,runwayMedia:{configured:false,ownerAllowed:false,ready:false,models:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},meshy3d:{configured:false,ownerAllowed:false,ready:false,model:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},elevenlabsVoice:{configured:false,ownerAllowed:false,ready:false,ttsModel:null,sttModel:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},falMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},replicateMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},cartesiaTts:{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."},tripo3d:{configured:false,ownerAllowed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini?.transcription,reason:c.gemini?.transcription?"Gemini Transcribe 1, uniquement si le projet est sur le Free Tier sans facturation liée.":"Transcription désactivée : confirme l’éligibilité gratuite, sans compte de facturation."},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!(c.gemini?.model&&c.gemini?.multimodal),freeTierProviders:["openrouter","aihorde","gemini","groq","cloudflare","cohere"],runwayMedia:{configured:false,ownerAllowed:false,ready:false,models:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},meshy3d:{configured:false,ownerAllowed:false,ready:false,model:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},elevenlabsVoice:{configured:false,ownerAllowed:false,ready:false,ttsModel:null,sttModel:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},falMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},replicateMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},cartesiaTts:{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."},tripo3d:{configured:false,ownerAllowed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."}};
 }
 let modelCatalogCache:{expiresAt:number;value:any}|null=null;
 const MODEL_CATALOG_TTL_MS=60_000;
@@ -953,6 +969,11 @@ async function modelCatalog(_userId:string){
    imageModels.push({id,name:id,provider:"aihorde",providerLabel:"AI Horde",kind:"image",free:true,ready:true,selectable:true,workers:Number(model?.count||0),etaSeconds:Number(model?.eta||0),priceLabel:"Gratuit · réseau communautaire",note:"Modèle image avec workers disponibles ; estimation d’attente indicative."});
   }
  }catch(error){errors.push("AI Horde images: "+String((error as Error).message||error).slice(0,180));}
+ for(const id of ["gemini","groq","cloudflare","cohere"]){
+  const provider=c[id],modelId=provider?.model;
+  if(!provider||!modelId)continue;
+  textModels.push({id:modelId,name:modelId,provider:id,providerLabel:META[id].name,kind:"text",free:true,ready:true,selectable:true,inputModalities:id==="gemini"&&provider.multimodal?["text","image"]:["text"],priceLabel:"0 € · quota gratuit configuré",note:id==="cohere"?"Clé Trial uniquement, quota et limites mensuelles de l’endpoint.":id==="cloudflare"?"Workers Free : allocation quotidienne limitée, aucun Workers Paid ni modèle payant.":id==="groq"?"Groq Free uniquement, sans méthode de paiement liée.":"Gemini Free Tier uniquement, sans compte de facturation lié."});
+ }
  const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.provider+"::"+item.id,item])).values());
  const text=unique(textModels),images=unique(imageModels);
  const result={updatedAt:new Date().toISOString(),textModels:text,imageModels:images,counts:{openrouterFree:text.filter(x=>x.provider==="openrouter").length,aiHordeText:text.filter(x=>x.provider==="aihorde").length,aiHordeImages:images.length,textTotal:text.length,imageTotal:images.length,total:text.length+images.length,readyText:text.filter(x=>x.selectable&&x.ready).length,readyImages:images.filter(x=>x.ready).length},errors};
