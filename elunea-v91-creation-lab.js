@@ -337,6 +337,13 @@
       row.append(node('small', '', item.ext.toUpperCase() + ' · ' + (item.content.length.toLocaleString('fr-FR') + ' caractères')));
       root.append(row);
     });
+    if (result.orchestration) {
+      const flow = result.orchestration;
+      root.append(node('p', 'creation-lab-muted',
+        'Coordinateur unique : Elunea · ' + (flow.planReady ? 'plan distribué' : 'missions de secours') +
+        ' · ' + Number(flow.successfulRoles || 0) + '/' + Number(flow.delegatedRoles || roles.length) +
+        ' spécialistes ont répondu · ' + Number(flow.distinctModelsUsed || 0) + ' modèle(s) distinct(s) réellement mobilisé(s).'));
+    }
     root.append(node('p', 'creation-lab-muted', roles.length + ' contributions de spécialistes · ' + new Set(roles.map(x => x.split(' — ').pop())).size + ' fournisseur(s) représenté(s).'));
     if (result.quotaNotice) root.append(node('p', 'creation-lab-muted', result.quotaNotice));
   }
@@ -539,7 +546,11 @@
       }
       $('creationDownload').textContent = 'Télécharger tous les fichiers';
       $('creationDownloadOne').hidden = false;
-      status('Création relue et prête : ' + files.length + ' fichier(s), ' + contributors + ' rôle(s) ayant répondu, ' + providers.length + ' fournisseur(s) distinct(s). ' + (result.verification.note || ''));
+      const orchestrationSummary = result.orchestration
+        ? 'Coordinateur Elunea · ' + Number(result.orchestration.distinctModelsUsed || 0) + ' modèle(s) distinct(s) · ' +
+          Number(result.orchestration.delegatedRoles || 0) + ' mission(s) en parallèle. '
+        : '';
+      status('Création relue et prête : ' + files.length + ' fichier(s), ' + contributors + ' rôle(s) ayant répondu, ' + providers.length + ' fournisseur(s) distinct(s). ' + orchestrationSummary + (result.verification.note || ''));
       $('creationDownload').onclick = async () => {
         try {
           const output = await window.eluneaV50Workspace.downloadGeneratedArtifacts(state.lastMarkdown, 'elunea-creation');
