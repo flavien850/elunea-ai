@@ -239,7 +239,7 @@ test('V88 keeps original user wording unless prompt refinement is explicitly ena
 
 test('V88 privacy and help pages disclose the second model and its limitations', () => {
   assert.match(privacy, /brief utile peut être transmis au coordinateur, puis aux spécialistes/);
-  assert.match(privacy, /modèle de relecture distinct lorsqu’il est disponible/);
+  assert.match(privacy, /modèle de relecture distinct lorsque celui-ci est disponible/);
   assert.match(privacy, /modèle de relecture distinct/);
   assert.match(privacy, /pas une recherche indépendante sur le Web/);
   assert.match(help, /Elunea est le coordinateur unique/);
