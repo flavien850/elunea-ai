@@ -526,7 +526,15 @@ async function team(userId:string,body:any){
   const good=outputs.filter((x:any)=>x.text);
   if(good.length){
    try{
-    const final=await callWithFallback(ids,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");
+    const originalRequest=messages.map((message:any)=>String(message.role||"user").toUpperCase()+": "+plain(message.content)).join("\n\n").slice(0,14000);
+    const roleReports=good.map((x:any)=>"SPÉCIALISTE — "+x.roleName+" · "+(x.providerLabel||x.provider)+"\n"+x.text).join("\n\n").slice(0,22000);
+    const synthesisPrompt=[
+     "DEMANDE ET CONTRAINTES ORIGINALES DU CRÉATEUR :\n"+originalRequest,
+     "INSTRUCTIONS DE L'ATELIER :\n"+String(body.system||"").slice(0,3500),
+     "CONTRIBUTIONS DES SPÉCIALISTES :\n"+roleReports,
+     "MISSION DE SYNTHÈSE ET D'ASSEMBLAGE : relis le brief original et toutes les contributions avant de répondre. Résous les contradictions, conserve les contraintes et critères d'acceptation. Si le brief demande des fichiers, assemble de véritables blocs de fichiers téléchargeables avec leur extension et leur nom ; ne transforme pas les fichiers en simple résumé et ne supprime pas les parties de code nécessaires. Préserve les URL d'images, les auteurs, les licences et les attributions fournis. N'invente ni source, ni fichier binaire, ni test exécuté. Si la limite de sortie empêche de livrer un projet complet, fournis un petit premier lot cohérent et nomme honnêtement ce qui reste à produire. Ne révèle pas de raisonnement privé détaillé."
+    ].join("\n\n").slice(0,30000);
+    const final=await callWithFallback(ids,userId,[{role:"user",content:synthesisPrompt}],"Tu es l'assembleur final de l'atelier Elunea. Réponds en français et livre les artefacts demandés sans perdre les contraintes du brief.","fast");
     synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
    }catch{}
   }
