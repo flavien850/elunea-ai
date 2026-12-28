@@ -13,7 +13,7 @@ La passerelle n'autorise que ces six sources : **OpenRouter Free, AI Horde, Gemi
 | Gemini audio | `GEMINI_FREE_AUDIO_CONFIRMED` en plus | Transcription dédiée Gemini Transcribe 1, projet et endpoint Free Tier confirmés. |
 | Groq Free | `GROQ_API_KEY`, `GROQ_FREE_MODEL`, `GROQ_FREE_PLAN_CONFIRMED`, `GROQ_NO_PAYMENT_METHOD_CONFIRMED` | Chat/code texte ; le modèle exact est revérifié auprès du compte avant un appel. |
 | Cloudflare Workers Free | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_MODEL`, `CLOUDFLARE_WORKERS_FREE_CONFIRMED`, `CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED` | Chat texte sous l’allocation Free de 10 000 Neurons/jour ; pas de Workers Paid ni de modèle exigeant la facturation. |
-| Cohere Trial | `COHERE_API_KEY`, `COHERE_CHAT_MODEL`, `COHERE_TRIAL_KEY_CONFIRMED` | Chat texte uniquement, avec clé Trial et quota d’essai ; les clés Production sont exclues. |
+| Cohere Trial | `COHERE_API_KEY`, `COHERE_CHAT_MODEL`, `COHERE_TRIAL_KEY_CONFIRMED`, `COHERE_NO_PAYMENT_METHOD_CONFIRMED` | Chat texte uniquement, avec clé Trial et quota d’essai ; les clés Production sont exclues. |
 
 **Attention :** Elunea ne vérifie pas les paramètres de facturation du compte Google, Groq ou Cloudflare. Les drapeaux de confirmation sont des attestations explicites du propriétaire. Ne les définis pas si une carte, une facturation cloud ou un plan payant est actif. Aucune clé ne doit être partagée dans la page Elunea ou dans le dépôt Git.
 
