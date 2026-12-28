@@ -60,11 +60,11 @@ test('Studio preview starts with an empty state and refuses to print blank conte
   assert.match(css, /\.preview-empty/);
 });
 
-test('V88 answer-review cache preserves the chat-first onboarding flow', () => {
+test('V89 mandatory answer-review cache preserves the chat-first onboarding flow', () => {
   assert.match(html, /name="elunea-build-current" content="v89-mandatory-answer-review"/);
-  assert.match(html, /elunea-v14\.js\?v=88\.0/);
+  assert.match(html, /elunea-v14\.js\?v=89\.0/);
   assert.match(sw, /elunea-v89-mandatory-answer-review/);
-  assert.match(sw, /elunea-v14\.js\?v=88\.0/);
+  assert.match(sw, /elunea-v14\.js\?v=89\.0/);
   assert.match(sw, /elunea-v87-chat-first\.css/);
   assert.match(help, /Chat avec historique/);
   assert.match(help, /Vocal temporaire/);
@@ -105,7 +105,7 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /hasStableModelIdentity\(primaryProvider,primaryModel\)/);
   assert.match(gateway, /Résultats des six contrôles/);
   assert.match(gateway, /async function reviewDraft\(userId:string,messages:any\[\],draft:string,reviewer:any,primaryProvider:string,primaryModel:string\)/);
-  assert.match(gateway, /import \{ runDeterministicAnswerChecks \} from "\.\/answer-verifier\.js"/);
+  assert.match(gateway, /import \{[^}]*runDeterministicAnswerChecks[^}]*\} from "\.\/answer-verifier\.js"/);
   assert.match(gateway, /runDeterministicAnswerChecks\(questionText,draft\)/);
   assert.match(gateway, /runDeterministicAnswerChecks\(questionText,report\.finalAnswer\)/);
   assert.match(gateway, /if\(!deterministicAfter\.ok\)/);
@@ -124,11 +124,11 @@ test('V88 final answers require a structured six-point independent review', () =
   assert.match(gateway, /numericEvidence&&checks\.numbers_units!=="passed"/);
   assert.match(gateway, /report\?\.reviewStatus==="uncertain"/);
   assert.match(gateway, /report\.criticalIssues\.length>0/);
-  assert.match(gateway, /Aucun brouillon non contrôlé n'est affiché/);
+  assert.match(gateway, /Aucun brouillon non vérifié n'est affiché/);
   assert.doesNotMatch(gateway.slice(gateway.indexOf('function shouldSuspendForReview('),gateway.indexOf('function parseReviewReport(')), /if\(!restricted\)return false/);
   assert.match(gateway, /Le contrôle des nombres est obligatoire dès que la demande/);
   assert.match(gateway, /if\(shouldSuspendForReview\(messages,draft,report\)\)/);
-  assert.match(gateway, /Aucun brouillon non contrôlé n'est affiché/);
+  assert.match(gateway, /Aucun brouillon non vérifié n'est affiché/);
 
   assert.match(gateway, /Aucun nouvel appel n'est effectué vers le même modèle/);
   assert.match(gateway, /const reviewed=await reviewDraft\(userId,messages,primary\.text,reviewer,primary\.provider,primaryModelId\)/);
@@ -176,7 +176,8 @@ test('V88 review failures and missing synthesis are disclosed, not certified', (
 
 test('V88 answer routing and every synthesis stay on confirmed free providers', () => {
   assert.match(gateway, /const FREE_ONLY_PROVIDER_IDS = new Set\(\["openrouter","aihorde"\]\)/);
-  const call = gateway.slice(gateway.indexOf('async function call('), gateway.indexOf('const msgs=',gateway.indexOf('async function call(')));
+  const callStart = gateway.indexOf('async function call(');
+  const call = gateway.slice(callStart, gateway.indexOf('\nasync function callWithFallback(', callStart));
   const reserve = gateway.slice(gateway.indexOf('async function reserve('), gateway.indexOf('function plain(',gateway.indexOf('async function reserve(')));
   assert.match(call, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
   assert.match(call, /p\.model!=="openrouter\/free"/);
@@ -218,7 +219,7 @@ test('V88 privacy and help pages disclose the second model and its limitations',
   assert.match(help, /six points/);
   assert.match(help, /second contrôle automatique vérifie aussi les calculs simples/);
   assert.match(help, /si un défaut déterministe reste présent, la réponse est suspendue/);
-  assert.match(help, /ne garantit pas l.absence d.erreur/);
+  assert.match(help, /ne garantit jamais l.absence d.erreur/);
   assert.match(help, /sont suspendues tant qu’aucune source externe officielle n’a été réellement consultée/);
   assert.match(privacy, /les sujets à fort impact ou dépendants de l’actualité sont suspendus/);
   assert.match(privacy, /liens externes que la passerelle n’a pas réellement ouverts et validés ne sont pas présentés comme références/);
@@ -262,7 +263,7 @@ test('V88 collective modes only display independently reviewed final syntheses',
     assert.match(section, /cross_checked','reviewed_with_caveats/);
   }
   assert.doesNotMatch(analysis+team+debate, /for\(const (?:output|turn) of result\.(?:outputs|turns)\|\|\[\]\) addMessage/);
-  assert.match(analysis, /contributions individuelles non vérifiées n’est pas affichée/);
+  assert.match(analysis, /Aucune contribution individuelle non vérifiée n’est affichée/);
   assert.match(team, /contributions brutes ne sont pas affichées/);
   assert.match(debate, /tours bruts ne sont pas affichés/);
 });
@@ -272,7 +273,7 @@ test('V88 frontend fails closed when verification metadata is missing', () => {
   assert.match(app, /const displayedAnswer=!verificationReady\?/);
   assert.doesNotMatch(app, /const requiresReview=/);
   assert.match(app, /Aucun brouillon non vérifié n’est affiché/);
-  assert.match(app, /Réponse suspendue : le statut de contrôle obligatoire est absent ou incomplet/);
+  assert.match(app, /Réponse suspendue : le contrôle obligatoire est absent ou incomplet/);
   assert.match(app, /Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification/);
   assert.match(app, /const cards=verificationPassed\?\[\{title:'Elunea · Conclusion contrôlée'/);
   assert.match(app, /const cards=verificationPassed\?\[\{title:'Elunea · Synthèse contrôlée'/);
