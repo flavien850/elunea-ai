@@ -293,7 +293,7 @@ test('V90 collective reasoning uses eight distinct review missions and reconcile
   assert.match(analysis, /name:"Explorateur d'alternatives"/);
   assert.match(analysis, /name:"Contrôleur sécurité et qualité"/);
   assert.match(analysis, /matrice courte des convergences, désaccords et éléments manquants/);
-  assert.match(analysis, /Ne fais pas de moyenne artificielle/);
+  assert.match(analysis, /n.invente pas de consensus/);
   assert.match(analysis, /reviewDraft\(userId,messages,synthesis/);
 });
 
