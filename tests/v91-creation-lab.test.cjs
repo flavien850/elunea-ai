@@ -16,12 +16,12 @@ test('V91 creation lab is loaded in the Studio and the service worker cache', ()
     assert.ok(index.includes('id="' + id + '"'), 'missing UI element ' + id);
   }
   assert.ok(index.includes('data-studio="creation"'));
-  assert.ok(index.includes('elunea-build-current" content="v92-creation-director-image-generation'));
-  assert.ok(index.includes('elunea-v91-creation-lab.js?v=92.0'));
-  assert.ok(index.includes('elunea-v91-creation-lab.css?v=92.0'));
+  assert.ok(index.includes('elunea-build-current" content="v93-single-coordinator-parallel-free-ai'));
+  assert.ok(index.includes('elunea-v91-creation-lab.js?v=93.0'));
+  assert.ok(index.includes('elunea-v91-creation-lab.css?v=93.0'));
   assert.ok(sw.includes('elunea-v91-collective-creation-workshop'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=92.0'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=92.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=93.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=93.0'));
   assert.ok(workflow.includes('node --test tests/v91-creation-lab.test.cjs'));
 });
 
@@ -76,7 +76,7 @@ test('V91 exposes eight specialist roles with a dedicated image director and saf
   }
 });
 
-test('V92 original image creation uses the reviewed director prompt and AI Horde only', () => {
+test('V93 original image creation uses the reviewed director prompt and AI Horde only', () => {
   assert.ok(index.includes('<option value="image">Image IA originale · AI Horde gratuit</option>'));
   assert.ok(lab.includes("formatInstruction(format)"));
   assert.ok(lab.includes('image-prompt.txt'));
