@@ -244,7 +244,7 @@ jobs:
               'elunea-v79-simple-mode.js?v=79.0'
           )
           missing_assets = [asset for asset in expected_assets if asset not in html]
-          if missing_assets:
+          if 'elunea-build-current" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=82.0' not in html:
               raise SystemExit("V90 HTML/cache marker contract missing: " + ", ".join(missing_assets))
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
           for item in ("v79ChatNote", "Voir les options avancées", "syncMobileNav", "syncHome", "elunea-simple-mode", "v71BoardChoices", "v71ProjectChoices"):
@@ -712,7 +712,7 @@ jobs:
           chat_provider_block = html.split('id="v14ProviderPreference"', 1)[1].split('</select>', 1)[0]
           for item in ('value="auto"', 'value="openrouter"', 'value="aihorde"', 'value="gemini"', 'value="groq"', 'value="cloudflare"', 'value="cohere"):
               assert item in chat_provider_block, "V83 Chat must expose automatic mode and both authorized free routes."
-          for item in ('value="nvidia"', 'value="openai"', 'value="openrouter_paid"', 'value="sambanova"', 'value="puter"', 'value="huggingface"):
+          for item in ('value="nvidia"', 'value="openai"', 'value="openrouter_paid"', 'value="sambanova"', 'value="puter"', 'value="huggingface"'):
               assert item not in chat_provider_block, "V83 Chat must not offer a provider blocked by strict free mode."
           assert 'Mode zéro dépense' in html and 'Jusqu’à huit rôles' in html, "V90 zero-spend disclosure or eight-role naming is missing."
           assert "cela ne garantit pas huit modèles distincts" in app, "V83 must clarify that eight team roles are not eight distinct models."
