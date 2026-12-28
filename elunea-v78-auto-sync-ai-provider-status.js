@@ -287,6 +287,72 @@
       make('p', '', 'AI Horde génère des images via des workers bénévoles ; les files et modèles changent selon leur disponibilité. Pollinations Classic reste une route tierce sans clé, à disponibilité et limites non garanties. Aucune API payante de génération vidéo ou 3D n’est activée.'));
     cards.append(images);
 
+    const paidProviders = [
+      {id:'openai',name:'OpenAI API',secret:'OPENAI_API_KEY',url:'https://platform.openai.com/api-keys'},
+      {id:'anthropic',name:'Anthropic Claude',secret:'ANTHROPIC_API_KEY',url:'https://console.anthropic.com/settings/keys'},
+      {id:'mistral',name:'Mistral AI',secret:'MISTRAL_API_KEY',url:'https://console.mistral.ai/api-keys/'},
+      {id:'deepseek',name:'DeepSeek',secret:'DEEPSEEK_API_KEY',url:'https://platform.deepseek.com/api_keys'},
+      {id:'xai',name:'xAI / Grok',secret:'XAI_API_KEY',url:'https://console.x.ai/'},
+      {id:'cerebras',name:'Cerebras',secret:'CEREBRAS_API_KEY',url:'https://cloud.cerebras.ai/'},
+      {id:'fireworks',name:'Fireworks AI',secret:'FIREWORKS_API_KEY',url:'https://fireworks.ai/account/api-keys'},
+      {id:'together',name:'Together AI',secret:'TOGETHER_API_KEY',url:'https://api.together.ai/settings/api-keys'},
+      {id:'deepinfra',name:'DeepInfra',secret:'DEEPINFRA_API_KEY',url:'https://deepinfra.com/dash/api_keys'},
+      {id:'perplexity',name:'Perplexity API',secret:'PERPLEXITY_API_KEY',url:'https://www.perplexity.ai/account/api'},
+      {id:'openrouter_paid',name:'OpenRouter Premium',secret:'OPENROUTER_PAID_API_KEY',url:'https://openrouter.ai/settings/keys'},
+      {id:'huggingface',name:'Hugging Face Inference',secret:'HF_TOKEN',url:'https://huggingface.co/settings/tokens'},
+      {id:'novita',name:'Novita AI',secret:'NOVITA_API_KEY',url:'https://novita.ai/'},
+      {id:'sambanova',name:'SambaNova Cloud',secret:'SAMBANOVA_API_KEY',url:'https://cloud.sambanova.ai/plans'},
+      {id:'runway',name:'Runway',secret:'RUNWAY_API_KEY',url:'https://dev.runwayml.com/'},
+      {id:'meshy',name:'Meshy 3D',secret:'MESHY_API_KEY',url:'https://www.meshy.ai/'},
+      {id:'elevenlabs',name:'ElevenLabs',secret:'ELEVENLABS_API_KEY',url:'https://elevenlabs.io/app/developers'},
+      {id:'cartesia',name:'Cartesia',secret:'CARTESIA_API_KEY',url:'https://play.cartesia.ai/'},
+      {id:'falai',name:'fal.ai',secret:'FAL_API_KEY',url:'https://fal.ai/dashboard/keys'},
+      {id:'replicate',name:'Replicate',secret:'REPLICATE_API_TOKEN',url:'https://replicate.com/account/api-tokens'},
+      {id:'tripo',name:'Tripo 3D',secret:'TRIPO_API_KEY',url:'https://platform.tripo3d.ai/'}
+    ];
+    const paid = make('article', 'v78-ai-card');
+    const paidHead = make('div', 'v78-ai-card-head');
+    paidHead.append(make('h4', '', 'Installer les IA payantes — une par une'), make('span', 'v78-ai-pill', 'Verrouillées par défaut'));
+    paid.append(paidHead,
+      make('p', '', 'Cette liste sert à préparer la prochaine activation. Aucun appel payant n’est autorisé par cette sélection. Avant chaque connecteur, il faudra choisir le modèle, lire son tarif, fixer un plafond de dépense sur le compte fournisseur et désactiver l’auto-recharge. Ensuite, la clé sera ajoutée directement dans Supabase Secrets, jamais dans cette page ni dans une conversation.'));
+    const paidLabel = make('label', '', 'Fournisseur à installer en premier');
+    paidLabel.htmlFor = 'v78PaidProviderChoice';
+    const paidSelect = make('select', 'select-control');
+    paidSelect.id = 'v78PaidProviderChoice';
+    paidSelect.setAttribute('aria-label', 'Choisir une IA payante à préparer');
+    const emptyChoice = make('option', '', 'Choisir un fournisseur…');
+    emptyChoice.value = '';
+    paidSelect.append(emptyChoice);
+    paidProviders.forEach(item => {
+      const option = make('option', '', item.name);
+      option.value = item.id;
+      paidSelect.append(option);
+    });
+    const paidInfo = make('p', 'v78-ai-provider-status', 'Sélectionne un fournisseur pour afficher le nom du secret requis. L’activation serveur reste désactivée.');
+    paidInfo.id = 'v78PaidProviderInfo';
+    paidInfo.setAttribute('role', 'status');
+    paidInfo.setAttribute('aria-live', 'polite');
+    const paidActions = make('div', 'v78-ai-actions');
+    const paidDashboard = makeLink('Ouvrir le tableau de bord du fournisseur', 'https://platform.openai.com/api-keys');
+    paidDashboard.id = 'v78PaidProviderDashboard';
+    paidDashboard.hidden = true;
+    const paidSecrets = makeLink('Ouvrir les secrets Supabase', SUPABASE_SECRETS_URL);
+    const paidGuide = makeLink('Lire le guide d’installation une par une', 'https://github.com/flavien850/elunea-ai/blob/main/docs/INSTALLER_LES_IA_PAYANTES_ELUNEA.md');
+    paidActions.append(paidDashboard, paidSecrets, paidGuide);
+    paid.append(paidLabel, paidSelect, paidInfo, paidActions);
+    paidSelect.addEventListener('change', () => {
+      const selected = paidProviders.find(item => item.id === paidSelect.value);
+      if (!selected) {
+        paidInfo.textContent = 'Sélectionne un fournisseur pour afficher le nom du secret requis. L’activation serveur reste désactivée.';
+        paidDashboard.hidden = true;
+        return;
+      }
+      paidDashboard.href = selected.url;
+      paidDashboard.hidden = false;
+      paidInfo.textContent = selected.name + ' — secret attendu : ' + selected.secret + '. Aucun appel ne sera effectué tant que le connecteur n’aura pas été activé explicitement côté serveur avec un plafond de dépense défini.';
+    });
+    cards.append(paid);
+
     panel.append(cards);
 
     const warning = make('aside', 'v78-ai-note');
