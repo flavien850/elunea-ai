@@ -23,6 +23,20 @@ test("flags current and high-impact questions", () => {
   assert.equal(classifyAnswerRisk("Comment manipuler une batterie lithium ou le secteur électrique ?").highImpact, true);
   assert.equal(classifyAnswerRisk("Que faire après une exposition à un produit toxique ?").highImpact, true);
 });
+test("classifies savings, loans, debt, retirement and financial returns as high-impact topics", () => {
+  const questions = [
+    "Comment utiliser mon épargne pour financer un achat ?",
+    "Dois-je rembourser mon prêt immobilier ou investir ?",
+    "Quel rendement puis-je attendre d'un placement ?",
+    "Should I transfer my savings to repay this loan?",
+    "How should I plan my retirement pension?",
+    "What interest rate should I accept for a personal loan?"
+  ];
+  for (const question of questions) {
+    assert.equal(classifyAnswerRisk(question).highImpact, true, question);
+  }
+});
+ 
 test("fails closed when requested sources are absent", () => {
   const result = runDeterministicAnswerChecks("Donne des sources officielles.", "Voici la reponse.");
   assert.equal(result.ok, false);
