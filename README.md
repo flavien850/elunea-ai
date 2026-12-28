@@ -2,7 +2,7 @@
 
 ## État actuel — V90 (28 décembre 2026)
 
-Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les clés et attestations sont facultatives fournisseur par fournisseur ; une route sans configuration n’est pas considérée comme active. Le chat peut essayer les moteurs compatibles et le mode Analyse peut consulter jusqu’à huit modèles distincts selon les catalogues, le type de tâche et les quotas. Ce maximum n’est pas garanti.
+Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les API payantes sont préparées séparément dans un guide d’installation pas à pas ; aucun connecteur payant n’est actif dans le mode zéro dépense. Les clés et attestations sont facultatives fournisseur par fournisseur ; une route sans configuration n’est pas considérée comme active. Le chat peut essayer les moteurs compatibles et le mode Analyse peut consulter jusqu’à huit modèles distincts selon les catalogues, le type de tâche et les quotas. Ce maximum n’est pas garanti.
 
 - **Zéro dépense côté IA :** liste blanche serveur de six fournisseurs ; aucun basculement automatique vers OpenAI, Claude, Premium, crédits achetés ou autres API facturées. Si le quota gratuit est épuisé, Elunea signale l’indisponibilité.
 - **Verrous de facturation :** Gemini, Groq, Cloudflare et Cohere demandent des confirmations explicites d’éligibilité au plan gratuit et d’absence de facturation/moyen de paiement, selon le fournisseur. Ce sont des attestations du propriétaire : Elunea ne peut pas lire les réglages de facturation des comptes externes.
@@ -13,18 +13,18 @@ Le chat serveur autorise six sources strictement gratuites ou d’essai sans pai
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
 - **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Le contenu envoyé à Gemini Free peut être utilisé pour améliorer les produits Google ; ne transmets pas de données sensibles. Les pratiques de conservation des données des fournisseurs s'appliquent.
-- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html), [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) et [guide des fournisseurs gratuits](docs/IA_GRATUITES_ELUNEA.md).
+- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html), [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html), [guide des six fournisseurs gratuits](docs/IA_GRATUITES_ELUNEA.md) et [installation sécurisée des API payantes une par une](docs/INSTALLER_LES_IA_PAYANTES_ELUNEA.md).
 
 Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibilité. Pour une dépense réellement nulle, ne lie pas de carte ou compte de facturation aux fournisseurs qui l’exigent, ne recharge aucun portefeuille de crédits et ne définis aucun secret de facturation payante.
 
-## V86 — contrôle renforcé de l’intégrité du prompt
+## Historique V86 — contrôle renforcé de l’intégrité du prompt
 
 - Vérifie la conservation exacte des URLs, e-mails, citations, blocs de code, chemins et noms de fichiers, UUID, identifiants et codes en majuscules.
 - Contrôle les nombres, dates, plages, unités et la répétition de valeurs : une valeur présente deux fois doit rester présente deux fois.
 - Si un élément protégé a été supprimé ou modifié, le prompt reformulé est rejeté et Elunea envoie le message original.
 - Ajoute des tests automatisés couvrant les liens, fichiers, contraintes numériques, valeurs répétées, identifiants et reformulations ordinaires.
 
-## V84 — affinage intelligent du prompt avant envoi
+## Historique V84 — affinage intelligent du prompt avant envoi
 
 - Une première IA reformule la dernière demande avant de la transmettre au modèle ou au collectif chargé de répondre.
 - La reformulation conserve le sens, les contraintes, les noms, les chiffres, les formats de sortie, les URLs, le code et les extraits exacts ; elle utilise l’historique uniquement pour résoudre les références.
@@ -32,21 +32,21 @@ Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibili
 - L’affinage est activé par défaut et peut être désactivé dans les options du Chat. Il nécessite un appel IA gratuit supplémentaire ; en cas d’échec, Elunea envoie la demande d’origine.
 - L’historique des tours suivants reprend le prompt optimisé tout en conservant le message original pour l’affichage et les pièces jointes.
 
-## V83 — routes gratuites du Chat et rôles d’équipe (historique)
+## Historique V83 — routes gratuites du Chat et rôles d’équipe
 
 - Le sélecteur manuel du Chat ne propose que le mode automatique, OpenRouter Free et AI Horde, conformément à l'allowlist stricte de la passerelle.
 - Le texte d'aide précise que huit rôles spécialisés ne garantissent pas huit modèles distincts.
 - Les contrôles CI vérifient les fournisseurs réellement autorisés, les marqueurs historiques du cache et les textes d'accueil actuels.
 - Cette évolution constitue la base de la V84 ; ses marqueurs et contrôles restent conservés pour les migrations.
 
-## V82 — collectif IA et suppression des conversations
+## Historique V82 — collectif IA et suppression des conversations
 
 - L’interface explique que les deux sources gratuites autorisées peuvent fournir jusqu’à cinq modèles compatibles, sans promettre ce maximum à chaque demande.
 - Les huit rôles spécialisés sont présentés comme des missions, pas comme huit modèles indépendants garantis.
 - La confirmation de suppression distingue une conversation locale d’une conversation synchronisée avec le compte.
 - Les tests hérités sont remis en cohérence avec la capacité réelle de la passerelle et les marqueurs de version actuels.
 
-## V81 — cohérence éditoriale après audit public
+## Historique V81 — cohérence éditoriale après audit public
 
 - La présentation d’accueil ne laisse plus entendre qu’un nombre fixe de modèles répond à chaque demande.
 - Le guide explique les deux sources gratuites autorisées et le maximum de cinq modèles compatibles, selon disponibilité.
