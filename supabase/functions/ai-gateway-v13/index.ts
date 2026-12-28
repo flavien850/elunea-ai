@@ -513,8 +513,9 @@ async function analysis(userId:string,body:any){
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body);
- const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedRoles=(body.team||[]).length;
- const agents=(body.team||[]).slice(0,hordeLimited?3:8);
+ const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedRoles=(body.team||[]).length,creationKind=String(body.creationKind||"");
+ const roleLimit=creationKind==="image"?(roleIds.length===0?1:(hordeLimited?2:8)):(hordeLimited?3:8);
+ const agents=(body.team||[]).slice(0,roleLimit);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{
   const start=i%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
