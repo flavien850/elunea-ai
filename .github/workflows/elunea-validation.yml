@@ -464,14 +464,10 @@ jobs:
               or "const toggle = event.target?.closest?.('[data-nav-toggle]')" not in navigation
               or "toggle.setAttribute('aria-expanded', String(open))" not in navigation):
               raise SystemExit("Delegated navigation must support static and dynamic menu links")
-          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
-          for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
-              if item not in send_chat:
-                  raise SystemExit(f"V49 Puter multimodal guard is incomplete: {item}")
-          if send_chat.index("const puterUnsupportedFiles=") > send_chat.index("attachments.splice(0)"):
-              raise SystemExit("V49 must preserve attachments when Puter cannot receive multimodal files")
-          if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
-              raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
+          if "selectedProvider==='puter'" in send_chat or "puterUnsupportedFiles" in send_chat or "eluneaPuterChat(" in send_chat:
+              raise SystemExit("V90 must keep Puter personal-credit calls out of chat requests")
+          if "window.puter" in html or "puter.ai.chat" in html:
+              raise SystemExit("V90 must not load a Puter SDK in the public frontend")
 
           media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           media_chat = media_source.split("async function processChatFiles", 1)[1].split("function openAsset", 1)[0]
