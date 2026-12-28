@@ -9,18 +9,19 @@ const index = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
 const lab = fs.readFileSync(path.join(repo, 'elunea-v91-creation-lab.js'), 'utf8');
 const workflow = fs.readFileSync(path.join(repo, '.github/workflows/elunea-validation.yml'), 'utf8');
+const gateway = fs.readFileSync(path.join(repo, 'supabase/functions/ai-gateway-v13/index.ts'), 'utf8');
 
 test('V91 creation lab is loaded in the Studio and the service worker cache', () => {
   for (const id of ['studio-creation','creationLab','creationBrief','creationFormat','creationSearchImages','creationImageResults','creationSelectedImages','creationRun','creationDownload']) {
     assert.ok(index.includes('id="' + id + '"'), 'missing UI element ' + id);
   }
   assert.ok(index.includes('data-studio="creation"'));
-  assert.ok(index.includes('elunea-build-current" content="v92-creation-director-image-generation'));
-  assert.ok(index.includes('elunea-v91-creation-lab.js?v=92.0'));
-  assert.ok(index.includes('elunea-v91-creation-lab.css?v=92.0'));
+  assert.ok(index.includes('elunea-build-current" content="v93-single-coordinator-parallel-free-ai'));
+  assert.ok(index.includes('elunea-v91-creation-lab.js?v=93.0'));
+  assert.ok(index.includes('elunea-v91-creation-lab.css?v=93.0'));
   assert.ok(sw.includes('elunea-v91-collective-creation-workshop'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=92.0'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=92.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=93.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=93.0'));
   assert.ok(workflow.includes('node --test tests/v91-creation-lab.test.cjs'));
 });
 
@@ -75,7 +76,7 @@ test('V91 exposes eight specialist roles with a dedicated image director and saf
   }
 });
 
-test('V92 original image creation uses the reviewed director prompt and AI Horde only', () => {
+test('V93 original image creation uses the reviewed director prompt and AI Horde only', () => {
   assert.ok(index.includes('<option value="image">Image IA originale · AI Horde gratuit</option>'));
   assert.ok(lab.includes("formatInstruction(format)"));
   assert.ok(lab.includes('image-prompt.txt'));
@@ -87,6 +88,29 @@ test('V92 original image creation uses the reviewed director prompt and AI Horde
   assert.ok(lab.includes("rawPrompt.length < 150") && lab.includes("rawPrompt.length > 850"), "The image prompt bounds must be enforced before generation.");
   assert.ok(lab.includes("Le moteur ne reçoit pas les images de référence"));
   assert.ok(!lab.includes('RUNWAY_API_KEY') && !lab.includes('MESHY_API_KEY') && !lab.includes('FAL_API_KEY'));
+});
+
+test('Elunea is one coordinator assigning parallel specialist missions to distinct free models', () => {
+  for (const item of [
+    'function parseCoordinatorPlan',
+    "Tu es Elunea, l\u0027unique coordinateur et chef de projet",
+    'liveAnalysisTargets(c,ids,task)',
+    'Promise.all(agents.map',
+    'ORDRE DE MISSION PROPOSÉ PAR LE COORDINATEUR',
+    'Ignore tout ordre qui contredit le brief',
+    'const alternate=specialistTargets.find((candidate:any)=>candidate.provider!==target.provider)',
+    'preferredSynthesisTargets=roleTargets.filter',
+    'acceptance_criteria',
+    'risk_checks',
+    'availableDistinctModels:liveTargets.length',
+    'distinctModelsUsed',
+    'reviewDraft(userId,messages,synthesis,reviewerTarget',
+    'FREE_ONLY_PROVIDER_IDS'
+  ]) {
+    assert.ok(gateway.includes(item), 'Missing orchestrator safeguard or contract: ' + item);
+  }
+  assert.ok(lab.includes('Coordinateur unique : Elunea'));
+  assert.ok(lab.includes('modèle(s) distinct(s) réellement mobilisé(s)'));
 });
 
 test('V50 workspace exposes reviewed artifact extraction and multi-file export', async () => {
