@@ -331,6 +331,34 @@
     return base + '.' + String(ext || 'txt').replace(/[^a-z0-9]/gi, '').slice(0, 8);
   }
 
+  async function downloadGeneratedArtifact(markdown, index) {
+    const items = extractArtifacts(markdown);
+    const artifact = items[Math.max(0, Math.min(items.length - 1, Number(index) || 0))];
+    if (!artifact) throw new Error('Aucun bloc fichier exploitable dans la réponse contrôlée.');
+    const blob = await artifactBlob(artifact);
+    const filename = safeFilename(artifact.filename || 'creation', artifact.ext);
+    triggerDownload(blob, filename);
+    return { filename, count: items.length };
+  }
+  async function downloadGeneratedArtifacts(markdown, basename) {
+    const items = extractArtifacts(markdown);
+    if (!items.length) throw new Error('Aucun livrable détecté.');
+    if (items.length === 1) {
+      const file = await downloadGeneratedArtifact(markdown, 0);
+      return { count: 1, message: 'Téléchargement de ' + file.filename + ' lancé.' };
+    }
+    const Zip = window.JSZip;
+    if (!Zip) throw new Error('Le générateur ZIP ne s’est pas chargé.');
+    const zip = new Zip();
+    for (const artifact of items) {
+      const blob = await artifactBlob(artifact);
+      zip.file(safeFilename(artifact.filename || 'creation', artifact.ext), blob);
+    }
+    const archive = await zip.generateAsync({ type: 'blob', mimeType: MIME.zip });
+    const name = safeFilename(basename || 'elunea-creation', 'zip');
+    triggerDownload(archive, name);
+    return { count: items.length, message: 'Archive ' + name + ' prête avec ' + items.length + ' fichiers.' };
+  }
   if (typeof window !== 'undefined') {
     window.eluneaV50ChatWorkspace = {
       extractArtifacts,
@@ -342,9 +370,12 @@
       buildXlsxBlob,
       buildPptxBlob,
       artifactBlob,
+      downloadGeneratedArtifact,
+      downloadGeneratedArtifacts,
       tableData,
       isPreviewable: extension => PREVIEWABLE.has(String(extension || '').toLowerCase())
     };
+    window.eluneaV50Workspace = window.eluneaV50ChatWorkspace;
   }
   if (typeof document === 'undefined') return;
 
