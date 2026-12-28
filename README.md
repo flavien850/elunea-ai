@@ -1,6 +1,10 @@
-# Elunea V90 — mode IA zéro dépense
+# Elunea V91 — atelier de création collectif et IA zéro dépense
 
-## État actuel — V90 (28 décembre 2026)
+## État actuel — V91 (28 décembre 2026)
+
+V91 ajoute un atelier de création collectif : jusqu’à huit rôles IA (recherche/documentation, choix des images, rédaction, code, conception 3D, intégration et contrôle qualité), recherche d’images via Openverse et Wikimedia Commons avec attribution/licence, liens vers Google Images et Bing Images, génération et export de plusieurs fichiers dans une archive ZIP. Les formats bureautiques DOCX/XLSX/PPTX/PDF sont assemblés localement par le Studio ; les sources 3D paramétriques sont exportées en SCAD et doivent être rendues/converties dans OpenSCAD pour obtenir un STL. Les API d’image, vidéo et maillage commerciales restent désactivées en mode zéro dépense.
+
+Voir docs/ATELIER_CREATION_COLLECTIVE_FR.md pour les formats, les limites et la méthode.
 
 Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les API payantes sont préparées séparément dans un guide d’installation pas à pas ; aucun connecteur payant n’est actif dans le mode zéro dépense. Les clés et attestations sont facultatives fournisseur par fournisseur ; une route sans configuration n’est pas considérée comme active. Le chat peut essayer les moteurs compatibles et le mode Analyse peut consulter jusqu’à huit modèles distincts selon les catalogues, le type de tâche et les quotas. Ce maximum n’est pas garanti.
 
