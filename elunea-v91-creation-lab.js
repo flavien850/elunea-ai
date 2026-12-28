@@ -339,27 +339,46 @@
     }
     throw new Error('La génération image est toujours en file d’attente. Le quota n’est pas relancé automatiquement ; tu peux réessayer plus tard.');
   }
+  function imageExtension(src, mime) {
+    const mediaType = String(mime || (String(src).match(/^data:(image\\/[a-z0-9.+-]+)/i) || [])[1] || '').toLowerCase();
+    if (mediaType === 'image/jpeg' || mediaType === 'image/jpg') return 'jpg';
+    if (mediaType === 'image/png') return 'png';
+    if (mediaType === 'image/gif') return 'gif';
+    if (mediaType === 'image/avif') return 'avif';
+    if (mediaType === 'image/svg+xml') return 'svg';
+    if (mediaType === 'image/webp') return 'webp';
+    try {
+      const ext = new URL(src).pathname.match(/\\.([a-z0-9]{2,5})$/i);
+      if (ext) return ext[1].toLowerCase();
+    } catch (_) {}
+    return 'webp';
+  }
   async function showGeneratedImage(result) {
     const root = $('creationOutput');
     const src = String(result && (result.imageDataUrl || result.outputUrl) || '');
     if (!root || !(src.startsWith('data:image/') || safeHttps(src))) throw new Error('Le rendu AI Horde ne contient pas une image téléchargeable.');
-    state.lastImage = { src, model: cleanText(result.model, 120), taskId: result.taskId, prompt: result.prompt || '' };
+    let mime = '';
+    if (src.startsWith('data:image/')) mime = String((src.match(/^data:(image\\/[a-z0-9.+-]+)/i) || [])[1] || '');
+    const ext = imageExtension(src, mime), filename = 'image-elunea.' + ext;
+    state.lastImage = { src, model: cleanText(result.model, 120), taskId: result.taskId, prompt: result.prompt || '', filename };
     const card = node('article', 'creation-generated-image-card');
     const image = node('img', 'creation-generated-image');
     image.src = src;
     image.alt = 'Image originale générée par AI Horde à partir du brief Elunea';
     image.loading = 'lazy';
+    image.addEventListener('error', () => { image.alt = 'Aperçu indisponible. Le lien du résultat reste accessible.'; });
     card.append(image);
     card.append(node('strong', '', 'Image originale générée par AI Horde'));
     card.append(node('small', 'creation-lab-muted', (state.lastImage.model || 'Modèle communautaire') + ' · worker bénévole · disponibilité variable.'));
     const link = node('a', 'btn primary', 'Télécharger l’image');
     link.href = src;
-    link.download = 'image-elunea.webp';
+    link.download = filename;
     if (!src.startsWith('data:image/')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     card.append(link);
     const promptLink = node('button', 'btn secondary', 'Télécharger le prompt');
     promptLink.type = 'button';
-    promptLink.addEventListener('click', () => window.eluneaV50Workspace.downloadGeneratedArtifact(state.lastMarkdown, Math.max(0, state.lastArtifacts.findIndex(item => /image-prompt/i.test(item.filename)))));
+    const promptIndex = Math.max(0, state.lastArtifacts.findIndex(item => /image-prompt/i.test(item.filename)));
+    promptLink.addEventListener('click', () => window.eluneaV50Workspace.downloadGeneratedArtifact(state.lastMarkdown, promptIndex));
     card.append(promptLink);
     root.append(card);
     if (src.startsWith('data:image/') && typeof window.saveCreation === 'function') {
@@ -367,9 +386,9 @@
         const response = await fetch(src);
         if (!response.ok) throw new Error('Lecture du rendu impossible.');
         const blob = await response.blob();
-        const mime = blob.type || 'image/webp';
-        const ext = mime.split('/')[1] === 'jpeg' ? 'jpg' : (mime.split('/')[1] || 'webp').replace(/[^a-z0-9]/gi, '');
-        await window.saveCreation({ title: 'Image-Elunea-' + Date.now() + '.' + ext, kind: 'image', blob, fileName: 'image-elunea.' + ext, mimeType: mime, previewText: state.lastImage.prompt });
+        mime = blob.type || mime || 'image/webp';
+        const savedExt = imageExtension(src, mime);
+        await window.saveCreation({ title: 'Image-Elunea-' + Date.now() + '.' + savedExt, kind: 'image', blob, fileName: filename, mimeType: mime, previewText: state.lastImage.prompt });
       } catch (error) {
         console.warn('Elunea image archive:', error);
       }
@@ -379,7 +398,7 @@
     if (!state.lastImage || !state.lastImage.src) return;
     const link = document.createElement('a');
     link.href = state.lastImage.src;
-    link.download = 'image-elunea.webp';
+    link.download = state.lastImage.filename || 'image-elunea.webp';
     if (!state.lastImage.src.startsWith('data:image/')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     document.body.append(link);
     link.click();
