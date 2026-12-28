@@ -203,20 +203,22 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
   const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
   assert.match(analysis, /const synthesisIds=ids/);
-  assert.match(team, /const order=ids/);
-  assert.match(debate, /const order=ids/);
-  assert.match(team, /hordeLimited\?3:6/);
+  assert.match(team, /const roleIds=ids\.filter\(id!==\"aihorde\"\)/);
+  assert.match(debate, /const roleIds=ids\.filter\(id!==\"aihorde\"\)/);
+  assert.match(team, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeOnly\?3:8\)/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
-test('V90 reserves AI Horde quota for specialist inputs, synthesis and independent review', () => {
+test('V90 reserves AI Horde quota and uses configured API providers for primary collaboration', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /hordeLimited\?3:6/);
-  assert.match(gateway, /hordeLimited\?2:4/);
-  assert.match(gateway, /hordeLimited\?1:Math\.min/);
-  assert.match(gateway, /jusqu’à 3 analyses gratuites sont conservées/);
-  assert.match(gateway, /ping-pong limité à 2 rôles et 1 tour/);
+  assert.match(gateway, /roleProviders=hordeOnly\?ids:roleIds/);
+  assert.match(gateway, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeOnly\?3:8\)/);
+  assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeOnly\?2:4\)/);
+  assert.match(gateway, /const maxRounds=hordeOnly\?1:\(roleIds\.length===1\?2:3\)/);
+  assert.match(gateway, /AI Horde est le seul moteur disponible/);
+  assert.match(gateway, /Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde/);
+  assert.match(gateway, /Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde/);
 });
 
 test('V88 keeps original user wording unless prompt refinement is explicitly enabled', () => {
