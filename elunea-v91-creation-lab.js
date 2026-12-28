@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = { images: [], selected: new Map(), busy: false, lastMarkdown: '', lastArtifacts: [] };
+  const state = { images: [], selected: new Map(), busy: false, lastMarkdown: '', lastArtifacts: [], lastImage: null };
   const API = 'https://api.openverse.org/v1/images/';
   const COMMONS = 'https://commons.wikimedia.org/w/api.php';
   const MAX_IMAGES = 8;
@@ -231,6 +231,7 @@
     const instructions = {
       bundle: 'Produis un petit projet complet de 2 à 5 fichiers cohérents, chacun dans un bloc de code distinct avec le nom de fichier après le langage.',
       auto: 'Choisis le ou les formats les plus adaptés et fournis 1 à 4 fichiers complets, chaque fichier dans son propre bloc de code.',
+      image: 'Prépare une image raster originale qui sera ensuite rendue par AI Horde, le service communautaire gratuit d’Elunea. Livre exactement un bloc de code txt nommé image-prompt.txt contenant uniquement un prompt visuel final de 150 à 850 caractères. Décris sujet, composition, cadrage, ambiance, lumière, palette, niveau de détail et format. Ne demande pas de texte lisible dans l’image sauf demande explicite. Pas de personnage protégé, logo de marque ni imitation d’un artiste vivant. Le prompt doit être autonome et utilisable en texte-vers-image ; ne prétends pas que le modèle voit les références photographiques.',
       md: 'Fournis un fichier Markdown autonome et structuré, dans un bloc de code md nommé document.md.',
       html: 'Fournis un document HTML autonome et responsive dans un bloc de code html nommé index.html. Si tu utilises des images, intègre seulement les URLs sources fournies et les attributions visibles.',
       docx: 'Fournis le contenu structuré du document Word dans un bloc de code docx nommé document.docx. Utilise des titres Markdown, paragraphes, listes et tableaux simples ; il sera converti en DOCX localement.',
@@ -239,6 +240,13 @@
       pptx: 'Fournis les diapositives en texte avec un titre par diapositive séparé par une ligne horizontale de trois tirets dans un bloc de code pptx nommé presentation.pptx.',
       svg: 'Fournis un SVG complet et autonome dans un bloc de code svg nommé illustration.svg. N’intègre aucune image sans source et attribution.',
       scad: 'Fournis un script OpenSCAD paramétrique complet dans un bloc de code scad nommé modele.scad. Donne les dimensions en mm, paramètres modifiables, tolérances, trous et avertissements. Ne prétends pas avoir rendu un STL.',
+      ino: 'Fournis un sketch Arduino complet dans un bloc de code ino nommé programme.ino. Explique les broches supposées, bibliothèques, tensions, drivers et étapes de test. N’affirme pas que le sketch a été compilé ou téléversé.',
+      sh: 'Fournis un script shell portable et commenté dans un bloc de code sh nommé outil.sh. Ajoute les contrôles d’erreur et n’exécute aucune commande.',
+      tex: 'Fournis une source LaTeX autonome et compilable en théorie dans un bloc de code tex nommé document.tex. Signale les dépendances éventuelles sans prétendre avoir compilé le PDF.',
+      ics: 'Fournis un fichier iCalendar RFC 5545 valide dans un bloc de code ics nommé calendrier.ics. N’invente aucune date, adresse ou participant.',
+      vcf: 'Fournis une vCard 4.0 dans un bloc de code vcf nommé contacts.vcf. N’invente pas de coordonnées personnelles manquantes.',
+      dockerfile: 'Fournis un Dockerfile complet et minimal dans un bloc de code dockerfile nommé Dockerfile. Épingle les versions lorsque cela est possible et explique les ports et variables requis.',
+      glsl: 'Fournis un shader GLSL autonome dans un bloc de code glsl nommé shader.frag, avec la version et les uniformes clairement documentés.',
       py: 'Fournis un programme Python complet dans un bloc de code py nommé outil.py.',
       js: 'Fournis un programme JavaScript complet dans un bloc de code js nommé outil.js.',
       json: 'Fournis un JSON strictement valide (sans commentaires ni virgule finale) dans un bloc de code json nommé donnees.json.',
@@ -283,11 +291,20 @@
     ['creationSearchImages','creationFormat','creationBrief','creationImageQuery'].forEach(id => { if ($(id)) $(id).disabled = busy; });
   }
   function promptForTeam(brief, format, images) {
+    const imageRules = format === 'image'
+      ? [
+        'MODE IMAGE ORIGINALE : la synthèse doit produire exactement un bloc de code txt nommé image-prompt.txt.',
+        'Ce fichier contient uniquement un prompt autonome de 150 à 850 caractères, de préférence en anglais descriptif pour le moteur texte-vers-image. Aucun titre, commentaire, balise Markdown ou négatif séparé dans ce fichier.',
+        'AI Horde recevra uniquement ce texte en entrée. Le moteur ne reçoit pas les images de référence : elles servent au brief artistique seulement, pas à une transformation image-vers-image.',
+        'Évite le texte lisible dans l’image sauf demande explicite, les logos, personnages protégés et l’imitation d’artistes vivants.'
+      ].join('\\n')
+      : '';
     return [
-      'DEMANDE DU CRÉATEUR :\n' + brief,
-      'FORMAT ATTENDU :\n' + formatInstruction(format),
-      'RÉFÉRENCES VISUELLES RÉELLES :\n' + (images || 'Aucune image sélectionnée. Ne fabrique aucune référence visuelle.'),
+      'DEMANDE DU CRÉATEUR :\\n' + brief,
+      'FORMAT ATTENDU :\\n' + formatInstruction(format),
+      'RÉFÉRENCES VISUELLES RÉELLES :\\n' + (images || 'Aucune image sélectionnée. Ne fabrique aucune référence visuelle.'),
       'CONSIGNES DE LIVRAISON :',
+      '- Elunea est la directrice de production et l’arbitre final. Les spécialistes proposent, se contredisent si nécessaire et vérifient ; la synthèse décide d’une version unique cohérente.',
       '- Fais collaborer les rôles spécialisés et confronte leurs propositions avant la synthèse.',
       '- Le rendu final doit contenir de vrais blocs de fichiers téléchargeables, pas seulement une description.',
       '- Chaque bloc doit commencer exactement par ' + FENCE + 'EXTENSION espace nom-de-fichier.ext, puis le contenu intégral, puis ' + FENCE + '.',
@@ -298,20 +315,75 @@
       '- Pour la 3D, livre du code paramétrique OpenSCAD ; indique clairement que l’export STL doit être effectué dans OpenSCAD et validé avant impression.',
       '- Pour un site web, livre HTML/CSS/JS cohérents et accessibles ; n’ajoute pas de dépendance payante.',
       '- Pour un document, le contenu doit être finalisé, lisible, sans texte factice ni données inventées.',
-      '- Limite les fichiers au besoin réel. Privilégie un petit livrable complet à un gros squelette incomplet.'
-    ].join('\n\n');
+      '- Limite les fichiers au besoin réel. Privilégie un petit livrable complet à un gros squelette incomplet.',
+      imageRules
+    ].filter(Boolean).join('\\n\\n');
   }
-  function buildRoles() {
-    return [
-      { roleKey: 'director', roleName: 'Architecte du projet', rolePrompt: 'Transforme le brief en plan d’exécution, exigences, structure des livrables, critères d’acceptation et arbitrages.' },
-      { roleKey: 'research', roleName: 'Chercheur et documentaliste', rolePrompt: 'Examine les références effectivement fournies, vérifie leur pertinence, distingue faits et hypothèses, recommande les informations manquantes. Ne prétends pas avoir fait une recherche Web si aucun lien/source n’est fourni.' },
-      { roleKey: 'assets', roleName: 'Chercheur d’images et directeur artistique', rolePrompt: 'Choisis les références images réellement fournies, vérifie licences et attributions indiquées, propose leur placement et un texte alternatif. N’invente aucune URL, image ni licence.' },
-      { roleKey: 'writer', roleName: 'Rédacteur et concepteur de contenu', rolePrompt: 'Rédige les textes finaux, la structure, les titres, exemples et microtextes en français naturel, sans contenu factice.' },
-      { roleKey: 'engineer', roleName: 'Ingénieur de format et développeur', rolePrompt: 'Produit des fichiers complets, syntaxiquement cohérents, dans le format demandé. Vérifie les liens entre fichiers, conventions, dépendances et chemins.' },
-      { roleKey: 'visual3d', roleName: 'Designer graphique et 3D', rolePrompt: 'Conçois l’identité visuelle, les SVG ou la géométrie paramétrique OpenSCAD selon la demande. Vérifie unités, dimensions, supports et contraintes.' },
-      { roleKey: 'integrator', roleName: 'Intégrateur de projet', rolePrompt: 'Assemble les livrables, fichiers complémentaires, données et documentation. Contrôle les noms et la cohérence du paquet.' },
-      { roleKey: 'qa', roleName: 'Auditeur indépendant et contrôle qualité', rolePrompt: 'Cherche erreurs, liens manquants, fausses promesses, incompatibilités, problèmes d’accessibilité, licences et risques de sécurité. Propose les vérifications reproductibles.' }
-    ];
+  async function generateHordeImage(prompt) {
+    const gateway = window.eluneaV44Gateway;
+    const finalPrompt = cleanText(prompt, 900);
+    if (finalPrompt.length < 80) throw new Error('Le prompt image final est trop court ; relance le collectif pour préciser le sujet et la composition.');
+    status('Le prompt est prêt. AI Horde cherche un worker bénévole pour générer ton image…');
+    const created = await gateway({ action: 'aihorde_image_create', providerPreference: 'aihorde', freeOnly: true, prompt: finalPrompt });
+    const taskId = String(created && created.taskId || '');
+    if (!taskId) throw new Error('AI Horde n’a pas retourné de tâche image.');
+    let result = null;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      result = await gateway({ action: 'aihorde_image_task', providerPreference: 'aihorde', freeOnly: true, taskId });
+      const currentStatus = String(result && result.status || '').toLowerCase();
+      if (currentStatus === 'succeeded' && (result.imageDataUrl || result.outputUrl)) return { ...result, taskId, prompt: finalPrompt };
+      if (['failed','faulted','cancelled','canceled'].includes(currentStatus)) throw new Error('AI Horde a interrompu la génération. Aucune image n’a été livrée.');
+      const queue = Number(result && result.queuePosition || 0);
+      status('AI Horde traite l’image…' + (queue > 0 ? ' Position dans la file : ' + queue + '.' : ' Worker en cours de recherche.'));
+    }
+    throw new Error('La génération image est toujours en file d’attente. Le quota n’est pas relancé automatiquement ; tu peux réessayer plus tard.');
+  }
+  async function showGeneratedImage(result) {
+    const root = $('creationOutput');
+    const src = String(result && (result.imageDataUrl || result.outputUrl) || '');
+    if (!root || !(src.startsWith('data:image/') || safeHttps(src))) throw new Error('Le rendu AI Horde ne contient pas une image téléchargeable.');
+    state.lastImage = { src, model: cleanText(result.model, 120), taskId: result.taskId, prompt: result.prompt || '' };
+    const card = node('article', 'creation-generated-image-card');
+    const image = node('img', 'creation-generated-image');
+    image.src = src;
+    image.alt = 'Image originale générée par AI Horde à partir du brief Elunea';
+    image.loading = 'lazy';
+    card.append(image);
+    card.append(node('strong', '', 'Image originale générée par AI Horde'));
+    card.append(node('small', 'creation-lab-muted', (state.lastImage.model || 'Modèle communautaire') + ' · worker bénévole · disponibilité variable.'));
+    const link = node('a', 'btn primary', 'Télécharger l’image');
+    link.href = src;
+    link.download = 'image-elunea.webp';
+    if (!src.startsWith('data:image/')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    card.append(link);
+    const promptLink = node('button', 'btn secondary', 'Télécharger le prompt');
+    promptLink.type = 'button';
+    promptLink.addEventListener('click', () => window.eluneaV50Workspace.downloadGeneratedArtifact(state.lastMarkdown, Math.max(0, state.lastArtifacts.findIndex(item => /image-prompt/i.test(item.filename)))));
+    card.append(promptLink);
+    root.append(card);
+    if (src.startsWith('data:image/') && typeof window.saveCreation === 'function') {
+      try {
+        const response = await fetch(src);
+        if (!response.ok) throw new Error('Lecture du rendu impossible.');
+        const blob = await response.blob();
+        const mime = blob.type || 'image/webp';
+        const ext = mime.split('/')[1] === 'jpeg' ? 'jpg' : (mime.split('/')[1] || 'webp').replace(/[^a-z0-9]/gi, '');
+        await window.saveCreation({ title: 'Image-Elunea-' + Date.now() + '.' + ext, kind: 'image', blob, fileName: 'image-elunea.' + ext, mimeType: mime, previewText: state.lastImage.prompt });
+      } catch (error) {
+        console.warn('Elunea image archive:', error);
+      }
+    }
+  }
+  function downloadGeneratedImage() {
+    if (!state.lastImage || !state.lastImage.src) return;
+    const link = document.createElement('a');
+    link.href = state.lastImage.src;
+    link.download = 'image-elunea.webp';
+    if (!state.lastImage.src.startsWith('data:image/')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    document.body.append(link);
+    link.click();
+    link.remove();
   }
   async function runCreation() {
     if (state.busy) return;
@@ -326,23 +398,25 @@
     $('creationOutput').replaceChildren();
     $('creationPreview').textContent = 'Préparation des références et distribution des rôles…';
     try {
+      const format = selectedFormat();
+      state.lastImage = null;
       let images = Array.from(state.selected.values());
-      if ($('creationAutoImages') && $('creationAutoImages').checked && !images.length) {
+      if (format !== 'image' && $('creationAutoImages') && $('creationAutoImages').checked && !images.length) {
         $('creationImageQuery').value = $('creationImageQuery').value || brief.slice(0, 150);
         await searchImages({ silent: true, autoSelect: true });
         images = Array.from(state.selected.values());
       }
       const imageContext = referenceContext();
-      const format = selectedFormat();
       searchLinks($('creationImageQuery').value || brief);
-      status('Les rôles spécialisés travaillent sur le brief et les références sélectionnées…');
+      status(format === 'image' ? 'Elunea répartit la direction artistique, le prompt et le contrôle visuel entre les IA…' : 'Les rôles spécialisés travaillent sur le brief et les références sélectionnées…');
       const result = await gateway({
         action: 'team',
         providerPreference: 'auto',
         freeOnly: true,
+        creationKind: format,
         messages: [{ role: 'user', content: promptForTeam(brief, format, imageContext) }],
-        system: 'Tu es Elunea, atelier de création collectif. Les spécialistes collaborent réellement, critiquent le travail des autres et livrent des fichiers exploitables. Préserve la confidentialité, respecte les licences et n’invente aucun résultat de recherche. Ne révèle pas de raisonnement privé détaillé. La synthèse doit être en français.',
-        team: buildRoles(),
+        system: 'Tu es Elunea, directrice de production et arbitre unique du Studio. Tu diriges les spécialistes, résous leurs désaccords, choisis une version finale et exiges des livrables complets. Préserve la confidentialité, respecte les licences, n’invente aucun résultat de recherche ni test exécuté. Ne révèle pas de raisonnement privé détaillé. La synthèse doit être en français, sauf le prompt image final qui peut être en anglais.',
+        team: buildRoles(format),
         synthesize: true
       });
       const verified = !!result.synthesis && ['cross_checked', 'reviewed_with_caveats'].includes(result.verification && result.verification.status);
@@ -363,6 +437,20 @@
         return;
       }
       $('creationDownload').hidden = false;
+      $('creationDownloadOne').hidden = false;
+      if (format === 'image') {
+        const promptArtifact = files.find(item => /image-prompt/i.test(item.filename)) || files.find(item => item.ext === 'txt');
+        if (!promptArtifact) throw new Error('Le collectif n’a pas livré le fichier image-prompt.txt attendu.');
+        $('creationDownload').textContent = 'Télécharger l’image générée';
+        $('creationDownloadOne').hidden = true;
+        status('Synthèse relue. Envoi du prompt final au générateur communautaire AI Horde…');
+        const generated = await generateHordeImage(promptArtifact.content);
+        await showGeneratedImage(generated);
+        $('creationDownload').onclick = downloadGeneratedImage;
+        status('Image générée et relue : ' + (generated.model || 'AI Horde') + '. Le réseau communautaire est variable ; vérifie le rendu avant publication.' + (result.verification.note ? ' ' + result.verification.note : ''));
+        return;
+      }
+      $('creationDownload').textContent = 'Télécharger tous les fichiers';
       $('creationDownloadOne').hidden = false;
       status('Création relue et prête : ' + files.length + ' fichier(s), ' + contributors + ' rôle(s) ayant répondu, ' + providers.length + ' fournisseur(s) distinct(s). ' + (result.verification.note || ''));
       $('creationDownload').onclick = async () => {
