@@ -366,7 +366,7 @@ jobs:
           if "freeOnly:true" not in v45:
               raise SystemExit("V45 must request free-only AI routing")
           chat_source = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("EluneaV74Chat?.buildHistory", "successfulOutputs", "successfulTeamOutputs", "successfulTurns", "Aucune IA n’a renvoyé de réponse exploitable", "return (ordered ? '<ol>' : '<ul>')"):
+          for item in ("EluneaV74Chat?.buildHistory", "successfulOutputs", "verificationPassed=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);", "if(verificationPassed&&result.synthesis)chat.messages.push", "Aucun modèle n’a renvoyé de réponse exploitable", "return (ordered ? '<ol>' : '<ul>')"):
               if item not in chat_source:
                   raise SystemExit("V74 chat reliability contract missing: " + item)
           chat_enhancements = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
