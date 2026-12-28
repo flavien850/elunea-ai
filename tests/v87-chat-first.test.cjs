@@ -189,8 +189,13 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   assert.match(call, /endsWith\(":free"\)/);
   assert.match(call, /Number\(pricing\.prompt\)!==0/);
   assert.match(call, /Number\(pricing\.completion\)!==0/);
-  assert.match(call, /GROQ_FREE_PLAN_CONFIRMED/);
-  assert.match(call, /CLOUDFLARE_WORKERS_FREE_CONFIRMED/);
+  const config = gateway.slice(gateway.indexOf('function config(){'), gateway.indexOf('async function auth(req:Request)'));
+  assert.match(config, /GROQ_FREE_PLAN_CONFIRMED/);
+  assert.match(config, /GROQ_NO_PAYMENT_METHOD_CONFIRMED/);
+  assert.match(config, /CLOUDFLARE_WORKERS_FREE_CONFIRMED/);
+  assert.match(config, /CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED/);
+  assert.match(config, /GEMINI_NO_BILLING_ACCOUNT_CONFIRMED/);
+  assert.match(config, /COHERE_NO_PAYMENT_METHOD_CONFIRMED/);
   assert.match(reserve, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
   const analysis = gateway.slice(gateway.indexOf('async function analysis('), gateway.indexOf('async function team('));
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
