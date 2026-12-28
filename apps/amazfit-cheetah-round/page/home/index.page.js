@@ -365,6 +365,7 @@ Page(
       visible(this.state.widgets.status, false)
       for (let i = 0; i < this.state.keyboardKeys.length; i++) visible(this.state.keyboardKeys[i], true)
       for (let i = 0; i < this.state.accentKeys.length; i++) visible(this.state.accentKeys[i], !this.state.symbolMode)
+      for (let i = 0; i < this.state.symbolKeys.length; i++) visible(this.state.symbolKeys[i], this.state.symbolMode)
     },
 
     renderKeyboardPreview() {
