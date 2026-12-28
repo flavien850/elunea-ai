@@ -48,6 +48,8 @@ Page(
       password: '',
       transcript: '',
       reply: '',
+      replyPages: [],
+      replyPageIndex: 0,
       view: 'boot',
       inputField: '',
       inputOpen: false,
@@ -65,7 +67,8 @@ Page(
       statusTimer: null,
       sessionId: '',
       widgets: {},
-      keyboardKeys: []
+      keyboardKeys: [],
+      logoImagePulseId: null
     },
 
     onInit() {
@@ -116,9 +119,9 @@ Page(
       this.state.widgets.title = title
 
       const status = hmUI.createWidget(hmUI.widget.TEXT, {
-        x: px(34), y: px(344), w: width - px(68), h: px(70),
+        x: px(44), y: px(342), w: width - px(88), h: px(70),
         text: 'Connexion à Elunea…', color: 0xd5e0ff,
-        text_size: px(18), align_h: hmUI.align.CENTER_H,
+        text_size: px(16), align_h: hmUI.align.CENTER_H,
         align_v: hmUI.align.CENTER_V, text_style: hmUI.text_style.WRAP
       })
       this.state.widgets.status = status
@@ -152,7 +155,7 @@ Page(
         start_angle: 32, end_angle: 205, line_width: px(7), color: 0x49d9ff
       })
       this.state.widgets.logoImage = hmUI.createWidget(hmUI.widget.IMG, {
-        x: center - px(48), y: center - px(48), w: px(96), h: px(96),
+        x: center - px(50), y: center - px(50), w: px(100), h: px(100),
         src: 'image/logo.png'
       })
       this.state.widgets.logoImage.addEventListener(hmUI.event.CLICK_DOWN, () => {
@@ -161,7 +164,7 @@ Page(
         else this.startRecording()
       })
 
-      this.state.widgets.logout = this.createText(designWidth - 112, 34, 90, 30, 'Quitter', 13, 0x8798ba, hmUI.align.CENTER_H)
+      this.state.widgets.logout = this.createText(Math.floor((designWidth - 132) / 2), 54, 132, 30, 'QUITTER', 13, 0x8798ba, hmUI.align.CENTER_H)
       this.state.widgets.logout.addEventListener(hmUI.event.CLICK_DOWN, () => this.logout())
 
       this.state.widgets.transcript = hmUI.createWidget(hmUI.widget.TEXT, {
@@ -179,12 +182,15 @@ Page(
       this.state.widgets.retry.addEventListener(hmUI.event.CLICK_DOWN, () => this.returnHome())
 
       this.state.widgets.reply = hmUI.createWidget(hmUI.widget.TEXT, {
-        x: px(38), y: px(78), w: width - px(76), h: px(250),
-        text: '', color: 0xf0f4ff, text_size: px(20),
+        x: px(40), y: px(78), w: width - px(80), h: px(242),
+        text: '', color: 0xf0f4ff, text_size: px(18),
         align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.WRAP
       })
-      this.state.widgets.again = this.createText(35, 360, designWidth - 70, 42, 'NOUVELLE QUESTION', 17, 0x8edfff, hmUI.align.CENTER_H)
+      this.state.widgets.replyNext = this.createText(70, 326, designWidth - 140, 34, 'SUITE  ›', 14, 0x8edfff, hmUI.align.CENTER_H)
+      this.state.widgets.replyNext.addEventListener(hmUI.event.CLICK_DOWN, () => this.nextReplyPage())
+      this.state.widgets.reply.addEventListener(hmUI.event.CLICK_DOWN, () => this.nextReplyPage())
+      this.state.widgets.again = this.createText(54, 372, designWidth - 108, 40, 'NOUVELLE QUESTION', 15, 0x8edfff, hmUI.align.CENTER_H)
       this.state.widgets.again.addEventListener(hmUI.event.CLICK_DOWN, () => this.returnHome())
 
       this.hideAllViews()
@@ -247,9 +253,10 @@ Page(
         { x: 346, w: 44, label: '⌫', value: '__BACK__' },
         { x: 394, w: 48, label: 'OK', value: '__DONE__' }
       ]
+      const specialStart = Math.max(0, Math.floor((Math.floor(width / px(1)) - special.length * 40) / 2))
       for (let i = 0; i < special.length; i++) {
         const item = special[i]
-        addKey(item.x, 386, item.w, item.label, item.value, 14)
+        addKey(specialStart + i * 40, 382, 40, item.label, item.value, 13)
       }
       this.state.keyboardKeys = keys
       for (let i = 0; i < keys.length; i++) visible(keys[i], false)
@@ -264,7 +271,7 @@ Page(
       visible(w.logout, false)
       visible(w.transcript, false); visible(w.editLabel, false)
       visible(w.send, false); visible(w.retry, false)
-      visible(w.reply, false); visible(w.again, false)
+      visible(w.reply, false); visible(w.replyNext, false); visible(w.again, false)
       this.hideKeyboard()
     },
 
@@ -330,7 +337,10 @@ Page(
       visible(this.state.widgets.logoInnerArc, true)
       visible(this.state.widgets.logoImage, true)
       visible(this.state.widgets.logout, true)
-      visible(this.state.widgets.status, false)
+      visible(this.state.widgets.status, true)
+      if (this.state.statusTimer) clearTimeout(this.state.statusTimer)
+      this.state.statusTimer = null
+      this.setStatus('Touche le logo pour parler')
       this.setLogoMode('idle')
     },
 
@@ -353,7 +363,8 @@ Page(
       this.hideAllViews()
       visible(this.state.widgets.reply, true)
       visible(this.state.widgets.again, true)
-      setText(this.state.widgets.reply, this.state.reply)
+      this.prepareReplyPages(this.state.reply)
+      this.renderReplyPage()
       this.setStatus('')
     },
 
@@ -687,10 +698,46 @@ Page(
       }).catch((error) => this.handleError(error))
     },
 
+    prepareReplyPages(value) {
+      const remainingText = String(value || '').trim()
+      const pages = []
+      let remaining = remainingText
+      const maxChars = 420
+
+      while (remaining.length > maxChars) {
+        let cut = remaining.lastIndexOf(' ', maxChars)
+        if (cut < Math.floor(maxChars * 0.65)) cut = maxChars
+        pages.push(remaining.slice(0, cut).trim())
+        remaining = remaining.slice(cut).trim()
+      }
+      if (remaining) pages.push(remaining)
+      this.state.replyPages = pages.length ? pages : ['Aucune réponse reçue.']
+      this.state.replyPageIndex = 0
+    },
+
+    renderReplyPage() {
+      const pages = this.state.replyPages
+      if (!pages.length) return
+      const index = this.state.replyPageIndex
+      setText(this.state.widgets.reply, pages[index] || '')
+      const hasNext = index < pages.length - 1
+      setText(this.state.widgets.replyNext, hasNext ? 'SUITE  ›  ' + (index + 1) + '/' + pages.length : '')
+      visible(this.state.widgets.replyNext, hasNext)
+    },
+
+    nextReplyPage() {
+      if (this.state.view !== 'reply') return
+      if (this.state.replyPageIndex >= this.state.replyPages.length - 1) return
+      this.state.replyPageIndex += 1
+      this.renderReplyPage()
+    },
+
     returnHome() {
       this.state.busy = false
       this.state.transcript = ''
       this.state.reply = ''
+      this.state.replyPages = []
+      this.state.replyPageIndex = 0
       this.showHome()
     },
 
@@ -718,22 +765,14 @@ Page(
     setLogoMode(mode) {
       if (!this.state.widgets.logoArc || !this.state.widgets.logoImage) return
       const palette = {
-        idle: { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 },
-        listening: { outer: 0xff70ba, inner: 0xd5a2ff, duration: 540 },
-        thinking: { outer: 0x815cff, inner: 0x49d9ff, duration: 1150 }
-      }[mode] || { outer: 0x815cff, inner: 0x49d9ff, duration: 1900 }
+        idle: { outer: 0x815cff, inner: 0x49d9ff, duration: 2400, from: 100, to: 106 },
+        listening: { outer: 0xff70ba, inner: 0xd5a2ff, duration: 820, from: 104, to: 116 },
+        thinking: { outer: 0x815cff, inner: 0x49d9ff, duration: 1500, from: 100, to: 108 }
+      }[mode] || { outer: 0x815cff, inner: 0x49d9ff, duration: 2400, from: 100, to: 106 }
 
       this.state.widgets.logoArc.setProperty(hmUI.prop.MORE, { color: palette.outer })
       this.state.widgets.logoInnerArc.setProperty(hmUI.prop.MORE, { color: palette.inner })
 
-      const center = Math.floor(getDeviceInfo().width / 2)
-      if (this.state.logoPulseId !== null && this.state.logoPulseId !== undefined) {
-        try {
-          this.state.widgets.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
-            anim_id: this.state.logoPulseId, anim_status: hmUI.anim_status.STOP
-          })
-        } catch (_) {}
-      }
       if (this.state.logoImagePulseId !== null && this.state.logoImagePulseId !== undefined) {
         try {
           this.state.widgets.logoImage.setProperty(hmUI.prop.ANIM_STATUS, {
@@ -742,34 +781,19 @@ Page(
         } catch (_) {}
       }
 
-      const compact = px(212), expanded = px(232)
+      const center = Math.floor(getDeviceInfo().width / 2)
+      const compact = px(palette.from)
+      const expanded = px(palette.to)
       const start = center - Math.floor(compact / 2)
       const end = center - Math.floor(expanded / 2)
-      const ringAnimId = this.state.widgets.logoArc.setProperty(hmUI.prop.ANIM, {
+      const imageAnimId = this.state.widgets.logoImage.setProperty(hmUI.prop.ANIM, {
         anim_steps: [
           { anim_prop: hmUI.prop.X, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.Y, anim_from: start, anim_to: end, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.W, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
           { anim_prop: hmUI.prop.H, anim_from: compact, anim_to: expanded, anim_duration: palette.duration, anim_rate: 'easeinout' }
         ],
-        anim_fps: 20, anim_auto_start: 0, anim_auto_destroy: 0, anim_repeat: -1
-      })
-      this.state.logoPulseId = ringAnimId
-      this.state.widgets.logoArc.setProperty(hmUI.prop.ANIM_STATUS, {
-        anim_id: ringAnimId, anim_status: hmUI.anim_status.START
-      })
-
-      const logoCompact = px(92), logoExpanded = px(104)
-      const logoStart = center - Math.floor(logoCompact / 2)
-      const logoEnd = center - Math.floor(logoExpanded / 2)
-      const imageAnimId = this.state.widgets.logoImage.setProperty(hmUI.prop.ANIM, {
-        anim_steps: [
-          { anim_prop: hmUI.prop.X, anim_from: logoStart, anim_to: logoEnd, anim_duration: palette.duration, anim_rate: 'easeinout' },
-          { anim_prop: hmUI.prop.Y, anim_from: logoStart, anim_to: logoEnd, anim_duration: palette.duration, anim_rate: 'easeinout' },
-          { anim_prop: hmUI.prop.W, anim_from: logoCompact, anim_to: logoExpanded, anim_duration: palette.duration, anim_rate: 'easeinout' },
-          { anim_prop: hmUI.prop.H, anim_from: logoCompact, anim_to: logoExpanded, anim_duration: palette.duration, anim_rate: 'easeinout' }
-        ],
-        anim_fps: 20, anim_auto_start: 0, anim_auto_destroy: 0, anim_repeat: -1
+        anim_fps: 16, anim_auto_start: 0, anim_auto_destroy: 0, anim_repeat: -1
       })
       this.state.logoImagePulseId = imageAnimId
       this.state.widgets.logoImage.setProperty(hmUI.prop.ANIM_STATUS, {
