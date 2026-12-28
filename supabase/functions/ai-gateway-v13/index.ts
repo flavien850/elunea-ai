@@ -509,7 +509,7 @@ async function analysis(userId:string,body:any){
   return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,Math.min(6,Math.max(3,ids.length)));
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeLimited?3:6);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
  let synthesis="",synthesisProvider="",synthesisModel="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}}
