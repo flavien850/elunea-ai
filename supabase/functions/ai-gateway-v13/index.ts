@@ -301,7 +301,7 @@ function hasStableModelIdentity(provider:string,model:string){
   const value=String(model||"").trim();
   if(!value||/^(openrouter\/free|mod[eè]le ai horde dynamique|default|auto)$/i.test(value))return false;
   if(provider==="openrouter")return /^[^/]+\/[^/]+/.test(value);
-  if(provider==="aihorde")return /^[^/]+\/[^/]+/.test(value)||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value);
+   if(provider==="aihorde")return /^[^/]+\/[^/]+/.test(value)||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)||/^[A-Za-z0-9][A-Za-z0-9._-]{2,159}$/.test(value);
   return false;
 }
 async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string){
@@ -538,7 +538,7 @@ function parseCoordinatorPlan(raw:string,agents:any[]){
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2;
- const roleProviders=roleIds.length>=2?roleIds:ids;
+ const roleProviders=ids;
  const requestedRoles=Array.isArray(body.team)?body.team.length:0,creationKind=String(body.creationKind||"");
  // The planner, the final assembler and the independent reviewer need reserved calls.
  // AI Horde has a five-call daily Elunea quota, so keep two specialist missions max when it is the only route.
@@ -550,7 +550,7 @@ async function team(userId:string,body:any){
  // Resolve the live, confirmed-free model catalogue once. These exact model IDs are reused for
  // assignments and the final reviewer, rather than repeatedly asking a router for an unknown model.
  const liveTargets=await liveAnalysisTargets(c,ids,task);
- const specialistPool=liveTargets.filter((target:any)=>roleProviders.includes(target.provider));
+ const specialistPool=liveTargets.filter((target:any)=>ids.includes(target.provider));
  const roleTargets=specialistPool.length
   ?specialistPool
   :roleProviders.map(provider=>({provider,id:undefined,name:META[provider]?.name||provider}));
@@ -610,7 +610,7 @@ async function team(userId:string,body:any){
    const result=await call(target.provider,userId,messages,roleSystem,"analysis",target.id);
    return {...result,roleKey,roleName,assignedTask:assignedTask.slice(0,280),coordinatorPlanned:!!coordinatorPlan?.assignments?.[roleKey]};
   }catch(primaryError){
-    const alternate=specialistTargets.find((candidate:any)=>candidate.provider!==target.provider)||(!hordeLimited?specialistTargets.find((candidate:any)=>candidate.id!==target.id):null);
+    const alternate=specialistTargets.find((candidate:any)=>candidate.provider!==target.provider)||(!hordeLimited&&target.provider!=="aihorde"?specialistTargets.find((candidate:any)=>candidate.id!==target.id):null);
    if(alternate){
     try{
      const result=await call(alternate.provider,userId,messages,roleSystem,"analysis",alternate.id);
