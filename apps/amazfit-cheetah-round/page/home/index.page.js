@@ -120,9 +120,9 @@ Page(
       this.state.widgets.status = status
 
       this.state.widgets.email = this.createText(34, 86, designWidth - 68, 42, 'Adresse e-mail', 17, 0xdde8ff, hmUI.align.LEFT)
-      this.state.widgets.password = this.createText(34, 137, width - 68, 42, 'Mot de passe', 17, 0xdde8ff, hmUI.align.LEFT)
+      this.state.widgets.password = this.createText(34, 137, designWidth - 68, 42, 'Mot de passe', 17, 0xdde8ff, hmUI.align.LEFT)
       this.state.widgets.login = this.createText(42, 207, designWidth - 84, 42, 'SE CONNECTER', 19, 0x7de2ff, hmUI.align.CENTER_H)
-      this.state.widgets.signup = this.createText(42, 254, width - 84, 42, 'CRÉER UN COMPTE', 17, 0xc3b5ff, hmUI.align.CENTER_H)
+      this.state.widgets.signup = this.createText(42, 254, designWidth - 84, 42, 'CRÉER UN COMPTE', 17, 0xc3b5ff, hmUI.align.CENTER_H)
 
       this.state.widgets.email.addEventListener(hmUI.event.CLICK_DOWN, () => this.openKeyboard('email'))
       this.state.widgets.password.addEventListener(hmUI.event.CLICK_DOWN, () => this.openKeyboard('password'))
@@ -157,7 +157,7 @@ Page(
         else this.startRecording()
       })
 
-      this.state.widgets.logout = this.createText(width - px(112), px(34), px(90), px(30), 'Quitter', 13, 0x8798ba, hmUI.align.CENTER_H)
+      this.state.widgets.logout = this.createText(designWidth - 112, 34, 90, 30, 'Quitter', 13, 0x8798ba, hmUI.align.CENTER_H)
       this.state.widgets.logout.addEventListener(hmUI.event.CLICK_DOWN, () => this.logout())
 
       this.state.widgets.transcript = hmUI.createWidget(hmUI.widget.TEXT, {
@@ -168,9 +168,9 @@ Page(
       })
       this.state.widgets.transcript.addEventListener(hmUI.event.CLICK_DOWN, () => this.openKeyboard('transcript'))
 
-      this.state.widgets.editLabel = this.createText(30, 34, width - 60, 32, 'VÉRIFIE ET CORRIGE TA PHRASE', 15, 0x8edfff, hmUI.align.CENTER_H)
-      this.state.widgets.send = this.createText(32, 184, Math.floor(width / 2) - 36, 40, 'ENVOYER', 17, 0x8af0c8, hmUI.align.CENTER_H)
-      this.state.widgets.retry = this.createText(Math.floor(width / 2) + 4, 184, Math.floor(width / 2) - 36, 40, 'REFAIRE', 17, 0xd1c4ff, hmUI.align.CENTER_H)
+      this.state.widgets.editLabel = this.createText(30, 34, designWidth - 60, 32, 'VÉRIFIE ET CORRIGE TA PHRASE', 15, 0x8edfff, hmUI.align.CENTER_H)
+      this.state.widgets.send = this.createText(32, 184, Math.floor(designWidth / 2) - 36, 40, 'ENVOYER', 17, 0x8af0c8, hmUI.align.CENTER_H)
+      this.state.widgets.retry = this.createText(Math.floor(designWidth / 2) + 4, 184, Math.floor(designWidth / 2) - 36, 40, 'REFAIRE', 17, 0xd1c4ff, hmUI.align.CENTER_H)
       this.state.widgets.send.addEventListener(hmUI.event.CLICK_DOWN, () => this.sendTranscript())
       this.state.widgets.retry.addEventListener(hmUI.event.CLICK_DOWN, () => this.returnHome())
 
@@ -180,7 +180,7 @@ Page(
         align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.WRAP
       })
-      this.state.widgets.again = this.createText(35, 360, width - 70, 42, 'NOUVELLE QUESTION', 17, 0x8edfff, hmUI.align.CENTER_H)
+      this.state.widgets.again = this.createText(35, 360, designWidth - 70, 42, 'NOUVELLE QUESTION', 17, 0x8edfff, hmUI.align.CENTER_H)
       this.state.widgets.again.addEventListener(hmUI.event.CLICK_DOWN, () => this.returnHome())
 
       this.hideAllViews()
