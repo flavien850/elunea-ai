@@ -478,11 +478,13 @@
     $('creationFormat')?.addEventListener('change', () => {
       const format = selectedFormat();
       const note = $('creationFormatNote');
-      if (note) note.textContent = format === 'scad'
-        ? 'Elunea produit un script OpenSCAD paramétrique. Pour obtenir un STL/3MF, ouvre-le ensuite dans OpenSCAD et exporte le maillage ; aucune conversion locale n’est prétendue ici.'
-        : format === 'pdf' || format === 'docx' || format === 'xlsx' || format === 'pptx'
-          ? 'Le document est assemblé localement à partir du contenu structuré renvoyé par les IA.'
-          : 'Les fichiers texte et sources sont créés localement ; les formats binaires propriétaires nécessitent parfois un logiciel compatible.';
+      if (note) note.textContent = format === 'image'
+        ? 'La directrice artistique et les spécialistes préparent le prompt ; AI Horde génère ensuite une image originale avec ses workers bénévoles. La file d’attente peut varier.'
+        : format === 'scad'
+          ? 'Elunea produit un script OpenSCAD paramétrique. Pour obtenir un STL/3MF, ouvre-le ensuite dans OpenSCAD et exporte le maillage ; aucune conversion locale n’est prétendue ici.'
+          : format === 'pdf' || format === 'docx' || format === 'xlsx' || format === 'pptx'
+            ? 'Le document est assemblé localement à partir du contenu structuré renvoyé par les IA.'
+            : 'Les fichiers texte et sources sont créés localement ; les formats binaires propriétaires nécessitent parfois un logiciel compatible.';
     });
     $('creationBrief')?.addEventListener('input', () => {
       if (!$('creationImageQuery').value.trim()) searchLinks($('creationBrief').value);
