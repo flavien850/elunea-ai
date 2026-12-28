@@ -343,3 +343,16 @@ test('V88 specialised tools require reviewed final answers before displaying or 
   assert.match(codeReview, /aucune analyse de code non vérifiée ne sera affichée/);
   assert.doesNotMatch(codeReview, /\(result\.outputs\|\|\[\]\)\.filter/);
 });
+
+
+test('V91 creation synthesis receives the original brief, all specialist reports and file constraints', () => {
+  const start = gateway.indexOf('async function team(');
+  const end = gateway.indexOf('async function pingpong(', start);
+  const team = gateway.slice(start, end);
+  assert.match(team, /originalRequest=messages\.map/);
+  assert.match(team, /body\.system/);
+  assert.match(team, /roleReports=good\.map/);
+  assert.match(team, /MISSION DE SYNTHÈSE ET D'ASSEMBLAGE/);
+  assert.match(team, /blocs de fichiers téléchargeables/);
+  assert.match(team, /reviewDraft\(userId,messages,synthesis/);
+});
