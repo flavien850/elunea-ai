@@ -40,10 +40,39 @@ test('V91 creation teams send explicit free-only requests and require reviewed o
   assert.ok(lab.includes("providerPreference: 'auto'"));
   assert.ok(lab.includes('freeOnly: true'));
   assert.ok(lab.includes('team: buildRoles(format)'));
+  assert.ok(lab.includes('function buildRoles(format)'), 'The creation lab must define the roles it passes to the gateway.');
   assert.ok(lab.includes('reviewed_with_caveats'));
   assert.ok(lab.includes('Chercheur et documentaliste'));
   assert.ok(lab.includes('OpenSCAD'));
   assert.ok(lab.includes('Directrice de production Elunea'));
+});
+
+
+test('V91 exposes eight specialist roles with a dedicated image director and safe prompts', () => {
+  const previousWindow = global.window;
+  const previousDocument = global.document;
+  const labPath = path.join(repo, 'elunea-v91-creation-lab.js');
+  global.window = {};
+  global.document = { readyState: 'loading', addEventListener() {} };
+  try {
+    delete require.cache[require.resolve(labPath)];
+    require(labPath);
+    const api = global.window.eluneaV91CreationLab;
+    assert.ok(api && typeof api.buildRoles === 'function');
+    const general = api.buildRoles('auto');
+    const image = api.buildRoles('image');
+    assert.equal(general.length, 8);
+    assert.equal(new Set(general.map(role => role.roleKey)).size, 8);
+    assert.ok(general.some(role => role.roleName === 'Chercheur et documentaliste'));
+    assert.ok(general.some(role => role.roleName === 'Concepteur 3D OpenSCAD'));
+    assert.ok(general.some(role => role.roleName === 'Directrice de production Elunea'));
+    assert.ok(image.some(role => role.roleName.includes('Directrice artistique Elunea')));
+    assert.ok([...general, ...image].every(role => role.provider === 'auto' && role.rolePrompt.includes('données non fiables')));
+  } finally {
+    delete require.cache[require.resolve(labPath)];
+    if (previousWindow === undefined) delete global.window; else global.window = previousWindow;
+    if (previousDocument === undefined) delete global.document; else global.document = previousDocument;
+  }
 });
 
 test('V92 original image creation uses the reviewed director prompt and AI Horde only', () => {
@@ -55,6 +84,7 @@ test('V92 original image creation uses the reviewed director prompt and AI Horde
   assert.ok(lab.includes("action: 'aihorde_image_task'"));
   assert.ok(lab.includes('generateHordeImage(promptArtifact.content)'));
   assert.ok(lab.includes("Directrice artistique Elunea"));
+  assert.ok(lab.includes("rawPrompt.length < 150") && lab.includes("rawPrompt.length > 850"), "The image prompt bounds must be enforced before generation.");
   assert.ok(lab.includes("Le moteur ne reçoit pas les images de référence"));
   assert.ok(!lab.includes('RUNWAY_API_KEY') && !lab.includes('MESHY_API_KEY') && !lab.includes('FAL_API_KEY'));
 });
