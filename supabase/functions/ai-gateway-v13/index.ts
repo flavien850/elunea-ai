@@ -41,7 +41,7 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_PLAN_CONFIRMED","GROQ_NO_PAYMENT_METHOD_CONFIRMED"],note:"Seul le plan Groq Free est autorisé, sans moyen de paiement ni passage au plan Developer. Modèle texte/code vérifié dans le catalogue de ton compte. Audio Whisper et tout autre usage payant restent bloqués.",integrated:true},
  sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL"],note:"Non autorisé en mode zéro dépense : le plan Free actuel demande un moyen de paiement et l’achat de crédits. Aucun appel n’est envoyé.",integrated:true},
  gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_CHAT_MODEL","GEMINI_FREE_CONFIRMED","GEMINI_NO_BILLING_ACCOUNT_CONFIRMED","GEMINI_MULTIMODAL_CONFIRMED","GEMINI_FREE_AUDIO_CONFIRMED"],note:"Google AI Studio Free : seuls les modèles dont le quota Free est réellement disponible pour le projet, sans compte Cloud Billing lié. Texte, vision/PDF/vidéo et transcription sont séparément activés ; pas de recherche Google facturée ni de route payante.",integrated:true},
- cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_CHAT_MODEL","COHERE_TRIAL_KEY_CONFIRMED"],note:"Clé Trial exclusivement : jusqu’à 1 000 appels/mois selon l’endpoint et le modèle. Les clés Production sont payantes et ne sont pas acceptées.",integrated:true},
+ cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_CHAT_MODEL","COHERE_TRIAL_KEY_CONFIRMED","COHERE_NO_PAYMENT_METHOD_CONFIRMED"],note:"Clé Trial exclusivement : jusqu’à 1 000 appels/mois selon l’endpoint et le modèle, sans moyen de paiement lié. Les clés Production sont payantes et ne sont pas acceptées.",integrated:true},
  aihorde:{category:"community",requiredSecrets:[],note:"Chat et génération d’images via le réseau communautaire bénévole. Mode anonyme sans clé ; modèles, workers et délais varient selon disponibilité.",integrated:true},
  openai:{category:"multimodal",requiredSecrets:["OPENAI_API_KEY","OPENAI_MODEL","OPENAI_BILLING_CONFIRMED"],note:"Connecteur OpenAI officiel. Service facturé selon le modèle et les jetons ; activation seulement après confirmation explicite de facturation.",integrated:true},
  anthropic:{category:"multimodal",requiredSecrets:["ANTHROPIC_API_KEY","ANTHROPIC_MODEL","ANTHROPIC_BILLING_CONFIRMED"],note:"API Messages native Claude. Texte et raisonnement ; facturation selon le modèle et les jetons. Pas de route gratuite garantie.",integrated:true},
@@ -92,7 +92,7 @@ function config(){
   c.cloudflare={key:cfToken,accountId:cfAccount,url:"https://api.cloudflare.com/client/v4/accounts/"+cfAccount+"/ai/v1/chat/completions",model:cfModel};
  }
  const cohere=e.get("COHERE_API_KEY"),cohereModel=e.get("COHERE_CHAT_MODEL")||"";
- if(cohere&&cohereModel&&e.get("COHERE_TRIAL_KEY_CONFIRMED")==="true"&&/^[A-Za-z0-9._-]{2,160}$/.test(cohereModel)){
+ if(cohere&&cohereModel&&e.get("COHERE_TRIAL_KEY_CONFIRMED")==="true"&&e.get("COHERE_NO_PAYMENT_METHOD_CONFIRMED")==="true"&&/^[A-Za-z0-9._-]{2,160}$/.test(cohereModel)){
   c.cohere={key:cohere,url:"https://api.cohere.com/v2/chat",model:cohereModel};
  }
  return c;
