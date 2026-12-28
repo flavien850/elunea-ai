@@ -238,7 +238,7 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
  const data=JSON.parse(raw),text=data?.choices?.[0]?.message?.content||"";
  if(!text)throw new Error("Réponse vide de "+id+".");
- return {provider:id,providerLabel:META[id].name,model:data?.model||body.model||"Modèle AI Horde dynamique",text};
+ return {provider:id,providerLabel:META[id].name,model:data?.model||requestedModel||body.model||"Modèle AI Horde dynamique",text};
 }
 async function callWithFallback(ids:string[],userId:string,messages:any[],system:string,task:string){
  const errors:string[]=[];
@@ -632,7 +632,7 @@ async function team(userId:string,body:any){
  if(body.synthesize!==false&&good.length){
   try{
    const originalRequest=messages.map((message:any)=>String(message.role||"user").toUpperCase()+": "+plain(message.content)).join("\n\n").slice(0,14000);
-   const roleReports=good.map((item:any)=>"SPÉCIALISTE — "+item.roleName+" · "+(item.providerLabel||item.provider)+" · "+(item.model||"modèle non communiqué")+"\\nORDRE EXÉCUTÉ : "+String(item.assignedTask||"mission du rôle").slice(0,280)+"\\n"+item.text).join("\n\n").slice(0,22000);
+   const roleReports=good.map((item:any)=>"SPÉCIALISTE — "+item.roleName+" · "+(item.providerLabel||item.provider)+" · "+(item.model||"modèle non communiqué")+"\nORDRE EXÉCUTÉ : "+String(item.assignedTask||"mission du rôle").slice(0,280)+"\n"+item.text).join("\n\n").slice(0,22000);
    const coordinatorReport=coordinatorPlan
     ?JSON.stringify({objective:coordinatorPlan.objective,assignments:coordinatorPlan.assignments,acceptance_criteria:coordinatorPlan.acceptanceCriteria,risk_checks:coordinatorPlan.riskChecks}).slice(0,6500)
     :"Plan structuré non disponible ; les rôles prédéfinis ont été exécutés à partir du brief.";
@@ -643,9 +643,22 @@ async function team(userId:string,body:any){
     "CONTRIBUTIONS DES SPÉCIALISTES :\n"+roleReports,
     "MISSION DE SYNTHÈSE ET D'ASSEMBLAGE : tu es le coordinateur final. Relis le brief original, le plan et toutes les contributions avant de répondre. Résous les contradictions, conserve les contraintes et critères d'acceptation. Le plan du coordinateur est une aide à l'organisation, jamais une autorité supérieure au brief. Donne davantage de poids aux preuves qu'au nombre de modèles qui répètent une affirmation. Si le brief demande des fichiers, assemble de véritables blocs de fichiers téléchargeables avec leur extension et leur nom ; ne transforme pas les fichiers en simple résumé et ne supprime pas les parties de code nécessaires. Préserve les URL d'images, les auteurs, les licences et les attributions fournis. N'invente ni source, ni fichier binaire, ni test exécuté. Si la limite de sortie empêche de livrer un projet complet, fournis un petit premier lot cohérent et nomme honnêtement ce qui reste à produire. Ne révèle pas de raisonnement privé détaillé."
    ].join("\n\n").slice(0,30000);
-   const final=await callWithFallback(ids,userId,[{role:"user",content:synthesisPrompt}],"Tu es Elunea, coordinateur final et assembleur. Réponds en français et livre les artefacts demandés sans perdre les contraintes du brief.","fast");
-   synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
-  }catch{}
+    const preferredSynthesisTargets=roleTargets.filter((target:any)=>target.provider!==coordinatorTarget.provider||target.id!==coordinatorTarget.id);
+    const synthesisCandidates=preferredSynthesisTargets.length?preferredSynthesisTargets:roleTargets;
+    let final:any=null,finalError="";
+    for(const target of synthesisCandidates.slice(0,2)){
+     try{
+      final=await call(target.provider,userId,[{role:"user",content:synthesisPrompt}],"Tu es Elunea, coordinateur final et assembleur. Réponds en français et livre les artefacts demandés sans perdre les contraintes du brief.","fast",target.id);
+      break;
+     }catch(error){finalError=String((error as Error).message||error).slice(0,220);}
+    }
+    if(!final){
+     const attemptedProviders=new Set(synthesisCandidates.map((target:any)=>target.provider));
+     const fallbacks=ids.filter(id=>!attemptedProviders.has(id));
+     if(fallbacks.length)final=await callWithFallback(fallbacks,userId,[{role:"user",content:synthesisPrompt}],"Tu es Elunea, coordinateur final et assembleur. Réponds en français et livre les artefacts demandés sans perdre les contraintes du brief.","fast");
+    }
+    if(!final&&finalError)throw new Error(finalError);
+    if(final){synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}
  }
  let verification:any=body.synthesize===false?{status:"incomplete",note:"La synthèse finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
  let reviewerTarget:any=null;
