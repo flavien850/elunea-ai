@@ -63,7 +63,7 @@ test('Studio preview starts with an empty state and refuses to print blank conte
 });
 
 test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes provider assets', () => {
-  assert.match(html, /name="elunea-build-current" content="v92-creation-director-image-generation"/);
+  assert.match(html, /name="elunea-build-current" content="v93-single-coordinator-parallel-free-ai/);
   assert.match(html, /name="elunea-build-v90" content="v90-zero-cost-ai-router"/);
   assert.match(html, /elunea-v14\.js\?v=90\.0/);
   assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);
