@@ -537,26 +537,27 @@ function parseCoordinatorPlan(raw:string,agents:any[]){
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
- const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2;
- const roleProviders=ids;
  const requestedRoles=Array.isArray(body.team)?body.team.length:0,creationKind=String(body.creationKind||"");
- // The planner, the final assembler and the independent reviewer need reserved calls.
- // AI Horde has a five-call daily Elunea quota, so keep two specialist missions max when it is the only route.
- const singleProviderLimit=roleProviders.length===1?(META[roleProviders[0]]?.daily||8):8;
- const roleLimit=hordeLimited?(roleIds.length===0?2:3):Math.min(8,Math.max(1,singleProviderLimit-3));
- const agents=(Array.isArray(body.team)?body.team:[]).slice(0,creationKind==="image"?Math.min(8,roleLimit):roleLimit);
- if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
 
- // Resolve the live, confirmed-free model catalogue once. These exact model IDs are reused for
- // assignments and the final reviewer, rather than repeatedly asking a router for an unknown model.
+ // Resolve the live, confirmed-free model catalogue once. Quota caps are based on
+ // providers with compatible live models, not merely on configured credentials.
  const liveTargets=await liveAnalysisTargets(c,ids,task);
  const specialistPool=liveTargets.filter((target:any)=>ids.includes(target.provider));
  const roleTargets=specialistPool.length
   ?specialistPool
-  :roleProviders.map(provider=>({provider,id:undefined,name:META[provider]?.name||provider}));
- const coordinatorTarget=roleTargets[0];
+  :ids.map(provider=>({provider,id:undefined,name:META[provider]?.name||provider}));
+ const roleProviders=Array.from(new Set(roleTargets.map((target:any)=>String(target.provider))));
+ const roleIds=roleProviders.filter(id=>id!=="aihorde");
+ const hordeLimited=roleProviders.includes("aihorde")&&roleIds.length<2;
 
- const roleCatalog=agents.map((agent:any)=>({
+ // Preserve enough budget for the coordinator, final assembler and independent reviewer.
+ // AI Horde's five-call daily Elunea quota is reserved conservatively when it is the only
+ // compatible route or when fewer than two other providers have live models.
+ const singleProviderLimit=roleProviders.length===1?(META[roleProviders[0]]?.daily||8):8;
+ const roleLimit=hordeLimited?(roleIds.length===0?2:3):Math.min(8,Math.max(1,singleProviderLimit-3));
+ const agents=(Array.isArray(body.team)?body.team:[]).slice(0,roleLimit);
+ if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
+ const coordinatorTarget=roleTargets[0];
   key:String(agent.roleKey||"").slice(0,80),
   name:String(agent.roleName||agent.roleKey||"").slice(0,120),
   expertise:String(agent.rolePrompt||"").slice(0,550)
