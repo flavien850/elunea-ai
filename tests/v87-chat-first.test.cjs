@@ -216,7 +216,10 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
 test('V90 reserves AI Horde quota and uses configured API providers for primary collaboration', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /roleProviders=roleIds\.length>=2\?roleIds:ids/);
+  assert.match(gateway, /roleProviders=ids/);
+  assert.match(gateway, /specialistPool=liveTargets\.filter\(\(target:any\)=>ids\.includes\(target\.provider\)\)/);
+  assert.match(gateway, /target\.provider!==\"aihorde\"\?specialistTargets\.find/);
+  assert.match(gateway, /A-Za-z0-9._-\]\{2,159\}/);
   assert.match(gateway, /const roleLimit=hordeLimited\?\(roleIds\.length===0\?2:3\):Math\.min\(8,Math\.max\(1,singleProviderLimit-3\)\)/);
   assert.match(gateway, /coordinateur final et assembleur/);
   assert.match(gateway, /distinctModelsUsed/);
