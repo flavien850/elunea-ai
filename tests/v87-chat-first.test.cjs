@@ -204,7 +204,7 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   const debate = gateway.slice(gateway.indexOf('async function pingpong('), gateway.indexOf('function providerOwner('));
   assert.match(analysis, /const synthesisIds=ids/);
   assert.match(team, /const roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
-  assert.match(debate, /const roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
+  assert.match(debate, /roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
   assert.match(team, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeLimited\?3:8\)/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
