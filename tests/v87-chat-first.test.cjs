@@ -206,7 +206,7 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   assert.match(analysis, /const synthesisIds=ids/);
   assert.match(team, /const roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
   assert.match(debate, /roleIds=ids\.filter\(id=>id!==\"aihorde\"\)/);
-  assert.match(team, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeLimited\?3:8\)/);
+  assert.match(team, /roleLimit=creationKind===\"image\"\?\(roleIds\.length===0\?1:\(hordeLimited\?2:8\)\):\(hordeLimited\?3:8\)/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
@@ -214,7 +214,7 @@ test('V90 reserves AI Horde quota and uses configured API providers for primary 
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
   assert.match(gateway, /roleProviders=roleIds\.length<2\?ids:roleIds/);
-  assert.match(gateway, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeLimited\?3:8\)/);
+  assert.match(gateway, /roleLimit=creationKind===\"image\"\?\(roleIds\.length===0\?1:\(hordeLimited\?2:8\)\):\(hordeLimited\?3:8\)/);
   assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeLimited\?2:4\)/);
   assert.match(gateway, /const maxRounds=hordeLimited\?1:\(roleIds\.length===2\?2:3\)/);
   assert.match(gateway, /AI Horde/);
