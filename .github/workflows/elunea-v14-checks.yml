@@ -427,7 +427,7 @@ jobs:
           assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in app_edge, "Gemini must not enter the free chat model fanout."
           assert 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);' in app_edge, "The backend provider allowlist must contain only free routes."
           assert 'const FREE_ONLY_DISABLED_ACTIONS' in app_edge and 'FREE_ONLY_DISABLED_ACTIONS.has(action)' in app_edge, "Paid and credit-based actions must be blocked before dispatch."
-          assert 'freeOnly:!paidActive' in app_edge, "Provider status must distinguish paid providers from free routes."
+          assert "freeOnly:true,paidProvidersDisabled:true" in app_edge and "providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]" in app_edge, "Provider status must explicitly report strict free-only operation and disable paid providers."
           assert "OPENAI_API_KEY" not in html and "ANTHROPIC_API_KEY" not in html, "Provider secrets must never be embedded in public HTML."
           assert 'function selectedCandidates(c:Record<string,any>,task:string,body:any)' in app_edge and 'FREE_ONLY_PROVIDER_IDS' in app_edge and 'selectedCandidates(c,task,body)' in app_edge, "Analysis/team must use the free-only eligible provider orchestrator."
           assert "function rebuildPlanFromCurrentChat()" in js and "new MutationObserver" in js, "Arduino plan must follow the selected conversation."
