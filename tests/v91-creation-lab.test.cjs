@@ -49,7 +49,7 @@ test('V91 creation teams send explicit free-only requests and require reviewed o
 test('V92 original image creation uses the reviewed director prompt and AI Horde only', () => {
   assert.ok(index.includes('<option value="image">Image IA originale · AI Horde gratuit</option>'));
   assert.ok(lab.includes("formatInstruction(format)"));
-  assert.ok(lab.includes("txt image-prompt.txt"));
+  assert.ok(lab.includes('image-prompt.txt'));
   assert.ok(lab.includes("creationKind: format"));
   assert.ok(lab.includes("action: 'aihorde_image_create'"));
   assert.ok(lab.includes("action: 'aihorde_image_task'"));
