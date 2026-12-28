@@ -214,9 +214,19 @@ Page(
         addKey(75 + i * 60, 211, 48, accents[i], accents[i], 18)
         accentKeys.push(keys[before])
       }
-      const symbols = ['!', '?', '#', ' = '1234567890'
-      for (let i = 0; i < digits.length; i++) addKey(25 + i * 40, 246, 36, digits.charAt(i), digits.charAt(i), 16)
+      const symbols = ['!', '?', '#', '$', '%', '&', '*', '+', '_', '-']
+      const symbolKeys = []
+      for (let i = 0; i < symbols.length; i++) {
+        const before = keys.length
+        addKey(25 + i * 40, 211, 36, symbols[i], symbols[i], 16)
+        symbolKeys.push(keys[before])
+      }
+      this.state.accentKeys = accentKeys
+      this.state.symbolKeys = symbolKeys
+      for (let i = 0; i < symbolKeys.length; i++) visible(symbolKeys[i], false)
 
+      const digits = '1234567890'
+      for (let i = 0; i < digits.length; i++) addKey(25 + i * 40, 246, 36, digits.charAt(i), digits.charAt(i), 16)
       const row1 = 'qwertyuiop'
       for (let i = 0; i < row1.length; i++) addKey(25 + i * 40, 281, 36, row1.charAt(i), row1.charAt(i), 16)
 
