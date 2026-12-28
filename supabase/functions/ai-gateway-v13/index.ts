@@ -398,7 +398,7 @@ async function reviewExternalDraft(userId:string,body:any){
 }
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
-  if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
+  if(modelId&&!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur autorisé en mode zéro dépense.");
   const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6);
   if(!ids.length)throw new Error("Aucun moteur strictement gratuit n'est actuellement disponible.");
   const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";
