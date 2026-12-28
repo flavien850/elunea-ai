@@ -205,17 +205,17 @@ test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend a
   assert.match(analysis, /const synthesisIds=ids/);
   assert.match(team, /const roleIds=ids\.filter\(id!==\"aihorde\"\)/);
   assert.match(debate, /const roleIds=ids\.filter\(id!==\"aihorde\"\)/);
-  assert.match(team, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeOnly\?3:8\)/);
+  assert.match(team, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeLimited\?3:8\)/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
 test('V90 reserves AI Horde quota and uses configured API providers for primary collaboration', () => {
   assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
   assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /roleProviders=hordeOnly\?ids:roleIds/);
-  assert.match(gateway, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeOnly\?3:8\)/);
-  assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeOnly\?2:4\)/);
-  assert.match(gateway, /const maxRounds=hordeOnly\?1:\(roleIds\.length===1\?2:3\)/);
+  assert.match(gateway, /roleProviders=roleIds\.length<2\?ids:roleIds/);
+  assert.match(gateway, /agents=\(body\.team\|\|\[\]\)\.slice\(0,hordeLimited\?3:8\)/);
+  assert.match(gateway, /agents=\(body\.participants\|\|\[\]\)\.slice\(0,hordeLimited\?2:4\)/);
+  assert.match(gateway, /const maxRounds=hordeLimited\?1:\(roleIds\.length===2\?2:3\)/);
   assert.match(gateway, /AI Horde/);
   assert.match(gateway, /Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde/);
   assert.match(gateway, /Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde/);
