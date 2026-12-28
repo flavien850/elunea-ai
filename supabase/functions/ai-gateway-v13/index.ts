@@ -643,9 +643,10 @@ async function geminiTranscribe(userId:string,body:any){
  const c=config();
  if(!c.gemini||c.gemini.transcription!==true||
     Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||
+    Deno.env.get("GEMINI_NO_BILLING_ACCOUNT_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")!=="true"){
-  throw new Error("Transcription verrouillée : vérifie que ton projet Gemini est éligible au Free Tier puis confirme GEMINI_FREE_CONFIRMED=true, GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true dans Supabase Secrets.");
+  throw new Error("Transcription verrouillée : vérifie que ton projet Gemini est éligible au Free Tier sans compte de facturation, puis confirme GEMINI_FREE_CONFIRMED=true, GEMINI_NO_BILLING_ACCOUNT_CONFIRMED=true, GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true dans Supabase Secrets.");
  }
  const audioBase64=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
  if(!audioBase64||audioBase64.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
