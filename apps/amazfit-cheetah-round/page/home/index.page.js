@@ -278,6 +278,7 @@ Page(
 
     showLogin(message) {
       this.state.view = 'login'
+      this.state.busy = false
       this.state.connected = false
       this.hideAllViews()
       visible(this.state.widgets.title, true)
@@ -299,6 +300,7 @@ Page(
 
     showHome() {
       this.state.view = 'home'
+      this.state.busy = false
       this.state.connected = true
       this.hideAllViews()
       visible(this.state.widgets.title, false)
@@ -474,7 +476,7 @@ Page(
       }).catch((error) => {
         this.state.busy = false
         const message = String(error.message || error)
-        if (/refresh token|invalid.*token|session.*invalid|not found/i.test(message)) {
+        if (/refresh token|invalid.*token|invalid grant|session.*invalid|not found/i.test(message)) {
           this.clearSession()
           this.showLogin('Ta session a expiré. Reconnecte-toi.')
         } else {
@@ -521,6 +523,7 @@ Page(
 
     startRecording() {
       if (!this.state.connected || this.state.busy || this.state.recording) return
+      this.state.busy = true
       this.ensureSession().then(() => {
         if (this.state.destroying || this.state.recording) return
         this.state.busy = false
