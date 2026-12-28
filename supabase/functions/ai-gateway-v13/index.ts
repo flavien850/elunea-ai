@@ -516,7 +516,7 @@ async function team(userId:string,body:any){
  let verification:any=body.synthesize===false?{status:"incomplete",note:"La conclusion finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
  if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
  else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeLimited&&requestedRoles>3?"AI Horde participe au routage : 3 rôles maximum ont été exécutés pour préserver le quota de la synthèse et du contrôle final.":"";
+ const quotaNotice=hordeLimited?"AI Horde participe au routage : le quota communautaire anonyme est limité ; Elunea privilégie les moteurs disponibles et réserve des appels pour la synthèse et le contrôle final.":"";
  return {outputs,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 async function pingpong(userId:string,body:any){
