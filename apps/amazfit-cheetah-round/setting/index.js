@@ -15,7 +15,7 @@ AppSettingsPage({
           style: { color: '#ffffff', fontSize: '18px', fontWeight: 'bold' }
         }),
         Text({
-          text: gettext('eluneaAccountHint') || 'La connexion se fait directement sur la montre. Au premier lancement, saisis ton adresse e-mail et ton mot de passe, ou crée un compte. Elunea conservera ta session sur la montre et se reconnectera automatiquement.',
+          text: gettext('eluneaAccountHint') || 'La connexion se fait directement sur la montre. Au premier lancement, saisis ton adresse e-mail et ton mot de passe, ou crée un compte. Le téléphone sert uniquement de relais Internet Zepp. Elunea conserve ta session sur la montre et se reconnecte automatiquement.',
           style: { color: '#c4ccda', fontSize: '14px', marginTop: '12px', lineHeight: '21px' }
         }),
         Text({
