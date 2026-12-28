@@ -1,24 +1,7 @@
 import { gettext } from 'i18n'
 
 AppSettingsPage({
-  state: {
-    props: {},
-    deviceToken: ''
-  },
-
-  setState(props) {
-    this.state.props = props
-    this.state.deviceToken = props.settingsStorage.getItem('eluneaWatchDeviceToken') || ''
-  },
-
-  saveToken(value) {
-    const token = String(value || '').trim()
-    this.state.deviceToken = token
-    this.state.props.settingsStorage.setItem('eluneaWatchDeviceToken', token)
-  },
-
-  build(props) {
-    this.setState(props)
+  build() {
     return View(
       {
         style: {
@@ -28,22 +11,16 @@ AppSettingsPage({
       },
       [
         Text({
-          text: gettext('eluneaPairingTitle') || 'Connexion sécurisée à Elunea',
+          text: gettext('eluneaAccountTitle') || 'Compte Elunea',
           style: { color: '#ffffff', fontSize: '18px', fontWeight: 'bold' }
         }),
         Text({
-          text: gettext('eluneaPairingHint') || 'Colle ici le jeton d’appairage créé depuis ton compte Elunea. Il ne doit jamais être partagé.',
-          style: { color: '#c4ccda', fontSize: '14px', marginTop: '10px', lineHeight: '20px' }
-        }),
-        TextInput({
-          label: gettext('eluneaPairingToken') || 'Jeton d’appairage',
-          value: this.state.deviceToken,
-          maxLength: 64,
-          onChange: (value) => this.saveToken(value)
+          text: gettext('eluneaAccountHint') || 'La connexion se fait directement sur la montre. Au premier lancement, saisis ton adresse e-mail et ton mot de passe, ou crée un compte. Elunea conservera ta session sur la montre et se reconnectera automatiquement.',
+          style: { color: '#c4ccda', fontSize: '14px', marginTop: '12px', lineHeight: '21px' }
         }),
         Text({
-          text: gettext('eluneaPairingPrivacy') || 'Le jeton est stocké dans les paramètres privés de cette application Zepp.',
-          style: { color: '#91a0b7', fontSize: '12px', marginTop: '10px' }
+          text: gettext('eluneaAccountPrivacy') || 'Ton mot de passe n’est pas enregistré. Seul le jeton de renouvellement de session est conservé dans le stockage local de l’application sur la montre. Utilise « Quitter » dans Elunea Vocal pour te déconnecter.',
+          style: { color: '#91a0b7', fontSize: '12px', marginTop: '12px', lineHeight: '18px' }
         })
       ]
     )
