@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
 const app = read('elunea-v14.js');
+const puter = read('elunea-v41-puter-provider.js');
 const css = read('elunea-v87-chat-first.css');
 const wizard = read('elunea-v40-ai-install-wizard.js');
 const sw = read('sw.js');
