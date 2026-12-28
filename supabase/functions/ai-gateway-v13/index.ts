@@ -513,8 +513,8 @@ async function analysis(userId:string,body:any){
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body);
- const roleIds=ids.filter(id=>id!=="aihorde"),hordeOnly=roleIds.length===0,roleProviders=hordeOnly?ids:roleIds,requestedRoles=(body.team||[]).length;
- const agents=(body.team||[]).slice(0,hordeOnly?3:8);
+ const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedRoles=(body.team||[]).length;
+ const agents=(body.team||[]).slice(0,hordeLimited?3:8);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{
   const start=i%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
@@ -538,18 +538,18 @@ async function team(userId:string,body:any){
   const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeOnly
-  ?(requestedRoles>3?"AI Horde est le seul moteur disponible : trois spécialistes au maximum sont exécutés afin de réserver deux appels au résumé et à la vérification indépendante.":"AI Horde est utilisé seul ; son quota anonyme est limité et deux appels sont réservés au résumé et à la vérification.")
+ const quotaNotice=hordeLimited
+  ?(roleIds.length===0?"AI Horde est le seul moteur disponible : trois spécialistes au maximum sont exécutés afin de réserver deux appels au résumé et à la vérification indépendante.":"Un seul fournisseur API est configuré : AI Horde est ajouté comme deuxième source et l’équipe est limitée à trois rôles pour préserver son quota anonyme.")
   :(ids.includes("aihorde")?"Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde ; les workers communautaires restent disponibles pour le secours et la relecture indépendante.":"");
  return {outputs,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 async function pingpong(userId:string,body:any){
  const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),roleIds=ids.filter(id=>id!=="aihorde");
- const hordeOnly=roleIds.length===0,roleProviders=hordeOnly?ids:roleIds,requestedParticipants=(body.participants||[]).length;
- const agents=(body.participants||[]).slice(0,hordeOnly?2:4),messages=clean(body.messages||[]);
+ const hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedParticipants=(body.participants||[]).length;
+ const agents=(body.participants||[]).slice(0,hordeLimited?2:4),messages=clean(body.messages||[]);
  if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");
  if(!ids.length)throw new Error("Aucun moteur IA disponible.");
- const maxRounds=hordeOnly?1:(roleIds.length===1?2:3),requestedRounds=Math.min(5,Math.max(2,Number(body.rounds)||2));
+ const maxRounds=hordeLimited?1:(roleIds.length===2?2:3),requestedRounds=Math.min(5,Math.max(2,Number(body.rounds)||2));
  const rounds=Math.min(maxRounds,requestedRounds),turns:any[]=[];let prior="";
  for(let round=1;round<=rounds;round++){
   for(let i=0;i<agents.length;i++){
@@ -575,8 +575,8 @@ async function pingpong(userId:string,body:any){
   const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La conclusion finale n'a pas été produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeOnly
-  ?"AI Horde est le seul moteur disponible : deux rôles et un tour maximum sont conservés pour réserver du quota à la synthèse et à la vérification."
+ const quotaNotice=hordeLimited
+  ?(roleIds.length===0?"AI Horde est le seul moteur disponible : deux rôles et un tour maximum sont conservés pour réserver du quota à la synthèse et à la vérification.":"Un seul fournisseur API est configuré : AI Horde devient le deuxième participant ; le débat est limité à deux rôles et un tour.")
   :(ids.includes("aihorde")?"Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde ; le réseau communautaire est conservé comme secours et pour la relecture.":"");
  const limitNotice=(requestedParticipants>agents.length||requestedRounds>rounds)
   ?"Le nombre de rôles ou de tours a été plafonné pour préserver les quotas gratuits configurés.":"";
