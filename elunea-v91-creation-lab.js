@@ -1,4 +1,4 @@
-/* Elunea V91 — collective creation workshop, free-only research and file export. */
+/* Elunea V93 — single coordinator, parallel specialist work and strict free-only file creation. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
