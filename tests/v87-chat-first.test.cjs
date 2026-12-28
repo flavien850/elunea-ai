@@ -60,11 +60,15 @@ test('Studio preview starts with an empty state and refuses to print blank conte
   assert.match(css, /\.preview-empty/);
 });
 
-test('V89 mandatory answer-review cache preserves the chat-first onboarding flow', () => {
-  assert.match(html, /name="elunea-build-current" content="v89-mandatory-answer-review"/);
+test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes provider assets', () => {
+  assert.match(html, /name="elunea-build-current" content="v90-zero-cost-ai-router"/);
   assert.match(html, /elunea-v14\.js\?v=89\.0/);
-  assert.match(sw, /elunea-v89-mandatory-answer-review/);
-  assert.match(sw, /elunea-v14\.js\?v=89\.0/);
+  assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);
+  assert.match(html, /elunea-v78-auto-sync-ai-provider-status\.js\?v=90\.0/);
+  assert.doesNotMatch(html, /js\.puter\.com\/v2/);
+  assert.match(sw, /elunea-v90-zero-cost-ai-router/);
+  assert.match(sw, /elunea-v41-puter-provider\.js\?v=90\.0/);
+  assert.match(sw, /elunea-v78-auto-sync-ai-provider-status\.js\?v=90\.0/);
   assert.match(sw, /elunea-v87-chat-first\.css/);
   assert.match(help, /Chat avec historique/);
   assert.match(help, /Vocal temporaire/);
@@ -174,16 +178,17 @@ test('V88 review failures and missing synthesis are disclosed, not certified', (
   assert.match(app, /Contrôle incomplet/);
 });
 
-test('V88 answer routing and every synthesis stay on confirmed free providers', () => {
-  assert.match(gateway, /const FREE_ONLY_PROVIDER_IDS = new Set\(\["openrouter","aihorde"\]\)/);
+test('V90 chat, team and synthesis stay on an explicit six-provider zero-spend allowlist', () => {
+  assert.match(gateway, /const FREE_ONLY_PROVIDER_IDS = new Set\(\["openrouter","aihorde","gemini","groq","cloudflare","cohere"\]\)/);
   const callStart = gateway.indexOf('async function call(');
   const call = gateway.slice(callStart, gateway.indexOf('\nasync function callWithFallback(', callStart));
   const reserve = gateway.slice(gateway.indexOf('async function reserve('), gateway.indexOf('function plain(',gateway.indexOf('async function reserve(')));
   assert.match(call, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
-  assert.match(call, /p\.model!=="openrouter\/free"/);
   assert.match(call, /endsWith\(":free"\)/);
   assert.match(call, /Number\(pricing\.prompt\)!==0/);
   assert.match(call, /Number\(pricing\.completion\)!==0/);
+  assert.match(call, /GROQ_FREE_PLAN_CONFIRMED/);
+  assert.match(call, /CLOUDFLARE_WORKERS_FREE_CONFIRMED/);
   assert.match(reserve, /if\(!FREE_ONLY_PROVIDER_IDS\.has\(id\)\)/);
   const analysis = gateway.slice(gateway.indexOf('async function analysis('), gateway.indexOf('async function team('));
   const team = gateway.slice(gateway.indexOf('async function team('), gateway.indexOf('async function pingpong('));
@@ -191,17 +196,18 @@ test('V88 answer routing and every synthesis stay on confirmed free providers', 
   assert.match(analysis, /const synthesisIds=ids/);
   assert.match(team, /const order=ids/);
   assert.match(debate, /const order=ids/);
+  assert.match(team, /hordeLimited\?3:6/);
   assert.doesNotMatch(analysis+team+debate, /c\.nvidia\s*\?\s*"nvidia"|providerPreference\s*\?\s*body\.providerPreference/);
 });
 
-test('V88 reserves AI Horde requests for synthesis and final review', () => {
-  assert.match(gateway, /const hordeLimit=Math\.min\(3,5-targets\.length\)/);
-  assert.match(gateway, /const openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
-  assert.match(gateway, /hordeLimited\?3:8/);
+test('V90 reserves AI Horde quota for specialist inputs, synthesis and independent review', () => {
+  assert.match(gateway, /const hordeLimit=Math\.min\(3,Math\.max\(0,8-targets\.length\)\)/);
+  assert.match(gateway, /openRouterLimit=ids\.includes\("aihorde"\)\?2:4/);
+  assert.match(gateway, /hordeLimited\?3:6/);
   assert.match(gateway, /hordeLimited\?2:4/);
   assert.match(gateway, /hordeLimited\?1:Math\.min/);
-  assert.match(gateway, /AI Horde participe au routage : 3 rôles maximum/);
-  assert.match(gateway, /AI Horde participe au routage : ping-pong limité à 2 rôles et 1 tour/);
+  assert.match(gateway, /jusqu’à 3 analyses gratuites sont conservées/);
+  assert.match(gateway, /ping-pong limité à 2 rôles et 1 tour/);
 });
 
 test('V88 keeps original user wording unless prompt refinement is explicitly enabled', () => {
@@ -231,10 +237,11 @@ test('V88 chat mode labels its second review accurately', () => {
 });
 
 
-test('V88 free-only status never advertises paid providers or media as ready', () => {
+test('V90 provider status exposes only the configured zero-spend routes and blocks paid media', () => {
   assert.match(gateway, /providers\[id\]=FREE_ONLY_PROVIDER_IDS\.has\(id\)&&!!c\[id\]/);
-  assert.match(gateway, /freeOnly:true,paidProvidersDisabled:true/);
-  assert.match(gateway, /geminiFreeMedia:\{transcription:false/);
+  assert.match(gateway, /freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true/);
+  assert.match(gateway, /freeTierProviders:\["openrouter","aihorde","gemini","groq","cloudflare","cohere"\]/);
+  assert.match(gateway, /geminiFreeMedia:\{transcription:!!c\.gemini\?\.transcription/);
   assert.match(gateway, /elevenlabsVoice:\{configured:false,ownerAllowed:false,ready:false/);
   assert.match(gateway, /cartesiaTts:\{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true/);
   assert.match(gateway, /tripo3d:\{configured:false,ownerAllowed:false,ready:false,disabled:true/);
@@ -244,13 +251,14 @@ test('V88 free-only status never advertises paid providers or media as ready', (
   assert.match(gateway, /replicateMedia:\{configured:false,ownerAllowed:false,ready:false/);
 });
 
-test('V88 Puter chat answers are reviewed through a free Elunea provider', () => {
-  assert.match(gateway, /async function reviewExternalDraft\(/);
-  assert.match(gateway, /if\(action==="review"\)/);
-  assert.match(app, /sourceProvider:'puter'/);
-  assert.match(app, /action:'review'/);
-  assert.match(privacy, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
-  assert.match(help, /Si tu choisis Puter, la première réponse vient de ton compte Puter/);
+test('V90 Puter is absent from the zero-spend chat and never receives a model request', () => {
+  assert.match(puter, /Puter est désactivé dans le mode zéro dépense/);
+  assert.doesNotMatch(puter, /window\.puter\.ai\.chat\(messages, false/);
+  assert.doesNotMatch(html, /js\.puter\.com\/v2/);
+  assert.doesNotMatch(app, /window\.eluneaPuterChat\(/);
+  assert.doesNotMatch(app, /sourceProvider:'puter'/);
+  assert.match(app, /selectedProvider='auto'/);
+  assert.match(app, /providerPreference:selectedProvider,freeOnly:true/);
 });
 
 
