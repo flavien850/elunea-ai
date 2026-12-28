@@ -67,10 +67,12 @@ test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes
   assert.match(html, /elunea-v14\.js\?v=90\.0/);
   assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);
   assert.match(html, /elunea-v78-auto-sync-ai-provider-status\.js\?v=90\.0/);
+  assert.match(html, /elunea-v72-guided-chat\.js\?v=90\.0/);
   assert.doesNotMatch(html, /js\.puter\.com\/v2/);
   assert.match(sw, /elunea-v90-zero-cost-ai-router/);
   assert.match(sw, /elunea-v41-puter-provider\.js\?v=90\.0/);
   assert.match(sw, /elunea-v78-auto-sync-ai-provider-status\.js\?v=90\.0/);
+  assert.match(sw, /elunea-v72-guided-chat\.js\?v=90\.0/);
   assert.match(sw, /elunea-v87-chat-first\.css/);
   assert.match(help, /Chat avec historique/);
   assert.match(help, /Vocal temporaire/);
