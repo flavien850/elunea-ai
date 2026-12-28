@@ -295,7 +295,7 @@ jobs:
 
           chat_v14 = Path("elunea-v14.js").read_text(encoding="utf-8")
           v74 = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
-          assert "EluneaV74Chat?.buildHistory" in chat_v14 and "successfulOutputs" in chat_v14 and "successfulTeamOutputs" in chat_v14 and "successfulTurns" in chat_v14, "V74 chat result validation or context budgeting is missing."
+          assert "EluneaV74Chat?.buildHistory" in chat_v14 and "successfulOutputs" in chat_v14 and "verifiedFinal=!!result.synthesis" in chat_v14 and "if(verificationPassed&&result.synthesis)chat.messages.push" in chat_v14 and "Aucun modèle n’a renvoyé de réponse exploitable" in chat_v14, "V74/V89 chat result validation, fail-closed collective persistence or bounded context is missing."
           assert all(item in v74 for item in ("MAX_HISTORY_CHARS", "Copier la réponse", "v74ArduinoSimpleStart", "v74ArduinoBuild")), "V74 chat controls or beginner Arduino entry are missing."
           print("V74 chat reliability and beginner Arduino entry checks passed.")
           v75 = Path("elunea-v75-arduino-conversation.js").read_text(encoding="utf-8")
