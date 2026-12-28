@@ -9,6 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
 const app = read('elunea-v14.js');
 const puter = read('elunea-v41-puter-provider.js');
+const providerSetup = read('elunea-v78-auto-sync-ai-provider-status.js');
 const css = read('elunea-v87-chat-first.css');
 const wizard = read('elunea-v40-ai-install-wizard.js');
 const sw = read('sw.js');
@@ -260,6 +261,35 @@ test('V90 Puter is absent from the zero-spend chat and never receives a model re
   assert.doesNotMatch(app, /sourceProvider:'puter'/);
   assert.match(app, /selectedProvider='auto'/);
   assert.match(app, /providerPreference:selectedProvider,freeOnly:true/);
+});
+
+test('V90 prepares paid providers one at a time without collecting keys or activating billing', () => {
+  assert.match(providerSetup, /Installer les IA payantes — une par une/);
+  assert.match(providerSetup, /paidProviders = \[/);
+  assert.match(providerSetup, /v78PaidProviderChoice/);
+  assert.match(providerSetup, /v78PaidProviderDashboard/);
+  assert.match(providerSetup, /Aucun appel payant n’est autorisé par cette sélection/);
+  assert.match(providerSetup, /la clé sera ajoutée directement dans Supabase Secrets/);
+  assert.match(providerSetup, /INSTALLER_LES_IA_PAYANTES_ELUNEA\.md/);
+  assert.match(providerSetup, /OPENAI_API_KEY/);
+  assert.match(providerSetup, /ANTHROPIC_API_KEY/);
+  assert.doesNotMatch(providerSetup, /inputType=['"]password['"]/);
+  assert.doesNotMatch(providerSetup, /type=['"]password['"]/);
+});
+
+test('V90 collective reasoning uses eight distinct review missions and reconciles disagreements', () => {
+  const analysis = gateway.slice(gateway.indexOf('async function analysis('), gateway.indexOf('async function team('));
+  assert.match(analysis, /name:"Interprète du besoin"/);
+  assert.match(analysis, /name:"Architecte de solution"/);
+  assert.match(analysis, /name:"Auditeur contradicteur"/);
+  assert.match(analysis, /name:"Vérificateur factuel"/);
+  assert.match(analysis, /name:"Contrôleur numérique"/);
+  assert.match(analysis, /name:"Expert technique"/);
+  assert.match(analysis, /name:"Explorateur d'alternatives"/);
+  assert.match(analysis, /name:"Contrôleur sécurité et qualité"/);
+  assert.match(analysis, /matrice courte des convergences, désaccords et éléments manquants/);
+  assert.match(analysis, /Ne fais pas de moyenne artificielle/);
+  assert.match(analysis, /reviewDraft\(userId,messages,synthesis/);
 });
 
 
