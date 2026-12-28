@@ -340,7 +340,11 @@
     throw new Error('La génération image est toujours en file d’attente. Le quota n’est pas relancé automatiquement ; tu peux réessayer plus tard.');
   }
   function imageExtension(src, mime) {
-    const mediaType = String(mime || (String(src).match(/^data:(image\\/[a-z0-9.+-]+)/i) || [])[1] || '').toLowerCase();
+    const source = String(src || '');
+    const dataMime = source.startsWith('data:image/') && source.includes(';')
+      ? source.slice(5, source.indexOf(';')).toLowerCase()
+      : '';
+    const mediaType = String(mime || dataMime).toLowerCase().split(';')[0];
     if (mediaType === 'image/jpeg' || mediaType === 'image/jpg') return 'jpg';
     if (mediaType === 'image/png') return 'png';
     if (mediaType === 'image/gif') return 'gif';
@@ -348,8 +352,10 @@
     if (mediaType === 'image/svg+xml') return 'svg';
     if (mediaType === 'image/webp') return 'webp';
     try {
-      const ext = new URL(src).pathname.match(/\\.([a-z0-9]{2,5})$/i);
-      if (ext) return ext[1].toLowerCase();
+      const pathname = new URL(source).pathname;
+      const dot = pathname.lastIndexOf('.');
+      const candidate = dot >= 0 ? pathname.slice(dot + 1).toLowerCase() : '';
+      if (['jpg','jpeg','png','gif','avif','svg','webp'].includes(candidate)) return candidate === 'jpeg' ? 'jpg' : candidate;
     } catch (_) {}
     return 'webp';
   }
@@ -358,7 +364,7 @@
     const src = String(result && (result.imageDataUrl || result.outputUrl) || '');
     if (!root || !(src.startsWith('data:image/') || safeHttps(src))) throw new Error('Le rendu AI Horde ne contient pas une image téléchargeable.');
     let mime = '';
-    if (src.startsWith('data:image/')) mime = String((src.match(/^data:(image\\/[a-z0-9.+-]+)/i) || [])[1] || '');
+    if (src.startsWith('data:image/')) mime = src.slice(5, src.indexOf(';')).toLowerCase();
     const ext = imageExtension(src, mime), filename = 'image-elunea.' + ext;
     state.lastImage = { src, model: cleanText(result.model, 120), taskId: result.taskId, prompt: result.prompt || '', filename };
     const card = node('article', 'creation-generated-image-card');
