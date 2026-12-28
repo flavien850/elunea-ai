@@ -8,12 +8,12 @@ const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json"}});
 const META:Record<string,{name:string;daily:number;global:number}> = {
  nvidia:{name:"NVIDIA NIM",daily:60,global:60},
- cloudflare:{name:"Cloudflare Workers AI",daily:30,global:30},
+ cloudflare:{name:"Cloudflare Workers AI · Workers Free",daily:10,global:20},
  openrouter:{name:"OpenRouter Free",daily:40,global:40},
- groq:{name:"Groq",daily:30,global:30},
+ groq:{name:"Groq · Free plan",daily:20,global:40},
  sambanova:{name:"SambaNova",daily:20,global:20},
- gemini:{name:"Gemini",daily:30,global:30},
- cohere:{name:"Cohere",daily:20,global:20},
+ gemini:{name:"Google Gemini · Free Tier",daily:15,global:30},
+ cohere:{name:"Cohere · Trial key",daily:10,global:20},
  aihorde:{name:"AI Horde",daily:5,global:5},
  openai:{name:"OpenAI",daily:10,global:20},
  anthropic:{name:"Anthropic Claude",daily:10,global:20},
@@ -36,12 +36,12 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
- cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"Workers Free dispose d’une allocation quotidienne de Neurons pour les modèles chat/vision éligibles ; le prix et les limites dépendent du modèle et du compte. Elunea ne présente pas les modèles multimédias Cloudflare comme gratuits.",integrated:true},
+ cloudflare:{category:"text",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_WORKERS_FREE_CONFIRMED","CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED"],note:"Uniquement Workers Free : 10 000 Neurons/jour, sans compte de facturation lié. Au-delà, les requêtes échouent sur Workers Free ; Workers Paid facture le dépassement et doit rester désactivé. Les modèles demandant une méthode de paiement sont refusés.",integrated:true},
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
- groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : chat/code sous les limites du modèle et de l’organisation. Whisper audio a un tarif horaire distinct et n’est pas inclus parmi les routes de transcription gratuites Elunea.",integrated:true},
- sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
- gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED","GEMINI_MULTIMODAL_CONFIRMED","GEMINI_FREE_AUDIO_CONFIRMED"],note:"Texte, vision, PDF et vidéo selon le modèle Free Tier choisi. La transcription audio passe uniquement par le modèle fixe gemini-transcribe-1 et exige GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true après vérification de l’éligibilité du projet.",integrated:true},
- cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
+ groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_PLAN_CONFIRMED","GROQ_NO_PAYMENT_METHOD_CONFIRMED"],note:"Seul le plan Groq Free est autorisé, sans moyen de paiement ni passage au plan Developer. Modèle texte/code vérifié dans le catalogue de ton compte. Audio Whisper et tout autre usage payant restent bloqués.",integrated:true},
+ sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL"],note:"Non autorisé en mode zéro dépense : le plan Free actuel demande un moyen de paiement et l’achat de crédits. Aucun appel n’est envoyé.",integrated:true},
+ gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_CHAT_MODEL","GEMINI_FREE_CONFIRMED","GEMINI_NO_BILLING_ACCOUNT_CONFIRMED","GEMINI_MULTIMODAL_CONFIRMED","GEMINI_FREE_AUDIO_CONFIRMED"],note:"Google AI Studio Free : seuls les modèles dont le quota Free est réellement disponible pour le projet, sans compte Cloud Billing lié. Texte, vision/PDF/vidéo et transcription sont séparément activés ; pas de recherche Google facturée ni de route payante.",integrated:true},
+ cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_CHAT_MODEL","COHERE_TRIAL_KEY_CONFIRMED"],note:"Clé Trial exclusivement : jusqu’à 1 000 appels/mois selon l’endpoint et le modèle. Les clés Production sont payantes et ne sont pas acceptées.",integrated:true},
  aihorde:{category:"community",requiredSecrets:[],note:"Chat et génération d’images via le réseau communautaire bénévole. Mode anonyme sans clé ; modèles, workers et délais varient selon disponibilité.",integrated:true},
  openai:{category:"multimodal",requiredSecrets:["OPENAI_API_KEY","OPENAI_MODEL","OPENAI_BILLING_CONFIRMED"],note:"Connecteur OpenAI officiel. Service facturé selon le modèle et les jetons ; activation seulement après confirmation explicite de facturation.",integrated:true},
  anthropic:{category:"multimodal",requiredSecrets:["ANTHROPIC_API_KEY","ANTHROPIC_MODEL","ANTHROPIC_BILLING_CONFIRMED"],note:"API Messages native Claude. Texte et raisonnement ; facturation selon le modèle et les jetons. Pas de route gratuite garantie.",integrated:true},
@@ -64,15 +64,36 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
 };
 function config(){
  const e=Deno.env,c:Record<string,any>={};
- // Only routes confirmed to have a zero-price/free-tier path are enabled.
+ // ZERO-SPEND POLICY: no provider is loaded unless its free-plan and no-billing
+ // conditions are explicitly confirmed by the owner in Supabase Secrets.
  const or=e.get("OPENROUTER_API_KEY");
  if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
  c.aihorde={key:"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
- // Gemini is deliberately limited to the dedicated transcription path.
- // It is enabled only after all three project-specific Free Tier confirmations.
  const gemini=e.get("GEMINI_API_KEY");
- if(gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"){
-  c.gemini={key:gemini,transcription:true,model:"gemini-transcribe-1"};
+ const geminiFree=gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_NO_BILLING_ACCOUNT_CONFIRMED")==="true";
+ const geminiChatModel=e.get("GEMINI_CHAT_MODEL")||"";
+ if(geminiFree){
+  c.gemini={
+   key:gemini,
+   model:geminiChatModel,
+   nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",
+   multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&!!geminiChatModel,
+   transcription:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true",
+   transcriptionModel:"gemini-transcribe-1"
+  };
+ }
+ const groq=e.get("GROQ_API_KEY"),groqModel=e.get("GROQ_FREE_MODEL")||"";
+ if(groq&&groqModel&&e.get("GROQ_FREE_PLAN_CONFIRMED")==="true"&&e.get("GROQ_NO_PAYMENT_METHOD_CONFIRMED")==="true"&&/^[A-Za-z0-9._/-]{2,160}$/.test(groqModel)){
+  c.groq={key:groq,url:"https://api.groq.com/openai/v1/chat/completions",model:groqModel,modelsUrl:"https://api.groq.com/openai/v1/models"};
+ }
+ const cfToken=e.get("CLOUDFLARE_API_TOKEN"),cfAccount=e.get("CLOUDFLARE_ACCOUNT_ID")||"",cfModel=e.get("CLOUDFLARE_MODEL")||"";
+ const cfPaidOnly=new Set(["@cf/moonshotai/kimi-k2.6","@cf/moonshotai/kimi-k2.7-code","@cf/zai-org/glm-5.2","@cf/zai-org/glm-5.3","@cf/zai-org/glm-5.3-flash","@cf/deepseek-ai/deepseek-v4-flash-0731","@cf/deepseek-ai/deepseek-v4.1-flash-1017","@cf/deepseek-ai/deepseek-v4.1-flash-1214","@cf/deepseek-ai/deepseek-v4-pro-0813","@cf/thinkingmachines/inkling-2-small"]);
+ if(cfToken&&/^[a-f0-9]{32}$/i.test(cfAccount)&&/^@cf\/[A-Za-z0-9._/-]{3,180}$/.test(cfModel)&&!cfPaidOnly.has(cfModel)&&e.get("CLOUDFLARE_WORKERS_FREE_CONFIRMED")==="true"&&e.get("CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED")==="true"){
+  c.cloudflare={key:cfToken,accountId:cfAccount,url:"https://api.cloudflare.com/client/v4/accounts/"+cfAccount+"/ai/v1/chat/completions",model:cfModel};
+ }
+ const cohere=e.get("COHERE_API_KEY"),cohereModel=e.get("COHERE_CHAT_MODEL")||"";
+ if(cohere&&cohereModel&&e.get("COHERE_TRIAL_KEY_CONFIRMED")==="true"&&/^[A-Za-z0-9._-]{2,160}$/.test(cohereModel)){
+  c.cohere={key:cohere,url:"https://api.cohere.com/v2/chat",model:cohereModel};
  }
  return c;
 }
