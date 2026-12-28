@@ -659,7 +659,8 @@ async function team(userId:string,body:any){
     }
     if(!final&&finalError)throw new Error(finalError);
     if(final){synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}
- }
+   }catch(error){console.warn("Elunea collective synthesis:",String((error as Error).message||error).slice(0,200));}
+  }
  let verification:any=body.synthesize===false?{status:"incomplete",note:"La synthèse finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
  let reviewerTarget:any=null;
  if(synthesis){
