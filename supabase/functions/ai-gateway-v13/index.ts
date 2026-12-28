@@ -558,6 +558,7 @@ async function team(userId:string,body:any){
  const agents=(Array.isArray(body.team)?body.team:[]).slice(0,roleLimit);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
  const coordinatorTarget=roleTargets[0];
+ const roleCatalog=agents.map((agent:any)=>({
   key:String(agent.roleKey||"").slice(0,80),
   name:String(agent.roleName||agent.roleKey||"").slice(0,120),
   expertise:String(agent.rolePrompt||"").slice(0,550)
