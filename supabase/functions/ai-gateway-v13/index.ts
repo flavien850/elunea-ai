@@ -148,11 +148,10 @@ function selectedCandidates(c:Record<string,any>,task:string,body:any){
  return candidates(c,task,preference,true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
- if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul OpenRouter Free ou AI Horde est autorisé à l'exécution.");
- const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
- if(id==="openrouter"&&!requestedModel&&p.model!=="openrouter/free")throw new Error("Blocage de sécurité : route OpenRouter non identifiée comme gratuite.");
+ if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul un fournisseur de la liste strictement gratuite est autorisé.");
+ const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré avec une offre gratuite confirmée.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
- let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
+ let body:any={model:p.model,messages:msgs,temperature:.6,max_tokens:1800};
  if(requestedModel&&id==="openrouter"){
   const modelParts=requestedModel.split("/");
   const safePart=(part:string)=>part.length>0&&[...part].every(char=>/[A-Za-z0-9._~]/.test(char)||char==="-");
@@ -165,57 +164,75 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   const tokenParameter=parameters.includes("max_tokens")?"max_tokens":parameters.includes("max_completion_tokens")?"max_completion_tokens":"";
   if(!candidate||Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0)||!input.includes("text")||(hasImage(messages)&&!input.includes("image"))||!output.includes("text")||!tokenParameter||!parameters.includes("temperature"))throw new Error("Ce modèle n'est plus confirmé gratuit ou compatible avec le contenu du chat. Actualise le catalogue.");
   body={model:requestedModel,messages:msgs,temperature:.6,[tokenParameter]:1800};
- }else if(requestedModel&&id!=="aihorde"){
-  throw new Error("La sélection de modèle dynamique n'est autorisée que sur les routes gratuites OpenRouter et AI Horde.");
+ }else if(requestedModel&&id!=="aihorde"&&requestedModel!==p.model){
+  throw new Error("Le modèle sélectionné n'est pas celui explicitement configuré dans les secrets gratuits de ce fournisseur.");
  }
  const headers:Record<string,string>={"Authorization":"Bearer "+p.key,"Content-Type":"application/json"};
  if(id==="aihorde"){
   const modelResponse=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(15000)});
   if(!modelResponse.ok)throw new Error("AI Horde : impossible de lire les modèles actifs (HTTP "+modelResponse.status+").");
-  const modelPayload=await modelResponse.json();
-  const wantsImage=hasImage(messages);
-  const online=(Array.isArray(modelPayload?.data)?modelPayload.data:[])
-   .filter((model:any)=>{
-    const workers=Number(model?.x_horde?.workers||0);
-    const parameters=Array.isArray(model?.supported_parameters)?model.supported_parameters:[];
-    const modalities=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
-    return workers>0&&parameters.includes("max_tokens")&&parameters.includes("temperature")&&modalities.includes("text")&&(!wantsImage||modalities.includes("image"));
-   })
-   .sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0))
-   .slice(0,5);
+  const modelPayload=await modelResponse.json(),wantsImage=hasImage(messages);
+  const online=(Array.isArray(modelPayload?.data)?modelPayload.data:[]).filter((model:any)=>{
+   const workers=Number(model?.x_horde?.workers||0),parameters=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],modalities=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
+   return workers>0&&parameters.includes("max_tokens")&&parameters.includes("temperature")&&modalities.includes("text")&&(!wantsImage||modalities.includes("image"));
+  }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0)).slice(0,5);
   let models=online.map((model:any)=>String(model.id)).filter(Boolean);
   if(requestedModel){
    const chosen=online.find((model:any)=>String(model.id||"")===requestedModel);
-   if(!chosen)throw new Error("Le modèle AI Horde choisi n'a plus de worker texte disponible. Actualise le catalogue ou choisis Automatique.");
+   if(!chosen)throw new Error("Le modèle AI Horde choisi n'a plus de worker compatible disponible. Actualise le catalogue.");
    models=[requestedModel];
   }
-  if(!models.length)throw new Error(wantsImage?"AI Horde : aucun worker en ligne ne prend actuellement en charge les images.":"AI Horde : aucun worker de texte compatible n'est actuellement en ligne.");
+  if(!models.length)throw new Error(wantsImage?"AI Horde : aucun worker en ligne ne prend les images actuellement.":"AI Horde : aucun worker de texte compatible n'est en ligne.");
   const selectedRows=requestedModel?online.filter((model:any)=>String(model.id)===requestedModel):online;
   body={models,messages:msgs,temperature:.6,max_tokens:Math.min(900,...selectedRows.map((model:any)=>Number(model?.top_provider?.max_completion_tokens||900)))};
   headers["X-Title"]="Elunea";
  }
- await reserve(userId,id);
- if(id==="anthropic"){
-  const systemMessage=msgs.find((m:any)=>m.role==="system"),conversation=msgs.filter((m:any)=>m.role!=="system").map((m:any)=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content:plain(m.content)}));
-  if(!conversation.length)throw new Error("Anthropic : aucun message utilisateur.");
-  const anthropicResponse=await fetch(p.url,{method:"POST",headers:{"x-api-key":p.key,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:p.model,max_tokens:1800,system:systemMessage?.content||undefined,messages:conversation}),signal:AbortSignal.timeout(60000)});
-  const anthropicRaw=await anthropicResponse.text();if(!anthropicResponse.ok)throw new Error("Anthropic HTTP "+anthropicResponse.status+": "+anthropicRaw.slice(0,350));
-  const anthropicData=JSON.parse(anthropicRaw),anthropicText=(anthropicData?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\n");
-  if(!anthropicText)throw new Error("Réponse vide de Claude.");
-  return {provider:id,providerLabel:META[id].name,model:anthropicData?.model||p.model,text:anthropicText};
+ if(id==="groq"){
+  const modelList=await fetch(p.modelsUrl,{headers:{"Authorization":"Bearer "+p.key,"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!modelList.ok)throw new Error("Groq Free : impossible de vérifier les modèles disponibles (HTTP "+modelList.status+").");
+  const listPayload=await modelList.json(),available=Array.isArray(listPayload?.data)?listPayload.data:[];
+  if(!available.some((item:any)=>String(item?.id||"")===p.model))throw new Error("Le modèle Groq n'est plus accessible sur ce compte Free.");
  }
- if(id==="gemini"&&(hasImage(messages)||hasNativeMedia(messages))){
-  if(!p.multimodal)throw new Error("Vision et fichiers Gemini désactivés tant que GEMINI_MULTIMODAL_CONFIRMED=true n'est pas configuré.");
-  const contents=messages.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
-   if(part.type==="input_file")return {inlineData:{mimeType:part.mimeType,data:part.data}};
-   if(part.type==="image_url"){const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new Error("Image base64 non valide.");return {inlineData:{mimeType:match[1],data:match[2]}};}
+ await reserve(userId,id);
+ if(id==="gemini"){
+  if(!p.model||!/^gemini-[A-Za-z0-9._-]+$/.test(p.model))throw new Error("GEMINI_CHAT_MODEL absent ou identifiant non valide.");
+  if((hasImage(messages)||hasNativeMedia(messages))&&!p.multimodal)throw new Error("Vision/PDF/vidéo Gemini bloqués : confirme le Free Tier multimodal sans facturation.");
+  const modelInfo=await fetch(p.nativeUrl+encodeURIComponent(p.model),{headers:{"x-goog-api-key":p.key,"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!modelInfo.ok)throw new Error("Gemini modèle indisponible ou non accessible sur le projet Free (HTTP "+modelInfo.status+").");
+  const modelMetadata=await modelInfo.json(),methods=Array.isArray(modelMetadata?.supportedGenerationMethods)?modelMetadata.supportedGenerationMethods:[];
+  if(!methods.includes("generateContent"))throw new Error("Le modèle Gemini sélectionné ne prend pas en charge generateContent.");
+  const systemText=msgs.filter((m:any)=>m.role==="system").map((m:any)=>typeof m.content==="string"?m.content:plain(m.content)).join("\n\n");
+  const conversation=msgs.filter((m:any)=>m.role!=="system");
+  const contents=conversation.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
+   if(part.type==="input_file"){
+    const mime=String(part.mimeType||"").toLowerCase();
+    if(!(mime.startsWith("image/")||mime==="application/pdf"||mime.startsWith("video/")))throw new Error("Type de fichier Gemini non pris en charge en mode gratuit.");
+    const data=String(part.data||"");
+    if(!data||data.length>9000000)throw new Error("Fichier Gemini vide ou trop volumineux.");
+    return {inlineData:{mimeType:mime,data}};
+   }
+   if(part.type==="image_url"){
+    const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);
+    if(!match)throw new Error("Image base64 non valide.");
+    return {inlineData:{mimeType:match[1],data:match[2]}};
+   }
    return {text:String(part.text||"")};
   })}));
-  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:system?{parts:[{text:system}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
-  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini multimodal HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
+  if(!contents.length)throw new Error("Gemini : aucun message utilisateur.");
+  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:systemText?{parts:[{text:systemText}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
+  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini Free HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
   const nativeData=JSON.parse(nativeRaw),nativeText=(nativeData?.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").filter(Boolean).join("\n");
-  if(!nativeText)throw new Error("Réponse vide de Gemini multimodal.");
+  if(!nativeText)throw new Error("Réponse vide de Gemini.");
   return {provider:id,providerLabel:META[id].name,model:p.model,text:nativeText};
+ }
+ if(id==="cohere"){
+  if(hasImage(messages)||hasNativeMedia(messages))throw new Error("La clé Cohere Trial configurée par Elunea est réservée au chat texte.");
+  const cohereMessages=msgs.map((m:any)=>({role:m.role==="assistant"?"assistant":m.role==="system"?"system":"user",content:typeof m.content==="string"?m.content:plain(m.content)}));
+  const cohereResponse=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({model:p.model,messages:cohereMessages,max_tokens:1800,temperature:.6}),signal:AbortSignal.timeout(60000)});
+  const cohereRaw=await cohereResponse.text();if(!cohereResponse.ok)throw new Error("Cohere Trial HTTP "+cohereResponse.status+": "+cohereRaw.slice(0,300));
+  const cohereData=JSON.parse(cohereRaw),cohereText=(cohereData?.message?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\n");
+  if(!cohereText)throw new Error("Réponse vide de Cohere Trial.");
+  return {provider:id,providerLabel:META[id].name,model:cohereData?.model||p.model,text:cohereText};
  }
  const response=await fetch(p.url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
