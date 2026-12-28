@@ -39,10 +39,24 @@ test('V91 creation teams send explicit free-only requests and require reviewed o
   assert.ok(lab.includes("action: 'team'"));
   assert.ok(lab.includes("providerPreference: 'auto'"));
   assert.ok(lab.includes('freeOnly: true'));
-  assert.ok(lab.includes('team: buildRoles()'));
+  assert.ok(lab.includes('team: buildRoles(format)'));
   assert.ok(lab.includes('reviewed_with_caveats'));
   assert.ok(lab.includes('Chercheur et documentaliste'));
   assert.ok(lab.includes('OpenSCAD'));
+  assert.ok(lab.includes('Directrice de production Elunea'));
+});
+
+test('V92 original image creation uses the reviewed director prompt and AI Horde only', () => {
+  assert.ok(index.includes('<option value="image">Image IA originale · AI Horde gratuit</option>'));
+  assert.ok(lab.includes("formatInstruction(format)"));
+  assert.ok(lab.includes("txt image-prompt.txt"));
+  assert.ok(lab.includes("creationKind: format"));
+  assert.ok(lab.includes("action: 'aihorde_image_create'"));
+  assert.ok(lab.includes("action: 'aihorde_image_task'"));
+  assert.ok(lab.includes('generateHordeImage(promptArtifact.content)'));
+  assert.ok(lab.includes("Directrice artistique Elunea"));
+  assert.ok(lab.includes("Le moteur ne reçoit pas les images de référence"));
+  assert.ok(!lab.includes('RUNWAY_API_KEY') && !lab.includes('MESHY_API_KEY') && !lab.includes('FAL_API_KEY'));
 });
 
 test('V50 workspace exposes reviewed artifact extraction and multi-file export', async () => {
