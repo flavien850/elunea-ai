@@ -297,12 +297,12 @@
         'Ce fichier contient uniquement un prompt autonome de 150 à 850 caractères, de préférence en anglais descriptif pour le moteur texte-vers-image. Aucun titre, commentaire, balise Markdown ou négatif séparé dans ce fichier.',
         'AI Horde recevra uniquement ce texte en entrée. Le moteur ne reçoit pas les images de référence : elles servent au brief artistique seulement, pas à une transformation image-vers-image.',
         'Évite le texte lisible dans l’image sauf demande explicite, les logos, personnages protégés et l’imitation d’artistes vivants.'
-      ].join('\\n')
+      ].join('\n')
       : '';
     return [
-      'DEMANDE DU CRÉATEUR :\\n' + brief,
-      'FORMAT ATTENDU :\\n' + formatInstruction(format),
-      'RÉFÉRENCES VISUELLES RÉELLES :\\n' + (images || 'Aucune image sélectionnée. Ne fabrique aucune référence visuelle.'),
+      'DEMANDE DU CRÉATEUR :\n' + brief,
+      'FORMAT ATTENDU :\n' + formatInstruction(format),
+      'RÉFÉRENCES VISUELLES RÉELLES :\n' + (images || 'Aucune image sélectionnée. Ne fabrique aucune référence visuelle.'),
       'CONSIGNES DE LIVRAISON :',
       '- Elunea est la directrice de production et l’arbitre final. Les spécialistes proposent, se contredisent si nécessaire et vérifient ; la synthèse décide d’une version unique cohérente.',
       '- Fais collaborer les rôles spécialisés et confronte leurs propositions avant la synthèse.',
@@ -317,7 +317,7 @@
       '- Pour un document, le contenu doit être finalisé, lisible, sans texte factice ni données inventées.',
       '- Limite les fichiers au besoin réel. Privilégie un petit livrable complet à un gros squelette incomplet.',
       imageRules
-    ].filter(Boolean).join('\\n\\n');
+    ].filter(Boolean).join('\n\n');
   }
   async function generateHordeImage(prompt) {
     const gateway = window.eluneaV44Gateway;
