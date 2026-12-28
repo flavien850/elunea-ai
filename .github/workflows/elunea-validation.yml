@@ -41,6 +41,7 @@ jobs:
           node --check elunea-prompt-refinement-guard.js
           node --test tests/prompt-refinement-guard.test.cjs
           node --test tests/answer-verifier.test.mjs
+          node --test tests/free-ai-policy.test.cjs
           node --check elunea-v37-easy-arduino.js
           node --check elunea-v38-free-ai-radar.js
           node --check elunea-v39-first-visit-guide.js
@@ -53,6 +54,8 @@ jobs:
           node --check elunea-v73-voice-first.js
           node --check elunea-v74-chat-performance.js
           node --check elunea-v75-arduino-conversation.js
+          node --check elunea-v40-ai-install-wizard.js
+          node --check elunea-v41-puter-provider.js
           node --check elunea-v76-ai-setup.js
           node --check elunea-v77-ai-connection-status.js
           node --check elunea-v78-auto-sync-ai-provider-status.js
@@ -145,11 +148,11 @@ jobs:
           require("./elunea-v76-ai-setup.js");
           const api = window.EluneaV76AiSetup;
           if (!api || typeof api.connectionSummary !== "function") throw new Error("V76 AI setup API missing");
-          if (JSON.stringify(api.freeServerProviders) !== JSON.stringify(["openrouter", "aihorde"])) throw new Error("V76 free server providers do not match the live gateway");
-          const status = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
-          if (!status.openrouterConfigured || !status.aihordeReady || !status.strictFreeMode || !status.geminiTranscriptionReady) throw new Error("V76 provider status mapping failed");
-          if (api.providers.some(item => ["groq","gemini","cloudflare","sambanova","cohere"].includes(item.id))) throw new Error("V76 setup must not recommend inactive chat providers");
-          console.log("V76: truthful provider list, no-key routes and status mapping OK");
+          if (JSON.stringify(api.freeServerProviders) !== JSON.stringify(["openrouter", "aihorde", "gemini", "groq", "cloudflare", "cohere"])) throw new Error("V76 free server providers do not match the live gateway");
+          const status = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
+          if (!status.openrouterConfigured || !status.aihordeReady || !status.geminiConfigured || !status.groqConfigured || !status.cloudflareConfigured || !status.cohereTrialConfigured || !status.strictFreeMode || !status.paidFallbacksDisabled || !status.geminiMultimodalAvailable || !status.geminiTranscriptionReady) throw new Error("V76 provider status mapping failed");
+          if (!["openrouter","aihorde","gemini","groq","cloudflare","cohere"].every(id => api.providers.some(item => item.id === id)) || api.providers.some(item => ["sambanova","puter"].includes(item.id))) throw new Error("V76 setup must show only the allowed free providers");
+          console.log("V76: six strict-free provider routes and status mapping OK");
           NODE
       - name: Test V77 truthful AI connection states
         run: |
@@ -159,9 +162,9 @@ jobs:
           require("./elunea-v77-ai-connection-status.js");
           const api = window.EluneaV77AiSetup;
           if (!api || typeof api.connectionSummary !== "function") throw new Error("V77 AI connection API missing");
-          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
-          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.strictFreeMode || !configured.geminiTranscriptionReady) throw new Error("V77 configured state mapping failed");
-          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false},freeOnly:false});
+          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
+          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.geminiConfigured || !configured.groqConfigured || !configured.cloudflareConfigured || !configured.cohereTrialConfigured || !configured.strictFreeMode || !configured.paidFallbacksDisabled || !configured.geminiMultimodalAvailable || !configured.geminiTranscriptionReady) throw new Error("V77 configured state mapping failed");
+          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false,gemini:false,groq:false,cloudflare:false,cohere:false},freeOnly:false,paidProvidersDisabled:false,paidFallbacksDisabled:false});
           if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.strictFreeMode) throw new Error("V77 missing/unsafe state mapping failed");
           if (Object.prototype.hasOwnProperty.call(configured,"aihordeReady")) throw new Error("V77 must not mislabel AI Horde configuration as live readiness");
           console.log("V77: credential presence, connector availability and strict-free mode are distinct");
@@ -174,13 +177,13 @@ jobs:
           require("./elunea-v78-auto-sync-ai-provider-status.js");
           const api = window.EluneaV78AiSetup;
           if (!api || typeof api.connectionSummary !== "function" || typeof api.connectionStatusMessage !== "function") throw new Error("V78 AI status API missing");
-          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
+          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
           const message = api.connectionStatusMessage(configured, "Test automatique");
-          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.strictFreeMode || !configured.geminiTranscriptionReady) throw new Error("V78 provider status mapping failed");
-          for (const phrase of ["secret présent (clé non testée)","workers variables","mode gratuit strict confirmé","transcription audio uniquement"]) if (!message.includes(phrase)) throw new Error("V78 truthful status wording missing: " + phrase);
-          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false},freeOnly:false});
+          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.geminiConfigured || !configured.groqConfigured || !configured.cloudflareConfigured || !configured.cohereTrialConfigured || !configured.strictFreeMode || !configured.paidFallbacksDisabled || !configured.geminiMultimodalAvailable || !configured.geminiTranscriptionReady) throw new Error("V78 provider status mapping failed");
+          for (const phrase of ["clé présente, test à faire","workers variables","mode zéro dépense / fallback payant bloqué","Gemini Transcribe 1 activé"]) if (!message.includes(phrase)) throw new Error("V78 truthful status wording missing: " + phrase);
+          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false,gemini:false,groq:false,cloudflare:false,cohere:false},freeOnly:false,paidProvidersDisabled:false,paidFallbacksDisabled:false});
           const missingMessage = api.connectionStatusMessage(missing);
-          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.strictFreeMode || !missingMessage.includes("secret absent")) throw new Error("V78 missing state mapping failed");
+          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.geminiConfigured || missing.groqConfigured || missing.cloudflareConfigured || missing.cohereTrialConfigured || missing.strictFreeMode || missing.paidFallbacksDisabled || !missingMessage.includes("clé absente")) throw new Error("V78 missing state mapping failed");
           if (message.includes("sk-") || Object.keys(configured).some(key => /key|token|secretValue/i.test(key))) throw new Error("V78 status must never expose credential material");
           console.log("V78: truthful statuses and user-session synchronization contract OK");
           NODE
