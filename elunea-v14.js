@@ -613,19 +613,14 @@ async function sendChat() {
   // In simple mode, even an accidental Solo selection keeps the promised multi-model collective.
   const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);
   const mode=autoDeepThinking?'analysis':requestedMode;
-  const selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
-  const puterUnsupportedFiles=(Array.isArray(window.__eluneaV22CurrentFiles)?window.__eluneaV22CurrentFiles:[]).filter(file=>
-    ['image','audio','video','model','file'].includes(file.kind) ||
-    (file.kind==='pdf' && (!file.previewText || /^Extraction de texte impossible/i.test(file.previewText)))
-  );
-  const hasPendingMultimodal=Array.isArray(window.__eluneaV22PendingMedia)&&window.__eluneaV22PendingMedia.length>0;
-  if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length)){
+  let selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
+  if(selectedProvider==='puter'){
     const providerSelect=document.getElementById('v14ProviderPreference');
-    providerSelect?.closest('details')?.setAttribute('open','');
-    providerSelect?.focus();
-    toast('Puter ne reçoit que du texte dans ce chat. Tes médias ou fichiers binaires restent joints : choisis IA automatique ou un fournisseur compatible. Pour un audio, utilise Studio multimédia → Transcription audio.');
-    return;
+    if(providerSelect)providerSelect.value='auto';
+    selectedProvider='auto';
+    toast('Puter est désactivé en mode zéro dépense : ses crédits personnels peuvent devenir payants après le quota gratuit. Elunea utilise automatiquement les fournisseurs strictement gratuits.');
   }
+  const hasPendingMultimodal=Array.isArray(window.__eluneaV22PendingMedia)&&window.__eluneaV22PendingMedia.length>0;
   const previousRobotPlan = window.eluneaGetRobotPlan?.() || null;
   const attached=attachments.splice(0); $('attachedFiles').textContent='';
   if(Array.isArray(window.__eluneaV22CurrentFiles))window.__eluneaV22CurrentFiles=[];
@@ -655,7 +650,7 @@ async function sendChat() {
     let requestHistory=history;
     const promptOptimizationEnabled=$('chatPromptOptimize')?.checked!==false;
     const simpleAcknowledgement=/^(?:bonjour|bonsoir|salut|coucou|hello|hi|merci|merci beaucoup|ok|okay|oui|non|d'accord|parfait|super|exactement|compris)[.!?\s]*$/i.test(prompt);
-    const canRefinePrompt=promptOptimizationEnabled&&Boolean(prompt)&&!simpleAcknowledgement&&!hasPendingMultimodal&&!puterUnsupportedFiles.length;
+    const canRefinePrompt=promptOptimizationEnabled&&Boolean(prompt)&&!simpleAcknowledgement&&!hasPendingMultimodal;
     if(canRefinePrompt){
       setStatus('chatStatus','Elunea affine ta demande pour la rendre plus claire avant de la transmettre…');
       try{
@@ -664,9 +659,7 @@ async function sendChat() {
         if(latestOptimizationMessage?.role==='user')latestOptimizationMessage.content=prompt;
         else optimizationMessages.push({role:'user',content:prompt});
         const optimizationPreference=mode==='chat'?selectedProvider:'auto';
-        const optimizationResult=optimizationPreference==='puter'
-          ? await window.eluneaPuterChat({system:PROMPT_REFINEMENT_SYSTEM,messages:optimizationMessages})
-          : await gateway({action:'chat',providerPreference:optimizationPreference,freeOnly:true,system:PROMPT_REFINEMENT_SYSTEM,messages:optimizationMessages,taskType:'chat'});
+        const optimizationResult=await gateway({action:'chat',providerPreference:optimizationPreference,freeOnly:true,system:PROMPT_REFINEMENT_SYSTEM,messages:optimizationMessages,taskType:'chat'});
         const rawOptimizedPrompt=String(optimizationResult.text||'').trim() || (optimizationResult.outputs||[]).find(output=>String(output.text||'').trim())?.text || '';
         const optimizedPrompt=String(rawOptimizedPrompt).replace(/^\s*\x60{3}(?:text|markdown)?\s*/i,'').replace(/\s*\x60{3}\s*$/,'').replace(/^(?:prompt optimisé|demande reformulée)\s*:\s*/i,'').trim();
         const optimizedLimit=Math.min(8500,Math.max(1400,prompt.length*3+600));
@@ -727,18 +720,8 @@ Règles impératives :
 État du plan précédent : ${previousRobotPlan ? JSON.stringify(previousRobotPlan) : 'aucun plan précédent connu'}.
 Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
-    if(selectedProvider==='puter' && mode!=='chat') throw new Error('Puter est disponible dans le mode Solo intelligent. Pour l’équipe, le ping-pong et l’analyse, sélectionne Automatique ou un fournisseur serveur.');
     if(mode==='chat') {
-      let result;
-      if(selectedProvider==='puter'){
-        const primary=await window.eluneaPuterChat({system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
-        const draft=String(primary.text||'').trim() || (primary.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\\n\\n');
-        if(!draft)throw new Error('Puter n’a pas renvoyé de réponse exploitable.');
-        const checked=await gateway({action:'review',providerPreference:'auto',sourceProvider:'puter',sourceModel:primary.model||primary.modelId||'compte Puter',messages:requestHistory,draft});
-        result={...primary,...checked,provider:primary.provider||'puter',providerLabel:primary.providerLabel||'Puter',model:primary.model||primary.modelId||'compte Puter'};
-      }else{
-        result=await gateway({action:'chat',providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory,taskType:'chat'});
-      }
+      const result=await gateway({action:'chat',providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory,taskType:'chat'});
       const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
       if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
        const verificationReady=['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
