@@ -1,16 +1,21 @@
-# Elunea V86 — intégrité renforcée des prompts du Chat
+# Elunea V90 — mode IA zéro dépense
 
-## État actuel — V86
+## État actuel — V90 (28 décembre 2026)
 
-Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
+Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les clés et attestations sont facultatives fournisseur par fournisseur ; une route sans configuration n’est pas considérée comme active. Le chat peut essayer les moteurs compatibles et le mode Analyse peut consulter jusqu’à huit modèles distincts selon les catalogues, le type de tâche et les quotas. Ce maximum n’est pas garanti.
 
-- **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
-- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Un contrôle déterministe vérifie aussi les URLs, e-mails, citations, chemins de fichiers, UUID, identifiants, mesures, plages et répétitions exactes ; une reformulation est rejetée au moindre élément protégé manquant. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
+- **Zéro dépense côté IA :** liste blanche serveur de six fournisseurs ; aucun basculement automatique vers OpenAI, Claude, Premium, crédits achetés ou autres API facturées. Si le quota gratuit est épuisé, Elunea signale l’indisponibilité.
+- **Verrous de facturation :** Gemini, Groq, Cloudflare et Cohere demandent des confirmations explicites d’éligibilité au plan gratuit et d’absence de facturation/moyen de paiement, selon le fournisseur. Ce sont des attestations du propriétaire : Elunea ne peut pas lire les réglages de facturation des comptes externes.
+- **Modèles dynamiques :** OpenRouter ` :free ` est revalidé à 0 $ côté serveur ; Groq et Gemini vérifient le modèle exact ; AI Horde vérifie les workers disponibles. Les quotas et catalogues peuvent changer à tout moment.
+- **Fonctions multimédias :** AI Horde peut générer des images par workers bénévoles ; Gemini Free peut analyser images/PDF/vidéo si le compte et le modèle le permettent ; la transcription audio utilise une route Gemini dédiée avec confirmations supplémentaires. Les API cloud vidéo/3D et les API de voix facturées restent désactivées. La synthèse vocale locale dépend des voix disponibles sur l’appareil.
+- **Services exclus :** Puter User-Pays, SambaNova avec paiement/crédits, Hugging Face Inference sans crédits inclus au plan gratuit, et les services cloud à la requête ou aux crédits sont bloqués dans le mode zéro dépense.
+- **Hébergement :** le site public est servi par GitHub Pages et le projet Supabase d’Elunea est au plan Free. Leurs quotas et limites restent applicables.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
-- **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
-- **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
-- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+- **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Le contenu envoyé à Gemini Free peut être utilisé pour améliorer les produits Google ; ne transmets pas de données sensibles. Les pratiques de conservation des données des fournisseurs s'appliquent.
+- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html), [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) et [guide des fournisseurs gratuits](docs/IA_GRATUITES_ELUNEA.md).
+
+Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibilité. Pour une dépense réellement nulle, ne lie pas de carte ou compte de facturation aux fournisseurs qui l’exigent, ne recharge aucun portefeuille de crédits et ne définis aucun secret de facturation payante.
 
 ## V86 — contrôle renforcé de l’intégrité du prompt
 
