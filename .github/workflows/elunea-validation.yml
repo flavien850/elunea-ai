@@ -392,8 +392,8 @@ jobs:
               if item not in send_chat:
                   raise SystemExit(f"V48 chat request isolation/cleanup missing: {item}")
           gateway_source = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          if "selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3)" not in gateway_source:
-              raise SystemExit("V48 single-chat fallback bound is missing")
+          if "selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6)" not in gateway_source:
+              raise SystemExit("V90 initial provider fanout bound is missing")
           media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           if "let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0)" not in media_source:
               raise SystemExit("V48 cumulative attachment size limit is missing")
