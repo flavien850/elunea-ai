@@ -437,14 +437,14 @@ jobs:
           config_block = app_edge.split("function config(){", 1)[1].split("async function auth(", 1)[0]
           assert 'OPENROUTER_API_KEY' in config_block and 'openrouter/free' in config_block, "Strict free mode must load only the zero-cost OpenRouter route."
           assert 'https://oai.aihorde.net/v1/chat/completions' in config_block, "Strict free mode must retain the volunteer AI Horde route."
-          for forbidden_secret in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "TRIPO_API_KEY", "CARTESIA_API_KEY", "ELEVENLABS_API_KEY"):
+          for forbidden_secret in ("OPENAI_API_KEY","ANTHROPIC_API_KEY","MISTRAL_API_KEY","DEEPSEEK_API_KEY","NVIDIA_API_KEY","SAMBANOVA_API_KEY","HF_TOKEN","OPENROUTER_PAID_API_KEY","TRIPO_API_KEY","CARTESIA_API_KEY","ELEVENLABS_API_KEY","FIREWORKS_API_KEY","TOGETHER_API_KEY","DEEPINFRA_API_KEY","PERPLEXITY_API_KEY","NOVITA_API_KEY"):
               assert forbidden_secret not in config_block, f"Strict free mode must not load a paid or non-allowlisted secret: {forbidden_secret}"
-          assert 'const gemini=e.get("GEMINI_API_KEY")' in config_block and 'GEMINI_FREE_CONFIRMED' in config_block and 'GEMINI_MULTIMODAL_CONFIRMED' in config_block and 'GEMINI_FREE_AUDIO_CONFIRMED' in config_block, "Gemini must require three explicit free-tier confirmations."
-          assert 'c.gemini={key:gemini,transcription:true,model:"gemini-transcribe-1"}' in config_block and 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in app_edge and "providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]" in app_edge and "geminiFreeMedia:{transcription:false" in app_edge, "Gemini must remain outside the active strict-free provider set and report dedicated transcription as unavailable until explicitly enabled."
-          assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"])' in app_edge, "Gemini must not enter the free chat model fanout."
-          assert 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);' in app_edge, "The backend provider allowlist must contain only free routes."
+          assert 'const gemini=e.get("GEMINI_API_KEY")' in config_block and 'GEMINI_FREE_CONFIRMED' in config_block and 'GEMINI_NO_BILLING_ACCOUNT_CONFIRMED' in config_block and 'GEMINI_MULTIMODAL_CONFIRMED' in config_block and 'GEMINI_FREE_AUDIO_CONFIRMED' in config_block, "Gemini must require explicit Free Tier and no-billing confirmations."
+          assert 'if(geminiFree){' in config_block and 'nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/"' in config_block and 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde","gemini","groq","cloudflare","cohere"]);' in app_edge and "providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]" in app_edge and "geminiFreeMedia:{transcription:!!c.gemini?.transcription" in app_edge, "Gemini Free must be optional in the six-provider chat allowlist and require explicit no-billing confirmations."
+          assert 'FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde","gemini","groq","cloudflare","cohere"])' in app_edge, "The six-provider zero-spend allowlist must be enforced at execution."
+          assert 'const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde","gemini","groq","cloudflare","cohere"]);' in app_edge, "The backend provider allowlist must contain only the six confirmed zero-spend routes."
           assert 'const FREE_ONLY_DISABLED_ACTIONS' in app_edge and 'FREE_ONLY_DISABLED_ACTIONS.has(action)' in app_edge, "Paid and credit-based actions must be blocked before dispatch."
-          assert "freeOnly:true,paidProvidersDisabled:true" in app_edge and "providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]" in app_edge, "Provider status must explicitly report strict free-only operation and disable paid providers."
+          assert "freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true" in app_edge and "providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]" in app_edge, "Provider status must explicitly report six zero-spend routes and disable all paid fallback."
           assert "OPENAI_API_KEY" not in html and "ANTHROPIC_API_KEY" not in html, "Provider secrets must never be embedded in public HTML."
           assert 'function selectedCandidates(c:Record<string,any>,task:string,body:any)' in app_edge and 'FREE_ONLY_PROVIDER_IDS' in app_edge and 'selectedCandidates(c,task,body)' in app_edge, "Analysis/team must use the free-only eligible provider orchestrator."
           assert "function rebuildPlanFromCurrentChat()" in js and "new MutationObserver" in js, "Arduino plan must follow the selected conversation."
@@ -710,11 +710,11 @@ jobs:
           assert 'robots.txt' in sw and 'sitemap.xml' in sw and 'Sitemap:' in Path('robots.txt').read_text(), 'Search crawler discovery files must exist and be cached.'
           assert 'rel="canonical"' in html and 'application/ld+json' in html and 'index,follow' in html, 'SEO canonical, structured data and indexing metadata missing.'
           chat_provider_block = html.split('id="v14ProviderPreference"', 1)[1].split('</select>', 1)[0]
-          for item in ('value="auto"', 'value="openrouter"', 'value="aihorde"'):
+          for item in ('value="auto"', 'value="openrouter"', 'value="aihorde"', 'value="gemini"', 'value="groq"', 'value="cloudflare"', 'value="cohere"):
               assert item in chat_provider_block, "V83 Chat must expose automatic mode and both authorized free routes."
-          for item in ('value="nvidia"', 'value="openai"', 'value="openrouter_paid"', 'value="gemini"'):
+          for item in ('value="nvidia"', 'value="openai"', 'value="openrouter_paid"', 'value="sambanova"', 'value="puter"', 'value="huggingface"):
               assert item not in chat_provider_block, "V83 Chat must not offer a provider blocked by strict free mode."
-          assert 'Chat strictement gratuit' in html and 'jusqu’à 8 rôles' in html, "V83 free-route disclosure or role naming is missing."
+          assert 'Mode zéro dépense' in html and 'Jusqu’à huit rôles' in html, "V90 zero-spend disclosure or eight-role naming is missing."
           assert "cela ne garantit pas huit modèles distincts" in app, "V83 must clarify that eight team roles are not eight distinct models."
           assert 'id="chatPromptOptimize" type="checkbox"' in html and 'id="chatPromptOptimize" type="checkbox" checked' not in html and "désactivée par défaut pour conserver ta formulation" in html, "V88 prompt refinement must be opt-in by default and user-controllable."
           for item in ("PROMPT_REFINEMENT_SYSTEM", "promptOptimizationEnabled", "optimizedPrompt", "optimizedContent", "messages:requestHistory", "EluneaPromptRefinementGuard?.preservesDetails", "y compris les répétitions", "les plages"):
