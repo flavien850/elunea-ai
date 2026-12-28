@@ -4,12 +4,15 @@
 
   const SUPABASE_SECRETS_URL = 'https://supabase.com/dashboard/project/hfosegnpsqdpadtsrdcf/functions/secrets';
   const OPENROUTER_KEY_URL = 'https://openrouter.ai/settings/keys';
-  const FREE_SERVER_PROVIDERS = Object.freeze(['openrouter', 'aihorde']);
+  const FREE_SERVER_PROVIDERS = Object.freeze(['openrouter', 'aihorde', 'gemini', 'groq', 'cloudflare', 'cohere']);
   const PROVIDERS = Object.freeze([
     Object.freeze({ id: 'openrouter', name: 'OpenRouter Free', purpose: 'Chat, code et comparaison de modèles', secret: 'OPENROUTER_API_KEY', requiresKey: true }),
-    Object.freeze({ id: 'aihorde', name: 'AI Horde', purpose: 'Chat et images via des workers communautaires', secret: null, requiresKey: false }),
-    Object.freeze({ id: 'puter', name: 'Puter', purpose: 'Chat facultatif avec ton compte personnel et des modèles :free vérifiés', secret: null, requiresKey: false }),
-    Object.freeze({ id: 'pollinations', name: 'Pollinations Classic', purpose: 'Images dans le Studio, sans clé', secret: null, requiresKey: false })
+    Object.freeze({ id: 'aihorde', name: 'AI Horde', purpose: 'Chat et images via des workers communautaires bénévoles', secret: null, requiresKey: false }),
+    Object.freeze({ id: 'gemini', name: 'Gemini Free Tier', purpose: 'Chat, vision, PDF et audio selon modèle et confirmations sans facturation', secret: 'GEMINI_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'groq', name: 'Groq Free', purpose: 'Chat et code, limites variables selon modèle', secret: 'GROQ_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'cloudflare', name: 'Cloudflare Workers Free', purpose: 'Chat texte sous allocation gratuite quotidienne sans facturation liée', secret: 'CLOUDFLARE_API_TOKEN', requiresKey: true }),
+    Object.freeze({ id: 'cohere', name: 'Cohere Trial', purpose: 'Chat texte avec clé Trial et quota limité', secret: 'COHERE_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'pollinations', name: 'Pollinations Classic', purpose: 'Images dans le Studio, disponibilité tierce non garantie', secret: null, requiresKey: false })
   ]);
 
   const $ = id => document.getElementById(id);
@@ -25,7 +28,13 @@
     return Object.freeze({
       openrouterSecretPresent: providers.openrouter === true,
       aihordeConnectorAvailable: providers.aihorde === true,
+      geminiConfigured: providers.gemini === true,
+      groqConfigured: providers.groq === true,
+      cloudflareConfigured: providers.cloudflare === true,
+      cohereTrialConfigured: providers.cohere === true,
+      geminiMultimodalAvailable: data?.geminiMultimodal === true,
       strictFreeMode: data?.freeOnly === true,
+      paidFallbacksDisabled: data?.paidFallbacksDisabled === true && data?.paidProvidersDisabled === true,
       geminiTranscriptionReady: data?.geminiFreeMedia?.transcription === true
     });
   }

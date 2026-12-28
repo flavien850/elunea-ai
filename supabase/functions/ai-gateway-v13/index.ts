@@ -8,12 +8,12 @@ const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json"}});
 const META:Record<string,{name:string;daily:number;global:number}> = {
  nvidia:{name:"NVIDIA NIM",daily:60,global:60},
- cloudflare:{name:"Cloudflare Workers AI",daily:30,global:30},
+ cloudflare:{name:"Cloudflare Workers AI · Workers Free",daily:10,global:20},
  openrouter:{name:"OpenRouter Free",daily:40,global:40},
- groq:{name:"Groq",daily:30,global:30},
+ groq:{name:"Groq · Free plan",daily:20,global:40},
  sambanova:{name:"SambaNova",daily:20,global:20},
- gemini:{name:"Gemini",daily:30,global:30},
- cohere:{name:"Cohere",daily:20,global:20},
+ gemini:{name:"Google Gemini · Free Tier",daily:15,global:30},
+ cohere:{name:"Cohere · Trial key",daily:10,global:20},
  aihorde:{name:"AI Horde",daily:5,global:5},
  openai:{name:"OpenAI",daily:10,global:20},
  anthropic:{name:"Anthropic Claude",daily:10,global:20},
@@ -36,12 +36,12 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
- cloudflare:{category:"multimodal",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_FREE_CONFIRMED"],note:"Workers Free dispose d’une allocation quotidienne de Neurons pour les modèles chat/vision éligibles ; le prix et les limites dépendent du modèle et du compte. Elunea ne présente pas les modèles multimédias Cloudflare comme gratuits.",integrated:true},
+ cloudflare:{category:"text",requiredSecrets:["CLOUDFLARE_API_TOKEN","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_MODEL","CLOUDFLARE_WORKERS_FREE_CONFIRMED","CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED"],note:"Uniquement Workers Free : 10 000 Neurons/jour, sans compte de facturation lié. Au-delà, les requêtes échouent sur Workers Free ; Workers Paid facture le dépassement et doit rester désactivé. Les modèles demandant une méthode de paiement sont refusés.",integrated:true},
  openrouter:{category:"text",requiredSecrets:["OPENROUTER_API_KEY"],note:"Route openrouter/free uniquement ; modèles et limites gratuits variables, aucun fallback payant.",integrated:true},
- groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_CONFIRMED"],note:"Free Developer : chat/code sous les limites du modèle et de l’organisation. Whisper audio a un tarif horaire distinct et n’est pas inclus parmi les routes de transcription gratuites Elunea.",integrated:true},
- sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL","SAMBANOVA_FREE_CONFIRMED"],note:"Free Tier sans moyen de paiement lié ; les modèles SambaCloud sont en Preview et destinés à l'évaluation.",integrated:true},
- gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_FREE_CONFIRMED","GEMINI_MULTIMODAL_CONFIRMED","GEMINI_FREE_AUDIO_CONFIRMED"],note:"Texte, vision, PDF et vidéo selon le modèle Free Tier choisi. La transcription audio passe uniquement par le modèle fixe gemini-transcribe-1 et exige GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true après vérification de l’éligibilité du projet.",integrated:true},
- cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_MODEL","COHERE_FREE_CONFIRMED"],note:"Clé Trial gratuite, limitée à 1 000 appels par mois.",integrated:true},
+ groq:{category:"text",requiredSecrets:["GROQ_API_KEY","GROQ_FREE_MODEL","GROQ_FREE_PLAN_CONFIRMED","GROQ_NO_PAYMENT_METHOD_CONFIRMED"],note:"Seul le plan Groq Free est autorisé, sans moyen de paiement ni passage au plan Developer. Modèle texte/code vérifié dans le catalogue de ton compte. Audio Whisper et tout autre usage payant restent bloqués.",integrated:true},
+ sambanova:{category:"text",requiredSecrets:["SAMBANOVA_API_KEY","SAMBANOVA_MODEL"],note:"Non autorisé en mode zéro dépense : le plan Free actuel demande un moyen de paiement et l’achat de crédits. Aucun appel n’est envoyé.",integrated:true},
+ gemini:{category:"multimodal",requiredSecrets:["GEMINI_API_KEY","GEMINI_CHAT_MODEL","GEMINI_FREE_CONFIRMED","GEMINI_NO_BILLING_ACCOUNT_CONFIRMED","GEMINI_MULTIMODAL_CONFIRMED","GEMINI_FREE_AUDIO_CONFIRMED"],note:"Google AI Studio Free : seuls les modèles dont le quota Free est réellement disponible pour le projet, sans compte Cloud Billing lié. Texte, vision/PDF/vidéo et transcription sont séparément activés ; pas de recherche Google facturée ni de route payante.",integrated:true},
+ cohere:{category:"text",requiredSecrets:["COHERE_API_KEY","COHERE_CHAT_MODEL","COHERE_TRIAL_KEY_CONFIRMED","COHERE_NO_PAYMENT_METHOD_CONFIRMED"],note:"Clé Trial exclusivement : jusqu’à 1 000 appels/mois selon l’endpoint et le modèle, sans moyen de paiement lié. Les clés Production sont payantes et ne sont pas acceptées.",integrated:true},
  aihorde:{category:"community",requiredSecrets:[],note:"Chat et génération d’images via le réseau communautaire bénévole. Mode anonyme sans clé ; modèles, workers et délais varient selon disponibilité.",integrated:true},
  openai:{category:"multimodal",requiredSecrets:["OPENAI_API_KEY","OPENAI_MODEL","OPENAI_BILLING_CONFIRMED"],note:"Connecteur OpenAI officiel. Service facturé selon le modèle et les jetons ; activation seulement après confirmation explicite de facturation.",integrated:true},
  anthropic:{category:"multimodal",requiredSecrets:["ANTHROPIC_API_KEY","ANTHROPIC_MODEL","ANTHROPIC_BILLING_CONFIRMED"],note:"API Messages native Claude. Texte et raisonnement ; facturation selon le modèle et les jetons. Pas de route gratuite garantie.",integrated:true},
@@ -64,15 +64,36 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
 };
 function config(){
  const e=Deno.env,c:Record<string,any>={};
- // Only routes confirmed to have a zero-price/free-tier path are enabled.
+ // ZERO-SPEND POLICY: no provider is loaded unless its free-plan and no-billing
+ // conditions are explicitly confirmed by the owner in Supabase Secrets.
  const or=e.get("OPENROUTER_API_KEY");
  if(or)c.openrouter={key:or,url:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free"};
  c.aihorde={key:"0000000000",url:"https://oai.aihorde.net/v1/chat/completions",model:"dynamic"};
- // Gemini is deliberately limited to the dedicated transcription path.
- // It is enabled only after all three project-specific Free Tier confirmations.
  const gemini=e.get("GEMINI_API_KEY");
- if(gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true"){
-  c.gemini={key:gemini,transcription:true,model:"gemini-transcribe-1"};
+ const geminiFree=gemini&&e.get("GEMINI_FREE_CONFIRMED")==="true"&&e.get("GEMINI_NO_BILLING_ACCOUNT_CONFIRMED")==="true";
+ const geminiChatModel=e.get("GEMINI_CHAT_MODEL")||"";
+ if(geminiFree){
+  c.gemini={
+   key:gemini,
+   model:geminiChatModel,
+   nativeUrl:"https://generativelanguage.googleapis.com/v1beta/models/",
+   multimodal:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&!!geminiChatModel,
+   transcription:e.get("GEMINI_MULTIMODAL_CONFIRMED")==="true"&&e.get("GEMINI_FREE_AUDIO_CONFIRMED")==="true",
+   transcriptionModel:"gemini-transcribe-1"
+  };
+ }
+ const groq=e.get("GROQ_API_KEY"),groqModel=e.get("GROQ_FREE_MODEL")||"";
+ if(groq&&groqModel&&e.get("GROQ_FREE_PLAN_CONFIRMED")==="true"&&e.get("GROQ_NO_PAYMENT_METHOD_CONFIRMED")==="true"&&/^[A-Za-z0-9._/-]{2,160}$/.test(groqModel)){
+  c.groq={key:groq,url:"https://api.groq.com/openai/v1/chat/completions",model:groqModel,modelsUrl:"https://api.groq.com/openai/v1/models"};
+ }
+ const cfToken=e.get("CLOUDFLARE_API_TOKEN"),cfAccount=e.get("CLOUDFLARE_ACCOUNT_ID")||"",cfModel=e.get("CLOUDFLARE_MODEL")||"";
+ const cfPaidOnly=new Set(["@cf/moonshotai/kimi-k2.6","@cf/moonshotai/kimi-k2.7-code","@cf/zai-org/glm-5.2","@cf/zai-org/glm-5.3","@cf/zai-org/glm-5.3-flash","@cf/deepseek-ai/deepseek-v4-flash-0731","@cf/deepseek-ai/deepseek-v4.1-flash-1017","@cf/deepseek-ai/deepseek-v4.1-flash-1214","@cf/deepseek-ai/deepseek-v4-pro-0813","@cf/thinkingmachines/inkling-2-small"]);
+ if(cfToken&&/^[a-f0-9]{32}$/i.test(cfAccount)&&/^@cf\/[A-Za-z0-9._/-]{3,180}$/.test(cfModel)&&!cfPaidOnly.has(cfModel)&&e.get("CLOUDFLARE_WORKERS_FREE_CONFIRMED")==="true"&&e.get("CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED")==="true"){
+  c.cloudflare={key:cfToken,accountId:cfAccount,url:"https://api.cloudflare.com/client/v4/accounts/"+cfAccount+"/ai/v1/chat/completions",model:cfModel};
+ }
+ const cohere=e.get("COHERE_API_KEY"),cohereModel=e.get("COHERE_CHAT_MODEL")||"";
+ if(cohere&&cohereModel&&e.get("COHERE_TRIAL_KEY_CONFIRMED")==="true"&&e.get("COHERE_NO_PAYMENT_METHOD_CONFIRMED")==="true"&&/^[A-Za-z0-9._-]{2,160}$/.test(cohereModel)){
+  c.cohere={key:cohere,url:"https://api.cohere.com/v2/chat",model:cohereModel};
  }
  return c;
 }
@@ -103,40 +124,34 @@ function hasNativeMedia(messages:any[]){return messages.some(m=>Array.isArray(m.
 function clean(messages:any[]){if(!Array.isArray(messages)||messages.length>24)throw new Error("Messages invalides.");
  if(messages.some(m=>Array.isArray(m?.content)&&m.content.some((part:any)=>part?.type==="input_file"&&/^audio\//i.test(String(part.mimeType||"")))))throw new Error("Pour transcrire un fichier audio sans basculer vers un modèle de chat potentiellement facturé, utilise Studio multimédia → Transcription audio.");return messages.slice(-24).map(m=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content.slice(0,18000):Array.isArray(m.content)?m.content.slice(0,8).map((p:any)=>{if(!p||typeof p!=="object")return {type:"text",text:String(p||"")};if(p.type==="input_file"){const data=String(p.data||"");if(data.length>9000000)throw new Error("Fichier joint trop volumineux (limite 6 Mo).");return {type:"input_file",name:String(p.name||"fichier").slice(0,180),mimeType:String(p.mimeType||"application/octet-stream").slice(0,120),data};}if(p.type==="image_url"){const url=String(p.image_url?.url||"");if(!url.startsWith("data:image/")||url.length>5000000)throw new Error("Image non valide ou trop volumineuse.");return {type:"image_url",image_url:{url}};}return {type:"text",text:String(p.text||"").slice(0,18000)};}):""}));}
 function classify(messages:any[]){if(hasNativeMedia(messages))return "media";const text=messages.map(m=>plain(m.content)).join(" ").toLowerCase();if(hasImage(messages))return "vision";if(/\b(?:arduino|esp32|firmware|code|coding|program(?:me|ming|mer|mation)|programmation|script|shell|bash|powershell|javascript|typescript|python|java|kotlin|swift|rust|golang|ruby|php|sql|html|css|react|vue|node(?:\.js)?|deno|api|json|yaml|toml|regex|terminal|cli|compiler|compile|compilation|debug|debugger|bug|fonction|function|algorithm|algorithme|repository|git|github|docker|linux|windows|powershell|arduino ide|gpio|broche|circuit|microcontroller|microcontrôleur)\b|\bc\+\+\b|\bc#\b/.test(text))return "coding";if(/tradui|rédig|écris|corrige|résume|reformul/.test(text))return "writing";if(/recherche|compare|source|document|scientifique|étude/.test(text))return "research";return "general";}
+const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde","gemini","groq","cloudflare","cohere"]);
 function candidates(c:Record<string,any>,task:string,preference:string,all=false){
  if(preference&&preference!=="auto"){
-  if(!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Fournisseur désactivé : Elunea fonctionne en mode strictement gratuit.");
-  if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré ou sa gratuité n'est pas confirmée.");
-  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini avec accès multimodal confirmé.");
-  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirmez l'accès multimodal.");
-  if(task==="vision"&& !["nvidia","aihorde","gemini"].includes(preference))throw new Error("La vision est indisponible sur ce fournisseur.");
+  if(!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Fournisseur désactivé : Elunea fonctionne en mode zéro dépense.");
+  if(!c[preference])throw new Error("Le fournisseur manuel "+preference+" n'est pas configuré avec ses confirmations gratuites.");
+  if(preference==="gemini"&&!c.gemini?.model)throw new Error("Configure GEMINI_CHAT_MODEL après avoir vérifié le Free Tier de ton projet.");
+  if(task==="media"&&(preference!=="gemini"||!c.gemini?.multimodal))throw new Error("Ces fichiers nécessitent Gemini multimodal confirmé sans facturation.");
+  if(task==="vision"&&preference==="gemini"&&!c.gemini?.multimodal)throw new Error("Vision Gemini désactivée : confirme l’accès multimodal gratuit.");
+  if(task==="vision"&&!["openrouter","aihorde","gemini"].includes(preference))throw new Error("Ce fournisseur ne déclare pas de capacité vision gratuite dans Elunea.");
+  if(task==="media"&&preference!=="gemini")throw new Error("Seul Gemini Free Tier peut traiter ces fichiers dans le mode zéro dépense.");
   return [preference];
  }
- if(task==="media")return c.gemini?.multimodal?["gemini"]:[];
- const advanced=["openai","anthropic","mistral","deepseek","xai","cerebras","fireworks","together","deepinfra","perplexity","openrouter_paid","huggingface","novita"];
- const order=task==="vision"?["nvidia",...(c.gemini?.multimodal?["gemini"]:[]),"openrouter","aihorde"]:task==="coding"?["nvidia","cloudflare","groq","cerebras","sambanova","openrouter","gemini","cohere",...advanced,"aihorde"]:["nvidia","cloudflare","groq","cerebras","openrouter","sambanova","gemini","cohere",...advanced,"aihorde"];
- return order.filter(id=>c[id]).slice(0,all?order.length:(task==="vision"?3:3));
+ if(task==="media")return c.gemini?.model&&c.gemini?.multimodal?["gemini"]:[];
+ if(task==="vision")return ["gemini","openrouter","aihorde"].filter(id=>id==="gemini"?(!!c.gemini?.model&&!!c.gemini?.multimodal):!!c[id]);
+ const order=task==="coding"
+  ?["groq","gemini","openrouter","aihorde","cloudflare","cohere"]
+  :["gemini","openrouter","groq","aihorde","cloudflare","cohere"];
+ return order.filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini?.model));
 }
-const FREE_ONLY_PROVIDER_IDS = new Set(["openrouter","aihorde"]);
 function selectedCandidates(c:Record<string,any>,task:string,body:any){
  const preference=String(body.providerPreference||"auto");
- const visionOnly=(ids:string[])=>task==="vision"
-  ?ids.filter(id=>id==="aihorde"||(id==="openrouter"&&!!c.openrouter)||(id==="nvidia"&&!!c.nvidia)||(id==="gemini"&&!!c.gemini?.multimodal))
-  :ids;
- if(body.freeOnly===true&&!FREE_ONLY_PROVIDER_IDS.has(preference)){
-  return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
- }
- if(preference!=="auto"){
-  return visionOnly(candidates(c,task,preference,true));
- }
- return visionOnly(candidates(c,task,"auto",true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id)));
+ return candidates(c,task,preference,true).filter(id=>FREE_ONLY_PROVIDER_IDS.has(id));
 }
 async function call(id:string,userId:string,messages:any[],system:string,task:string,requestedModel?:string){
- if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul OpenRouter Free ou AI Horde est autorisé à l'exécution.");
- const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré.");
- if(id==="openrouter"&&!requestedModel&&p.model!=="openrouter/free")throw new Error("Blocage de sécurité : route OpenRouter non identifiée comme gratuite.");
+ if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Blocage de sécurité : seul un fournisseur de la liste strictement gratuite est autorisé.");
+ const c=config(),p=c[id];if(!p)throw new Error("Fournisseur "+id+" non configuré avec une offre gratuite confirmée.");
  const msgs=[...(system?[{role:"system",content:system}]:[]),...messages];
- let body:any={model:id==="nvidia"?(task==="analysis"?p.analysis:p.fast):p.model,messages:msgs,temperature:.6,max_tokens:1800};
+ let body:any={model:p.model,messages:msgs,temperature:.6,max_tokens:1800};
  if(requestedModel&&id==="openrouter"){
   const modelParts=requestedModel.split("/");
   const safePart=(part:string)=>part.length>0&&[...part].every(char=>/[A-Za-z0-9._~]/.test(char)||char==="-");
@@ -149,57 +164,75 @@ async function call(id:string,userId:string,messages:any[],system:string,task:st
   const tokenParameter=parameters.includes("max_tokens")?"max_tokens":parameters.includes("max_completion_tokens")?"max_completion_tokens":"";
   if(!candidate||Number(pricing.prompt)!==0||Number(pricing.completion)!==0||(pricing.request!==undefined&&pricing.request!==null&&Number(pricing.request)!==0)||!input.includes("text")||(hasImage(messages)&&!input.includes("image"))||!output.includes("text")||!tokenParameter||!parameters.includes("temperature"))throw new Error("Ce modèle n'est plus confirmé gratuit ou compatible avec le contenu du chat. Actualise le catalogue.");
   body={model:requestedModel,messages:msgs,temperature:.6,[tokenParameter]:1800};
- }else if(requestedModel&&id!=="aihorde"){
-  throw new Error("La sélection de modèle dynamique n'est autorisée que sur les routes gratuites OpenRouter et AI Horde.");
+ }else if(requestedModel&&id!=="aihorde"&&requestedModel!==p.model){
+  throw new Error("Le modèle sélectionné n'est pas celui explicitement configuré dans les secrets gratuits de ce fournisseur.");
  }
  const headers:Record<string,string>={"Authorization":"Bearer "+p.key,"Content-Type":"application/json"};
  if(id==="aihorde"){
   const modelResponse=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(15000)});
   if(!modelResponse.ok)throw new Error("AI Horde : impossible de lire les modèles actifs (HTTP "+modelResponse.status+").");
-  const modelPayload=await modelResponse.json();
-  const wantsImage=hasImage(messages);
-  const online=(Array.isArray(modelPayload?.data)?modelPayload.data:[])
-   .filter((model:any)=>{
-    const workers=Number(model?.x_horde?.workers||0);
-    const parameters=Array.isArray(model?.supported_parameters)?model.supported_parameters:[];
-    const modalities=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
-    return workers>0&&parameters.includes("max_tokens")&&parameters.includes("temperature")&&modalities.includes("text")&&(!wantsImage||modalities.includes("image"));
-   })
-   .sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0))
-   .slice(0,5);
+  const modelPayload=await modelResponse.json(),wantsImage=hasImage(messages);
+  const online=(Array.isArray(modelPayload?.data)?modelPayload.data:[]).filter((model:any)=>{
+   const workers=Number(model?.x_horde?.workers||0),parameters=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],modalities=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
+   return workers>0&&parameters.includes("max_tokens")&&parameters.includes("temperature")&&modalities.includes("text")&&(!wantsImage||modalities.includes("image"));
+  }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0)).slice(0,5);
   let models=online.map((model:any)=>String(model.id)).filter(Boolean);
   if(requestedModel){
    const chosen=online.find((model:any)=>String(model.id||"")===requestedModel);
-   if(!chosen)throw new Error("Le modèle AI Horde choisi n'a plus de worker texte disponible. Actualise le catalogue ou choisis Automatique.");
+   if(!chosen)throw new Error("Le modèle AI Horde choisi n'a plus de worker compatible disponible. Actualise le catalogue.");
    models=[requestedModel];
   }
-  if(!models.length)throw new Error(wantsImage?"AI Horde : aucun worker en ligne ne prend actuellement en charge les images.":"AI Horde : aucun worker de texte compatible n'est actuellement en ligne.");
+  if(!models.length)throw new Error(wantsImage?"AI Horde : aucun worker en ligne ne prend les images actuellement.":"AI Horde : aucun worker de texte compatible n'est en ligne.");
   const selectedRows=requestedModel?online.filter((model:any)=>String(model.id)===requestedModel):online;
   body={models,messages:msgs,temperature:.6,max_tokens:Math.min(900,...selectedRows.map((model:any)=>Number(model?.top_provider?.max_completion_tokens||900)))};
   headers["X-Title"]="Elunea";
  }
- await reserve(userId,id);
- if(id==="anthropic"){
-  const systemMessage=msgs.find((m:any)=>m.role==="system"),conversation=msgs.filter((m:any)=>m.role!=="system").map((m:any)=>({role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content:plain(m.content)}));
-  if(!conversation.length)throw new Error("Anthropic : aucun message utilisateur.");
-  const anthropicResponse=await fetch(p.url,{method:"POST",headers:{"x-api-key":p.key,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:p.model,max_tokens:1800,system:systemMessage?.content||undefined,messages:conversation}),signal:AbortSignal.timeout(60000)});
-  const anthropicRaw=await anthropicResponse.text();if(!anthropicResponse.ok)throw new Error("Anthropic HTTP "+anthropicResponse.status+": "+anthropicRaw.slice(0,350));
-  const anthropicData=JSON.parse(anthropicRaw),anthropicText=(anthropicData?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\n");
-  if(!anthropicText)throw new Error("Réponse vide de Claude.");
-  return {provider:id,providerLabel:META[id].name,model:anthropicData?.model||p.model,text:anthropicText};
+ if(id==="groq"){
+  const modelList=await fetch(p.modelsUrl,{headers:{"Authorization":"Bearer "+p.key,"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!modelList.ok)throw new Error("Groq Free : impossible de vérifier les modèles disponibles (HTTP "+modelList.status+").");
+  const listPayload=await modelList.json(),available=Array.isArray(listPayload?.data)?listPayload.data:[];
+  if(!available.some((item:any)=>String(item?.id||"")===p.model))throw new Error("Le modèle Groq n'est plus accessible sur ce compte Free.");
  }
- if(id==="gemini"&&(hasImage(messages)||hasNativeMedia(messages))){
-  if(!p.multimodal)throw new Error("Vision et fichiers Gemini désactivés tant que GEMINI_MULTIMODAL_CONFIRMED=true n'est pas configuré.");
-  const contents=messages.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
-   if(part.type==="input_file")return {inlineData:{mimeType:part.mimeType,data:part.data}};
-   if(part.type==="image_url"){const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new Error("Image base64 non valide.");return {inlineData:{mimeType:match[1],data:match[2]}};}
+ await reserve(userId,id);
+ if(id==="gemini"){
+  if(!p.model||!/^gemini-[A-Za-z0-9._-]+$/.test(p.model))throw new Error("GEMINI_CHAT_MODEL absent ou identifiant non valide.");
+  if((hasImage(messages)||hasNativeMedia(messages))&&!p.multimodal)throw new Error("Vision/PDF/vidéo Gemini bloqués : confirme le Free Tier multimodal sans facturation.");
+  const modelInfo=await fetch(p.nativeUrl+encodeURIComponent(p.model),{headers:{"x-goog-api-key":p.key,"Accept":"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!modelInfo.ok)throw new Error("Gemini modèle indisponible ou non accessible sur le projet Free (HTTP "+modelInfo.status+").");
+  const modelMetadata=await modelInfo.json(),methods=Array.isArray(modelMetadata?.supportedGenerationMethods)?modelMetadata.supportedGenerationMethods:[];
+  if(!methods.includes("generateContent"))throw new Error("Le modèle Gemini sélectionné ne prend pas en charge generateContent.");
+  const systemText=msgs.filter((m:any)=>m.role==="system").map((m:any)=>typeof m.content==="string"?m.content:plain(m.content)).join("\n\n");
+  const conversation=msgs.filter((m:any)=>m.role!=="system");
+  const contents=conversation.map((m:any)=>({role:m.role==="assistant"?"model":"user",parts:(typeof m.content==="string"?[{type:"text",text:m.content}]:m.content).map((part:any)=>{
+   if(part.type==="input_file"){
+    const mime=String(part.mimeType||"").toLowerCase();
+    if(!(mime.startsWith("image/")||mime==="application/pdf"||mime.startsWith("video/")))throw new Error("Type de fichier Gemini non pris en charge en mode gratuit.");
+    const data=String(part.data||"");
+    if(!data||data.length>9000000)throw new Error("Fichier Gemini vide ou trop volumineux.");
+    return {inlineData:{mimeType:mime,data}};
+   }
+   if(part.type==="image_url"){
+    const match=String(part.image_url?.url||"").match(/^data:([^;]+);base64,(.+)$/);
+    if(!match)throw new Error("Image base64 non valide.");
+    return {inlineData:{mimeType:match[1],data:match[2]}};
+   }
    return {text:String(part.text||"")};
   })}));
-  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:system?{parts:[{text:system}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
-  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini multimodal HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
+  if(!contents.length)throw new Error("Gemini : aucun message utilisateur.");
+  const nativeResponse=await fetch(p.nativeUrl+encodeURIComponent(p.model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":p.key,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:systemText?{parts:[{text:systemText}]}:undefined,contents,generationConfig:{temperature:.6,maxOutputTokens:1800}}),signal:AbortSignal.timeout(90000)});
+  const nativeRaw=await nativeResponse.text();if(!nativeResponse.ok)throw new Error("Gemini Free HTTP "+nativeResponse.status+": "+nativeRaw.slice(0,300));
   const nativeData=JSON.parse(nativeRaw),nativeText=(nativeData?.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").filter(Boolean).join("\n");
-  if(!nativeText)throw new Error("Réponse vide de Gemini multimodal.");
+  if(!nativeText)throw new Error("Réponse vide de Gemini.");
   return {provider:id,providerLabel:META[id].name,model:p.model,text:nativeText};
+ }
+ if(id==="cohere"){
+  if(hasImage(messages)||hasNativeMedia(messages))throw new Error("La clé Cohere Trial configurée par Elunea est réservée au chat texte.");
+  const cohereMessages=msgs.map((m:any)=>({role:m.role==="assistant"?"assistant":m.role==="system"?"system":"user",content:typeof m.content==="string"?m.content:plain(m.content)}));
+  const cohereResponse=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json"},body:JSON.stringify({model:p.model,messages:cohereMessages,max_tokens:1800,temperature:.6}),signal:AbortSignal.timeout(60000)});
+  const cohereRaw=await cohereResponse.text();if(!cohereResponse.ok)throw new Error("Cohere Trial HTTP "+cohereResponse.status+": "+cohereRaw.slice(0,300));
+  const cohereData=JSON.parse(cohereRaw),cohereText=(cohereData?.message?.content||[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text||"").join("\n");
+  if(!cohereText)throw new Error("Réponse vide de Cohere Trial.");
+  return {provider:id,providerLabel:META[id].name,model:cohereData?.model||p.model,text:cohereText};
  }
  const response=await fetch(p.url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const raw=await response.text();if(!response.ok)throw new Error(id+" HTTP "+response.status+": "+raw.slice(0,350));
@@ -365,8 +398,8 @@ async function reviewExternalDraft(userId:string,body:any){
 }
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
-  if(modelId&&!["openrouter","aihorde"].includes(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur gratuit autorisé.");
-  const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3);
+  if(modelId&&!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur autorisé en mode zéro dépense.");
+  const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6);
   if(!ids.length)throw new Error("Aucun moteur strictement gratuit n'est actuellement disponible.");
   const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";
   const targets=await liveAnalysisTargets(c,ids,task);
@@ -388,6 +421,25 @@ async function chat(userId:string,body:any){
 }
 async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string){
  const targets:any[]=[],needsImage=task==="vision";
+ if(ids.includes("gemini")&&c.gemini?.model&&(!needsImage||c.gemini.multimodal)){
+  try{
+   const response=await fetch(c.gemini.nativeUrl+encodeURIComponent(c.gemini.model),{headers:{"x-goog-api-key":c.gemini.key,"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Gemini modèle HTTP "+response.status);
+   const model=await response.json();
+   if(Array.isArray(model?.supportedGenerationMethods)&&model.supportedGenerationMethods.includes("generateContent"))targets.push({provider:"gemini",id:c.gemini.model,name:String(model.displayName||c.gemini.model)});
+  }catch(error){console.warn("Elunea Gemini Free:",(error as Error).message);}
+ }
+ if(ids.includes("groq")&&c.groq&&!needsImage){
+  try{
+   const response=await fetch(c.groq.modelsUrl,{headers:{"Authorization":"Bearer "+c.groq.key,"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new Error("Groq modèles HTTP "+response.status);
+   const payload=await response.json(),models=Array.isArray(payload?.data)?payload.data:[];
+   const model=models.find((item:any)=>String(item?.id||"")===c.groq.model);
+   if(model)targets.push({provider:"groq",id:c.groq.model,name:String(model.name||c.groq.model)});
+  }catch(error){console.warn("Elunea Groq Free:",(error as Error).message);}
+ }
+ if(ids.includes("cloudflare")&&c.cloudflare&&!needsImage)targets.push({provider:"cloudflare",id:c.cloudflare.model,name:c.cloudflare.model});
+ if(ids.includes("cohere")&&c.cohere&&!needsImage)targets.push({provider:"cohere",id:c.cohere.model,name:c.cohere.model});
  if(ids.includes("openrouter")&&c.openrouter){
   try{
    const response=await fetch("https://openrouter.ai/api/v1/models?max_price=0&output_modalities=text&limit=100",{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
@@ -398,8 +450,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     const input=Array.isArray(architecture.input_modalities)?architecture.input_modalities.map(String):[],output=Array.isArray(architecture.output_modalities)?architecture.output_modalities.map(String):[];
     return id.toLowerCase().endsWith(":free")&&Number(pricing.prompt)===0&&Number(pricing.completion)===0&&(pricing.request===undefined||pricing.request===null||Number(pricing.request)===0)&&input.includes("text")&&(!needsImage||input.includes("image"))&&output.includes("text")&&(params.includes("max_tokens")||params.includes("max_completion_tokens"))&&params.includes("temperature");
    }).sort((a:any,b:any)=>Number(b?.context_length||0)-Number(a?.context_length||0));
-   const seenOwners=new Set<string>();
-    const openRouterLimit=ids.includes("aihorde")?2:4;
+   const seenOwners=new Set<string>(),openRouterLimit=ids.includes("aihorde")?2:4;
    for(const model of valid){
     const id=String(model.id),owner=id.split("/")[0]||id;
     if(seenOwners.has(owner))continue;
@@ -409,7 +460,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
    }
   }catch(error){console.warn("Elunea multi-model OpenRouter:",(error as Error).message);}
  }
- if(ids.includes("aihorde")&&c.aihorde&&targets.length<5){
+ if(ids.includes("aihorde")&&c.aihorde){
   try{
    const response=await fetch("https://oai.aihorde.net/v1/models",{signal:AbortSignal.timeout(12000)});
    if(!response.ok)throw new Error("AI Horde HTTP "+response.status);
@@ -418,14 +469,12 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
     const workers=Number(model?.x_horde?.workers||0),params=Array.isArray(model?.supported_parameters)?model.supported_parameters:[],input=Array.isArray(model?.architecture?.input_modalities)?model.architecture.input_modalities:[];
     return workers>0&&params.includes("max_tokens")&&params.includes("temperature")&&input.includes("text")&&(!needsImage||input.includes("image"));
    }).sort((a:any,b:any)=>Number(b?.x_horde?.workers||0)-Number(a?.x_horde?.workers||0)||Number(a?.x_horde?.queued||0)-Number(b?.x_horde?.queued||0));
-   // AI Horde's per-user free quota is five requests/day; reserve one for synthesis and one for the independent review.
-   const hordeLimit=Math.min(3,5-targets.length);
-   valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({
-    provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)
-   }));
+   // Preserve two AI Horde requests for synthesis and review under its five-request Elunea quota.
+   const hordeLimit=Math.min(3,Math.max(0,8-targets.length));
+   valid.slice(0,hordeLimit).forEach((model:any)=>targets.push({provider:"aihorde",id:String(model.id),name:String(model.name||model.id),workers:Number(model?.x_horde?.workers||0)}));
   }catch(error){console.warn("Elunea multi-model AI Horde:",(error as Error).message);}
  }
- return targets.slice(0,5);
+ return targets.slice(0,8);
 }
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
@@ -434,11 +483,14 @@ async function analysis(userId:string,body:any){
  const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande et les pièces jointes réellement transmises en français. Pour une image, décris uniquement ce que les images permettent d'observer ; pour du code ou des documents, appuie-toi sur leur contenu extrait. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
  const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision;
  const analysisLenses=[
-  {name:"Concepteur de solution",instruction:"Construis la meilleure réponse pratique. Décompose le problème, propose une solution applicable, explicite les prérequis et les compromis."},
-  {name:"Auditeur contradicteur",instruction:"Cherche activement les hypothèses fragiles, erreurs possibles, cas limites, risques, ambiguïtés et raisons pour lesquelles la proposition pourrait échouer."},
-  {name:"Vérificateur de cohérence",instruction:"Contrôle la cohérence interne, les nombres, unités, dates, contraintes et relations de cause à effet. Distingue ce qui est démontré de ce qui reste supposé."},
-  {name:"Explorateur d'alternatives",instruction:"Compare au moins une alternative crédible, ses avantages, ses inconvénients, son coût de mise en œuvre et les situations où elle serait préférable."},
-  {name:"Contrôleur de qualité",instruction:"Repère les informations manquantes qui pourraient changer la conclusion. Propose un test concret ou une vérification minimale avant toute décision."}
+  {name:"Interprète du besoin",instruction:"Reformule l'objectif, les contraintes, les critères de réussite et les informations absentes. Signale les ambiguïtés sans inventer de contexte."},
+  {name:"Architecte de solution",instruction:"Construis la meilleure réponse pratique. Décompose le problème, propose une solution applicable et explicite les prérequis, dépendances et compromis."},
+  {name:"Auditeur contradicteur",instruction:"Cherche activement les hypothèses fragiles, erreurs possibles, cas limites, risques, ambiguïtés et raisons concrètes pour lesquelles la proposition pourrait échouer."},
+  {name:"Vérificateur factuel",instruction:"Sépare les faits établis, les connaissances générales, les hypothèses et les affirmations non vérifiées. Ne fabrique aucune source, citation, version ou preuve."},
+  {name:"Contrôleur numérique",instruction:"Contrôle chaque calcul, nombre, unité, ordre de grandeur, date, ratio et relation de cause à effet. Refais les calculs indépendamment lorsque c'est possible."},
+  {name:"Expert technique",instruction:"Pour le code, l'électronique ou la procédure, cherche les incompatibilités, API obsolètes, prérequis manquants, effets de bord, risques et tests reproductibles. Ne prétends jamais avoir exécuté un test qui ne l'a pas été."},
+  {name:"Explorateur d'alternatives",instruction:"Compare une alternative crédible, les avantages et inconvénients, les coûts ou efforts, les dépendances et les situations où elle serait préférable."},
+  {name:"Contrôleur sécurité et qualité",instruction:"Recherche les conséquences indésirables, risques de sécurité, informations sensibles, angles morts et questions qui changeraient la décision. Propose un test ou une vérification minimale."}
  ];
  const outputs=targets.length
   ? await Promise.all(targets.map(async(target,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(target.provider,userId,messages,roleSystem,"analysis",target.id),modelLabel:target.name,modelId:target.id,analysisRole:lens.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,analysisRole:lens.name,error:(e as Error).message,text:""};}}))
@@ -447,7 +499,7 @@ async function analysis(userId:string,body:any){
  let synthesis="",synthesisProvider="",synthesisModel="";
  const synthesisIds=ids;
  const synthesisInput=ok.map((x:any,index)=>"ANALYSE "+(index+1)+" · "+(x.modelLabel||x.providerLabel)+" · Mission : "+(x.analysisRole||"Analyse générale")+" :\n"+x.text).join("\n\n").slice(0,26000);
- const synthesisPrompt="Compare les analyses indépendantes et leurs missions ci-dessous. Commence par identifier les points sur lesquels elles convergent, puis les désaccords et les angles morts. Pour chaque affirmation importante, privilégie les éléments vérifiables et le contenu réellement fourni. Ne fais pas de moyenne artificielle : tranche uniquement quand les éléments le permettent. Corrige les erreurs détectables, écarte les affirmations non étayées, signale les incertitudes qui changent la conclusion et indique les hypothèses retenues. Pour les calculs, contrôle les opérations et les unités. Pour le code ou les procédures, donne des étapes vérifiables et un test concret sans prétendre l'avoir exécuté. Termine par une réponse unique, claire et directement exploitable, puis indique les limites restantes si elles sont importantes. N'invente aucune source ni vérification externe.\n\n"+synthesisInput;
+ const synthesisPrompt="Tu es l'arbitre d'un collectif de modèles indépendants. Lis toutes les contributions avant de rédiger. Commence par une matrice courte des convergences, désaccords et éléments manquants. Vérifie que chaque rôle a traité sa mission et donne plus de poids aux éléments démontrables qu'au nombre de modèles qui les répètent. Quand deux analyses se contredisent, précise exactement le point de désaccord et indique ce qui permettrait de le trancher ; n'invente pas de consensus. Écarte les affirmations sans support, corrige les erreurs détectables et refais les calculs et unités. Pour le code, l'électronique et les procédures, vérifie les prérequis, compatibilités et cas limites, et propose des tests reproductibles sans prétendre les avoir exécutés. Termine par une réponse consolidée et actionnable, puis liste brièvement les incertitudes et vérifications encore nécessaires. Ne révèle pas de raisonnement privé détaillé et n'invente aucune source ni consultation externe.\n\n"+synthesisInput;
  try{const r=await callWithFallback(synthesisIds,userId,[{role:"user",content:synthesisPrompt}],(body.system||"Tu es Elunea, rédactrice finale et arbitre.")+"\nProduis une synthèse rigoureuse et concise, sans raisonnement privé détaillé.","fast");synthesis=r.text;synthesisProvider=r.provider;synthesisModel=r.model;}catch{ synthesis="Synthèse automatique indisponible ; les contributions individuelles restent disponibles."; }
  let verification:any=body.synthesize===false?{status:"incomplete",note:"La synthèse finale est désactivée ; les contributions individuelles ne bénéficient pas d'une relecture finale indépendante."}:null;
  if(synthesis&&!/synthèse automatique indisponible/i.test(synthesis)){
@@ -460,26 +512,84 @@ async function analysis(userId:string,body:any){
   return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeLimited?3:8);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body);
+ const roleIds=ids.filter(id=>id!=="aihorde"),hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedRoles=(body.team||[]).length,creationKind=String(body.creationKind||"");
+ const roleLimit=creationKind==="image"?(roleIds.length===0?1:(hordeLimited?2:8)):(hordeLimited?3:8);
+ const agents=(body.team||[]).slice(0,roleLimit);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
- const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
- let synthesis="",synthesisProvider="",synthesisModel="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}}
- let verification:any=body.synthesize===false?{status:"incomplete",note:"La conclusion finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
- if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeLimited&&requestedRoles>3?"AI Horde participe au routage : 3 rôles maximum ont été exécutés pour préserver le quota de la synthèse et du contrôle final.":"";
+ const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{
+  const start=i%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
+  try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}
+  catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}
+ }));
+ let synthesis="",synthesisProvider="",synthesisModel="";
+ if(body.synthesize!==false){
+  const good=outputs.filter((x:any)=>x.text);
+  if(good.length){
+   try{
+    const originalRequest=messages.map((message:any)=>String(message.role||"user").toUpperCase()+": "+plain(message.content)).join("\n\n").slice(0,14000);
+    const roleReports=good.map((x:any)=>"SPÉCIALISTE — "+x.roleName+" · "+(x.providerLabel||x.provider)+"\n"+x.text).join("\n\n").slice(0,22000);
+    const synthesisPrompt=[
+     "DEMANDE ET CONTRAINTES ORIGINALES DU CRÉATEUR :\n"+originalRequest,
+     "INSTRUCTIONS DE L'ATELIER :\n"+String(body.system||"").slice(0,3500),
+     "CONTRIBUTIONS DES SPÉCIALISTES :\n"+roleReports,
+     "MISSION DE SYNTHÈSE ET D'ASSEMBLAGE : relis le brief original et toutes les contributions avant de répondre. Résous les contradictions, conserve les contraintes et critères d'acceptation. Si le brief demande des fichiers, assemble de véritables blocs de fichiers téléchargeables avec leur extension et leur nom ; ne transforme pas les fichiers en simple résumé et ne supprime pas les parties de code nécessaires. Préserve les URL d'images, les auteurs, les licences et les attributions fournis. N'invente ni source, ni fichier binaire, ni test exécuté. Si la limite de sortie empêche de livrer un projet complet, fournis un petit premier lot cohérent et nomme honnêtement ce qui reste à produire. Ne révèle pas de raisonnement privé détaillé."
+    ].join("\n\n").slice(0,30000);
+    const final=await callWithFallback(ids,userId,[{role:"user",content:synthesisPrompt}],"Tu es l'assembleur final de l'atelier Elunea. Réponds en français et livre les artefacts demandés sans perdre les contraintes du brief.","fast");
+    synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
+   }catch{}
+  }
+ }
+ let verification:any=body.synthesize===false?{status:"incomplete",note:"La synthèse finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
+ if(synthesis){
+  const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));
+  const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);
+  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
+  synthesis=checked.text;verification=checked.verification;
+ }else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
+ const quotaNotice=hordeLimited
+  ?(roleIds.length===0?"AI Horde est le seul moteur disponible : trois spécialistes au maximum sont exécutés afin de réserver deux appels au résumé et à la vérification indépendante.":"Un seul fournisseur API est configuré : AI Horde est ajouté comme deuxième source et l’équipe est limitée à trois rôles pour préserver son quota anonyme.")
+  :(ids.includes("aihorde")?"Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde ; les workers communautaires restent disponibles pour le secours et la relecture indépendante.":"");
  return {outputs,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 async function pingpong(userId:string,body:any){
- const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),hordeLimited=ids.includes("aihorde"),requestedParticipants=(body.participants||[]).length,agents=(body.participants||[]).slice(0,hordeLimited?2:4),messages=clean(body.messages||[]);if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");if(!ids.length)throw new Error("Aucun moteur IA disponible.");
- const turns:any[]=[];let prior="";
- for(let round=1;round<=(hordeLimited?1:Math.min(5,Math.max(2,Number(body.rounds)||2)));round++){for(let i=0;i<agents.length;i++){const start=(round+i)%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{const r=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}}}
- let synthesis="",synthesisProvider="",synthesisModel="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}
+ const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),roleIds=ids.filter(id=>id!=="aihorde");
+ const hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedParticipants=(body.participants||[]).length;
+ const agents=(body.participants||[]).slice(0,hordeLimited?2:4),messages=clean(body.messages||[]);
+ if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");
+ if(!ids.length)throw new Error("Aucun moteur IA disponible.");
+ const maxRounds=hordeLimited?1:(roleIds.length===2?2:3),requestedRounds=Math.min(5,Math.max(2,Number(body.rounds)||2));
+ const rounds=Math.min(maxRounds,requestedRounds),turns:any[]=[];let prior="";
+ for(let round=1;round<=rounds;round++){
+  for(let i=0;i<agents.length;i++){
+   const start=(round-1+i)%roleProviders.length,order=[...roleProviders.slice(start),...roleProviders.slice(0,start)];
+   try{
+    const result=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");
+    turns.push({...result,roleName:agents[i].roleName,round});prior+="\n\n"+agents[i].roleName+": "+result.text;
+   }catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}
+  }
+ }
+ let synthesis="",synthesisProvider="",synthesisModel="";
+ const good=turns.filter(x=>x.text);
+ if(body.synthesize!==false&&good.length){
+  try{
+   const final=await callWithFallback(ids,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");
+   synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
+  }catch{}
+ }
  let verification:any=null;
- if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeLimited?"AI Horde participe au routage : ping-pong limité à 2 rôles et 1 tour pour conserver des requêtes gratuites pour la synthèse et le contrôle final.":"";
- return {turns,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
+ if(synthesis){
+  const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));
+  const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);
+  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
+  synthesis=checked.text;verification=checked.verification;
+ }else verification={status:"incomplete",note:"La conclusion finale n'a pas été produite ; aucune réponse de débat n'a passé le contrôle final."};
+ const quotaNotice=hordeLimited
+  ?(roleIds.length===0?"AI Horde est le seul moteur disponible : deux rôles et un tour maximum sont conservés pour réserver du quota à la synthèse et à la vérification.":"Un seul fournisseur API est configuré : AI Horde devient le deuxième participant ; le débat est limité à deux rôles et un tour.")
+  :(ids.includes("aihorde")?"Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde ; le réseau communautaire est conservé comme secours et pour la relecture.":"");
+ const limitNotice=(requestedParticipants>agents.length||requestedRounds>rounds)
+  ?"Le nombre de rôles ou de tours a été plafonné pour préserver les quotas gratuits configurés.":"";
+ return {turns,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice:[quotaNotice,limitNotice].filter(Boolean).join(" ")};
 }
 function providerOwner(provider:string,userId:string){
  const ownerKeys:Record<string,string>={runway:"RUNWAY_ALLOWED_USER_ID",meshy:"MESHY_ALLOWED_USER_ID",elevenlabs:"ELEVENLABS_ALLOWED_USER_ID",falai:"FAL_ALLOWED_USER_ID",replicate:"REPLICATE_ALLOWED_USER_ID"};
@@ -594,9 +704,10 @@ async function geminiTranscribe(userId:string,body:any){
  const c=config();
  if(!c.gemini||c.gemini.transcription!==true||
     Deno.env.get("GEMINI_FREE_CONFIRMED")!=="true"||
+    Deno.env.get("GEMINI_NO_BILLING_ACCOUNT_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_MULTIMODAL_CONFIRMED")!=="true"||
     Deno.env.get("GEMINI_FREE_AUDIO_CONFIRMED")!=="true"){
-  throw new Error("Transcription verrouillée : vérifie que ton projet Gemini est éligible au Free Tier puis confirme GEMINI_FREE_CONFIRMED=true, GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true dans Supabase Secrets.");
+  throw new Error("Transcription verrouillée : vérifie que ton projet Gemini est éligible au Free Tier sans compte de facturation, puis confirme GEMINI_FREE_CONFIRMED=true, GEMINI_NO_BILLING_ACCOUNT_CONFIRMED=true, GEMINI_MULTIMODAL_CONFIRMED=true et GEMINI_FREE_AUDIO_CONFIRMED=true dans Supabase Secrets.");
  }
  const audioBase64=String(body.audioBase64||"").replace(/^data:[^,]+,/,"");
  if(!audioBase64||audioBase64.length>7200000)throw new Error("Fichier audio vide ou supérieur à 5 Mo.");
@@ -865,13 +976,13 @@ async function replicateTask(userId:string,body:any){
  return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
 }
 async function status(userId:string){
-  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id];
+  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model);
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
  const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":(FREE_ONLY_PROVIDER_IDS.has(id)?"pending":"off"),category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:FREE_ONLY_PROVIDER_IDS.has(id)?(PROVIDER_SETUP[id]?.note||""):"Désactivé par le mode gratuit strict : aucun appel facturable ne sera lancé.",integrated:PROVIDER_SETUP[id]?.integrated===true}));
- return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:false,reason:"Désactivé par le mode gratuit strict."},freeOnly:true,paidProvidersDisabled:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:false,runwayMedia:{configured:false,ownerAllowed:false,ready:false,models:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},meshy3d:{configured:false,ownerAllowed:false,ready:false,model:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},elevenlabsVoice:{configured:false,ownerAllowed:false,ready:false,ttsModel:null,sttModel:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},falMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},replicateMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},cartesiaTts:{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."},tripo3d:{configured:false,ownerAllowed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."}};
+ return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini?.transcription,reason:c.gemini?.transcription?"Gemini Transcribe 1, uniquement si le projet est sur le Free Tier sans facturation liée.":"Transcription désactivée : confirme l’éligibilité gratuite, sans compte de facturation."},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!(c.gemini?.model&&c.gemini?.multimodal),freeTierProviders:["openrouter","aihorde","gemini","groq","cloudflare","cohere"],runwayMedia:{configured:false,ownerAllowed:false,ready:false,models:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},meshy3d:{configured:false,ownerAllowed:false,ready:false,model:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},elevenlabsVoice:{configured:false,ownerAllowed:false,ready:false,ttsModel:null,sttModel:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},falMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},replicateMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},cartesiaTts:{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."},tripo3d:{configured:false,ownerAllowed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."}};
 }
 let modelCatalogCache:{expiresAt:number;value:any}|null=null;
 const MODEL_CATALOG_TTL_MS=60_000;
@@ -920,6 +1031,11 @@ async function modelCatalog(_userId:string){
    imageModels.push({id,name:id,provider:"aihorde",providerLabel:"AI Horde",kind:"image",free:true,ready:true,selectable:true,workers:Number(model?.count||0),etaSeconds:Number(model?.eta||0),priceLabel:"Gratuit · réseau communautaire",note:"Modèle image avec workers disponibles ; estimation d’attente indicative."});
   }
  }catch(error){errors.push("AI Horde images: "+String((error as Error).message||error).slice(0,180));}
+ for(const id of ["gemini","groq","cloudflare","cohere"]){
+  const provider=c[id],modelId=provider?.model;
+  if(!provider||!modelId)continue;
+  textModels.push({id:modelId,name:modelId,provider:id,providerLabel:META[id].name,kind:"text",free:true,ready:true,selectable:true,inputModalities:id==="gemini"&&provider.multimodal?["text","image"]:["text"],priceLabel:"0 € · quota gratuit configuré",note:id==="cohere"?"Clé Trial uniquement, quota et limites mensuelles de l’endpoint.":id==="cloudflare"?"Workers Free : allocation quotidienne limitée, aucun Workers Paid ni modèle payant.":id==="groq"?"Groq Free uniquement, sans méthode de paiement liée.":"Gemini Free Tier uniquement, sans compte de facturation lié."});
+ }
  const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.provider+"::"+item.id,item])).values());
  const text=unique(textModels),images=unique(imageModels);
  const result={updatedAt:new Date().toISOString(),textModels:text,imageModels:images,counts:{openrouterFree:text.filter(x=>x.provider==="openrouter").length,aiHordeText:text.filter(x=>x.provider==="aihorde").length,aiHordeImages:images.length,textTotal:text.length,imageTotal:images.length,total:text.length+images.length,readyText:text.filter(x=>x.selectable&&x.ready).length,readyImages:images.filter(x=>x.ready).length},errors};

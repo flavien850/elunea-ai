@@ -244,33 +244,8 @@
     }
   }
 
-  async function chat(payload) {
-    if (!window.puter?.ai?.chat) throw new Error('Le SDK Puter n’est pas chargé. Actualise Elunea puis réessaie.');
-    if (!signedIn()) throw new Error('Connecte ton compte Puter dans le Centre des IA avant de sélectionner ce fournisseur.');
-    const model = selectedModel();
-    if (!model) throw new Error('Aucun modèle Puter explicitement gratuit n’est actuellement disponible. Actualise le catalogue ou choisis un autre fournisseur.');
-    const messages = [];
-    if (payload?.system) messages.push({ role: 'system', content: String(payload.system).slice(0, 12000) });
-    (Array.isArray(payload?.messages) ? payload.messages : []).slice(-24).forEach(message => {
-      const role = ['user', 'assistant'].includes(message?.role) ? message.role : 'user';
-      messages.push({ role, content: String(message?.content || '').slice(0, 18000) });
-    });
-    if (!messages.some(message => message.role === 'user')) throw new Error('Aucun message utilisateur à envoyer à Puter.');
-    const result = await window.puter.ai.chat(messages, false, {
-      model: model.id,
-      temperature: 0.6,
-      max_tokens: 1800,
-      normalize: true
-    });
-    const text = result?.message?.content;
-    if (typeof text !== 'string' || !text.trim()) throw new Error('Puter a retourné une réponse vide ou non textuelle.');
-    refreshUsage().catch(() => {});
-    return {
-      provider: 'puter',
-      providerLabel: 'Puter · compte utilisateur · modèle gratuit',
-      model: result?.model || model.id,
-      text
-    };
+  async function chat(_payload) {
+    throw new Error('Puter est désactivé dans le mode zéro dépense : son offre User-Pays peut utiliser des crédits achetés après l’allocation gratuite. Aucun appel IA n’a été lancé. Choisis Automatique, OpenRouter Free ou un autre moteur strictement gratuit configuré.');
   }
 
   function addStyles() {
@@ -282,11 +257,9 @@
   }
 
   function addOption(select) {
-    if (!select || [...select.options].some(option => option.value === 'puter')) return;
-    const option = document.createElement('option');
-    option.value = 'puter';
-    option.textContent = 'Puter · modèles explicitement gratuits';
-    select.add(option);
+    if (!select) return;
+    select.querySelectorAll('option[value="puter"]').forEach(option => option.remove());
+    if (select.value === 'puter' || !select.value) select.value = 'auto';
   }
 
   function syncProviderPreference() {
@@ -311,110 +284,10 @@
   }
 
   function init() {
-    const grid = $('providerGrid');
-    if (!grid || $('v41PuterCard')) return;
-    addStyles();
     addOption($('v14ProviderPreference'));
     addOption($('settingsDefaultProvider'));
     syncProviderPreference();
-
-    const card = document.createElement('article');
-    card.className = 'v41-puter-card';
-    card.id = 'v41PuterCard';
-
-    const badge = document.createElement('span');
-    badge.className = 'v41-puter-badge';
-    badge.textContent = 'Compte personnel · catalogue gratuit vérifié';
-    const title = document.createElement('h3');
-    title.textContent = 'Puter — catalogue dynamique et allocation personnelle';
-    const description = document.createElement('p');
-    description.textContent = 'Connecte ton compte Puter pour consulter les modèles réellement disponibles. Elunea ne montre comme gratuits que les modèles dont la variante finit par :free et dont les coûts entrée/sortie sont explicitement à zéro.';
-    const actions = document.createElement('div');
-    actions.className = 'v41-puter-actions';
-    const connectButton = document.createElement('button');
-    connectButton.id = 'v41PuterConnect';
-    connectButton.type = 'button';
-    connectButton.className = 'btn primary';
-    connectButton.textContent = 'Connecter mon compte Puter';
-    const disconnectButton = document.createElement('button');
-    disconnectButton.id = 'v41PuterDisconnect';
-    disconnectButton.type = 'button';
-    disconnectButton.className = 'btn secondary';
-    disconnectButton.textContent = 'Déconnecter';
-    disconnectButton.hidden = true;
-    const testButton = document.createElement('button');
-    testButton.id = 'v41PuterTest';
-    testButton.type = 'button';
-    testButton.className = 'btn secondary';
-    testButton.textContent = 'Tester sans consommer de crédit';
-    testButton.disabled = true;
-    const refreshButton = document.createElement('button');
-    refreshButton.id = 'v41PuterRefreshModels';
-    refreshButton.type = 'button';
-    refreshButton.className = 'btn secondary';
-    refreshButton.textContent = 'Actualiser les modèles gratuits';
-    refreshButton.disabled = true;
-    const usageButton = document.createElement('button');
-    usageButton.id = 'v41PuterUsage';
-    usageButton.type = 'button';
-    usageButton.className = 'btn secondary';
-    usageButton.textContent = 'Actualiser mon allocation';
-    usageButton.disabled = true;
-    const dashboard = document.createElement('a');
-    dashboard.className = 'btn secondary';
-    dashboard.href = 'https://puter.com/dashboard';
-    dashboard.target = '_blank';
-    dashboard.rel = 'noopener noreferrer';
-    dashboard.textContent = 'Voir mon compte et mon usage';
-
-    actions.append(connectButton, disconnectButton, testButton, refreshButton, usageButton, dashboard);
-    const modelLabel = document.createElement('label');
-    modelLabel.htmlFor = 'v41PuterModel';
-    modelLabel.textContent = 'Modèle gratuit à utiliser dans le chat';
-    const modelSelect = document.createElement('select');
-    modelSelect.id = 'v41PuterModel';
-    modelSelect.className = 'v41-puter-model';
-    modelSelect.disabled = true;
-    const modelInfo = document.createElement('div');
-    modelInfo.id = 'v41PuterStatus';
-    modelInfo.className = 'v41-puter-status';
-    modelInfo.setAttribute('role', 'status');
-    modelInfo.setAttribute('aria-live', 'polite');
-    const accountInfo = document.createElement('div');
-    accountInfo.id = 'v41PuterAccountDetails';
-    accountInfo.className = 'v41-puter-account';
-    accountInfo.setAttribute('role', 'status');
-    accountInfo.setAttribute('aria-live', 'polite');
-
-    const note = document.createElement('p');
-    note.className = 'v41-puter-note';
-    note.textContent = 'Le catalogue :free a ses propres plafonds, peut changer ou disparaître. L’allocation mensuelle Puter est distincte : elle est partagée avec les autres usages de ton compte et peut être consommée par d’autres apps. Elunea bloque la sélection de modèles payants dans ce connecteur ; aucun fallback vers un modèle facturé ne sera utilisé. Les messages du chat sont envoyés directement à Puter lorsque tu sélectionnes ce fournisseur.';
-
-    const docLink = document.createElement('a');
-    docLink.href = 'https://docs.puter.com/AI/listModels/';
-    docLink.target = '_blank';
-    docLink.rel = 'noopener noreferrer';
-    docLink.textContent = 'Documentation officielle : modèles, prix et variantes :free';
-    docLink.className = 'text-btn';
-
-    card.append(badge, title, description, modelLabel, modelSelect, modelInfo, actions, accountInfo, note, docLink);
-    grid.parentNode.insertBefore(card, grid);
-
-    connectButton.addEventListener('click', connect);
-    disconnectButton.addEventListener('click', disconnect);
-    testButton.addEventListener('click', test);
-    refreshButton.addEventListener('click', refreshModels);
-    usageButton.addEventListener('click', refreshUsage);
-    modelSelect.addEventListener('change', () => {
-      activeModelId = modelSelect.value;
-      safeSet(activeModelId);
-      updateStatus();
-    });
-
-    updateStatus();
-    if (signedIn()) {
-      Promise.all([refreshModels(), refreshUsage()]).catch(() => {});
-    }
+    $('v41PuterCard')?.remove();
   }
 
   if (typeof document !== 'undefined') {

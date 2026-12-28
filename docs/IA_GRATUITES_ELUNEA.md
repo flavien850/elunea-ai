@@ -1,87 +1,61 @@
-# Catalogue IA gratuites — Elunea
+# IA gratuites Elunea — politique zéro dépense (28 décembre 2026)
 
-Elunea applique une politique « gratuit d’abord ». Certains fournisseurs utilisent une API hébergée avec quotas gratuits ; d’autres utilisent un compte personnel avec allocation mensuelle. Aucun n’est gratuit et illimité par défaut.
+Elunea est configurée pour ne pas déclencher d’appel d’IA facturé. Le serveur n’autorise que six routes : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les connecteurs doivent être configurés individuellement et attestés sans compte de facturation ou moyen de paiement lié lorsque le fournisseur l’exige.
 
-## Fournisseurs API déjà pris en charge
+**Gratuit ne signifie ni illimité, ni permanent, ni toujours disponible.** Les quotas peuvent être épuisés, les modèles retirés et les workers arrêtés. Si une route gratuite ne répond pas, Elunea essaie une autre route gratuite autorisée ou indique l’indisponibilité ; elle ne bascule jamais vers un fournisseur payant.
 
-- **OpenRouter Free** : route `openrouter/free` et modèles gratuits dynamiques. Aucun fallback vers un modèle payant dans Elunea.
-- **Google Gemini** : Free Tier disponible sur certains modèles ; limites selon modèle et compte. Le niveau gratuit peut autoriser l’utilisation du contenu pour améliorer les produits Google.
-- **Groq** : Free Developer ; plafonds variables par modèle et organisation.
-- **Cloudflare Workers AI** : 10 000 Neurons gratuits par jour avec Workers Free ; l’usage au-delà de l’allocation peut devenir payant.
-- **SambaNova Cloud** : accès Free Tier / Preview selon l’éligibilité du compte et les modèles publiés.
-- **Cohere Trial** : essai limité ; l’endpoint Chat a une limite documentée de 20 appels par minute. Les clés Production sont facturées.
-- **AI Horde** : réseau communautaire anonyme sans clé obligatoire ; disponibilité et délai dépendent des workers bénévoles.
+## Fournisseurs autorisés
 
-## Fournisseur supplémentaire avec compte personnel
+| Route | Capacités activées par Elunea | Conditions de zéro dépense |
+|---|---|---|
+| OpenRouter Free | Chat, code, analyse et modèles :free ; vision uniquement si le modèle sélectionné déclare l’entrée image | Secret `OPENROUTER_API_KEY` dans Supabase. Route `openrouter/free` ou modèle `:free` revalidé à 0 $ côté serveur. Aucun modèle payant ni liste de fallback payante. Ne pas acheter de crédits pour augmenter les quotas. |
+| AI Horde | Chat et génération d’images | Aucun secret ni carte. Réseau communautaire de workers bénévoles ; file d’attente, priorité anonyme et modèles variables. |
+| Google Gemini Free Tier | Chat texte ; vision/PDF/vidéo si le modèle et le compte le permettent ; transcription audio via Gemini Transcribe 1 | Projet AI Studio réellement éligible au Free Tier, sans compte Cloud Billing lié. Secret `GEMINI_API_KEY`, modèle `GEMINI_CHAT_MODEL`, `GEMINI_FREE_CONFIRMED=true`, `GEMINI_NO_BILLING_ACCOUNT_CONFIRMED=true`. Pour les médias : `GEMINI_MULTIMODAL_CONFIRMED=true`. Pour l’audio : `GEMINI_FREE_AUDIO_CONFIRMED=true` en plus. Le contenu envoyé au niveau gratuit peut être utilisé pour améliorer les produits Google ; ne transmets pas de données confidentielles. |
+| Groq Free | Chat et code texte ; pas de transcription Whisper payante | Clé et modèle du plan Free uniquement : `GROQ_API_KEY`, `GROQ_FREE_MODEL`, `GROQ_FREE_PLAN_CONFIRMED=true`, `GROQ_NO_PAYMENT_METHOD_CONFIRMED=true`. Aucun passage au plan Developer et aucune carte enregistrée. Les limites varient selon le modèle et le compte. |
+| Cloudflare Workers AI Free | Chat texte via endpoint compatible OpenAI ; pas de génération vidéo/image/3D | Workers Free avec allocation de 10 000 Neurons par jour, sans compte de facturation lié. Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_MODEL`, `CLOUDFLARE_WORKERS_FREE_CONFIRMED=true`, `CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED=true`. Les modèles connus comme nécessitant une facturation sont refusés. Sans facturation liée, dépasser le quota gratuit doit faire échouer la requête, pas la convertir en achat. |
+| Cohere Trial | Chat texte uniquement | Clé Trial, jamais Production : `COHERE_API_KEY`, `COHERE_CHAT_MODEL`, `COHERE_TRIAL_KEY_CONFIRMED=true`. Quota et fréquence limités par le fournisseur ; l’offre Trial est un essai, pas une capacité illimitée ou garantie à long terme. |
 
-- **Puter** : catalogue dynamique de modèles via Puter.js, sans clé API dans Elunea. Chaque utilisateur connecte son propre compte. Elunea utilise `puter.ai.listModels()` et ne rend sélectionnables que les variantes `:free` dont les prix d'entrée et de sortie sont explicitement renseignés à zéro. Le solde de l'allocation mensuelle du compte est lu via `puter.auth.getMonthlyUsage()`. Cette allocation est partagée avec les autres usages du compte ; elle ne rend pas les modèles tarifés gratuits. Aucun modèle payant n'est sélectionné automatiquement.
+Les fournisseurs réellement configurés sont ceux que la passerelle signale dans le Centre des IA. « Configuré » signifie que les secrets et confirmations attendus sont présents ; cela ne prouve pas qu’une génération vient de réussir. Le bouton de test permet de vérifier volontairement la route. Le catalogue est actualisé à la demande.
 
-## Services non ajoutés comme « gratuits permanents »
+## Fournisseurs exclus du mode zéro dépense
 
-- **GitHub Models** : le service a été retiré le 30 juillet 2026 ; il ne constitue plus une API disponible à intégrer.
-- **Cerebras** : le crédit d’essai de 5 $ expire après 30 jours et nécessite un moyen de paiement vérifié ; ce n’est pas un quota gratuit permanent.
-- **Mistral API** : le mode Free n’inclut pas d’utilisation de l’API ; les appels API demandent un plan ou des crédits.
+- **Puter** : désactivé dans le chat. Son modèle User-Pays peut utiliser les crédits achetés du compte personnel quand l’allocation gratuite est épuisée.
+- **SambaNova Cloud** : exclu ; le parcours Free actuellement annoncé demande un moyen de paiement et l’achat de crédits.
+- **Hugging Face Inference Providers** : aucun crédit d’inférence inclus pour un compte Free standard.
+- **NVIDIA NIM, OpenAI, Anthropic, Mistral, DeepSeek, xAI, Cerebras, Fireworks, Together AI, DeepInfra, Perplexity, OpenRouter Premium et Novita** : non autorisés dans le routage zéro dépense.
+- **Runway, Meshy, ElevenLabs, Cartesia, fal.ai, Replicate et Tripo** : leurs tâches/API peuvent consommer crédits ou facturer ; génération vidéo/3D et voix fournisseur sont bloquées.
+- Les fonctionnalités de recherche qui exigent un service payant (par exemple des options de grounding ou d’API web facturées) ne sont pas activées comme route gratuite.
 
-Les identifiants de modèles, quotas et conditions peuvent changer. Vérifie l’offre gratuite dans ton compte avant de renseigner un secret `*_FREE_CONFIRMED=true`.
+Les entrées historiques ou les clés de ces services ne permettent pas de contourner la liste blanche du serveur.
 
-## Installation dans Elunea
+## Capacités médias gratuites
 
-Le Centre des IA inclut les liens officiels et les secrets à enregistrer uniquement dans Supabase → Edge Functions → Secrets pour les fournisseurs API. Puter utilise au contraire sa propre connexion personnelle dans le Centre des IA, sans secret Supabase.
+- **Images** : AI Horde est le moteur communautaire principal ; ses workers et files d’attente ne sont pas garantis. La route Pollinations Classic peut apparaître dans les anciens écrans, mais elle reste un service tiers sans garantie de disponibilité ; ne la présente pas comme illimitée.
+- **PDF, images et vidéo** : Gemini Free peut les traiter si le compte et le modèle sont explicitement admissibles et si les confirmations multimodales sont configurées. Les fichiers peuvent quitter le navigateur et être envoyés à Google.
+- **Audio** : la transcription est une route séparée Gemini Transcribe 1, fichier limité par Elunea à 5 Mo et soumis aux confirmations Free Tier et sans facturation. L’audio n’est pas envoyé aux modèles de chat génériques.
+- **Voix de sortie** : privilégier la synthèse vocale locale du navigateur/système (`speechSynthesis`) quand elle existe. La voix et la qualité dépendent de l’appareil et des voix installées ; ce n’est pas un modèle cloud Elunea.
+- **Vidéo/3D génératives cloud** : désactivées. Le visualiseur 3D et l’édition de fichiers locaux existants ne sont pas équivalents à une génération IA vidéo/3D gratuite.
 
-Liens officiels :
-- [OpenRouter](https://openrouter.ai/settings/keys)
-- [Gemini AI Studio](https://aistudio.google.com/app/apikey)
-- [Groq](https://console.groq.com/keys)
-- [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers/ai)
-- [SambaNova Cloud](https://cloud.sambanova.ai)
-- [Cohere](https://dashboard.cohere.com/api-keys)
+## Hébergement et dépenses de la plateforme
+
+Le projet Supabase d’Elunea est sur le plan Free et le site public est servi par GitHub Pages. Ces services ont leurs propres quotas, limites et règles de disponibilité. Ne passe pas un compte à un plan payant, n’ajoute pas de domaine payant ni de moyen de paiement au seul motif qu’un quota est atteint. En cas de quota, accepte une pause ou une indisponibilité plutôt qu’un surcoût.
+
+## Configuration sécurisée
+
+1. Crée les clés uniquement sur les portails officiels des fournisseurs.
+2. Enregistre-les exclusivement dans Supabase → Edge Functions → Secrets du projet Elunea.
+3. Ne colle jamais de clé dans le navigateur, GitHub, une capture d’écran ou une conversation.
+4. Ne définis jamais un secret `*_BILLING_CONFIRMED=true` pour activer un service payant.
+5. Pour Gemini, Groq et Cloudflare, ne pose les drapeaux `*_NO_BILLING_*` que si tu as réellement vérifié le compte et retiré tout moyen de paiement/facturation. Elunea ne peut pas lire les réglages de facturation du fournisseur : ces confirmations sont des attestations du propriétaire, pas des vérifications automatiques.
+6. Si un compte ne peut pas garantir qu’aucun paiement n’est possible, ne configure pas son connecteur.
+
+## Liens officiels
+
+- [OpenRouter Free / clés](https://openrouter.ai/settings/keys)
 - [AI Horde](https://aihorde.net)
-- [Puter](https://puter.com)
+- [Google AI Studio](https://aistudio.google.com/app/apikey) · [tarifs Gemini](https://ai.google.dev/gemini-api/docs/pricing)
+- [Groq](https://console.groq.com/keys) · [limites API](https://console.groq.com/docs/rate-limits)
+- [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers/ai) · [tarifs](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- [Cohere Trial](https://dashboard.cohere.com/api-keys) · [tarifs](https://cohere.com/pricing)
 
-Après connexion, actualise les statuts et teste le fournisseur. Un fournisseur configuré n’est pas considéré comme fonctionnel tant que son test n’a pas réussi.
-
-## Sécurité et confidentialité
-
-- Ne colle jamais de clé API dans la page Elunea, dans le code source, GitHub ou une conversation.
-- N’ajoute aucun drapeau `*_BILLING_CONFIRMED=true` si l’objectif est de rester en gratuit.
-- Les quotas Elunea comptent les requêtes ; ils ne constituent pas une limite de dépense en euros.
-- N’envoie pas de données sensibles sans avoir vérifié les politiques de conservation et d’utilisation du fournisseur.
-- Le radar V38 lit le catalogue public OpenRouter : il ne lance aucun appel de génération et n’active aucun modèle automatiquement.
-
-
-## V43 — capacités gratuites supplémentaires
-
-- **Pollinations Classic (images)** : sans clé ni compte, modèle Sana, 768×768, une image toutes les 45 secondes par IP ; le logo Pollinations est intégré au rendu ; disponibilité de service non garantie.
-- **AI Horde (images)** : génération communautaire anonyme par workers bénévoles ; file et modèles variables, sans clé obligatoire.
-- **Gemini Transcribe 1 (audio)** : route dédiée fixe `gemini-transcribe-1`, dont l’entrée et la sortie audio sont indiquées gratuites dans le tableau de prix Free Tier de Google. Elunea exige les confirmations `GEMINI_FREE_CONFIRMED=true`, `GEMINI_MULTIMODAL_CONFIRMED=true` et `GEMINI_FREE_AUDIO_CONFIRMED=true`, un projet réellement éligible au Free Tier, un quota disponible et un fichier de 5 Mo maximum. Les fichiers passent par Gemini Files puis sont supprimés après la requête ; les données du Free Tier peuvent être utilisées pour améliorer les produits Google. L’audio n’est pas envoyé aux modèles de chat génériques, afin d’éviter leur tarif audio éventuel.
-
-La voix française locale du navigateur reste gratuite. Aucune API de génération vidéo ou 3D en ligne n'est présentée comme gratuitement disponible à long terme ; les connecteurs correspondants restent soumis à crédits/facturation et bloqués par défaut.
-
-
-Note de tarification : Cloudflare FLUX.2 Klein et Whisper ainsi que Groq Whisper ne sont pas inclus dans les connecteurs gratuits V43. Les documentations fournisseurs affichent des tarifs propres pour ces usages ; ils restent exclus de la sélection gratuite.
-
-## V44 — catalogue dynamique et choix des modèles
-
-Le Centre des IA interroge maintenant les catalogues publics au lieu d'afficher uniquement des noms de fournisseurs. Le nombre varie avec les workers et les modèles disponibles ; voici un relevé du **23 décembre 2026** :
-
-- **13 modèles de chat OpenRouter** : variantes `:free`, entrée/sortie à 0 $, sans coût par requête et compatibles avec les paramètres de chat utilisés par Elunea. Ils sont visibles même sans clé, mais la sélection reste désactivée tant que `OPENROUTER_API_KEY` n'est pas configurée côté Supabase.
-- **25 modèles de chat AI Horde** : modèles texte de l'API OpenAI-compatible officielle `oai.aihorde.net`, ayant des workers actifs et compatibles avec les paramètres de chat utilisés par Elunea. Accès communautaire gratuit, avec files d'attente et disponibilité variables.
-- **116 modèles de génération d'images AI Horde** : workers actifs, estimation d'attente inférieure ou égale à cinq minutes, et exclusion des noms explicitement adultes/NSFW par Elunea.
-
-Cela représente **154 références de modèles** dans ce relevé (38 modèles de chat et 116 modèles d'image). Il ne s'agit pas de fournisseurs indépendants ni de 154 architectures uniques : les compteurs distinguent les modèles, les capacités et les routes. Les chiffres sont actualisés à la demande et peuvent diminuer ou augmenter.
-
-Le modèle choisi pour le chat est revérifié côté serveur avant l'appel : OpenRouter doit toujours annoncer un tarif nul et une variante `:free` ; AI Horde doit toujours exposer un worker texte actif. Les images AI Horde sont également revalidées dans le catalogue sûr avant génération. Le mode automatique reste disponible et aucun modèle payant ne sert de solution de repli.
-
-Les modèles OpenRouter nécessitent une clé secrète `OPENROUTER_API_KEY` dans Supabase → Edge Functions → Secrets. Ne place jamais cette clé dans le navigateur ou dans GitHub. Les modèles AI Horde n'exigent pas de clé utilisateur ; leur disponibilité dépend du réseau communautaire.
-
-## V45 — orchestration multi‑IA et atelier matériel (23 décembre 2026)
-
-- **Arduino :** 17 scénarios de départ et sélection de plusieurs extensions du catalogue V34. Les modules sélectionnés sont injectés dans le plan cumulatif ; les broches inconnues restent « à définir » jusqu’à ce que la carte et le module exacts soient identifiés.
-- **Vision supervisée :** capture depuis la caméra autorisée dans le navigateur, analyse par les modèles gratuits compatibles vision, puis propositions de commandes structurées. Chaque commande est revalidée par le contrôleur matériel V28 et exige une confirmation explicite. L’observation périodique est désactivée par défaut. Le STOP matériel reste accessible.
-- **Connectivité :** le contrôle USB série et BLE concerne la carte ; la caméra doit être une webcam/caméra du navigateur ou un flux compatible distinct. Le Bluetooth série n’est pas à lui seul un transport vidéo générique.
-- **Coordination IA :** la passerelle impose maintenant une liste blanche gratuite aux appels automatiques. Elle réessaie un autre fournisseur lorsqu’un moteur échoue ou atteint son quota, y compris pour la synthèse des modes analyse, équipe et ping-pong. Un fournisseur payant n’est jamais choisi comme solution de secours automatique ; une sélection explicite d’un fournisseur payant reste soumise à sa configuration et à l’autorisation déjà présente sur le compte.
-- **Réflexion approfondie :** les demandes longues, complexes, multi‑étapes ou accompagnées de fichiers basculent automatiquement depuis le mode Chat simple vers l’analyse multi‑IA. L’interface montre une seule réponse synthétisée.
-- **Gros fichiers :** extraction locale des PDF textuels et des fichiers texte/code, en segments de 11 500 caractères au plus, maximum 20 segments et 30 Mo par fichier. Le contenu n’est envoyé aux IA qu’après confirmation. Les PDF image/scannés ne sont pas OCRisés par V45.
-- **3D :** import et aperçu de GLB/GLTF/OBJ/STL/PLY/FBX/3MF dans le visualiseur existant, analyse par capture et métadonnées, amélioration de prompt, et état des connecteurs Tripo/Meshy/Runway/fal.ai/Replicate. Les services qui peuvent être facturés ne sont pas activés automatiquement. L’analyse par image ne remplace pas une inspection exacte du maillage.
-- **Recherche Google :** ouvre une recherche Google dans un onglet séparé. Le bouton « analyser cette requête » transmet le sujet à Elunea, mais cette intégration V45 ne récupère pas directement les pages Google dans l’application.
-- **Dépendances :** l’accès au compte, la connexion à la passerelle, les clés/quotas déjà configurés et les permissions caméra/USB/BLE conditionnent les fonctions. La compilation du firmware ne prouve pas qu’un montage physique a été testé.
+Les quotas, modèles et conditions changent. Cette liste décrit le code Elunea et les conditions consultées le 28 décembre 2026 ; elle ne garantit pas la disponibilité éternelle des plans gratuits.

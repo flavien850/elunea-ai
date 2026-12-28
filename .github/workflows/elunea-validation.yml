@@ -53,12 +53,16 @@ jobs:
           node --check elunea-v73-voice-first.js
           node --check elunea-v74-chat-performance.js
           node --check elunea-v75-arduino-conversation.js
+          node --check elunea-v40-ai-install-wizard.js
+          node --check elunea-v41-puter-provider.js
           node --check elunea-v76-ai-setup.js
           node --check elunea-v77-ai-connection-status.js
           node --check elunea-v78-auto-sync-ai-provider-status.js
           node --check elunea-v79-simple-mode.js
           node --check elunea-v80-first-visit-trust.js
           node --check elunea-v50-chat-workspace.js
+          node --check elunea-v91-creation-lab.js
+          node --test tests/v91-creation-lab.test.cjs
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
@@ -145,11 +149,11 @@ jobs:
           require("./elunea-v76-ai-setup.js");
           const api = window.EluneaV76AiSetup;
           if (!api || typeof api.connectionSummary !== "function") throw new Error("V76 AI setup API missing");
-          if (JSON.stringify(api.freeServerProviders) !== JSON.stringify(["openrouter", "aihorde"])) throw new Error("V76 free server providers do not match the live gateway");
-          const status = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
-          if (!status.openrouterConfigured || !status.aihordeReady || !status.strictFreeMode || !status.geminiTranscriptionReady) throw new Error("V76 provider status mapping failed");
-          if (api.providers.some(item => ["groq","gemini","cloudflare","sambanova","cohere"].includes(item.id))) throw new Error("V76 setup must not recommend inactive chat providers");
-          console.log("V76: truthful provider list, no-key routes and status mapping OK");
+          if (JSON.stringify(api.freeServerProviders) !== JSON.stringify(["openrouter", "aihorde", "gemini", "groq", "cloudflare", "cohere"])) throw new Error("V76 free server providers do not match the live gateway");
+          const status = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
+          if (!status.openrouterConfigured || !status.aihordeReady || !status.geminiConfigured || !status.groqConfigured || !status.cloudflareConfigured || !status.cohereTrialConfigured || !status.strictFreeMode || !status.paidFallbacksDisabled || !status.geminiMultimodalAvailable || !status.geminiTranscriptionReady) throw new Error("V76 provider status mapping failed");
+          if (!["openrouter","aihorde","gemini","groq","cloudflare","cohere"].every(id => api.providers.some(item => item.id === id)) || api.providers.some(item => ["sambanova","puter"].includes(item.id))) throw new Error("V76 setup must show only the allowed free providers");
+          console.log("V76: six strict-free provider routes and status mapping OK");
           NODE
       - name: Test V77 truthful AI connection states
         run: |
@@ -159,10 +163,10 @@ jobs:
           require("./elunea-v77-ai-connection-status.js");
           const api = window.EluneaV77AiSetup;
           if (!api || typeof api.connectionSummary !== "function") throw new Error("V77 AI connection API missing");
-          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
-          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.strictFreeMode || !configured.geminiTranscriptionReady) throw new Error("V77 configured state mapping failed");
-          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false},freeOnly:false});
-          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.strictFreeMode) throw new Error("V77 missing/unsafe state mapping failed");
+          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
+          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.geminiConfigured || !configured.groqConfigured || !configured.cloudflareConfigured || !configured.cohereTrialConfigured || !configured.strictFreeMode || !configured.paidFallbacksDisabled || !configured.geminiMultimodalAvailable || !configured.geminiTranscriptionReady) throw new Error("V77 configured state mapping failed");
+          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false,gemini:false,groq:false,cloudflare:false,cohere:false},freeOnly:false,paidProvidersDisabled:false,paidFallbacksDisabled:false});
+          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.geminiConfigured || missing.groqConfigured || missing.cloudflareConfigured || missing.cohereTrialConfigured || missing.strictFreeMode || missing.paidFallbacksDisabled) throw new Error("V77 missing/unsafe state mapping failed");
           if (Object.prototype.hasOwnProperty.call(configured,"aihordeReady")) throw new Error("V77 must not mislabel AI Horde configuration as live readiness");
           console.log("V77: credential presence, connector availability and strict-free mode are distinct");
           NODE
@@ -174,13 +178,13 @@ jobs:
           require("./elunea-v78-auto-sync-ai-provider-status.js");
           const api = window.EluneaV78AiSetup;
           if (!api || typeof api.connectionSummary !== "function" || typeof api.connectionStatusMessage !== "function") throw new Error("V78 AI status API missing");
-          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true},freeOnly:true,geminiFreeMedia:{transcription:true}});
+          const configured = api.connectionSummary({providers:{openrouter:true,aihorde:true,gemini:true,groq:true,cloudflare:true,cohere:true},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,geminiMultimodal:true,geminiFreeMedia:{transcription:true}});
           const message = api.connectionStatusMessage(configured, "Test automatique");
-          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.strictFreeMode || !configured.geminiTranscriptionReady) throw new Error("V78 provider status mapping failed");
-          for (const phrase of ["secret présent (clé non testée)","workers variables","mode gratuit strict confirmé","transcription audio uniquement"]) if (!message.includes(phrase)) throw new Error("V78 truthful status wording missing: " + phrase);
-          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false},freeOnly:false});
+          if (!configured.openrouterSecretPresent || !configured.aihordeConnectorAvailable || !configured.geminiConfigured || !configured.groqConfigured || !configured.cloudflareConfigured || !configured.cohereTrialConfigured || !configured.strictFreeMode || !configured.paidFallbacksDisabled || !configured.geminiMultimodalAvailable || !configured.geminiTranscriptionReady) throw new Error("V78 provider status mapping failed");
+          for (const phrase of ["clé présente, test à faire","workers variables","zéro dépense / fallback payant bloqué","Gemini Transcribe 1 activé"]) if (!message.includes(phrase)) throw new Error("V78 truthful status wording missing: " + phrase);
+          const missing = api.connectionSummary({providers:{openrouter:false,aihorde:false,gemini:false,groq:false,cloudflare:false,cohere:false},freeOnly:false,paidProvidersDisabled:false,paidFallbacksDisabled:false});
           const missingMessage = api.connectionStatusMessage(missing);
-          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.strictFreeMode || !missingMessage.includes("secret absent")) throw new Error("V78 missing state mapping failed");
+          if (missing.openrouterSecretPresent || missing.aihordeConnectorAvailable || missing.geminiConfigured || missing.groqConfigured || missing.cloudflareConfigured || missing.cohereTrialConfigured || missing.strictFreeMode || missing.paidFallbacksDisabled || !missingMessage.includes("clé absente")) throw new Error("V78 missing state mapping failed");
           if (message.includes("sk-") || Object.keys(configured).some(key => /key|token|secretValue/i.test(key))) throw new Error("V78 status must never expose credential material");
           console.log("V78: truthful statuses and user-session synchronization contract OK");
           NODE
@@ -212,7 +216,7 @@ jobs:
           if duplicates:
               raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
 
-          for asset in ("elunea-v25.js?v=25.0", "elunea-v14.js?v=89.0", "elunea-v14-research.js?v=89.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=89.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=89.0", "elunea-v72-guided-chat.js?v=82.0", "elunea-v73-voice-first.js?v=87.0", "elunea-v74-chat-performance.js?v=84.0", "elunea-v75-arduino-conversation.js?v=89.0", "elunea-v78-auto-sync-ai-provider-status.js?v=78.0", "elunea-v79-simple-mode.js?v=79.0", "elunea-v80-first-visit-trust.js?v=82.0", "aide.html", "assistant-ia-gratuit.html", "donnees.html"):
+          for asset in ("elunea-v25.js?v=25.0", "elunea-v14.js?v=90.0", "elunea-v14-research.js?v=89.0", "elunea-v25.css", "elunea-v26.js?v=26.0", "elunea-v26.css", "elunea-v27-arduino.js?v=28.0", "elunea-v29-arduino-enhancements.js?v=29.0", "elunea-v27-arduino.css", "elunea-v32-arduino-ide.js?v=32.2", "elunea-v33-live-control.js?v=33.0", "elunea-v37-easy-arduino.js?v=37.0", "elunea-v38-free-ai-radar.js?v=38.0", "elunea-v39-first-visit-guide.js?v=39.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=89.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=89.0", "elunea-v72-guided-chat.js?v=90.0", "elunea-v73-voice-first.js?v=87.0", "elunea-v74-chat-performance.js?v=84.0", "elunea-v75-arduino-conversation.js?v=89.0", "elunea-v78-auto-sync-ai-provider-status.js?v=90.0", "elunea-v79-simple-mode.js?v=79.0", "elunea-v80-first-visit-trust.js?v=90.0", "elunea-v91-creation-lab.js?v=92.0", "elunea-v91-creation-lab.css?v=92.0", "aide.html", "assistant-ia-gratuit.html", "donnees.html"):
               if asset not in html:
                   raise SystemExit(f"index.html does not load {asset}")
           for item in ('data-nav-group="start"', 'data-nav-group="create"', 'data-nav-group="arduino"', 'data-nav-group="more"', 'href="./aide.html"', "Elunea · Version bêta"):
@@ -237,7 +241,7 @@ jobs:
           if "grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)" not in Path("elunea-v50-chat-workspace.css").read_text(encoding="utf-8"):
               raise SystemExit("V50 desktop side preview layout is missing")
           chat_hint = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "deux sources autorisées" not in chat_hint or "jusqu’à cinq modèles gratuits distincts" not in chat_hint or "simpleGuidedMode" not in chat_hint or "requestedMode==='chat'&&simpleGuidedMode" not in chat_hint:
+          if "six sources zéro dépense" not in chat_hint or "jusqu’à huit modèles distincts" not in chat_hint or "simpleGuidedMode" not in chat_hint or "requestedMode==='chat'&&simpleGuidedMode" not in chat_hint:
               raise SystemExit("V72 must preserve the multi-AI collective in simple mode")
 
           arduino = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -274,8 +278,8 @@ jobs:
           for item in ("addSimpleHome", "v71AccountHint", "v71-technical-home", "v35-start-step:nth-child(3)"):
               if item not in guided:
                   raise SystemExit("V71 simplified home is missing: " + item)
-          if "elunea-build-current\" content=\"v89-mandatory-answer-review" not in html or "elunea-build-v83\" content=\"v83-chat-routing-clarity" not in html or 'elunea-v72-guided-chat.js?v=82.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=78.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=82.0' not in html:
-              raise SystemExit("V89 build marker or cache-busted specialist assets are missing")
+          if 'elunea-build-current" content="v92-creation-director-image-generation' not in html or 'elunea-build-v90" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=90.0' not in html or 'elunea-v91-creation-lab.js?v=92.0' not in html:
+            raise SystemExit("V90 build marker or cache-busted specialist assets are missing")
 
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
           for item in ("v79ChatNote", "Voir les options avancées", "syncMobileNav", "syncHome", "elunea-simple-mode", "v71BoardChoices", "v71ProjectChoices"):
@@ -304,7 +308,7 @@ jobs:
 
           v72 = Path("elunea-v72-guided-chat.js").read_text(encoding="utf-8")
           for item in ("screen-studio", "screen-team", "screen-projects", "screen-library", "screen-tasks", "screen-atelier",
-                       "v72FileGuide", "capabilities", "guideSteps", "guidePrompts", "bindDetailedGuides", "deux sources gratuites", "OpenRouter Free", "AI Horde", "Jusqu’à cinq images-clés"):
+          "six sources zéro dépense", "OpenRouter Free", "AI Horde", "Gemini Free", "Groq Free", "Cloudflare Workers Free", "Cohere Trial", "huit modèles distincts", "Jusqu’à cinq images-clés"):
               if item not in v72:
                   raise SystemExit("V72 guidance or file capability contract is missing: " + item)
           for item in ("EPUB", "PDF textuels", "images-clés", "piste audio", "transcription", "30 Mo", "50 Mo"):
@@ -326,10 +330,10 @@ jobs:
               raise SystemExit("Native BLE firmware transport configuration is missing")
 
           sw = Path("sw.js").read_text(encoding="utf-8")
-          if any(marker not in sw for marker in ("elunea-v72-guided-multi-ai-files", "elunea-v75-guided-arduino-vision-upload", "elunea-v78-auto-sync-ai-provider-status", "elunea-v79-simpler-guided-mode", "elunea-v80-first-visit-trust", "elunea-v81-public-copy-audit", "elunea-v82-first-visit-consistency", "elunea-v83-chat-routing-clarity", "elunea-v84-chat-prompt-refinement", "elunea-v85-chat-prompt-integrity", "elunea-v86-chat-prompt-fidelity-plus", "elunea-v89-mandatory-answer-review")):
+          if any(marker not in sw for marker in ("elunea-v72-guided-multi-ai-files", "elunea-v75-guided-arduino-vision-upload", "elunea-v78-auto-sync-ai-provider-status", "elunea-v79-simpler-guided-mode", "elunea-v80-first-visit-trust", "elunea-v81-public-copy-audit", "elunea-v82-first-visit-consistency", "elunea-v83-chat-routing-clarity", "elunea-v84-chat-prompt-refinement", "elunea-v85-chat-prompt-integrity", "elunea-v86-chat-prompt-fidelity-plus", "elunea-v90-zero-cost-ai-router", "elunea-v91-collective-creation-workshop")):
               raise SystemExit("V75 offline cache namespace or V72 compatibility marker is missing")
-          for asset in ("index.html", "elunea-prompt-refinement-guard.js?v=86.0", "elunea-v14.js?v=89.0", "elunea-v14-research.js?v=89.0", "elunea-v20.css", "elunea-v20.js?v=20.0",
-                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=89.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=89.0", "elunea-v72-guided-chat.js?v=82.0", "elunea-v73-voice-first.js?v=87.0", "elunea-v74-chat-performance.js?v=84.0", "elunea-v75-arduino-conversation.js?v=89.0", "elunea-v78-auto-sync-ai-provider-status.js?v=78.0", "elunea-v79-simple-mode.js?v=79.0", "elunea-v80-first-visit-trust.js?v=82.0", "aide.html", "assistant-ia-gratuit.html", "donnees.html"):
+          for asset in ("index.html", "elunea-prompt-refinement-guard.js?v=86.0", "elunea-v14.js?v=90.0", "elunea-v72-guided-chat.js?v=90.0", "elunea-v78-auto-sync-ai-provider-status.js?v=90.0", "elunea-v14-research.js?v=89.0", "elunea-v20.css", "elunea-v20.js?v=20.0",
+                        "elunea-v25.css", "elunea-v25.js?v=25.0", "elunea-v42-performance.js?v=42.0", "elunea-v44-model-catalog.js?v=44.1", "elunea-v22.js?v=72.0", "elunea-v35-simple-onboarding.js?v=70.0", "elunea-v45-agent-orchestrator.js?v=89.0", "elunea-v46-polish.css", "elunea-v47-accessibility.css", "elunea-v50-chat-workspace.css", "elunea-v50-chat-workspace.js?v=69.1", "elunea-v59-free-only.js?v=59.0", "elunea-v71-guided-mode.js?v=89.0", "elunea-v72-guided-chat.js?v=90.0", "elunea-v73-voice-first.js?v=87.0", "elunea-v74-chat-performance.js?v=84.0", "elunea-v75-arduino-conversation.js?v=89.0", "elunea-v78-auto-sync-ai-provider-status.js?v=90.0", "elunea-v79-simple-mode.js?v=79.0", "elunea-v80-first-visit-trust.js?v=90.0", "aide.html", "assistant-ia-gratuit.html", "donnees.html"):
               if asset not in sw:
                   raise SystemExit(f"Service worker core cache is missing {asset}")
           v45 = Path("elunea-v45-agent-orchestrator.js").read_text(encoding="utf-8")
@@ -390,8 +394,8 @@ jobs:
               if item not in send_chat:
                   raise SystemExit(f"V48 chat request isolation/cleanup missing: {item}")
           gateway_source = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
-          if "selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,3)" not in gateway_source:
-              raise SystemExit("V48 single-chat fallback bound is missing")
+          if "selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6)" not in gateway_source:
+              raise SystemExit("V90 initial provider fanout bound is missing")
           media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           if "let used=attachments.reduce((sum,item)=>sum+Number(item.size||0),0)" not in media_source:
               raise SystemExit("V48 cumulative attachment size limit is missing")
@@ -402,7 +406,7 @@ jobs:
 
           if 'v70-onboarding-seo-multi-ai' not in html:
               raise SystemExit("V49 chat media guard release marker is missing")
-          if './elunea-prompt-refinement-guard.js?v=86.0' not in html or './elunea-v14.js?v=89.0' not in html or './elunea-v14-research.js?v=89.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=89.0' not in html or './elunea-v71-guided-mode.js?v=89.0' not in html or './elunea-v75-arduino-conversation.js?v=89.0' not in html:
+          if './elunea-prompt-refinement-guard.js?v=86.0' not in html or './elunea-v14.js?v=90.0' not in html or './elunea-v14-research.js?v=89.0' not in html or './elunea-v22.js?v=72.0' not in html or './elunea-v35-simple-onboarding.js?v=70.0' not in html or './elunea-v45-agent-orchestrator.js?v=89.0' not in html or './elunea-v71-guided-mode.js?v=89.0' not in html or './elunea-v75-arduino-conversation.js?v=89.0' not in html:
               raise SystemExit("V54 document pipeline assets must use the current build version")
           onboarding = Path("elunea-v35-simple-onboarding.js").read_text(encoding="utf-8")
           landing = Path("assistant-ia-gratuit.html").read_text(encoding="utf-8")
@@ -414,10 +418,10 @@ jobs:
           assert "Assistant IA gratuit en français" in landing and "rel=" in landing and "canonical" in landing, "The public French multi-AI landing page needs clear indexable metadata."
           assert "assistant-ia-gratuit.html" in sitemap and "aide.html" in sitemap, "The sitemap must include the landing and help pages."
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
+          if "providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
               raise SystemExit("V66 solo chat must apply the precision protocol")
-          if "jusqu’à cinq modèles gratuits distincts" not in v14_source or "OpenRouter Free et AI Horde" not in v14_source:
-              raise SystemExit("V82 collective mode must document up to five compatible models from the two free sources")
+          if "jusqu’à huit modèles distincts" not in v14_source or "six sources zéro dépense" not in v14_source:
+            raise SystemExit("V90 collective mode must document up to eight models and six zero-spend provider sources")
           delete_chat = v14_source.split("async function deleteChat", 1)[1].split("function renderMessages", 1)[0]
           for item in ("const cloudSync=Boolean(supa && user)", "supprimée de ce navigateur uniquement", "répercutée dans ton compte Elunea et sur tes autres appareils"):
               if item not in delete_chat:
@@ -430,8 +434,8 @@ jobs:
               raise SystemExit("V68 chat must use multi-model mode by default")
           if 'value="analysis" selected' not in html:
               raise SystemExit("V68 multi-model mode is not the selected chat default")
-          if "return targets.slice(0,5)" not in gateway_source or 'const openRouterLimit=ids.includes("aihorde")?2:4' not in gateway_source or 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' not in gateway_source:
-              raise SystemExit("V68 five-model analysis fanout is missing")
+          if "return targets.slice(0,8)" not in gateway_source or 'openRouterLimit=ids.includes("aihorde")?2:4' not in gateway_source or 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' not in gateway_source:
+            raise SystemExit("V90 eight-model analysis fanout is missing")
           if "async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string)" not in gateway_source or '(!needsImage||input.includes("image"))' not in gateway_source:
               raise SystemExit("V68 free image-capable multi-model routing is missing")
           if "gemini-transcribe-1" not in gateway_source or "GEMINI_FREE_AUDIO_CONFIRMED" not in gateway_source:
@@ -462,14 +466,12 @@ jobs:
               or "const toggle = event.target?.closest?.('[data-nav-toggle]')" not in navigation
               or "toggle.setAttribute('aria-expanded', String(open))" not in navigation):
               raise SystemExit("Delegated navigation must support static and dynamic menu links")
-          puter_guard = "if(mode==='chat' && selectedProvider==='puter' && (hasPendingMultimodal || puterUnsupportedFiles.length))"
-          for item in ("const puterUnsupportedFiles=", "['image','audio','video','model','file'].includes(file.kind)", "hasPendingMultimodal", puter_guard):
-              if item not in send_chat:
-                  raise SystemExit(f"V49 Puter multimodal guard is incomplete: {item}")
-          if send_chat.index("const puterUnsupportedFiles=") > send_chat.index("attachments.splice(0)"):
-              raise SystemExit("V49 must preserve attachments when Puter cannot receive multimodal files")
-          if "providerSelect?.closest('details')?.setAttribute('open','')" not in send_chat:
-              raise SystemExit("V49 must reveal provider selection when multimodal Puter input is blocked")
+          if "if(selectedProvider==='puter')" not in send_chat or "selectedProvider='auto'" not in send_chat or "Puter est désactivé en mode zéro dépense" not in send_chat:
+              raise SystemExit("V90 must redirect the legacy Puter choice to the strict-free router")
+          if "eluneaPuterChat(" in send_chat or "puterUnsupportedFiles" in send_chat:
+              raise SystemExit("V90 must not send chat requests to Puter or consume personal credits")
+          if "puter-sdk" in html.lower() or "https://js.puter.com" in html.lower():
+              raise SystemExit("V90 must not load the Puter SDK in the public frontend")
 
           media_source = Path("elunea-v22.js").read_text(encoding="utf-8")
           media_chat = media_source.split("async function processChatFiles", 1)[1].split("function openAsset", 1)[0]

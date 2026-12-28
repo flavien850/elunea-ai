@@ -15,35 +15,28 @@
       id: 'gemini', name: 'Google Gemini', label: 'Free Tier selon le modèle', kind: 'Texte et vision',
       description: 'Certains modèles Gemini sont disponibles dans le niveau gratuit. Sélectionne un modèle explicitement indiqué Free Tier dans AI Studio.',
       keyUrl: 'https://aistudio.google.com/app/apikey', keyLabel: 'Créer une clé Gemini',
-      secrets: ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FREE_CONFIRMED', 'GEMINI_MULTIMODAL_CONFIRMED', 'GEMINI_FREE_AUDIO_CONFIRMED'],
-      extra: 'GEMINI_MULTIMODAL_CONFIRMED=true débloque la vision/PDF/vidéo du modèle de chat après vérification de son prix. Pour la transcription audio, Elunea utilise le modèle fixe gemini-transcribe-1, dont les entrées/sorties sont gratuites sur le Free Tier : ajoute GEMINI_FREE_AUDIO_CONFIRMED=true uniquement si le projet est bien éligible au Free Tier. Aucun fallback vers GEMINI_MODEL. Les fichiers sont envoyés à Google puis supprimés après la transcription ; les données du Free Tier peuvent être utilisées pour améliorer les produits Google.'
+      secrets: ['GEMINI_API_KEY', 'GEMINI_CHAT_MODEL', 'GEMINI_FREE_CONFIRMED', 'GEMINI_NO_BILLING_ACCOUNT_CONFIRMED', 'GEMINI_MULTIMODAL_CONFIRMED', 'GEMINI_FREE_AUDIO_CONFIRMED'],
+      extra: 'GEMINI_NO_BILLING_ACCOUNT_CONFIRMED=true atteste l’absence de compte Cloud Billing ; GEMINI_MULTIMODAL_CONFIRMED=true débloque la vision/PDF/vidéo du modèle de chat après vérification de son prix. Pour la transcription audio, Elunea utilise le modèle fixe gemini-transcribe-1, dont les entrées/sorties sont gratuites sur le Free Tier : ajoute GEMINI_FREE_AUDIO_CONFIRMED=true uniquement si le projet est bien éligible au Free Tier. Aucun fallback vers GEMINI_MODEL. Les fichiers sont envoyés à Google puis supprimés après la transcription ; les données du Free Tier peuvent être utilisées pour améliorer les produits Google.'
     },
     {
-      id: 'groq', name: 'Groq', label: 'Free Developer', kind: 'Texte et code',
+      id: 'groq', name: 'Groq', label: 'Free uniquement', kind: 'Texte et code',
       description: 'Connecteur rapide compatible OpenAI. Les plafonds dépendent du modèle et de l’organisation ; consulte la page des limites de ton compte.',
       keyUrl: 'https://console.groq.com/keys', keyLabel: 'Créer une clé Groq',
-      secrets: ['GROQ_API_KEY', 'GROQ_FREE_MODEL', 'GROQ_FREE_CONFIRMED'],
+      secrets: ['GROQ_API_KEY', 'GROQ_FREE_MODEL', 'GROQ_FREE_PLAN_CONFIRMED', 'GROQ_NO_PAYMENT_METHOD_CONFIRMED'],
       extra: 'GROQ_FREE_MODEL doit être un identifiant exact d’un modèle autorisé par le quota gratuit de ton compte. La transcription Whisper Groq a un tarif horaire distinct et n’est pas incluse dans les options gratuites Elunea.'
     },
     {
       id: 'cloudflare', name: 'Cloudflare Workers AI', label: 'Allocation gratuite limitée', kind: 'Texte et modèles compatibles vision',
       description: 'Le forfait Workers Free comprend une allocation de 10 000 Neurons par jour. Choisis un modèle admissible au niveau gratuit.',
       keyUrl: 'https://dash.cloudflare.com/?to=/:account/workers/ai', keyLabel: 'Ouvrir Workers AI',
-      secrets: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_MODEL', 'CLOUDFLARE_FREE_CONFIRMED'],
-      extra: 'Le plan Free et ses 10 000 Neurons/jour dépendent de l’éligibilité du modèle et du compte. Les modèles multimédias Cloudflare ont des tarifs propres ; Elunea ne les active pas comme routes gratuites. Vérifie le prix courant du modèle dans ton tableau de bord avant toute utilisation.'
-    },
-    {
-      id: 'sambanova', name: 'SambaNova Cloud', label: 'Free Tier / Preview selon le compte', kind: 'Texte et raisonnement',
-      description: 'Connecteur chat compatible OpenAI. Les modèles et l’accès gratuit dépendent de l’éligibilité et des conditions affichées dans ton compte.',
-      keyUrl: 'https://cloud.sambanova.ai', keyLabel: 'Ouvrir SambaCloud',
-      secrets: ['SAMBANOVA_API_KEY', 'SAMBANOVA_MODEL', 'SAMBANOVA_FREE_CONFIRMED'],
-      extra: 'Vérifie que le modèle choisi est bien couvert par le Free Tier/Preview avant d’ajouter le drapeau de confirmation.'
+      secrets: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_MODEL', 'CLOUDFLARE_WORKERS_FREE_CONFIRMED', 'CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED'],
+      extra: 'Workers Free offre 10 000 Neurons/jour. N’ajoute aucun compte de facturation. Si la limite gratuite est atteinte, la requête doit échouer plutôt que passer à Workers Paid. Les modèles connus comme nécessitant une facturation sont refusés.'
     },
     {
       id: 'cohere', name: 'Cohere Trial', label: 'Essai gratuit limité', kind: 'Texte et recherche',
       description: 'Le niveau Trial a des plafonds propres à chaque endpoint. Pour Chat, la limite documentée est de 20 appels par minute ; les autres endpoints ont des limites différentes.',
       keyUrl: 'https://dashboard.cohere.com/api-keys', keyLabel: 'Créer une clé Cohere',
-      secrets: ['COHERE_API_KEY', 'COHERE_MODEL', 'COHERE_FREE_CONFIRMED'],
+      secrets: ['COHERE_API_KEY', 'COHERE_CHAT_MODEL', 'COHERE_TRIAL_KEY_CONFIRMED', 'COHERE_NO_PAYMENT_METHOD_CONFIRMED'],
       extra: 'Utilise une clé Trial, pas une clé Production : cette dernière est facturée selon les tarifs du compte.'
     },
     {

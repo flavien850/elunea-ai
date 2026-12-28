@@ -4,12 +4,15 @@
 
   const SUPABASE_SECRETS_URL = 'https://supabase.com/dashboard/project/hfosegnpsqdpadtsrdcf/functions/secrets';
   const OPENROUTER_KEY_URL = 'https://openrouter.ai/settings/keys';
-  const FREE_SERVER_PROVIDERS = Object.freeze(['openrouter', 'aihorde']);
+  const FREE_SERVER_PROVIDERS = Object.freeze(['openrouter', 'aihorde', 'gemini', 'groq', 'cloudflare', 'cohere']);
   const PROVIDERS = Object.freeze([
-    Object.freeze({ id: 'openrouter', name: 'OpenRouter Free', purpose: 'Chat, code et comparaison de modèles', secret: 'OPENROUTER_API_KEY', requiresKey: true }),
-    Object.freeze({ id: 'aihorde', name: 'AI Horde', purpose: 'Chat et images via des workers communautaires', secret: null, requiresKey: false }),
-    Object.freeze({ id: 'puter', name: 'Puter', purpose: 'Chat facultatif avec ton compte personnel et des modèles :free vérifiés', secret: null, requiresKey: false }),
-    Object.freeze({ id: 'pollinations', name: 'Pollinations Classic', purpose: 'Images dans le Studio, sans clé', secret: null, requiresKey: false })
+    Object.freeze({ id: 'openrouter', name: 'OpenRouter Free', purpose: 'Chat, code, modèles dynamiques :free', secret: 'OPENROUTER_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'aihorde', name: 'AI Horde', purpose: 'Chat et images via workers bénévoles', secret: null, requiresKey: false }),
+    Object.freeze({ id: 'gemini', name: 'Google Gemini Free', purpose: 'Chat, vision, PDF et audio selon modèle et confirmations Free Tier', secret: 'GEMINI_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'groq', name: 'Groq Free', purpose: 'Chat et code rapides, modèle exact du compte gratuit', secret: 'GROQ_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'cloudflare', name: 'Cloudflare Workers Free', purpose: 'Chat texte sous allocation de 10 000 Neurons/jour, sans compte de facturation', secret: 'CLOUDFLARE_API_TOKEN', requiresKey: true }),
+    Object.freeze({ id: 'cohere', name: 'Cohere Trial', purpose: 'Chat texte avec clé Trial et quota mensuel limité', secret: 'COHERE_API_KEY', requiresKey: true }),
+    Object.freeze({ id: 'pollinations', name: 'Pollinations Classic', purpose: 'Images dans le Studio, sans clé ; disponibilité tierce non garantie', secret: null, requiresKey: false })
   ]);
 
   const $ = id => document.getElementById(id);
@@ -25,8 +28,14 @@
     return Object.freeze({
       openrouterSecretPresent: providers.openrouter === true,
       aihordeConnectorAvailable: providers.aihorde === true,
+      geminiConfigured: providers.gemini === true,
+      groqConfigured: providers.groq === true,
+      cloudflareConfigured: providers.cloudflare === true,
+      cohereTrialConfigured: providers.cohere === true,
+      geminiMultimodalAvailable: data?.geminiMultimodal === true,
+      geminiTranscriptionReady: data?.geminiFreeMedia?.transcription === true,
       strictFreeMode: data?.freeOnly === true,
-      geminiTranscriptionReady: data?.geminiFreeMedia?.transcription === true
+      paidFallbacksDisabled: data?.paidFallbacksDisabled === true && data?.paidProvidersDisabled === true
     });
   }
 
@@ -42,11 +51,21 @@
       ? 'Secret OPENROUTER_API_KEY détecté côté serveur. La clé n’a pas encore été testée auprès d’OpenRouter.'
       : 'Secret absent : ajoute OPENROUTER_API_KEY dans les secrets Supabase.', state.openrouterSecretPresent ? 'present' : 'missing');
     setProviderStatus('v78AiHordeState', state.aihordeConnectorAvailable
-      ? 'Connecteur intégré sans clé. Les workers et les délais sont variables et doivent être vérifiés au moment de la requête.'
+      ? 'Connecteur sans clé présent ; les workers et délais sont variables.'
       : 'Connecteur AI Horde non signalé par la passerelle.', state.aihordeConnectorAvailable ? 'present' : 'warning');
-    setProviderStatus('v78AiModeState', state.strictFreeMode
-      ? 'Mode gratuit strict confirmé par la passerelle.'
-      : 'Attention : le mode gratuit strict n’est pas confirmé. Vérifie la configuration avant toute utilisation.', state.strictFreeMode ? 'present' : 'warning');
+    const configured = [
+      state.geminiConfigured && 'Gemini Free',
+      state.groqConfigured && 'Groq Free',
+      state.cloudflareConfigured && 'Cloudflare Workers Free',
+      state.cohereTrialConfigured && 'Cohere Trial'
+    ].filter(Boolean);
+    setProviderStatus('v78AiFreeProvidersState',
+      configured.length ? 'Configuration gratuite détectée : ' + configured.join(', ') + '. Cela ne prouve pas encore que la clé répond ; teste chaque fournisseur dans le Centre des IA.'
+        : 'Aucune clé gratuite supplémentaire configurée. OpenRouter Free et AI Horde restent utilisables selon leur disponibilité.',
+      configured.length ? 'present' : 'neutral');
+    setProviderStatus('v78AiModeState', state.strictFreeMode && state.paidFallbacksDisabled
+      ? 'Mode zéro dépense confirmé par la passerelle : aucun fallback payant.'
+      : 'Attention : les verrous de facturation ne sont pas tous confirmés.', state.strictFreeMode && state.paidFallbacksDisabled ? 'present' : 'warning');
   }
 
   function openAccountSettings() {
@@ -72,12 +91,17 @@
 
   function connectionStatusMessage(state, heading = '') {
     const pieces = [
-      state.openrouterSecretPresent ? 'OpenRouter : secret présent (clé non testée)' : 'OpenRouter : secret absent',
-      state.aihordeConnectorAvailable ? 'AI Horde : connecteur intégré (workers variables)' : 'AI Horde : connecteur indisponible',
-      state.strictFreeMode ? 'mode gratuit strict confirmé' : 'mode gratuit strict non confirmé'
+      state.openrouterSecretPresent ? 'OpenRouter Free : clé présente, test à faire' : 'OpenRouter Free : clé absente',
+      state.aihordeConnectorAvailable ? 'AI Horde : connecteur intégré, workers variables' : 'AI Horde : connecteur indisponible',
+      state.geminiConfigured ? 'Gemini Free : configuré' : 'Gemini Free : à configurer',
+      state.groqConfigured ? 'Groq Free : configuré' : 'Groq Free : à configurer',
+      state.cloudflareConfigured ? 'Cloudflare Workers Free : configuré' : 'Cloudflare Workers Free : à configurer',
+      state.cohereTrialConfigured ? 'Cohere Trial : configuré' : 'Cohere Trial : à configurer',
+      state.strictFreeMode && state.paidFallbacksDisabled ? 'zéro dépense / fallback payant bloqué' : 'verrou zéro dépense non confirmé'
     ];
-    if (state.geminiTranscriptionReady) pieces.push('Gemini : transcription audio uniquement, pas de chat');
-    const explanation = 'La présence du secret ne garantit pas sa validité. Pour tester une vraie réponse, ouvre le Centre des IA et lance volontairement « Tester cette IA ».';
+    if (state.geminiMultimodalAvailable) pieces.push('Gemini vision/PDF/vidéo activé');
+    if (state.geminiTranscriptionReady) pieces.push('Gemini Transcribe 1 activé');
+    const explanation = 'Configuration présente ne signifie pas clé testée : utilise « Tester cette IA ». Les quotas gratuits peuvent être épuisés ; Elunea ne bascule pas vers une API payante.';
     return (heading ? heading + ' — ' : '') + pieces.join(' · ') + '. ' + explanation;
   }
 
@@ -240,32 +264,101 @@
     horde.append(hordeActions);
     cards.append(horde);
 
-    const puter = make('article', 'v78-ai-card');
-    const puterHead = make('div', 'v78-ai-card-head');
-    puterHead.append(make('h4', '', 'Puter'), make('span', 'v78-ai-pill', 'Optionnel · compte personnel'));
-    puter.append(puterHead,
-      make('p', '', 'Puter se connecte séparément. Elunea ne retient que les variantes :free dont les coûts entrée et sortie sont explicitement nuls. Les quotas restent ceux de ton compte et les messages sont envoyés directement à Puter.'));
-    const puterActions = make('div', 'v78-ai-actions');
-    const puterButton = make('button', 'btn secondary', 'Accéder à la connexion Puter');
-    puterButton.type = 'button';
-    puterButton.addEventListener('click', showPuterCard);
-    puterActions.append(puterButton);
-    puter.append(puterActions);
-    cards.append(puter);
+    const additional = make('article', 'v78-ai-card');
+    const additionalHead = make('div', 'v78-ai-card-head');
+    additionalHead.append(make('h4', '', 'Quatre fournisseurs IA gratuits supplémentaires'), make('span', 'v78-ai-pill', 'Configuration facultative'));
+    additional.append(additionalHead,
+      make('p', '', 'Gemini Free Tier (texte, vision/PDF/vidéo et transcription si chaque confirmation gratuite est activée), Groq Free (texte/code), Cloudflare Workers Free (texte, 10 000 Neurons par jour) et Cohere Trial (texte, quota d’essai). Ils ne sont utilisés qu’après ajout des secrets côté Supabase et confirmation explicite de l’absence de facturation.'),
+      make('p', '', 'Secrets : GEMINI_API_KEY + GEMINI_CHAT_MODEL + GEMINI_FREE_CONFIRMED + GEMINI_NO_BILLING_ACCOUNT_CONFIRMED ; GROQ_API_KEY + GROQ_FREE_MODEL + GROQ_FREE_PLAN_CONFIRMED + GROQ_NO_PAYMENT_METHOD_CONFIRMED ; CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_MODEL + CLOUDFLARE_WORKERS_FREE_CONFIRMED + CLOUDFLARE_NO_BILLING_LINKED_CONFIRMED ; COHERE_API_KEY + COHERE_CHAT_MODEL + COHERE_TRIAL_KEY_CONFIRMED + COHERE_NO_PAYMENT_METHOD_CONFIRMED.'),
+      make('p', '', 'N’ajoute aucune carte bancaire et n’active aucun niveau payant. Si la gratuité ou l’absence de facturation ne peut pas être attestée dans le compte du fournisseur, laisse ce connecteur désactivé.'));
+    const additionalStatus = make('p', 'v78-ai-provider-status', 'Statuts non vérifiés : connecte-toi puis actualise la configuration.');
+    additionalStatus.id = 'v78AiFreeProvidersState';
+    additionalStatus.setAttribute('aria-live', 'polite');
+    additional.append(additionalStatus);
+    const additionalActions = make('div', 'v78-ai-actions');
+    additionalActions.append(makeLink('Ouvrir les secrets Supabase', SUPABASE_SECRETS_URL), makeLink('Créer une clé Gemini', 'https://aistudio.google.com/app/apikey'), makeLink('Créer une clé Groq', 'https://console.groq.com/keys'), makeLink('Workers AI', 'https://dash.cloudflare.com/?to=/:account/workers/ai'), makeLink('Cohere Trial', 'https://dashboard.cohere.com/api-keys'));
+    additional.append(additionalActions);
+    cards.append(additional);
 
     const images = make('article', 'v78-ai-card');
     const imagesHead = make('div', 'v78-ai-card-head');
     imagesHead.append(make('h4', '', 'Images gratuites'), make('span', 'v78-ai-pill', 'Sans clé · Studio'));
     images.append(imagesHead,
-      make('p', '', 'Pollinations Classic et AI Horde sont les routes image proposées en mode gratuit strict. Ouvre le Studio pour les utiliser ; aucune clé supplémentaire n’est à créer ici.'));
+      make('p', '', 'AI Horde génère des images via des workers bénévoles ; les files et modèles changent selon leur disponibilité. Pollinations Classic reste une route tierce sans clé, à disponibilité et limites non garanties. Aucune API payante de génération vidéo ou 3D n’est activée.'));
     cards.append(images);
+
+    const paidProviders = [
+      {id:'openai',name:'OpenAI API',secret:'OPENAI_API_KEY',url:'https://platform.openai.com/api-keys'},
+      {id:'anthropic',name:'Anthropic Claude',secret:'ANTHROPIC_API_KEY',url:'https://console.anthropic.com/settings/keys'},
+      {id:'mistral',name:'Mistral AI',secret:'MISTRAL_API_KEY',url:'https://console.mistral.ai/api-keys/'},
+      {id:'deepseek',name:'DeepSeek',secret:'DEEPSEEK_API_KEY',url:'https://platform.deepseek.com/api_keys'},
+      {id:'xai',name:'xAI / Grok',secret:'XAI_API_KEY',url:'https://console.x.ai/'},
+      {id:'cerebras',name:'Cerebras',secret:'CEREBRAS_API_KEY',url:'https://cloud.cerebras.ai/'},
+      {id:'fireworks',name:'Fireworks AI',secret:'FIREWORKS_API_KEY',url:'https://fireworks.ai/account/api-keys'},
+      {id:'together',name:'Together AI',secret:'TOGETHER_API_KEY',url:'https://api.together.ai/settings/api-keys'},
+      {id:'deepinfra',name:'DeepInfra',secret:'DEEPINFRA_API_KEY',url:'https://deepinfra.com/dash/api_keys'},
+      {id:'perplexity',name:'Perplexity API',secret:'PERPLEXITY_API_KEY',url:'https://www.perplexity.ai/account/api'},
+      {id:'openrouter_paid',name:'OpenRouter Premium',secret:'OPENROUTER_PAID_API_KEY',url:'https://openrouter.ai/settings/keys'},
+      {id:'huggingface',name:'Hugging Face Inference',secret:'HF_TOKEN',url:'https://huggingface.co/settings/tokens'},
+      {id:'novita',name:'Novita AI',secret:'NOVITA_API_KEY',url:'https://novita.ai/'},
+      {id:'sambanova',name:'SambaNova Cloud',secret:'SAMBANOVA_API_KEY',url:'https://cloud.sambanova.ai/plans'},
+      {id:'runway',name:'Runway',secret:'RUNWAY_API_KEY',url:'https://dev.runwayml.com/'},
+      {id:'meshy',name:'Meshy 3D',secret:'MESHY_API_KEY',url:'https://www.meshy.ai/'},
+      {id:'elevenlabs',name:'ElevenLabs',secret:'ELEVENLABS_API_KEY',url:'https://elevenlabs.io/app/developers'},
+      {id:'cartesia',name:'Cartesia',secret:'CARTESIA_API_KEY',url:'https://play.cartesia.ai/'},
+      {id:'falai',name:'fal.ai',secret:'FAL_API_KEY',url:'https://fal.ai/dashboard/keys'},
+      {id:'replicate',name:'Replicate',secret:'REPLICATE_API_TOKEN',url:'https://replicate.com/account/api-tokens'},
+      {id:'tripo',name:'Tripo 3D',secret:'TRIPO_API_KEY',url:'https://platform.tripo3d.ai/'}
+    ];
+    const paid = make('article', 'v78-ai-card');
+    const paidHead = make('div', 'v78-ai-card-head');
+    paidHead.append(make('h4', '', 'Installer les IA payantes — une par une'), make('span', 'v78-ai-pill', 'Verrouillées par défaut'));
+    paid.append(paidHead,
+      make('p', '', 'Cette liste sert à préparer la prochaine activation. Aucun appel payant n’est autorisé par cette sélection. Avant chaque connecteur, il faudra choisir le modèle, lire son tarif, fixer un plafond de dépense sur le compte fournisseur et désactiver l’auto-recharge. Ensuite, la clé sera ajoutée directement dans Supabase Secrets, jamais dans cette page ni dans une conversation.'));
+    const paidLabel = make('label', '', 'Fournisseur à installer en premier');
+    paidLabel.htmlFor = 'v78PaidProviderChoice';
+    const paidSelect = make('select', 'select-control');
+    paidSelect.id = 'v78PaidProviderChoice';
+    paidSelect.setAttribute('aria-label', 'Choisir une IA payante à préparer');
+    const emptyChoice = make('option', '', 'Choisir un fournisseur…');
+    emptyChoice.value = '';
+    paidSelect.append(emptyChoice);
+    paidProviders.forEach(item => {
+      const option = make('option', '', item.name);
+      option.value = item.id;
+      paidSelect.append(option);
+    });
+    const paidInfo = make('p', 'v78-ai-provider-status', 'Sélectionne un fournisseur pour afficher le nom du secret requis. L’activation serveur reste désactivée.');
+    paidInfo.id = 'v78PaidProviderInfo';
+    paidInfo.setAttribute('role', 'status');
+    paidInfo.setAttribute('aria-live', 'polite');
+    const paidActions = make('div', 'v78-ai-actions');
+    const paidDashboard = makeLink('Ouvrir le tableau de bord du fournisseur', 'https://platform.openai.com/api-keys');
+    paidDashboard.id = 'v78PaidProviderDashboard';
+    paidDashboard.hidden = true;
+    const paidSecrets = makeLink('Ouvrir les secrets Supabase', SUPABASE_SECRETS_URL);
+    const paidGuide = makeLink('Lire le guide d’installation une par une', 'https://github.com/flavien850/elunea-ai/blob/main/docs/INSTALLER_LES_IA_PAYANTES_ELUNEA.md');
+    paidActions.append(paidDashboard, paidSecrets, paidGuide);
+    paid.append(paidLabel, paidSelect, paidInfo, paidActions);
+    paidSelect.addEventListener('change', () => {
+      const selected = paidProviders.find(item => item.id === paidSelect.value);
+      if (!selected) {
+        paidInfo.textContent = 'Sélectionne un fournisseur pour afficher le nom du secret requis. L’activation serveur reste désactivée.';
+        paidDashboard.hidden = true;
+        return;
+      }
+      paidDashboard.href = selected.url;
+      paidDashboard.hidden = false;
+      paidInfo.textContent = selected.name + ' — secret attendu : ' + selected.secret + '. Aucun appel ne sera effectué tant que le connecteur n’aura pas été activé explicitement côté serveur avec un plafond de dépense défini.';
+    });
+    cards.append(paid);
 
     panel.append(cards);
 
     const warning = make('aside', 'v78-ai-note');
     warning.append(
-      make('strong', '', 'Ce qu’il ne faut pas configurer maintenant'),
-      make('p', '', 'Groq, Cloudflare, SambaNova, Cohere et Gemini ne sont pas activés pour le chat dans le mode gratuit strict actuel. Gemini dispose uniquement d’un chemin de transcription audio séparé, soumis à plusieurs confirmations du compte Google. Ne crée pas ces clés pour l’instant : elles ne rendraient pas ces moteurs disponibles dans le chat.')
+      make('strong', '', 'Règles pour éviter toute dépense'),
+      make('p', '', 'SambaNova Free est exclu car le plan demande un moyen de paiement et l’achat de crédits. Puter est désactivé car son mode User-Pays peut consommer des crédits achetés après l’allocation gratuite. NVIDIA NIM, Hugging Face Inference, OpenAI, Claude, Mistral, DeepSeek, xAI, Cerebras, Fireworks, Together, Perplexity, Novita, Runway, Meshy, ElevenLabs, fal.ai, Replicate, Cartesia et Tripo ne sont pas autorisés en mode zéro dépense. N’ajoute aucun secret de facturation.')
     );
     panel.append(warning);
 

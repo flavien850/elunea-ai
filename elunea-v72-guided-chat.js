@@ -162,9 +162,9 @@
     if (!mode || !info) return;
     const simple = window.eluneaGuidedMode?.isSimple?.() === true;
     if (simple) {
-      info.textContent = 'Mode simple : le collectif s’appuie sur deux sources gratuites (OpenRouter Free et AI Horde) qui peuvent fournir jusqu’à cinq modèles compatibles. Le nombre réel de réponses varie selon les quotas, les fichiers et les modèles disponibles ; il est indiqué après chaque envoi.';
+      info.textContent = 'Mode simple : le collectif peut consulter jusqu’à huit modèles distincts depuis six sources zéro dépense — OpenRouter Free, AI Horde, Gemini Free, Groq Free, Cloudflare Workers Free et Cohere Trial — si leurs clés et quotas sont disponibles. Le nombre réel de modèles consultés est indiqué après chaque envoi.';
     } else if (mode.value === 'analysis') {
-      info.textContent = 'Collectif recommandé : jusqu’à cinq modèles gratuits distincts peuvent analyser la demande depuis les deux sources autorisées (OpenRouter Free et AI Horde). Elunea confronte les réponses reçues puis rédige une synthèse. Ce maximum dépend des quotas, de la compatibilité et de la disponibilité ; le nombre réel est indiqué après chaque envoi.';
+      info.textContent = 'Collectif recommandé : jusqu’à huit modèles distincts peuvent analyser la demande depuis les six sources zéro dépense autorisées. Huit rôles spécialisés étudient le besoin, la solution, les objections, les faits, les calculs, la compatibilité technique, les alternatives et la sécurité. Elunea compare ensuite les convergences et les désaccords puis demande une relecture indépendante. Ce maximum dépend des fournisseurs configurés, de la tâche et des quotas ; le nombre réel est indiqué après chaque envoi.';
     } else if (mode.value === 'chat') {
       info.textContent = 'Mode Solo express : un seul modèle gratuit répond. Pour comparer plusieurs avis indépendants, utilise le Collectif multi-IA.';
     } else if (mode.value === 'team') {

@@ -1,25 +1,34 @@
-# Elunea V86 — intégrité renforcée des prompts du Chat
+# Elunea V91 — atelier de création collectif et IA zéro dépense
 
-## État actuel — V86
+## État actuel — V91 (28 décembre 2026)
 
-Cette section décrit le comportement de la version actuelle. Le collectif s’appuie sur deux sources gratuites autorisées (OpenRouter Free et AI Horde), qui peuvent fournir jusqu’à cinq modèles compatibles selon le catalogue et les quotas. Les notes V72/V68 plus bas restent un historique de versions précédentes.
+V91 ajoute un atelier de création collectif : jusqu’à huit rôles IA (recherche/documentation, choix des images, rédaction, code, conception 3D, intégration et contrôle qualité), recherche d’images via Openverse et Wikimedia Commons avec attribution/licence, liens vers Google Images et Bing Images, génération et export de plusieurs fichiers dans une archive ZIP. Les formats bureautiques DOCX/XLSX/PPTX/PDF sont assemblés localement par le Studio ; les sources 3D paramétriques sont exportées en SCAD et doivent être rendues/converties dans OpenSCAD pour obtenir un STL. Les API d’image, vidéo et maillage commerciales restent désactivées en mode zéro dépense.
 
-- **Collectif IA gratuit :** deux sources autorisées, OpenRouter Free et AI Horde, peuvent fournir jusqu’à cinq modèles compatibles. Ce maximum n’est pas garanti ; le nombre réel de réponses dépend des quotas, de la tâche et des modèles en ligne.
-- **Affinage du prompt :** avant le Chat Solo, le Collectif, l’Équipe ou le Ping-pong, une IA peut clarifier la dernière demande en préservant l’intention, les contraintes, les noms, les chiffres, les formats, le code et les fichiers joints. Un contrôle déterministe vérifie aussi les URLs, e-mails, citations, chemins de fichiers, UUID, identifiants, mesures, plages et répétitions exactes ; une reformulation est rejetée au moindre élément protégé manquant. Le message original reste visible et l’utilisateur peut ouvrir le prompt optimisé ou désactiver l’option. Cette étape utilise un appel gratuit supplémentaire, soumis aux quotas ; si elle échoue, la demande originale est envoyée.
+Voir docs/ATELIER_CREATION_COLLECTIVE_FR.md pour les formats, les limites et la méthode.
+
+Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les API payantes sont préparées séparément dans un guide d’installation pas à pas ; aucun connecteur payant n’est actif dans le mode zéro dépense. Les clés et attestations sont facultatives fournisseur par fournisseur ; une route sans configuration n’est pas considérée comme active. Le chat peut essayer les moteurs compatibles et le mode Analyse peut consulter jusqu’à huit modèles distincts selon les catalogues, le type de tâche et les quotas. Ce maximum n’est pas garanti.
+
+- **Zéro dépense côté IA :** liste blanche serveur de six fournisseurs ; aucun basculement automatique vers OpenAI, Claude, Premium, crédits achetés ou autres API facturées. Si le quota gratuit est épuisé, Elunea signale l’indisponibilité.
+- **Verrous de facturation :** Gemini, Groq, Cloudflare et Cohere demandent des confirmations explicites d’éligibilité au plan gratuit et d’absence de facturation/moyen de paiement, selon le fournisseur. Ce sont des attestations du propriétaire : Elunea ne peut pas lire les réglages de facturation des comptes externes.
+- **Modèles dynamiques :** OpenRouter ` :free ` est revalidé à 0 $ côté serveur ; Groq et Gemini vérifient le modèle exact ; AI Horde vérifie les workers disponibles. Les quotas et catalogues peuvent changer à tout moment.
+- **Fonctions multimédias :** AI Horde peut générer des images par workers bénévoles ; Gemini Free peut analyser images/PDF/vidéo si le compte et le modèle le permettent ; la transcription audio utilise une route Gemini dédiée avec confirmations supplémentaires. Les API cloud vidéo/3D et les API de voix facturées restent désactivées. La synthèse vocale locale dépend des voix disponibles sur l’appareil.
+- **Services exclus :** Puter User-Pays, SambaNova avec paiement/crédits, Hugging Face Inference sans crédits inclus au plan gratuit, et les services cloud à la requête ou aux crédits sont bloqués dans le mode zéro dépense.
+- **Hébergement :** le site public est servi par GitHub Pages et le projet Supabase d’Elunea est au plan Free. Leurs quotas et limites restent applicables.
 - **Chat et compte :** sans compte, l'historique reste dans le navigateur. Avec un compte connecté, les conversations sont aussi sauvegardées dans Supabase et rechargées avec le même compte. Si la synchronisation échoue, la copie locale est conservée et l'application affiche un avertissement.
 - **Sauvegardes :** Réglages → Données permet d'exporter puis de restaurer un fichier JSON. Les sauvegardes peuvent contenir le texte des conversations ; conserve-les en lieu sûr.
-- **Dépenses :** la passerelle du chat est en mode gratuit strict et ne bascule pas vers une API payante. Aucun fournisseur payant n'est activé automatiquement.
-- **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Cette page est un résumé technique, pas une politique juridique complète ; les informations légales de l'éditeur restent à compléter avant une ouverture commerciale ou grand public.
-- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html) pour commencer ; [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html) pour comprendre le collectif.
+- **Données :** [donnees.html](https://flavien850.github.io/elunea-ai/donnees.html) décrit les stockages locaux et Supabase ainsi que les transmissions aux fournisseurs externes. Le contenu envoyé à Gemini Free peut être utilisé pour améliorer les produits Google ; ne transmets pas de données sensibles. Les pratiques de conservation des données des fournisseurs s'appliquent.
+- **Guides :** [aide.html](https://flavien850.github.io/elunea-ai/aide.html), [assistant-ia-gratuit.html](https://flavien850.github.io/elunea-ai/assistant-ia-gratuit.html), [guide des six fournisseurs gratuits](docs/IA_GRATUITES_ELUNEA.md) et [installation sécurisée des API payantes une par une](docs/INSTALLER_LES_IA_PAYANTES_ELUNEA.md).
 
-## V86 — contrôle renforcé de l’intégrité du prompt
+Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibilité. Pour une dépense réellement nulle, ne lie pas de carte ou compte de facturation aux fournisseurs qui l’exigent, ne recharge aucun portefeuille de crédits et ne définis aucun secret de facturation payante.
+
+## Historique V86 — contrôle renforcé de l’intégrité du prompt
 
 - Vérifie la conservation exacte des URLs, e-mails, citations, blocs de code, chemins et noms de fichiers, UUID, identifiants et codes en majuscules.
 - Contrôle les nombres, dates, plages, unités et la répétition de valeurs : une valeur présente deux fois doit rester présente deux fois.
 - Si un élément protégé a été supprimé ou modifié, le prompt reformulé est rejeté et Elunea envoie le message original.
 - Ajoute des tests automatisés couvrant les liens, fichiers, contraintes numériques, valeurs répétées, identifiants et reformulations ordinaires.
 
-## V84 — affinage intelligent du prompt avant envoi
+## Historique V84 — affinage intelligent du prompt avant envoi
 
 - Une première IA reformule la dernière demande avant de la transmettre au modèle ou au collectif chargé de répondre.
 - La reformulation conserve le sens, les contraintes, les noms, les chiffres, les formats de sortie, les URLs, le code et les extraits exacts ; elle utilise l’historique uniquement pour résoudre les références.
@@ -27,24 +36,24 @@ Cette section décrit le comportement de la version actuelle. Le collectif s’a
 - L’affinage est activé par défaut et peut être désactivé dans les options du Chat. Il nécessite un appel IA gratuit supplémentaire ; en cas d’échec, Elunea envoie la demande d’origine.
 - L’historique des tours suivants reprend le prompt optimisé tout en conservant le message original pour l’affichage et les pièces jointes.
 
-## V83 — routes gratuites du Chat et rôles d’équipe (historique)
+## Historique V83 — routes gratuites du Chat et rôles d’équipe
 
-- Le sélecteur manuel du Chat ne propose que le mode automatique, OpenRouter Free et AI Horde, conformément à l'allowlist stricte de la passerelle.
+- Le sélecteur manuel du Chat ne propose que le mode automatique et les six routes zéro dépense autorisées : OpenRouter Free, AI Horde, Gemini Free Tier, Groq Free, Cloudflare Workers Free et Cohere Trial.
 - Le texte d'aide précise que huit rôles spécialisés ne garantissent pas huit modèles distincts.
 - Les contrôles CI vérifient les fournisseurs réellement autorisés, les marqueurs historiques du cache et les textes d'accueil actuels.
 - Cette évolution constitue la base de la V84 ; ses marqueurs et contrôles restent conservés pour les migrations.
 
-## V82 — collectif IA et suppression des conversations
+## Historique V82 — collectif IA et suppression des conversations
 
-- L’interface explique que les deux sources gratuites autorisées peuvent fournir jusqu’à cinq modèles compatibles, sans promettre ce maximum à chaque demande.
+- L’interface explique que les six sources zéro dépense peuvent fournir jusqu’à huit modèles distincts, sans promettre ce maximum à chaque demande.
 - Les huit rôles spécialisés sont présentés comme des missions, pas comme huit modèles indépendants garantis.
 - La confirmation de suppression distingue une conversation locale d’une conversation synchronisée avec le compte.
 - Les tests hérités sont remis en cohérence avec la capacité réelle de la passerelle et les marqueurs de version actuels.
 
-## V81 — cohérence éditoriale après audit public
+## Historique V81 — cohérence éditoriale après audit public
 
 - La présentation d’accueil ne laisse plus entendre qu’un nombre fixe de modèles répond à chaque demande.
-- Le guide explique les deux sources gratuites autorisées et le maximum de cinq modèles compatibles, selon disponibilité.
+- Le guide V90 explique les six sources zéro dépense et le maximum de huit modèles distincts, selon disponibilité.
 - Les descriptions sociales sont alignées sur le besoin de compte et la disponibilité du collectif.
 - La page Données explique la suppression des conversations et le marqueur technique utilisé pour synchroniser la suppression entre appareils.
 - Le cache hors ligne et le marqueur de build passent à V81.
@@ -52,7 +61,7 @@ Cette section décrit le comportement de la version actuelle. Le collectif s’a
 ## V80 — clarifier la première visite et les données
 
 - Le premier parcours explique qu'une session est nécessaire pour envoyer une demande IA et distingue mode local et compte connecté.
-- Le texte du chat et les pages publiques décrivent les deux moteurs autorisés, sans promettre cinq modèles indépendants.
+- Le texte du chat et les pages publiques décrivent les six sources autorisées, sans promettre huit modèles indépendants.
 - Une explication dans le Chat et une page Données & confidentialité détaillent le stockage local, la synchronisation Supabase, les sauvegardes et les services externes.
 - Le cache hors ligne et le sitemap intègrent la page de transparence ; les tests vérifient les nouveaux textes et assets.
 
@@ -80,7 +89,7 @@ Cette section décrit le comportement de la version actuelle. Le collectif s’a
 
 ## V68 — chat collectif et flux de fichiers
 
-- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V82 décrit plus précisément les deux sources gratuites autorisées et le maximum actuellement appliqué par la passerelle.
+- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V90 décrit les six sources zéro dépense et le maximum de huit modèles distincts pouvant être consultés selon disponibilité.
 - Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
 - Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
 - Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.
@@ -131,7 +140,7 @@ La navigation V46 regroupe les rubriques en quatre zones : Démarrer, Créer & o
 ## V43 — images, transcription et voix locales
 
 - **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
-- **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Trois confirmations Supabase sont exigées et les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
+- **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Les confirmations Supabase comprennent l’éligibilité au Free Tier, l’absence de compte de facturation, l’autorisation multimodale et la gratuité audio ; les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
 - La voix française du navigateur/appareil reste disponible dans Parler sans API vocale.
 - Les modèles texte/code gratuits existants restent présents : OpenRouter Free, Gemini Free Tier selon modèle, Groq, SambaNova selon compte, Cohere Trial, AI Horde chat et Puter avec variantes explicitement gratuites.
 - **Cloudflare FLUX et Whisper ne sont pas inclus dans les connecteurs gratuits V43** : leurs modèles multimédias ont des tarifs propres. Cloudflare reste disponible uniquement pour les capacités déjà configurées, avec les conditions et tarifs de son modèle.
