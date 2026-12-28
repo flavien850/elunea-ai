@@ -34,14 +34,14 @@ Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibili
 
 ## Historique V83 — routes gratuites du Chat et rôles d’équipe
 
-- Le sélecteur manuel du Chat ne propose que le mode automatique, OpenRouter Free et AI Horde, conformément à l'allowlist stricte de la passerelle.
+- Le sélecteur manuel du Chat ne propose que le mode automatique et les six routes zéro dépense autorisées : OpenRouter Free, AI Horde, Gemini Free Tier, Groq Free, Cloudflare Workers Free et Cohere Trial.
 - Le texte d'aide précise que huit rôles spécialisés ne garantissent pas huit modèles distincts.
 - Les contrôles CI vérifient les fournisseurs réellement autorisés, les marqueurs historiques du cache et les textes d'accueil actuels.
 - Cette évolution constitue la base de la V84 ; ses marqueurs et contrôles restent conservés pour les migrations.
 
 ## Historique V82 — collectif IA et suppression des conversations
 
-- L’interface explique que les deux sources gratuites autorisées peuvent fournir jusqu’à cinq modèles compatibles, sans promettre ce maximum à chaque demande.
+- L’interface explique que les six sources zéro dépense peuvent fournir jusqu’à huit modèles distincts, sans promettre ce maximum à chaque demande.
 - Les huit rôles spécialisés sont présentés comme des missions, pas comme huit modèles indépendants garantis.
 - La confirmation de suppression distingue une conversation locale d’une conversation synchronisée avec le compte.
 - Les tests hérités sont remis en cohérence avec la capacité réelle de la passerelle et les marqueurs de version actuels.
@@ -49,7 +49,7 @@ Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibili
 ## Historique V81 — cohérence éditoriale après audit public
 
 - La présentation d’accueil ne laisse plus entendre qu’un nombre fixe de modèles répond à chaque demande.
-- Le guide explique les deux sources gratuites autorisées et le maximum de cinq modèles compatibles, selon disponibilité.
+- Le guide V90 explique les six sources zéro dépense et le maximum de huit modèles distincts, selon disponibilité.
 - Les descriptions sociales sont alignées sur le besoin de compte et la disponibilité du collectif.
 - La page Données explique la suppression des conversations et le marqueur technique utilisé pour synchroniser la suppression entre appareils.
 - Le cache hors ligne et le marqueur de build passent à V81.
@@ -57,7 +57,7 @@ Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibili
 ## V80 — clarifier la première visite et les données
 
 - Le premier parcours explique qu'une session est nécessaire pour envoyer une demande IA et distingue mode local et compte connecté.
-- Le texte du chat et les pages publiques décrivent les deux moteurs autorisés, sans promettre cinq modèles indépendants.
+- Le texte du chat et les pages publiques décrivent les six sources autorisées, sans promettre huit modèles indépendants.
 - Une explication dans le Chat et une page Données & confidentialité détaillent le stockage local, la synchronisation Supabase, les sauvegardes et les services externes.
 - Le cache hors ligne et le sitemap intègrent la page de transparence ; les tests vérifient les nouveaux textes et assets.
 
@@ -85,7 +85,7 @@ Gratuit ne signifie ni illimité, ni permanent, ni garantie de haute disponibili
 
 ## V68 — chat collectif et flux de fichiers
 
-- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V82 décrit plus précisément les deux sources gratuites autorisées et le maximum actuellement appliqué par la passerelle.
+- Historique V68 : le chat sollicitait déjà jusqu’à cinq modèles gratuits compatibles. La V90 décrit les six sources zéro dépense et le maximum de huit modèles distincts pouvant être consultés selon disponibilité.
 - Les images sont routées uniquement vers les modèles gratuits qui déclarent accepter l’entrée image. Les PDF scannés transmettent jusqu’à trois pages représentatives ; les vidéos transmettent jusqu’à cinq images extraites. L’audio vidéo n’est pas transcrit par cette analyse visuelle.
 - Les PDF textuels, DOCX, PPTX, XLSX, CSV/TSV, JSON, textes et code sont lus localement lorsque leur structure le permet. Les XLSX sont décodés à partir des cellules et chaînes partagées.
 - Les fichiers GLB/GLTF, OBJ, STL, PLY, 3MF, FBX et STEP/IGES reçoivent une analyse de structure et de métadonnées ; ce n’est pas un calcul complet de maillage ou une validation CAO.
@@ -136,7 +136,7 @@ La navigation V46 regroupe les rubriques en quatre zones : Démarrer, Créer & o
 ## V43 — images, transcription et voix locales
 
 - **Pollinations Classic** et **AI Horde Images** ajoutent deux routes d’images sans clé fournisseur. La première applique une limite d’usage par IP et peut afficher un filigrane ; la seconde dépend des workers bénévoles et peut attendre dans une file.
-- **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Trois confirmations Supabase sont exigées et les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
+- **Gemini Transcribe 1** ajoute une transcription audio dédiée avec un modèle fixe dont les prix d’entrée/sortie sont indiqués gratuits sur le Free Tier. Les confirmations Supabase comprennent l’éligibilité au Free Tier, l’absence de compte de facturation, l’autorisation multimodale et la gratuité audio ; les fichiers temporaires Gemini sont supprimés après traitement. Les fichiers audio ne sont pas envoyés aux modèles de chat génériques.
 - La voix française du navigateur/appareil reste disponible dans Parler sans API vocale.
 - Les modèles texte/code gratuits existants restent présents : OpenRouter Free, Gemini Free Tier selon modèle, Groq, SambaNova selon compte, Cohere Trial, AI Horde chat et Puter avec variantes explicitement gratuites.
 - **Cloudflare FLUX et Whisper ne sont pas inclus dans les connecteurs gratuits V43** : leurs modèles multimédias ont des tarifs propres. Cloudflare reste disponible uniquement pour les capacités déjà configurées, avec les conditions et tarifs de son modèle.
