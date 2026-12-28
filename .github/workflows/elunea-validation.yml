@@ -419,7 +419,7 @@ jobs:
           if "providerPreference:selectedProvider,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
               raise SystemExit("V66 solo chat must apply the precision protocol")
           if "jusqu’à huit modèles distincts" not in v14_source or "six sources zéro dépense" not in v14_source:
-          raise SystemExit("V90 collective mode must document up to eight models and six zero-spend provider sources")
+            raise SystemExit("V90 collective mode must document up to eight models and six zero-spend provider sources")
           delete_chat = v14_source.split("async function deleteChat", 1)[1].split("function renderMessages", 1)[0]
           for item in ("const cloudSync=Boolean(supa && user)", "supprimée de ce navigateur uniquement", "répercutée dans ton compte Elunea et sur tes autres appareils"):
               if item not in delete_chat:
@@ -433,7 +433,7 @@ jobs:
           if 'value="analysis" selected' not in html:
               raise SystemExit("V68 multi-model mode is not the selected chat default")
           if "return targets.slice(0,8)" not in gateway_source or 'openRouterLimit=ids.includes("aihorde")?2:4' not in gateway_source or 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' not in gateway_source:
-          raise SystemExit("V90 eight-model analysis fanout is missing")
+            raise SystemExit("V90 eight-model analysis fanout is missing")
           if "async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string)" not in gateway_source or '(!needsImage||input.includes("image"))' not in gateway_source:
               raise SystemExit("V68 free image-capable multi-model routing is missing")
           if "gemini-transcribe-1" not in gateway_source or "GEMINI_FREE_AUDIO_CONFIRMED" not in gateway_source:
