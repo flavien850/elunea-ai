@@ -512,26 +512,75 @@ async function analysis(userId:string,body:any){
   return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
 }
 async function team(userId:string,body:any){
- const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),hordeLimited=ids.includes("aihorde"),requestedRoles=(body.team||[]).length,agents=(body.team||[]).slice(0,hordeLimited?3:6);
+ const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body);
+ const roleIds=ids.filter(id=>id!=="aihorde"),hordeOnly=roleIds.length===0,requestedRoles=(body.team||[]).length;
+ const agents=(body.team||[]).slice(0,hordeOnly?3:8);
  if(!agents.length||!ids.length)throw new Error("Active au moins un spécialiste et un fournisseur IA.");
- const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{const start=i%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}}));
- let synthesis="",synthesisProvider="",synthesisModel="";if(body.synthesize!==false){const good=outputs.filter((x:any)=>x.text);if(good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}}
- let verification:any=body.synthesize===false?{status:"incomplete",note:"La conclusion finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
- if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeLimited?"AI Horde participe au routage : le quota communautaire anonyme est limité ; Elunea privilégie les moteurs disponibles et réserve des appels pour la synthèse et le contrôle final.":"";
+ const outputs=await Promise.all(agents.map(async(a:any,i:number)=>{
+  const start=i%roleIds.length,order=[...roleIds.slice(start),...roleIds.slice(0,start)];
+  try{return {...await callWithFallback(order,userId,messages,(body.system||"Tu es un spécialiste Elunea.")+"\nRôle : "+String(a.rolePrompt||"").slice(0,2000),"analysis"),roleName:a.roleName||a.roleKey};}
+  catch(e){return {provider:order[0],roleName:a.roleName||a.roleKey,error:(e as Error).message,text:""};}
+ }));
+ let synthesis="",synthesisProvider="",synthesisModel="";
+ if(body.synthesize!==false){
+  const good=outputs.filter((x:any)=>x.text);
+  if(good.length){
+   try{
+    const final=await callWithFallback(ids,userId,[{role:"user",content:good.map((x:any)=>x.roleName+":\n"+x.text).join("\n\n")}],"Rédige une synthèse finale en français.","fast");
+    synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
+   }catch{}
+  }
+ }
+ let verification:any=body.synthesize===false?{status:"incomplete",note:"La synthèse finale est désactivée ; les interventions du débat ne bénéficient pas d'une relecture finale indépendante."}:null;
+ if(synthesis){
+  const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));
+  const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);
+  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
+  synthesis=checked.text;verification=checked.verification;
+ }else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
+ const quotaNotice=hordeOnly
+  ?(requestedRoles>3?"AI Horde est le seul moteur disponible : trois spécialistes au maximum sont exécutés afin de réserver deux appels au résumé et à la vérification indépendante.":"AI Horde est utilisé seul ; son quota anonyme est limité et deux appels sont réservés au résumé et à la vérification.")
+  :(ids.includes("aihorde")?"Les spécialistes principaux sont routés vers les fournisseurs configurés autres qu'AI Horde ; les workers communautaires restent disponibles pour le secours et la relecture indépendante.":"");
  return {outputs,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
 }
 async function pingpong(userId:string,body:any){
- const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),hordeLimited=ids.includes("aihorde"),requestedParticipants=(body.participants||[]).length,agents=(body.participants||[]).slice(0,hordeLimited?2:4),messages=clean(body.messages||[]);if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");if(!ids.length)throw new Error("Aucun moteur IA disponible.");
- const turns:any[]=[];let prior="";
- for(let round=1;round<=(hordeLimited?1:Math.min(5,Math.max(2,Number(body.rounds)||2)));round++){for(let i=0;i<agents.length;i++){const start=(round+i)%ids.length,order=[...ids.slice(start),...ids.slice(0,start)];try{const r=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");turns.push({...r,roleName:agents[i].roleName,round});prior+= "\n\n"+agents[i].roleName+": "+r.text;}catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}}}
- let synthesis="",synthesisProvider="",synthesisModel="";const good=turns.filter(x=>x.text);if(body.synthesize!==false&&good.length){const order=ids;try{const final=await callWithFallback(order,userId,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;}catch{}}
+ const c=config(),ids=selectedCandidates(c,classify(clean(body.messages||[])),body),roleIds=ids.filter(id=>id!=="aihorde");
+ const hordeOnly=roleIds.length===0,requestedParticipants=(body.participants||[]).length;
+ const agents=(body.participants||[]).slice(0,hordeOnly?2:4),messages=clean(body.messages||[]);
+ if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");
+ if(!ids.length)throw new Error("Aucun moteur IA disponible.");
+ const maxRounds=hordeOnly?1:(roleIds.length===1?2:3),requestedRounds=Math.min(5,Math.max(2,Number(body.rounds)||2));
+ const rounds=Math.min(maxRounds,requestedRounds),turns:any[]=[];let prior="";
+ for(let round=1;round<=rounds;round++){
+  for(let i=0;i<agents.length;i++){
+   const start=(round-1+i)%roleIds.length,order=[...roleIds.slice(start),...roleIds.slice(0,start)];
+   try{
+    const result=await callWithFallback(order,userId,[...messages,{role:"user",content:"Contributions précédentes :\n"+prior}],String(agents[i].rolePrompt||agents[i].roleName||"Participant")+". Réponds en français.","analysis");
+    turns.push({...result,roleName:agents[i].roleName,round});prior+="\n\n"+agents[i].roleName+": "+result.text;
+   }catch(e){turns.push({provider:order[0],roleName:agents[i].roleName,round,error:(e as Error).message});}
+  }
+ }
+ let synthesis="",synthesisProvider="",synthesisModel="";
+ const good=turns.filter(x=>x.text);
+ if(body.synthesize!==false&&good.length){
+  try{
+   const final=await callWithFallback(ids,[{role:"user",content:good.map(x=>x.roleName+": "+x.text).join("\n\n")}],"Conclue ce débat de manière équilibrée en français.","fast");
+   synthesis=final.text;synthesisProvider=final.provider;synthesisModel=final.model;
+  }catch{}
+ }
  let verification:any=null;
- if(synthesis){const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);synthesis=checked.text;verification=checked.verification;}
- else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
- const quotaNotice=hordeLimited?"AI Horde participe au routage : ping-pong limité à 2 rôles et 1 tour pour conserver des requêtes gratuites pour la synthèse et le contrôle final.":"";
- return {turns,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice};
+ if(synthesis){
+  const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));
+  const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);
+  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
+  synthesis=checked.text;verification=checked.verification;
+ }else verification={status:"incomplete",note:"La conclusion finale n'a pas été produite ; aucune réponse de débat n'a passé le contrôle final."};
+ const quotaNotice=hordeOnly
+  ?"AI Horde est le seul moteur disponible : deux rôles et un tour maximum sont conservés pour réserver du quota à la synthèse et à la vérification."
+  :(ids.includes("aihorde")?"Le débat utilise d’abord les fournisseurs configurés autres qu'AI Horde ; le réseau communautaire est conservé comme secours et pour la relecture.":"");
+ const limitNotice=(requestedParticipants>agents.length||requestedRounds>rounds)
+  ?"Le nombre de rôles ou de tours a été plafonné pour préserver les quotas gratuits configurés.":"";
+ return {turns,synthesis,synthesisProvider,synthesisModel,verification,quotaNotice:[quotaNotice,limitNotice].filter(Boolean).join(" ")};
 }
 function providerOwner(provider:string,userId:string){
  const ownerKeys:Record<string,string>={runway:"RUNWAY_ALLOWED_USER_ID",meshy:"MESHY_ALLOWED_USER_ID",elevenlabs:"ELEVENLABS_ALLOWED_USER_ID",falai:"FAL_ALLOWED_USER_ID",replicate:"REPLICATE_ALLOWED_USER_ID"};
