@@ -28,3 +28,6 @@
 .creation-output-file small{color:var(--muted,#aab4c8)}
 @media(max-width:800px){.creation-lab-grid{grid-template-columns:minmax(0,1fr)}.creation-image-results{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media(max-width:480px){.creation-image-thumb{height:110px}.creation-lab-actions>*{flex:1 1 135px}}
+.creation-generated-image-card{display:grid;gap:10px;margin:14px 0;padding:12px;border:1px solid var(--line,#30394d);border-radius:14px;background:var(--panel-soft,rgba(100,120,160,.05))}
+.creation-generated-image{display:block;width:100%;max-height:640px;object-fit:contain;border-radius:10px;background:var(--panel,#151c2d)}
+.creation-generated-image-card .btn{width:max-content;max-width:100%}
