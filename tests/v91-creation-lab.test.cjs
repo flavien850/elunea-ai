@@ -16,11 +16,11 @@ test('V91 creation lab is loaded in the Studio and the service worker cache', ()
   }
   assert.ok(index.includes('data-studio="creation"'));
   assert.ok(index.includes('elunea-build-current" content="v91-collective-creation-workshop'));
-  assert.ok(index.includes('elunea-v91-creation-lab.js?v=91.0'));
-  assert.ok(index.includes('elunea-v91-creation-lab.css?v=91.0'));
+  assert.ok(index.includes('elunea-v91-creation-lab.js?v=92.0'));
+  assert.ok(index.includes('elunea-v91-creation-lab.css?v=92.0'));
   assert.ok(sw.includes('elunea-v91-collective-creation-workshop'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=91.0'));
-  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=91.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.js?v=92.0'));
+  assert.ok(sw.includes('elunea-v91-creation-lab.css?v=92.0'));
   assert.ok(workflow.includes('node --test tests/v91-creation-lab.test.cjs'));
 });
 
