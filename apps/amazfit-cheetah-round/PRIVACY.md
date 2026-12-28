@@ -1,25 +1,27 @@
 # Politique de confidentialité — Elunea Vocal pour Amazfit Cheetah Round
 
-Dernière mise à jour : 26 décembre 2026.
+Dernière mise à jour : 28 décembre 2026.
 
-## Données traitées
+## Connexion au compte
 
-Le microphone démarre uniquement après un toucher explicite du logo Elunea. L'enregistrement s'arrête au deuxième toucher ou après 12 secondes. Le clip OPUS est transmis au téléphone compagnon Zepp, puis à la passerelle Elunea.
+La première connexion ou création du compte se fait directement sur la montre. L'adresse e-mail et le mot de passe saisis sont transmis par le téléphone compagnon Zepp à Supabase Auth via HTTPS. Le mot de passe n'est pas enregistré par l'application.
+
+Après authentification, seul le jeton de renouvellement de session est conservé dans le stockage local de l'application sur la montre. Le jeton d'accès reste en mémoire et est renouvelé automatiquement à la réouverture de l'application ou avant son expiration. Le stockage local est supprimé à la désinstallation de l'application ; la fonction de chiffrement au repos n'est pas garantie par la documentation Zepp. Le bouton « Quitter » déconnecte le compte et efface le jeton local.
+
+## Données vocales
+
+Le microphone démarre uniquement après un toucher explicite du logo Elunea. L'enregistrement s'arrête au deuxième toucher ou après 12 secondes. Le clip OPUS est transféré temporairement au téléphone compagnon Zepp, puis à la passerelle Elunea pour transcription.
+
+La transcription revient sur la montre afin que l'utilisateur puisse la corriger avant envoi. Seul le texte validé est transmis au moteur de chat configuré dans le compte Elunea. La réponse est affichée sur la montre.
 
 ## Prestataires
 
-- Cartesia reçoit le clip audio pour transcription en français via le modèle `ink-whisper`.
-- Le texte transcrit est transmis au moteur de chat configuré dans le compte Elunea afin de générer une réponse.
-- Seule la réponse finale est renvoyée à la montre et affichée. La question, sa transcription et l'historique ne sont pas affichés sur la montre.
-- Aucun service de synthèse vocale n'est utilisé.
+- Gemini Transcribe 1 reçoit le clip audio pour transcription lorsque le Free Tier et les confirmations de configuration du projet sont actifs.
+- Le texte corrigé est transmis au moteur de chat Elunea autorisé pour le compte.
+- Aucun service de synthèse vocale n'est utilisé par cette version.
 
-Les conditions de conservation, les journaux techniques et les politiques de traitement de Cartesia et du moteur de chat sélectionné restent applicables. Évitez de dicter des informations sensibles que vous ne souhaitez pas transmettre à ces prestataires.
+Les conditions de conservation, les journaux techniques et les politiques de traitement de Google et du moteur de chat sélectionné restent applicables. Évite de dicter des informations sensibles que tu ne souhaites pas transmettre à ces prestataires.
 
 ## Conservation
 
-Le fichier audio temporaire est supprimé de la montre après transfert. Les segments de transfert sont conservés temporairement en mémoire par le compagnon Zepp et expirent après trois minutes. Aucun historique de conversation n'est stocké dans l'application de la montre.
-
-## Appairage et sécurité
-
-Elunea génère un jeton d'appareil aléatoire. La valeur en clair est présentée une seule fois ; seul son hash SHA-256 est stocké côté serveur. Le jeton est conservé dans les paramètres de l'application Zepp et peut être révoqué depuis Elunea.
-
+Le fichier audio temporaire est supprimé de la montre après transfert. Les segments de transfert sont conservés temporairement en mémoire par le compagnon Zepp et supprimés à la fin de la transcription ou après expiration de trois minutes. Le texte dicté et la réponse sont conservés uniquement en mémoire pendant l'écran courant ; l'application de la montre ne crée pas d'historique de conversations.
