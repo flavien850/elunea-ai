@@ -58,13 +58,25 @@ export function mergeTavilyExtractResults(searchSources, extractResults) {
   for (const item of Array.isArray(extractResults) ? extractResults : []) {
     const url = safeHttpsUrl(item?.url);
     const content = clean(item?.raw_content, 5200);
-    if (url && content) extractedByUrl.set(url, content);
+    if (url && content) {
+      extractedByUrl.set(url, {
+        content,
+        publishedDate: clean(item?.published_date || "", 80)
+      });
+    }
   }
+
   return (Array.isArray(searchSources) ? searchSources : []).map((source) => {
     const url = safeHttpsUrl(source?.url);
-    const extractedContent = url ? extractedByUrl.get(url) : '';
-    return extractedContent
-      ? { ...source, content: extractedContent, publishedDate: clean(itemPublishedDate(extractedByUrl, url) || source?.publishedDate, 80), searchSnippet: clean(source?.content, 900), pageExtracted: true }
+    const extracted = url ? extractedByUrl.get(url) : null;
+    return extracted
+      ? {
+          ...source,
+          content: extracted.content,
+          publishedDate: extracted.publishedDate || source?.publishedDate || "",
+          searchSnippet: clean(source?.content, 900),
+          pageExtracted: true
+        }
       : { ...source, pageExtracted: false };
   });
 }
