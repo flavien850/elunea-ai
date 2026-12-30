@@ -64,7 +64,7 @@ export function mergeTavilyExtractResults(searchSources, extractResults) {
     const url = safeHttpsUrl(source?.url);
     const extractedContent = url ? extractedByUrl.get(url) : '';
     return extractedContent
-      ? { ...source, content: extractedContent, searchSnippet: clean(source?.content, 900), pageExtracted: true }
+      ? { ...source, content: extractedContent, publishedDate: clean(itemPublishedDate(extractedByUrl, url) || source?.publishedDate, 80), searchSnippet: clean(source?.content, 900), pageExtracted: true }
       : { ...source, pageExtracted: false };
   });
 }
@@ -77,7 +77,7 @@ export function buildTavilyContext(sources) {
     const url = safeHttpsUrl(source?.url);
     const domain = clean(source?.domain, 120);
     const date = clean(source?.publishedDate, 80);
-    const content = clean(source?.content, 1100);
+    const content = clean(source?.content, source?.pageExtracted === true ? 5200 : 1100);
     return [
       "SOURCE " + (index + 1),
       "Titre : " + title,
