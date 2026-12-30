@@ -442,10 +442,11 @@ async function reviewExternalDraft(userId:string,body:any){
 }
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
+  const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
   if(modelId&&!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur autorisé en mode zéro dépense.");
   const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6);
   if(!ids.length)throw new Error("Aucun moteur strictement gratuit n'est actuellement disponible.");
-  const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié.";
+  const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : réponds à la question exacte, en français. Sépare les faits établis, les hypothèses et les recommandations. N’invente jamais de source, de mesure, de version, de capacité ou de certitude. Si une information manque et change la conclusion, pose une seule question ciblée ; sinon annonce l’hypothèse retenue. Pour les sujets techniques, donne les prérequis, les étapes vérifiables, les limites et un test concret. Vérifie les unités, les nombres et la cohérence. Signale franchement ce qui n’est pas vérifié."+researchContext;
   const targets=await liveAnalysisTargets(c,ids,task);
   const primaryTarget=modelId?{provider:preference,id:modelId,name:modelId}:targets.find((target:any)=>target.provider===ids[0]);
   let primary:any=null,primaryRequestedModel:string|undefined;
@@ -460,8 +461,8 @@ async function chat(userId:string,body:any){
   const primaryModelId=primaryRequestedModel||String(primary.model||"");
   let reviewer=targets.find((target:any)=>!(target.provider===primary.provider&&target.id===primaryModelId));
   if(!reviewer)reviewer={provider:primary.provider,id:primaryTarget?.id||modelId||undefined,name:primary.model||"seconde passe"};
-  const reviewed=await reviewDraft(userId,messages,primary.text,reviewer,primary.provider,primaryModelId);
-  return {...primary,text:reviewed.text,verification:reviewed.verification,initialProvider:primary.provider,initialModel:primary.model};
+  const reviewed=await reviewDraft(userId,messages,primary.text,reviewer,primary.provider,primaryModelId,research.sources,research.note);
+  return {...primary,text:reviewed.text,verification:reviewed.verification,webResearch:{provider:research.sources.length?"tavily":null,sources:research.sources,note:research.note},initialProvider:primary.provider,initialModel:primary.model};
 }
 async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string){
  const targets:any[]=[],needsImage=task==="vision";
@@ -523,9 +524,10 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
+ const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
  const targets=await liveAnalysisTargets(c,ids,task);
  const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande et les pièces jointes réellement transmises en français. Pour une image, décris uniquement ce que les images permettent d'observer ; pour du code ou des documents, appuie-toi sur leur contenu extrait. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
- const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision;
+ const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision+researchContext;
  const analysisLenses=[
   {name:"Interprète du besoin",instruction:"Reformule l'objectif, les contraintes, les critères de réussite et les informations absentes. Signale les ambiguïtés sans inventer de contexte."},
   {name:"Architecte de solution",instruction:"Construis la meilleure réponse pratique. Décompose le problème, propose une solution applicable et explicite les prérequis, dépendances et compromis."},
@@ -549,11 +551,11 @@ async function analysis(userId:string,body:any){
  if(synthesis&&!/synthèse automatique indisponible/i.test(synthesis)){
   let reviewerTarget=targets.find((target:any)=>ok.some((entry:any)=>entry.modelId===target.id&&entry.provider===target.provider)&&!(target.provider===synthesisProvider&&target.id===synthesisModel));
   if(!reviewerTarget&&ok.length)reviewerTarget={provider:ok[0].provider,id:ok[0].modelId||undefined,name:ok[0].modelLabel||ok[0].model};
-  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel);
+  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel,research.sources,research.note);
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La synthèse n'a pas été produite ; aucune réponse finale n'a pu passer le contrôle croisé."};
   const quotaNotice=ids.includes("aihorde")?"AI Horde participe au routage : jusqu’à 3 analyses gratuites sont conservées pour réserver du quota à la synthèse et à son contrôle final.":"";
-  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"5"};
+  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,webResearch:{provider:research.sources.length?"tavily":null,sources:research.sources,note:research.note},quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"6"};
 }
 function parseCoordinatorPlan(raw:string,agents:any[]){
  const text=String(raw||"").replace(/^\s*\x60{3}(?:json)?/i,"").replace(/\x60{3}\s*$/,"").trim();
@@ -1171,12 +1173,12 @@ async function replicateTask(userId:string,body:any){
  return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
 }
 async function status(userId:string){
-  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model);
+  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=id==="tavily"?!!c.tavily:(FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model));
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
  const providerUsage=Object.keys(META).map(id=>({provider:id,used_requests:Number(um.get(id)||0),daily_limit:META[id].daily,remaining:Math.max(0,META[id].daily-Number(um.get(id)||0)),global_used_requests:Number(gm.get(id)||0),global_daily_limit:META[id].global,global_remaining:Math.max(0,META[id].global-Number(gm.get(id)||0))}));
- const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":(FREE_ONLY_PROVIDER_IDS.has(id)?"pending":"off"),category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:FREE_ONLY_PROVIDER_IDS.has(id)?(PROVIDER_SETUP[id]?.note||""):"Désactivé par le mode gratuit strict : aucun appel facturable ne sera lancé.",integrated:PROVIDER_SETUP[id]?.integrated===true}));
+ const catalog=Object.keys(META).map(id=>({id,name:META[id].name,status:providers[id]?"configured":((FREE_ONLY_PROVIDER_IDS.has(id)||id==="tavily")?"pending":"off"),category:PROVIDER_SETUP[id]?.category||"text",requiredSecrets:PROVIDER_SETUP[id]?.requiredSecrets||[],note:(FREE_ONLY_PROVIDER_IDS.has(id)||id==="tavily")?(PROVIDER_SETUP[id]?.note||""):"Désactivé par le mode gratuit strict : aucun appel facturable ne sera lancé.",integrated:PROVIDER_SETUP[id]?.integrated===true}));
  return {providers,catalog,providerUsage,quotaTracking:!u.error&&!g.error ,geminiFreeMedia:{transcription:!!c.gemini?.transcription,reason:c.gemini?.transcription?"Gemini Transcribe 1, uniquement si le projet est sur le Free Tier sans facturation liée.":"Transcription désactivée : confirme l’éligibilité gratuite, sans compte de facturation."},freeOnly:true,paidProvidersDisabled:true,paidFallbacksDisabled:true,enabledProviders:Object.values(providers).filter(Boolean).length,geminiMultimodal:!!(c.gemini?.model&&c.gemini?.multimodal),freeTierProviders:["openrouter","aihorde","gemini","groq","cloudflare","cohere"],runwayMedia:{configured:false,ownerAllowed:false,ready:false,models:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},meshy3d:{configured:false,ownerAllowed:false,ready:false,model:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},elevenlabsVoice:{configured:false,ownerAllowed:false,ready:false,ttsModel:null,sttModel:null,disabled:true,reason:"Désactivé par le mode gratuit strict."},falMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},replicateMedia:{configured:false,ownerAllowed:false,ready:false,models:{},disabled:true,reason:"Désactivé par le mode gratuit strict."},cartesiaTts:{configured:false,ownerAllowed:false,freeTierConfirmed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."},tripo3d:{configured:false,ownerAllowed:false,ready:false,disabled:true,reason:"Désactivé par le mode gratuit strict."}};
 }
 let modelCatalogCache:{expiresAt:number;value:any}|null=null;
@@ -1283,7 +1285,8 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
-  if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Test désactivé : ce fournisseur n'est pas autorisé en mode strictement gratuit.");
+if(id==="tavily"){const tested=await queryTavily(userId,"Elunea Tavily API connectivity test","general");if(tested.sources.length<1)throw new Error("Tavily répond mais n’a retourné aucune source exploitable.");return {ok:true,provider:id,providerLabel:META[id].name,model:"Tavily Search · basic",results:tested.sources.length,credits:tested.credits,testedAt:new Date().toISOString()};}
+    if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Test désactivé : ce fournisseur n'est pas autorisé en mode strictement gratuit.");
  if(["runway","meshy","elevenlabs","falai","replicate"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
  return {ok:true,provider:id,providerLabel:result.providerLabel,model:result.model,reply:result.text.slice(0,120),testedAt:new Date().toISOString()};
