@@ -529,7 +529,7 @@ function renderProviders() {
   const root=$('providerGrid'); if(!root)return;
   const configured=Object.values(providersState).filter(Boolean).length;
   const tested=Object.values(providerTests).filter(item=>item?.state==='success').length;
-  const freeChatProviders=['openrouter','aihorde'];
+  const freeChatProviders=['openrouter','aihorde','gemini','groq','cloudflare','cohere'];
   const freeResearchProviders=['tavily'];
   const pending=freeChatProviders.filter(id=>!providerStatus(id)).length;
   const localProviders=['pollinations','aihorde_image'];
@@ -544,7 +544,7 @@ function renderProviders() {
     const query=(item.name+' '+(item.type||'')+' '+(item.detail||'')+' '+(item.note||'')).toLowerCase();
     if(providerSearch&&!query.includes(providerSearch))return false;
     if(providerFilter==='configured'&&!connected)return false;
-    if(providerFilter==='pending'&&(connected||!['openrouter','tavily'].includes(item.id)))return false;
+    if(providerFilter==='pending'&&(connected||![...freeChatProviders,'tavily'].includes(item.id)))return false;
     if(providerFilter==='tested'&&test?.state!=='success')return false;
     if(['text','multimodal','voice','community','research'].includes(providerFilter)&&category!==providerFilter)return false;
     return true;
