@@ -34,7 +34,7 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  elevenlabs:{name:"ElevenLabs · voix / transcription",daily:10,global:30},
  falai:{name:"fal.ai · catalogue multimodal",daily:3,global:20},
  replicate:{name:"Replicate · catalogue multimodal",daily:3,global:20},
- tavily:{name:"Tavily · Recherche Web documentée (Free)",daily:5,global:10}
+ tavily:{name:"Tavily · Recherche Web documentée (Free)",daily:6,global:10}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
@@ -63,7 +63,7 @@ const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];not
  elevenlabs:{category:"voice",requiredSecrets:["ELEVENLABS_API_KEY","ELEVENLABS_ALLOWED_USER_ID","ELEVENLABS_BILLING_CONFIRMED","ELEVENLABS_VOICE_ID"],note:"ElevenLabs : synthèse vocale multilingue et transcription Scribe. Facturation selon le plan, le modèle et les caractères/minutes ; compte propriétaire uniquement.",integrated:true},
  falai:{category:"multimodal",requiredSecrets:["FAL_API_KEY","FAL_ALLOWED_USER_ID","FAL_BILLING_CONFIRMED"],note:"fal.ai : passerelle de tâches asynchrones vers un catalogue de modèles image, vidéo, audio et 3D. Configurer un identifiant par capacité et vérifier le schéma d'entrée du modèle choisi ; compte propriétaire uniquement.",integrated:true},
  replicate:{category:"multimodal",requiredSecrets:["REPLICATE_API_TOKEN","REPLICATE_ALLOWED_USER_ID","REPLICATE_BILLING_CONFIRMED"],note:"Replicate : prédictions asynchrones vers un catalogue de modèles communautaires et officiels image, vidéo, audio et 3D. Configurer un identifiant owner/model par capacité ; compte propriétaire uniquement.",integrated:true},
- tavily:{category:"research",requiredSecrets:["TAVILY_API_KEY","TAVILY_FREE_TIER_CONFIRMED","TAVILY_NO_PAYG_ENABLED_CONFIRMED"],note:"Recherche Web et références datées. Plan Researcher gratuit : 1 000 crédits par mois, sans carte bancaire. Une recherche basic coûte 1 crédit. N’active jamais Pay As You Go : la passerelle impose son propre quota et ne bascule pas vers une formule payante.",integrated:true}
+ tavily:{category:"research",requiredSecrets:["TAVILY_API_KEY","TAVILY_FREE_TIER_CONFIRMED","TAVILY_NO_PAYG_ENABLED_CONFIRMED"],note:"Recherche Web avec extraction des deux premières pages. Researcher Free : 1 000 crédits/mois sans carte ; Basic Search 1 crédit, Basic Extract 1 crédit par 5 URL extraites avec succès. Elunea limite à 3 recherches complètes/jour/utilisateur et 5/jour/projet, sans Pay As You Go ni fallback facturé.",integrated:true}
 };
 function config(){
  const e=Deno.env,c:Record<string,any>={};
