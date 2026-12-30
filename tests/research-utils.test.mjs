@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   normalizeTavilyResults,
+  mergeTavilyExtractResults,
   buildTavilyContext,
   buildTavilyCitations
 } from "../supabase/functions/ai-gateway-v13/research-utils.js";
@@ -45,4 +46,31 @@ test("builds source links only for safe HTTPS URLs", () => {
   assert.match(citations, /https:\/\/example\.org\/page%29/);
   assert.match(citations, /date indiquée : 2026-12-28/);
   assert.doesNotMatch(citations, /javascript:/);
+});
+
+test("marks only successfully extracted original search URLs as full-page sources", () => {
+  const sources = normalizeTavilyResults([
+    { title: "Page A", url: "https://example.org/a", content: "Search snippet A" },
+    { title: "Page B", url: "https://example.org/b", content: "Search snippet B" }
+  ]);
+  const merged = mergeTavilyExtractResults(sources, [
+    { url: "https://example.org/a", raw_content: "# Full Page A\\nExtracted content." },
+    { url: "https://attacker.example/c", raw_content: "Unrelated page text." }
+  ]);
+
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].pageExtracted, true);
+  assert.match(merged[0].content, /Full Page A/);
+  assert.equal(merged[0].searchSnippet, "Search snippet A");
+  assert.equal(merged[1].pageExtracted, false);
+  assert.equal(merged[1].content, "Search snippet B");
+});
+
+test("citations distinguish extracted pages from search-result leads", () => {
+  const citations = buildTavilyCitations([
+    { title: "Extracted", url: "https://example.org/a", pageExtracted: true },
+    { title: "Search lead", url: "https://example.org/b", pageExtracted: false }
+  ]);
+  assert.match(citations, /page extraite/);
+  assert.match(citations, /extrait de recherche à vérifier/);
 });
