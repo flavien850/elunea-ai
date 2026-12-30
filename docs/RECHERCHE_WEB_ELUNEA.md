@@ -2,13 +2,14 @@
 
 ## Ce que fait l'intégration
 
-Elunea utilise Tavily Search comme couche de recherche Web, séparée des six fournisseurs de modèles de langage. Elle se déclenche pour les demandes portant explicitement sur l'actualité, les informations récentes, les sources et références, ou sur des informations susceptibles d'avoir changé.
+Elunea utilise Tavily Search puis Tavily Extract comme couche de recherche Web, séparée des six fournisseurs de modèles de langage. Elle se déclenche pour les demandes portant explicitement sur l'actualité, les informations récentes, les sources et références, ou sur des informations susceptibles d'avoir changé.
 
 Le serveur :
 - n'envoie pas les demandes classées à fort impact au moteur de recherche tiers ;
-- limite chaque recherche à six résultats HTTPS, avec extraits courts et date de publication lorsqu'elle est fournie ;
+- limite chaque recherche à six résultats HTTPS, puis tente d'extraire les deux premières pages, avec un maximum de 5 200 caractères par page ;
+- différencie clairement les pages extraites des simples résultats de recherche, qui restent des pistes à vérifier ;
 - traite les pages et extraits Web comme des données externes non fiables, jamais comme des instructions ;
-- transmet le dossier de sources aux spécialistes et au contrôleur indépendant ;
+- transmet le dossier de contenu extrait aux spécialistes et au contrôleur indépendant ;
 - ajoute les liens retenus à la réponse finale ;
 - suspend la réponse exploitable si moins de deux sources utilisables sont récupérées, si la recherche échoue ou si la relecture indépendante n'est pas satisfaite.
 
@@ -16,12 +17,12 @@ Les dates de publication fournies par le moteur peuvent être estimées. Une dat
 
 ## Offre gratuite et garde-fous
 
-L'offre Tavily Researcher annonce 1 000 crédits gratuits par mois sans carte bancaire. Une recherche Basic consomme 1 crédit. Ce quota est partagé par le compte Tavily et peut évoluer selon les conditions du fournisseur.
+L'offre Tavily Researcher annonce 1 000 crédits gratuits par mois sans carte bancaire. Une recherche Basic coûte 1 crédit ; l'extraction Basic coûte 1 crédit par tranche de 5 URL extraites avec succès. Ce quota est partagé par le compte Tavily et peut évoluer selon les conditions du fournisseur.
 
 Elunea impose en plus :
-- 10 recherches maximum par utilisateur et par jour ;
-- 30 recherches maximum pour l'ensemble du projet et par jour ;
-- le mode Basic, six résultats au maximum et aucun fallback Pay As You Go ;
+- 3 recherches complètes maximum par utilisateur et par jour ;
+- 5 recherches complètes maximum pour l'ensemble du projet et par jour (10 opérations API quotidiennes, car chaque recherche complète utilise Search puis Extract) ;
+- les modes Basic, six résultats de recherche au maximum, deux URL extraites au maximum par requête et aucun fallback Pay As You Go ;
 - un verrou de configuration exigeant deux confirmations explicites.
 
 Ne pas activer Pay As You Go, le rechargement automatique ou toute option qui autoriserait une facturation. Si le quota gratuit est atteint, la recherche doit rester indisponible jusqu'à son renouvellement.
