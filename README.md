@@ -6,6 +6,8 @@ V93 ajoute un coordinateur unique : Elunea découpe le brief en missions spécia
 
 Voir docs/ATELIER_CREATION_COLLECTIVE_FR.md pour les formats, les limites et la méthode.
 
+La recherche Web documentée utilise une couche Tavily séparée des six fournisseurs de modèles : Basic Search, puis extraction des deux premières pages disponibles, avec relecture indépendante, références différenciées entre pages extraites et simples liens à vérifier. Le plan Researcher annonce 1 000 crédits/mois sans carte ; Elunea limite à 3 recherches complètes/jour/utilisateur et 5/jour/projet, sans Pay As You Go. La fonction reste inactive jusqu'à l'ajout des secrets et confirmations Tavily dans Supabase. Guide : [docs/RECHERCHE_WEB_ELUNEA.md](docs/RECHERCHE_WEB_ELUNEA.md).
+
 Le chat serveur autorise six sources strictement gratuites ou d’essai sans paiement : **OpenRouter Free, AI Horde, Google Gemini Free Tier, Groq Free, Cloudflare Workers AI Free et Cohere Trial**. Les API payantes sont exclues de la liste blanche serveur. Pour les tâches collectives, Elunea attribue des ordres au coordinateur, fait travailler jusqu’à huit spécialistes en parallèle, puis produit une synthèse et une relecture indépendante lorsqu’un autre modèle est disponible. Le maximum de huit spécialistes ou de huit modèles distincts n’est pas garanti : le routage s’adapte aux modèles configurés et aux quotas.
 
 - **Zéro dépense côté IA :** liste blanche serveur de six fournisseurs ; aucun basculement automatique vers OpenAI, Claude, Premium, crédits achetés ou autres API facturées. Si le quota gratuit est épuisé, Elunea signale l’indisponibilité.

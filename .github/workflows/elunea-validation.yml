@@ -41,6 +41,7 @@ jobs:
           node --check elunea-prompt-refinement-guard.js
           node --test tests/prompt-refinement-guard.test.cjs
           node --test tests/answer-verifier.test.mjs
+          node --test tests/research-utils.test.mjs
           node --check elunea-v37-easy-arduino.js
           node --check elunea-v38-free-ai-radar.js
           node --check elunea-v39-first-visit-guide.js

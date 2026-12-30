@@ -252,7 +252,7 @@ test('V88 privacy and help pages disclose the second model and its limitations',
   assert.match(help, /second contrôle automatique vérifie aussi les calculs simples/);
   assert.match(help, /si un défaut déterministe reste présent, la réponse est suspendue/);
   assert.match(help, /ne garantit jamais l.absence d.erreur/);
-  assert.match(help, /sont suspendues tant qu’aucune source externe officielle n’a été réellement consultée/);
+  assert.match(help, /demandes dépendantes de l’actualité sont suspendues si la recherche ne permet pas d’extraire au moins deux pages HTTPS/);
   assert.match(privacy, /les sujets à fort impact ou dépendants de l’actualité sont suspendus/);
   assert.match(privacy, /liens externes que la passerelle n’a pas réellement ouverts et validés ne sont pas présentés comme références/);
 });

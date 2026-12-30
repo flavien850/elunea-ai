@@ -4,6 +4,10 @@ Elunea est configurée pour ne pas déclencher d’appel d’IA facturé. Le ser
 
 **Gratuit ne signifie ni illimité, ni permanent, ni toujours disponible.** Les quotas peuvent être épuisés, les modèles retirés et les workers arrêtés. Si une route gratuite ne répond pas, Elunea essaie une autre route gratuite autorisée ou indique l’indisponibilité ; elle ne bascule jamais vers un fournisseur payant.
 
+## Recherche Web gratuite (couche séparée)
+
+Tavily Researcher Free fournit une couche Web distincte des six moteurs de langage. Le plan annonce 1 000 crédits mensuels gratuits sans carte bancaire ; Basic Search coûte 1 crédit et Basic Extract 1 crédit par tranche de 5 URL extraites avec succès. Elunea extrait les deux premières pages disponibles, avec un plafond de 5 200 caractères par page. Les quotas Elunea sont limités à 3 recherches complètes par utilisateur/jour et 5 par projet/jour (6 et 10 opérations API respectivement). Une réponse qui nécessite des références reste suspendue si moins de deux pages ont été extraites ou si la relecture indépendante échoue. Les contenus extraits restent des données externes non fiables. Les liens non extraits sont des pistes à vérifier, pas des sources validées. Les décisions importantes doivent être confrontées à une source officielle. Ne pas activer Pay As You Go ni l'auto-recharge. Les demandes classées à fort impact ne sont pas transmises à Tavily. Voir [le guide d'installation Tavily](RECHERCHE_WEB_ELUNEA.md).
+
 ## Fournisseurs autorisés
 
 | Route | Capacités activées par Elunea | Conditions de zéro dépense |
