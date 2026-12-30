@@ -425,7 +425,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     }
     const sourceText=messages.map((m:any)=>plain(m.content)).join("\n");
     const sourceUrls=new Set((sourceText.match(/https?:\/\/[^\s)<>]+/gi)||[]));
-    externalSources.forEach((source:any)=>{if(typeof source?.url==="string"&&source.url.startsWith("https://"))sourceUrls.add(source.url);});
+    externalSources.forEach((source:any)=>{if(source?.pageExtracted===true&&typeof source?.url==="string"&&source.url.startsWith("https://"))sourceUrls.add(source.url);});
     const answerUrls=(report.finalAnswer.match(/https?:\/\/[^\s)<>]+/gi)||[]);
     const unverifiedLinks=answerUrls.filter((url:string)=>!sourceUrls.has(url));
     if(unverifiedLinks.length){
@@ -446,7 +446,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
       report.reviewStatus==="corrected"?"Le second modèle a corrigé une ou plusieurs erreurs dans la réponse candidate.":"",
       deterministicBefore.failures.length>0?"Les contrôles automatiques avaient repéré un défaut dans le brouillon initial ; la version finale a réussi les contrôles déterministes.":"",
       warnings.length?"Points signalés par l'auditeur : "+warnings.slice(0,3).join(" ; "):"",
-      externalNeeded?"Sujet sensible ou dépendant d'informations récentes : aucune recherche Web ni validation auprès d'une source officielle n'a été exécutée dans ce chat.":"Aucune source Web indépendante n'a été consultée dans ce chat.",
+      externalNeeded?(externalSources.filter((source:any)=>source?.pageExtracted===true).length>=2?"Recherche Tavily effectuée : deux pages ont été extraites puis examinées par le second relecteur. Les dates de publication peuvent être estimées ; les sources officielles restent à consulter pour une décision importante.":researchNote||"La recherche Web n’a pas fourni deux pages extraites."):"Aucune source Web indépendante n’a été nécessaire pour cette demande.",
       codeNotExecuted?"Le code a reçu une seconde lecture et quelques contrôles automatiques de cohérence ; il n'a pas été compilé ni exécuté.":"",
       "Une relecture IA réduit certains risques mais ne garantit pas l'exactitude."
     ].filter(Boolean);
