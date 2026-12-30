@@ -1178,7 +1178,8 @@ async function replicateTask(userId:string,body:any){
  return {provider:"replicate",kind,model:String(body.model||model.owner+"/"+model.name),taskId,status,progress:["succeeded","successful"].includes(status)?100:0,outputUrl:urls[0]||null,outputUrls:urls,error:status==="failed"?String(data.error||"La prédiction Replicate a échoué.").slice(0,280):null};
 }
 async function status(userId:string){
-  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=id==="tavily"?!!c.tavily:(FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model));
+  const c=config(),providers:Record<string,boolean>={};for(const id of Object.keys(META))providers[id]=FREE_ONLY_PROVIDER_IDS.has(id)&&!!c[id]&&(id!=="gemini"||!!c.gemini.model);
+  providers.tavily=!!c.tavily;
  const today=new Date().toISOString().slice(0,10);
  const [u,g]=await Promise.all([admin.from("elunea_v13_daily_usage").select("provider,used_calls").eq("user_id",userId).eq("usage_day",today),admin.from("elunea_v13_global_usage").select("provider,used_calls").eq("usage_day",today)]);
  const um=new Map((u.data||[]).map((x:any)=>[x.provider,x.used_calls])),gm=new Map((g.data||[]).map((x:any)=>[x.provider,x.used_calls]));
