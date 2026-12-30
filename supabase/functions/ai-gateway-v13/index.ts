@@ -382,7 +382,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     const researchBlock=()=>{
       const reason=risk.highImpact
         ?"Sujet à fort impact : Elunea ne transmet pas cette demande sensible à un moteur de recherche externe et suspend la réponse exploitable."
-        :"Sujet nécessitant des références externes : moins de deux sources Web HTTPS utilisables ont été récupérées. "+(researchNote||"Configure la recherche Web Tavily ou réessaie plus tard.")+" La passerelle ne dispose pas d\u0027une recherche Web ni d\u0027une validation indépendante auprès d\u0027une source officielle lorsque Tavily n\u0027est pas configuré.");
+        :"Sujet nécessitant des références externes : moins de deux sources Web HTTPS utilisables ont été récupérées. "+(researchNote||"Configure la recherche Web Tavily ou réessaie plus tard.")+" La passerelle ne dispose pas d\u0027une recherche Web ni d\u0027une validation indépendante auprès d\u0027une source officielle lorsque Tavily n\u0027est pas configuré.";
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,note:reason+" La double relecture IA ne remplace pas une validation officielle ou professionnelle."}};
     };
     if(risk.highImpact||risk.currentInformation){
