@@ -6,7 +6,7 @@ Elunea est configurée pour ne pas déclencher d’appel d’IA facturé. Le ser
 
 ## Recherche Web gratuite (couche séparée)
 
-Tavily Researcher Free peut fournir une recherche Web et des sources HTTPS datées sans devenir un modèle de chat supplémentaire. Le plan annonce 1 000 crédits mensuels gratuits sans carte bancaire ; une recherche Basic coûte 1 crédit. Elunea limite cette route à 10 recherches par utilisateur et par jour et 30 pour le projet. Ne pas activer Pay As You Go ni l'auto-recharge. Les résultats restent des extraits non fiables à contrôler ; si moins de deux sources exploitables sont retournées, Elunea suspend les réponses qui exigent des références. Les demandes classées à fort impact ne sont pas transmises à ce service. Voir [le guide d'installation Tavily](RECHERCHE_WEB_ELUNEA.md).
+Tavily Researcher Free peut fournir une recherche Web et des sources HTTPS datées sans devenir un modèle de chat supplémentaire. Le plan annonce 1 000 crédits mensuels gratuits sans carte bancaire ; une recherche Basic coûte 1 crédit et l'extraction Basic 1 crédit par tranche de 5 URL extraites avec succès. Elunea extrait les deux premières pages et limite à 3 recherches complètes par utilisateur/jour et 5 par projet/jour (10 appels API globaux). Les pages extraites restent des données non fiables à contrôler ; les autres liens sont de simples pistes. Si moins de deux pages sont extraites, Elunea suspend les réponses qui exigent des références. Les demandes classées à fort impact ne sont pas transmises à ce service. Voir [le guide d'installation Tavily](RECHERCHE_WEB_ELUNEA.md).
 
 ## Fournisseurs autorisés
 
