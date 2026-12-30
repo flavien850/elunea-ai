@@ -1,7 +1,7 @@
 name: Elunea V17 Chat-first and V16 runtime checks
 on:
   push:
-    branches: [main, elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening]
+    branches: [main, elunea-v15-quick-voice-ui, elunea-v16-runtime-hardening, feat/elunea-grounded-web-research]
   pull_request:
     branches: [main]
 jobs:
