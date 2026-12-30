@@ -118,7 +118,8 @@ async function authWatchDevice(req:Request){
  return data;
 }
 async function reserve(userId:string,id:string){
- if(!FREE_ONLY_QUOTA_PROVIDER_IDS.has(id))throw new Error("Quota bloqué : fournisseur hors liste strictement gratuite.");
+ if(id==="tavily"){if(!FREE_ONLY_QUOTA_PROVIDER_IDS.has(id))throw new Error("Quota bloqué : fournisseur hors liste strictement gratuite.");}
+ else if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Quota bloqué : fournisseur hors liste strictement gratuite.");
  const limit=META[id];if(!limit)throw new Error("Fournisseur non autorisé.");
  const {data,error}=await admin.rpc("elunea_v13_reserve_usage",{p_user_id:userId,p_provider:id,p_daily_limit:limit.daily,p_global_daily_limit:limit.global});
  if(error||data!==true)throw new Error("Quota Elunea épuisé ou compteur indisponible pour "+id+".");
@@ -341,7 +342,13 @@ function hasStableModelIdentity(provider:string,model:string){
    if(provider==="aihorde")return /^[^/]+\/[^/]+/.test(value)||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)||/^[A-Za-z0-9][A-Za-z0-9._-]{2,159}$/.test(value);
   return false;
 }
-async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string,externalSources:any[]=[],researchNote=""){
+function attachResearchToReviewer(reviewer:any,sources:any[],note:string){
+ if(!reviewer)return null;
+ return {...reviewer,__eluneaResearchSources:sources,__eluneaResearchNote:note};
+}
+async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:any,primaryProvider:string,primaryModel:string){
+ const externalSources=Array.isArray(reviewer?.__eluneaResearchSources)?reviewer.__eluneaResearchSources:[];
+ const researchNote=String(reviewer?.__eluneaResearchNote||"");
   const independent=!!reviewer&&(reviewer.provider!==primaryProvider||(!!reviewer.id&&hasStableModelIdentity(primaryProvider,primaryModel)&&String(reviewer.id)!==String(primaryModel||"")));
   if(!reviewer)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Contrôle croisé non effectué : aucun second modèle gratuit compatible n'était disponible. Aucun brouillon n'est affiché tant que le contrôle indépendant n'est pas disponible.",independent:false}};
   if(!independent)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",note:"Aucun second modèle gratuit distinct n'a pu être confirmé. Aucun nouvel appel n'est effectué vers le même modèle ; le brouillon n'est pas affiché et doit être vérifié séparément.",independent:false}};
@@ -369,10 +376,17 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. Le brouillon initial n'est pas affiché et n'est pas conservé comme réponse."}};
     const risk=classifyAnswerRisk(questionText);
     const externalResearchRequired=risk.currentInformation||needsExternalVerification(messages);
-    if(risk.highImpact||(externalResearchRequired&&externalSources.length<2)){
-      const reason=risk.highImpact?"Sujet à fort impact : Elunea ne transmet pas cette demande sensible à un moteur de recherche externe et suspend la réponse exploitable.":"Sujet nécessitant des références externes : moins de deux sources Web HTTPS utilisables ont été récupérées. "+(researchNote||"Configure la recherche Web Tavily ou réessaie plus tard.");
+    const externalResearchMissing=externalResearchRequired&&externalSources.length<2;
+    const researchBlock=()=>{
+      const reason=risk.highImpact
+        ?"Sujet à fort impact : Elunea ne transmet pas cette demande sensible à un moteur de recherche externe et suspend la réponse exploitable."
+        :"Sujet nécessitant des références externes : moins de deux sources Web HTTPS utilisables ont été récupérées. "+(researchNote||"Configure la recherche Web Tavily ou réessaie plus tard.");
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,checks:report.checks,note:reason+" La double relecture IA ne remplace pas une validation officielle ou professionnelle."}};
+    };
+    if(risk.highImpact||risk.currentInformation){
+      if(risk.highImpact||externalResearchMissing)return researchBlock();
     }
+    if(externalResearchMissing)return researchBlock();
     const numericEvidence=hasNumericEvidence(messages,draft,report.finalAnswer);
     if(report.checks.numbers_units==="not_applicable"&&numericEvidence){
       return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le rapport a déclaré le contrôle des nombres non applicable alors que la demande, le brouillon ou la réponse contient des données chiffrées. Brouillon non affiché ; contrôle incomplet."}};
@@ -461,7 +475,7 @@ async function chat(userId:string,body:any){
   const primaryModelId=primaryRequestedModel||String(primary.model||"");
   let reviewer=targets.find((target:any)=>!(target.provider===primary.provider&&target.id===primaryModelId));
   if(!reviewer)reviewer={provider:primary.provider,id:primaryTarget?.id||modelId||undefined,name:primary.model||"seconde passe"};
-  const reviewed=await reviewDraft(userId,messages,primary.text,reviewer,primary.provider,primaryModelId,research.sources,research.note);
+  const reviewed=await reviewDraft(userId,messages,primary.text,attachResearchToReviewer(reviewer,research.sources,research.note),primary.provider,primaryModelId);
   return {...primary,text:reviewed.text,verification:reviewed.verification,webResearch:{provider:research.sources.length?"tavily":null,sources:research.sources,note:research.note},initialProvider:primary.provider,initialModel:primary.model};
 }
 async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string){
@@ -551,7 +565,7 @@ async function analysis(userId:string,body:any){
  if(synthesis&&!/synthèse automatique indisponible/i.test(synthesis)){
   let reviewerTarget=targets.find((target:any)=>ok.some((entry:any)=>entry.modelId===target.id&&entry.provider===target.provider)&&!(target.provider===synthesisProvider&&target.id===synthesisModel));
   if(!reviewerTarget&&ok.length)reviewerTarget={provider:ok[0].provider,id:ok[0].modelId||undefined,name:ok[0].modelLabel||ok[0].model};
-  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel,research.sources,research.note);
+  const checked=await reviewDraft(userId,messages,synthesis,attachResearchToReviewer(reviewerTarget,research.sources,research.note),synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La synthèse n'a pas été produite ; aucune réponse finale n'a pu passer le contrôle croisé."};
   const quotaNotice=ids.includes("aihorde")?"AI Horde participe au routage : jusqu’à 3 analyses gratuites sont conservées pour réserver du quota à la synthèse et à son contrôle final.":"";
@@ -717,7 +731,7 @@ async function team(userId:string,body:any){
  let reviewerTarget:any=null;
  if(synthesis){
   reviewerTarget=liveTargets.find((target:any)=>target.provider!==synthesisProvider)||liveTargets.find((target:any)=>target.id!==synthesisModel);
-  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel,research.sources,research.note);
+  const checked=await reviewDraft(userId,messages,synthesis,attachResearchToReviewer(reviewerTarget,research.sources,research.note),synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else if(!verification)verification={status:"incomplete",note:"La conclusion finale n'a pas pu être produite ; aucune réponse de débat n'a passé le contrôle final."};
  const distinctModelsUsed=new Set([
@@ -783,7 +797,7 @@ async function pingpong(userId:string,body:any){
  if(synthesis){
   const reviewTargets=await liveAnalysisTargets(c,ids,classify(messages));
   const reviewerTarget=reviewTargets.find((target:any)=>target.provider!==synthesisProvider)||reviewTargets.find((target:any)=>target.id!==synthesisModel);
-  const checked=await reviewDraft(userId,messages,synthesis,reviewerTarget,synthesisProvider,synthesisModel,research.sources,research.note);
+  const checked=await reviewDraft(userId,messages,synthesis,attachResearchToReviewer(reviewerTarget,research.sources,research.note),synthesisProvider,synthesisModel);
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La conclusion finale n'a pas été produite ; aucune réponse de débat n'a passé le contrôle final."};
  const quotaNotice=hordeLimited
