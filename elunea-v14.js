@@ -530,9 +530,10 @@ function renderProviders() {
   const configured=Object.values(providersState).filter(Boolean).length;
   const tested=Object.values(providerTests).filter(item=>item?.state==='success').length;
   const freeChatProviders=['openrouter','aihorde'];
+  const freeResearchProviders=['tavily'];
   const pending=freeChatProviders.filter(id=>!providerStatus(id)).length;
   const localProviders=['pollinations','aihorde_image'];
-  const disabled=catalog.filter(item=>item.integrated!==false&&!freeChatProviders.includes(item.id)&&!localProviders.includes(item.id)).length;
+  const disabled=catalog.filter(item=>item.integrated!==false&&!freeChatProviders.includes(item.id)&&!freeResearchProviders.includes(item.id)&&!localProviders.includes(item.id)).length;
   const summary=$('providerSummary');
   if(summary)summary.innerHTML=`<span><b>${configured}</b> actif(s)</span><span><b>${pending}</b> à connecter en chat gratuit</span><span><b>${disabled}</b> désactivé(s) par le mode gratuit strict</span><span><b>${tested}</b> testé(s) OK</span>`;
   if($('quotaTrackStatus')) $('quotaTrackStatus').textContent = quotaTracking ? 'Compteur global partagé actif · quotas affichés en UTC.' : (user ? 'Compteur global non vérifié : les appels IA restent bloqués par sécurité.' : 'Connecte-toi pour vérifier le compteur global.');
@@ -543,9 +544,9 @@ function renderProviders() {
     const query=(item.name+' '+(item.type||'')+' '+(item.detail||'')+' '+(item.note||'')).toLowerCase();
     if(providerSearch&&!query.includes(providerSearch))return false;
     if(providerFilter==='configured'&&!connected)return false;
-    if(providerFilter==='pending'&&(connected||item.id!=='openrouter'))return false;
+    if(providerFilter==='pending'&&(connected||!['openrouter','tavily'].includes(item.id)))return false;
     if(providerFilter==='tested'&&test?.state!=='success')return false;
-    if(['text','multimodal','voice','community'].includes(providerFilter)&&category!==providerFilter)return false;
+    if(['text','multimodal','voice','community','research'].includes(providerFilter)&&category!==providerFilter)return false;
     return true;
   });
   if(!visible.length){root.innerHTML='<div class="empty-state">Aucun fournisseur ne correspond à ce filtre. Essaie une autre catégorie ou efface la recherche.</div>';return;}
