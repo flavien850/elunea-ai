@@ -265,7 +265,7 @@ async function queryTavily(userId:string,query:string,topic:"general"|"news"="ge
  const response=await fetch("https://api.tavily.com/search",{
   method:"POST",
   headers:{"Authorization":"Bearer "+provider.key,"Content-Type":"application/json","Accept":"application/json"},
-  body:JSON.stringify({query:safeQuery,search_depth:"basic",chunks_per_source:2,max_results:6,topic,include_published_date:true,include_answer:false,include_raw_content:false,include_usage:true,country:"fr",language:"fr"}),
+  body:JSON.stringify({query:safeQuery,search_depth:"basic",chunks_per_source:2,max_results:6,topic,include_published_date:true,include_answer:false,include_raw_content:false,include_usage:true,language:"fr",...(topic==="general"?{country:"fr"}:{})}),
   signal:AbortSignal.timeout(25000)
  });
  const raw=await response.text();
