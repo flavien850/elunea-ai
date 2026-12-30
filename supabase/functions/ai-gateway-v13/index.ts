@@ -287,7 +287,7 @@ async function searchWebSources(userId:string,messages:any[]){
   const extractResponse=await fetch("https://api.tavily.com/extract",{
    method:"POST",
    headers:{"Authorization":"Bearer "+config().tavily.key,"Content-Type":"application/json","Accept":"application/json"},
-   body:JSON.stringify({urls:result.sources.slice(0,2).map((source:any)=>source.url),query:question,extract_depth:"basic",format:"markdown",include_published_date:true,include_usage:true,timeout:25}),
+   body:JSON.stringify({urls:result.sources.slice(0,2).map((source:any)=>source.url),query:question,chunks_per_source:5,extract_depth:"basic",format:"markdown",include_published_date:true,include_usage:true,timeout:25}),
    signal:AbortSignal.timeout(30000)
   });
   const extractRaw=await extractResponse.text();
