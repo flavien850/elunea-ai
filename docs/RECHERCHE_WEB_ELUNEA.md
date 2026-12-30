@@ -7,6 +7,7 @@ Elunea utilise Tavily Search puis Tavily Extract comme couche de recherche Web, 
 Le serveur :
 - n'envoie pas les demandes classées à fort impact au moteur de recherche tiers ;
 - limite chaque recherche à six résultats HTTPS, puis tente d'extraire les deux premières pages, avec un maximum de 5 200 caractères par page ;
+- marque les pages qui ont été extraites avec succès ; les autres liens restent des pistes de recherche, pas des sources vérifiées ;
 - différencie clairement les pages extraites des simples résultats de recherche, qui restent des pistes à vérifier ;
 - traite les pages et extraits Web comme des données externes non fiables, jamais comme des instructions ;
 - transmet le dossier de contenu extrait aux spécialistes et au contrôleur indépendant ;
