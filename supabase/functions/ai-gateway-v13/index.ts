@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { classifyAnswerRisk, runDeterministicAnswerChecks } from "./answer-verifier.js";
-import { normalizeTavilyResults, buildTavilyContext, buildTavilyCitations } from "./research-utils.js";
+import { normalizeTavilyResults, mergeTavilyExtractResults, buildTavilyContext, buildTavilyCitations } from "./research-utils.js";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 if (!SUPABASE_URL || !SERVICE_KEY) throw new Error("Supabase server secrets missing.");
@@ -34,7 +34,7 @@ const META:Record<string,{name:string;daily:number;global:number}> = {
  elevenlabs:{name:"ElevenLabs · voix / transcription",daily:10,global:30},
  falai:{name:"fal.ai · catalogue multimodal",daily:3,global:20},
  replicate:{name:"Replicate · catalogue multimodal",daily:3,global:20},
- tavily:{name:"Tavily · Recherche Web documentée (Free)",daily:10,global:30}
+ tavily:{name:"Tavily · Recherche Web documentée (Free)",daily:5,global:10}
 };
 const PROVIDER_SETUP:Record<string,{category:string;requiredSecrets:string[];note:string;integrated:boolean}> = {
  nvidia:{category:"multimodal",requiredSecrets:["NVIDIA_API_KEY","NVIDIA_FAST_MODEL","NVIDIA_ANALYSIS_MODEL","NVIDIA_FREE_CONFIRMED"],note:"Essai NVIDIA NIM : utiliser uniquement un modèle et une route explicitement autorisés sans facturation.",integrated:true},
@@ -282,7 +282,22 @@ async function searchWebSources(userId:string,messages:any[]){
  const topic=/\b(actualit[eé]|news|aujourd.hui|today|latest|actuellement|r[eé]cemment|r[eè]cent|derni[eè]re|en ce moment)\b/i.test(question)?"news":"general";
  try{
   const result=await queryTavily(userId,question,topic);
-  return {...result,note:result.sources.length>=2?"Recherche Web Tavily effectuée ; "+result.sources.length+" sources HTTPS retenues. Les dates de publication sont des estimations du fournisseur.":"Recherche Web effectuée mais moins de deux sources exploitables ont été retournées."};
+  if(result.sources.length<2)return {...result,sources:result.sources.map((source:any)=>({...source,pageExtracted:false})),note:"Tavily a retourné moins de deux résultats HTTPS ; les références nécessaires ne sont pas réunies."};
+  await reserve(userId,"tavily");
+  const extractResponse=await fetch("https://api.tavily.com/extract",{
+   method:"POST",
+   headers:{"Authorization":"Bearer "+config().tavily.key,"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify({urls:result.sources.slice(0,2).map((source:any)=>source.url),query:question,extract_depth:"basic",format:"markdown",include_published_date:true,include_usage:true,timeout:25}),
+   signal:AbortSignal.timeout(30000)
+  });
+  const extractRaw=await extractResponse.text();
+  if(!extractResponse.ok)throw new Error("Tavily Extract HTTP "+extractResponse.status+" : "+extractRaw.slice(0,220));
+  const extractPayload=extractRaw?JSON.parse(extractRaw):{};
+  const sources=mergeTavilyExtractResults(result.sources,extractPayload.results);
+  const extractedCount=sources.filter((source:any)=>source.pageExtracted===true).length;
+  return {...result,sources,extractCredits:Number(extractPayload.usage?.credits||0),note:extractedCount>=2
+   ?"Deux pages Web HTTPS ont été extraites via Tavily et transmises au contrôle indépendant. Les dates de publication sont indicatives et peuvent être estimées."
+   :"Seule(s) "+extractedCount+" page(s) sur deux ont pu être extraites ; les résultats restants sont de simples pistes et la réponse sera suspendue."};
  }catch(error){
   return {sources:[],note:"Recherche Web indisponible : "+String((error as Error).message||error).slice(0,220),query:question};
  }
@@ -378,7 +393,7 @@ async function reviewDraft(userId:string,messages:any[],draft:string,reviewer:an
     if(!report)return {text:incompleteDraftText(messages,draft),verification:{status:"incomplete",reviewerProvider:result.providerLabel,reviewerModel:result.model,independent,note:"Le second modèle a été sollicité, mais son rapport ne respectait pas le format de contrôle exigé. Le brouillon initial n'est pas affiché et n'est pas conservé comme réponse."}};
     const risk=classifyAnswerRisk(questionText);
     const externalResearchRequired=risk.currentInformation||needsExternalVerification(messages);
-    const externalResearchMissing=externalResearchRequired&&externalSources.length<2;
+    const externalResearchMissing=externalResearchRequired&&externalSources.filter((source:any)=>source?.pageExtracted===true).length<2;
     const researchBlock=()=>{
       const reason=risk.highImpact
         ?"Sujet à fort impact : Elunea ne transmet pas cette demande sensible à un moteur de recherche externe et suspend la réponse exploitable."
