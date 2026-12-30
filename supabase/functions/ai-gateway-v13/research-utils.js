@@ -101,7 +101,7 @@ export function buildTavilyCitations(sources) {
   });
 
   return rows.length
-    ? "### Sources Web consultées\n\n" + rows.join("\n") +
-      "\n\nLes dates de publication peuvent être estimées par le moteur de recherche. Vérifie la date de l'événement et la source officielle avant toute décision importante."
+    ? "### Résultats de recherche à vérifier\n\n" + rows.join("\n") +
+      "\n\nCes liens viennent des résultats de recherche : les pages n\u0027ont pas été ouvertes en intégralité ni validées par la passerelle. Ce sont des pistes à vérifier, pas des références vérifiées. Les dates de publication peuvent être estimées ; compare toujours la date de l\u0027événement et la source officielle avant une décision importante."
     : "";
 }
