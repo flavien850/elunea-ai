@@ -1326,7 +1326,7 @@ async function tripoTask(userId:string,body:any){
 async function testProvider(userId:string,body:any){
  const id=String(body.provider||"");
  if(!Object.prototype.hasOwnProperty.call(META,id))throw new Error("Fournisseur inconnu.");
-if(id==="tavily"){const tested=await queryTavily(userId,"Elunea Tavily API connectivity test","general");if(tested.sources.length<1)throw new Error("Tavily répond mais n’a retourné aucune source exploitable.");return {ok:true,provider:id,providerLabel:META[id].name,model:"Tavily Search · basic",results:tested.sources.length,credits:tested.credits,testedAt:new Date().toISOString()};}
+if(id==="tavily"){const tested=await searchWebSources(userId,[{role:"user",content:"Recherche approfondie : vérifier la documentation officielle Tavily Search et Extract API"}]);const extracted=tested.sources.filter((source:any)=>source.pageExtracted===true).length;if(extracted<2)throw new Error(tested.note||"Tavily répond, mais deux pages ne sont pas extractibles.");return {ok:true,provider:id,providerLabel:META[id].name,model:"Tavily Search + Extract · basic",results:tested.sources.length,extractedPages:extracted,note:tested.note,testedAt:new Date().toISOString()};}
     if(!FREE_ONLY_PROVIDER_IDS.has(id))throw new Error("Test désactivé : ce fournisseur n'est pas autorisé en mode strictement gratuit.");
  if(["runway","meshy","elevenlabs","falai","replicate"].includes(id))return {...await testMediaProvider(userId,id),testedAt:new Date().toISOString()};
  const result=await call(id,userId,[{role:"user",content:"Réponds uniquement par OK pour confirmer le test de connexion Elunea."}],"Tu es le test de connexion d'Elunea. Réponds uniquement OK.","fast");
