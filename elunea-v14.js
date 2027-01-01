@@ -612,6 +612,15 @@ async function sendChat() {
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
   const deepAnalysis=$('chatDeepAnalysis')?.checked===true;
+  const searchModeSystem=({
+    images:'Le mode de recherche choisi est Images. Utilise uniquement des capacités de génération ou de recherche d’images réellement disponibles pour cette demande. Ne prétends pas afficher ou avoir trouvé des images si aucun outil visuel n’est disponible. Si nécessaire, propose des mots-clés ou un prompt visuel.',
+    videos:'Le mode de recherche choisi est Vidéos. Ne fabrique aucun titre, lien ou contenu vidéo. Si aucun outil de recherche vidéo réel n’est disponible, dis-le clairement et propose des termes de recherche pertinents.',
+    news:'Le mode de recherche choisi est Actualités. Vérifie les dates de publication et les dates des événements dès qu’une recherche externe est disponible. Ne présente pas une information non vérifiée comme une actualité en temps réel.',
+    files:'Le mode de recherche choisi est Fichiers. Analyse les fichiers joints s’il y en a ; sinon aide à produire un document ou un fichier exploitable avec les outils réellement disponibles. N’affirme pas qu’un fichier a été créé si ce n’est pas le cas.',
+    code:'Le mode de recherche choisi est Code & programmation. Donne un résultat exécutable, explique les hypothèses et n’affirme pas qu’il a été testé sans exécution réelle.',
+    '3d':'Le mode de recherche choisi est Création 3D. Propose un modèle ou une source 3D téléchargeable si les fonctions disponibles le permettent ; distingue le code paramétrique d’un maillage 3D déjà rendu.',
+    audio:'Le mode de recherche choisi est Audio & voix. Privilégie la dictée et les capacités audio réellement activées ; n’invente pas de transcription ni de fichier audio.'
+  })[window.EluneaV94SearchMode||'all']||'';
   const simpleGuidedMode=window.eluneaGuidedMode?.isSimple?.()===true;
   // In simple mode, even an accidental Solo selection keeps the promised multi-model collective.
   const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);
@@ -724,7 +733,7 @@ Règles impératives :
 Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button, driver, relay, buzzer, resistor, power_supply, breadboard, diode.
 ` : '';
     if(mode==='chat') {
-      const result=await gateway({action:'chat',providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory,taskType:'chat'});
+      const result=await gateway({action:'chat',providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+searchModeSystem+robotPlanSystem,messages:requestHistory,taskType:'chat'});
       const answer=String(result.text||'').trim() || (result.outputs||[]).filter(output=>String(output.text||'').trim()).map(output=>output.text).join('\n\n');
       if(!answer)throw new Error('Aucun modèle n’a renvoyé de réponse exploitable. Vérifie les IA disponibles ou réessaie avec une demande plus courte.');
        const verificationReady=['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
@@ -735,8 +744,8 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const selectedForDeepWork=deepAnalysis?getSelectedAgents().slice(0,8):[];
       const delegatedDeepWork=deepAnalysis&&selectedForDeepWork.length>0;
       const result=delegatedDeepWork
-        ?await gateway({action:'team',providerPreference:'auto',freeOnly:true,deepAnalysis:true,messages:requestHistory,system:'Tu es Elunea, cheffe de projet d’un collectif gratuit. Découpe la demande en missions complémentaires, attribue-les aux spécialistes disponibles, fais confronter leurs résultats et livre une synthèse contrôlée. Ne révèle pas de raisonnement privé détaillé.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,team:selectedForDeepWork.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true})
-        :await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,deepAnalysis,system:(deepAnalysis?'Réflexion approfondie d’Elunea : tu es le moteur chargé de mobiliser les perspectives indépendantes. Mobilise plusieurs perspectives indépendantes, vérifie les hypothèses et fais comparer les solutions, risques et alternatives avant la synthèse. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA rapide. Répartis la demande entre quelques perspectives complémentaires, fais ressortir les points essentiels, puis fais vérifier la synthèse.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
+        ?await gateway({action:'team',providerPreference:'auto',freeOnly:true,deepAnalysis:true,messages:requestHistory,system:'Tu es Elunea, cheffe de projet d’un collectif gratuit. Découpe la demande en missions complémentaires, attribue-les aux spécialistes disponibles, fais confronter leurs résultats et livre une synthèse contrôlée. Ne révèle pas de raisonnement privé détaillé.'+CHAT_QUALITY_GUIDELINES+searchModeSystem+robotPlanSystem,team:selectedForDeepWork.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true})
+        :await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,deepAnalysis,system:(deepAnalysis?'Réflexion approfondie d’Elunea : tu es le moteur chargé de mobiliser les perspectives indépendantes. Mobilise plusieurs perspectives indépendantes, vérifie les hypothèses et fais comparer les solutions, risques et alternatives avant la synthèse. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA rapide. Répartis la demande entre quelques perspectives complémentaires, fais ressortir les points essentiels, puis fais vérifier la synthèse.')+CHAT_QUALITY_GUIDELINES+searchModeSystem+robotPlanSystem,messages:requestHistory});
       const successfulOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
       modelsConsulted=Number(result.modelsConsulted)||successfulOutputs.length;
       const verifiedFinal=!!result.synthesis&&!/synthèse automatique indisponible/i.test(result.synthesis)&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
@@ -747,14 +756,14 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       addMessage('assistant',result.synthesis,{agentName:delegatedDeepWork?'Elunea · Missions réparties ('+collectiveLabel+' '+contributionLabel+')':(autoDeepThinking?'Elunea · Synthèse collective ('+collectiveLabel+')':'Elunea · Synthèse contrôlée ('+collectiveLabel+')'),provider:result.synthesisProvider||'collectif gratuit',model:result.synthesisModel||collectiveLabel+' contributions',verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='team') {
       const selected=getSelectedAgents().slice(0,8); if(!selected.length)throw new Error('Activez au moins un spécialiste dans la page Équipe.');
-      const result=await gateway({action:'team',messages:requestHistory,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
+      const result=await gateway({action:'team',messages:requestHistory,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+CHAT_QUALITY_GUIDELINES+searchModeSystem+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
       const verifiedFinal=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
       if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la synthèse de l’équipe n’a pas passé les six contrôles obligatoires. Les contributions brutes ne sont pas affichées.');
       const contributorCount=(result.outputs||[]).filter(output=>String(output.text||'').trim()).length;
       addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse contrôlée ('+contributorCount+' spécialiste(s))',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
-      const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
+      const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+searchModeSystem+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
       const verifiedFinal=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
       if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la conclusion du débat n’a pas passé les six contrôles obligatoires. Les tours bruts ne sont pas affichés.');
       const contributorCount=(result.turns||[]).filter(turn=>String(turn.text||'').trim()).length;
