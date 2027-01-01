@@ -7,6 +7,7 @@ const html = read('index.html');
 const ui = read('elunea-v94-redesign.js');
 const css = read('elunea-v94-redesign.css');
 const app = read('elunea-v14.js');
+const voice = read('elunea-v14-voice-camera.js');
 const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 const worker = read('sw.js');
 
@@ -25,7 +26,7 @@ test('V94 keeps speech dictation in the existing chat composer', () => {
   assert.ok(ui.includes("id = 'chatDeepAnalysis'"));
   assert.ok(ui.includes("voice.textContent = 'Dicter'"));
   assert.ok(ui.includes("input.placeholder = 'Écris à Elunea… ou utilise Dicter pour parler.'"));
-  assert.ok(app.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
+  assert.ok(voice.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
 });
 
 test('V94 separates normal multi-AI work from deeper analysis', () => {
