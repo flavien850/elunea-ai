@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const state = {
     started:false, busy:false, turns:[], plan:null, code:'', libraries:[],
+    genericDeliverable:false, downloadName:'elunea-projet-arduino.ino',
     cameraStream:null, cameraTimer:null, cameraBusy:false, compiled:false
   };
   const MAX_TURNS = 18;
@@ -109,17 +110,17 @@
     ui.id='v75ArduinoConversation';
     ui.className='v75-arduino-conversation';
     ui.innerHTML=[
-      '<div class="v75-conversation-head"><span class="eyebrow">TON ASSISTANT ARDUINO</span><h3>On le construit ensemble</h3><p>Écris ce que tu veux faire. Elunea te guide avec une seule question à la fois, choisit les composants et prépare les réglages techniques.</p></div>',
+      '<div class="v75-conversation-head"><span class="eyebrow">ATELIER DE PROJETS</span><h3>On le construit ensemble</h3><p>Décris ton idée : site web, application, logiciel, projet électronique ou robot. Elunea te pose une seule question à la fois, puis prépare le livrable adapté.</p></div>',
       '<div id="v75ArduinoTranscript" class="v75-transcript" role="log" aria-live="polite" aria-relevant="additions"></div>',
       '<label class="v75-input-label" for="v75ArduinoInput" id="v75ArduinoQuestionLabel">Ton idée ou ta réponse</label>',
       '<div class="v75-input-row"><textarea id="v75ArduinoInput" rows="3" aria-label="Ton idée ou ta réponse" placeholder="Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra."></textarea>',
       '<button class="btn primary" type="button" id="v75SendTurn">Envoyer à Elunea</button></div>',
       '<p id="v75ArduinoStatus" class="v75-status" role="status" aria-live="polite">Décris ton idée pour commencer. Tu n’as pas besoin de connaître la carte ou les broches.</p>',
       '<div id="v75ArduinoNextActions" class="v75-actions" hidden>',
-      '<button class="btn primary" type="button" id="v75GenerateCode">Générer le code Arduino</button>',
+      '<button class="btn primary" type="button" id="v75GenerateCode">Générer le livrable</button>',
       '<button class="btn secondary" type="button" id="v75Restart">Recommencer</button></div>',
-      '<section class="v75-code-panel" id="v75CodePanel" hidden><h4>Ton programme Arduino</h4><p id="v75CodeStatus" class="v75-status" role="status"></p><pre id="v75CodeOutput" class="v75-code"></pre>',
-      '<div class="v75-actions"><button class="btn secondary" type="button" id="v75DownloadCode">Télécharger le fichier .ino</button><button class="btn secondary" type="button" id="v75CopyCode">Copier le code</button></div>',
+      '<section class="v75-code-panel" id="v75CodePanel" hidden><h4 id="v75DeliverableTitle">Ton livrable</h4><p id="v75CodeStatus" class="v75-status" role="status"></p><pre id="v75CodeOutput" class="v75-code"></pre>',
+      '<div class="v75-actions"><button class="btn secondary" type="button" id="v75DownloadCode">Télécharger le fichier</button><button class="btn secondary" type="button" id="v75CopyCode">Copier le contenu</button></div>',
       '<div id="v75UploadActions" class="v75-actions" hidden><button class="btn secondary" type="button" id="v75CompileCode">Vérifier la compilation</button><button class="btn primary" type="button" id="v75UploadCode" disabled>Téléverser sur ma carte</button></div>',
       '<p id="v75UploadStatus" class="v75-status" role="status"></p></section>',
       '<section class="v75-camera-panel"><h4>Observer le résultat avec la caméra</h4><p>La caméra reste éteinte tant que tu ne l’actives pas. Tu peux demander une analyse ponctuelle ou autoriser une capture envoyée aux IA toutes les 10 secondes. Ce n’est pas un flux vidéo continu.</p>',
@@ -197,8 +198,14 @@
     root.scrollTop=root.scrollHeight;
   }
 
+  function isHardwarePlan(data=state.plan) {
+    const type=String(data?.projectType||'arduino').toLowerCase();
+    return ['arduino','electronics','robotics','iot','embedded'].includes(type);
+  }
+
   function applyPlan(data) {
     state.plan=data;
+    if(!isHardwarePlan(data))return;
     const select=$('v27BoardSelect');
     const connected=!!(window.eluneaHardware&&window.eluneaHardware.isConnected&&window.eluneaHardware.isConnected());
     if(!connected && select && data.boardId){
@@ -263,17 +270,20 @@
     try{
       const context=boardContext();
       const system=[
-        'Tu es Elunea, ingénieure Arduino, robotique et IoT, qui accompagne une personne débutante en français.',
-        'Tu conduis un entretien de conception. Pose UNE SEULE question à la fois, très courte, avec des exemples ou choix simples quand utile.',
+        'Tu es Elunea, cheffe de projet et ingénieure généraliste : tu accompagnes une personne débutante pour concevoir un site web, une application, un logiciel, un outil numérique, un projet électronique, Arduino, robotique, IoT ou une autre création.',
+        'Tu conduis un entretien de conception. Pose UNE SEULE question à la fois, très courte, avec des exemples ou choix simples quand utile. Ne donne jamais de formulaire à remplir.',
+        'Détecte d’abord le type de projet : projectType doit être exactement un de ces identifiants : arduino, electronics, robotics, iot, embedded, website, webapp, mobileapp, software, game, automation, data, other. Ne suppose pas qu’un projet est Arduino simplement parce que le contexte matériel est fourni.',
+        'Pour website, webapp, mobileapp, software, game, automation, data ou other : ignore le catalogue de cartes et de broches, conduis un entretien adapté au livrable (objectif, public/utilisateur, fonctions essentielles, plateforme, contraintes et style), puis prépare un livrable numérique. Ne renseigne aucun boardId, moduleIds ou composant matériel inventé.',
+        'Pour arduino, electronics, robotics, iot ou embedded : utilise le catalogue matériel fourni, pose les questions de sécurité nécessaires et ne propose aucune action physique.',
         'Ne demande jamais à la personne de connaître une carte, une broche, une résistance ou une bibliothèque. Si elle ne sait pas, recommande toi-même un choix raisonnable et explique-le.',
         'Demande seulement les informations indispensables qui ne peuvent pas être déduites : ce que le système doit faire, environnement, alimentation/charge dangereuse, matériel déjà possédé, contraintes importantes.',
         'Ne demande pas la carte si le catalogue permet de recommander une carte adaptée. Si elle a déjà une carte connectée, garde-la.',
         'N’invente pas les capacités de carte, broches, tensions ou courants. Tant que la carte n’est pas connectée, les broches sont des propositions à vérifier.',
         'Si une charge secteur, un chauffage puissant, une pompe ou un moteur est concerné, clarifie les conditions de sécurité et propose une alimentation/driver adaptés. Ne fournis pas de câblage secteur dangereux.',
         'Quand les détails non dangereux peuvent être décidés avec des valeurs prudentes, choisis-les sans interroger inutilement. Si la personne dit « je ne sais pas », fais une recommandation explicite.',
-        'readyForCode=true seulement lorsque tu peux écrire un sketch complet avec les hypothèses clairement annoncées et sans valeur électrique critique inventée. Sinon, question contient exactement la prochaine question.',
+        'readyForCode=true seulement lorsque tu peux préparer un livrable cohérent et complet pour le type de projet détecté. Pour un projet matériel, cela exige un sketch ou plan complet avec hypothèses claires et sans valeur électrique critique inventée. Sinon, question contient exactement la prochaine question.',
         'Ne déclenche jamais une action physique, ne connecte pas la carte, ne téléverse rien et ne prétends pas avoir testé le matériel.',
-        'Réponds UNIQUEMENT avec un JSON valide, sans Markdown, de schéma : {"assistantMessage":string,"question":string|null,"readyForCode":boolean,"projectSummary":string,"boardId":string|null,"boardName":string,"moduleIds":string[],"components":[{"id":string,"type":string,"name":string,"pins":object,"notes":string}],"connections":[{"from":{"component":string,"pin":string},"to":{"component":string,"pin":string},"signal":string,"wireColor":string,"note":string}],"settings":object,"missingInfo":string[],"warnings":string[],"codeRequirements":string[]}.',
+        'Réponds UNIQUEMENT avec un JSON valide, sans Markdown, de schéma : {"assistantMessage":string,"question":string|null,"readyForCode":boolean,"projectType":string,"projectSummary":string,"boardId":string|null,"boardName":string,"moduleIds":string[],"components":[{"id":string,"type":string,"name":string,"pins":object,"notes":string}],"connections":[{"from":{"component":string,"pin":string},"to":{"component":string,"pin":string},"signal":string,"wireColor":string,"note":string}],"settings":object,"missingInfo":string[],"warnings":string[],"codeRequirements":string[]}.',
         'boardId doit être exactement un identifiant du catalogue fourni ou null. settings ne doit contenir que des valeurs compatibles prouvées. Si une broche est inconnue, laisse-la absente ou null. Limite composants à 24 et connexions à 96.'
       ].join(' ');
       const result=await gateway()({
