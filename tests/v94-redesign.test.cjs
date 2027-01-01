@@ -58,12 +58,20 @@ test('V94 offers session preferences and hardware safety guidance', () => {
   for (const item of ['appearance','session','hardware','e94Theme','e94Accent','e94Text','e94Motion','e94DeepDefault']) assert.ok(ui.includes(item));
   assert.ok(ui.includes('Une action physique doit correspondre à une commande explicitement validée'));
   assert.ok(ui.includes('boucle PID doit tourner localement'));
+  assert.ok(ui.includes("const legacyHardware = $('v45HardwareDetails')"));
+  assert.ok(css.includes('#screen-settings #v45HardwareDetails'));
 });
 
 test('V94 stylesheet and offline cache are linked', () => {
   assert.ok(html.includes('elunea-v94-redesign.css?v=94.0'));
   assert.ok(html.includes('elunea-v94-redesign.js?v=94.0'));
+  assert.ok(html.includes('elunea-v14.js?v=94.0'));
+  assert.ok(html.includes('elunea-v14-voice-camera.js?v=94.0'));
+  assert.ok(html.includes('elunea-v75-arduino-conversation.js?v=94.0'));
   assert.ok(worker.includes('elunea-v94-three-space-conversational-redesign'));
+  assert.ok(worker.includes('./elunea-v14.js?v=94.0'));
+  assert.ok(worker.includes('./elunea-v14-voice-camera.js?v=94.0'));
+  assert.ok(worker.includes('./elunea-v75-arduino-conversation.js?v=94.0'));
   assert.ok(worker.includes('./elunea-v94-redesign.css?v=94.0'));
   assert.ok(worker.includes('./elunea-v94-redesign.js?v=94.0'));
   assert.ok(css.includes('.elunea-v94-splash'));
