@@ -220,3 +220,18 @@ html.elunea-high-contrast .elunea-redesign{--e94-line:rgba(220,230,255,.32);--e9
 .elunea-v94-splash>strong{font-size:14px;letter-spacing:.3em}
 .elunea-v94-splash>small{font-size:11px;color:#aab4cf}
 @media(prefers-reduced-motion:reduce){.elunea-v94-splash-mark,.elunea-v94-splash-mark:before,.elunea-v94-splash-mark:after{animation:none!important}}
+
+/* Keep legacy destinations available to their modules but outside the simplified user journey. */
+.elunea-redesign .sidebar{display:flex;flex-direction:column}
+.elunea-redesign .main-nav{flex:1 1 auto;min-height:0;align-content:start;overflow-y:auto;scrollbar-width:thin}
+.elunea-redesign .elunea-history{flex:0 0 auto}
+.elunea-redesign .settings-option[hidden],
+.elunea-redesign .settings-panel[hidden]{display:none!important}
+.elunea-redesign #screen-team,
+.elunea-redesign #screen-studio,
+.elunea-redesign #screen-atelier,
+.elunea-redesign #screen-library,
+.elunea-redesign #screen-projects,
+.elunea-redesign #screen-tasks,
+.elunea-redesign #screen-providers{display:none!important}
+.elunea-redesign .topbar .section-toolbar{display:none!important}
