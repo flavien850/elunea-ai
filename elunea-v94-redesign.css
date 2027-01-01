@@ -455,6 +455,45 @@ html.elunea-redesign body.elunea-redesign{background:#fff;color:#202124}
   .elunea-redesign .e94-search-footnote{padding:0 10px;font-size:10px}
 }
 html.elunea-redesign:not(.elunea-light){
-  --e94-bg:#fff;--e94-text:#202124;--e94-muted:#5f6368
+  --e94-bg:#121212;--e94-panel:#1e1e1e;--e94-panel-2:#252525;--e94-line:#3c4043;
+  --e94-text:#e8eaed;--e94-muted:#9aa0a6;--e94-accent:#8ab4f8;--e94-accent-2:#81c995;
+  background:#121212;color:#e8eaed
 }
-html.elunea-redesign.elunea-light body.elunea-redesign{background:#fff;color:#202124}
+html.elunea-redesign:not(.elunea-light) body.elunea-redesign,
+html.elunea-redesign:not(.elunea-light) .app-shell,
+html.elunea-redesign:not(.elunea-light) .main-area{background:#121212;color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) .topbar,
+html.elunea-redesign:not(.elunea-light) .chat-layout.has-results .e94-search-composer{background:rgba(18,18,18,.97)}
+html.elunea-redesign:not(.elunea-light) .topbar .brand b,
+html.elunea-redesign:not(.elunea-light) .e94-search-wordmark,
+html.elunea-redesign:not(.elunea-light) #chatMessages .message,
+html.elunea-redesign:not(.elunea-light) #chatMessages .message-body{color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) .e94-top-link,
+html.elunea-redesign:not(.elunea-light) .e94-history-menu>summary,
+html.elunea-redesign:not(.elunea-light) .e94-search-tab,
+html.elunea-redesign:not(.elunea-light) .e94-search-more>summary{color:#bdc1c6}
+html.elunea-redesign:not(.elunea-light) .e94-login{background:#8ab4f8;border-color:#8ab4f8;color:#202124}
+html.elunea-redesign:not(.elunea-light) .e94-search-logo{border-color:rgba(138,180,248,.2);background:radial-gradient(circle,rgba(138,180,248,.12),transparent 72%)}
+html.elunea-redesign:not(.elunea-light) .e94-search-hero p,
+html.elunea-redesign:not(.elunea-light) .e94-search-mode-label,
+html.elunea-redesign:not(.elunea-light) .e94-search-footnote{color:#9aa0a6}
+html.elunea-redesign:not(.elunea-light) .composer,
+html.elunea-redesign:not(.elunea-light) .e94-search-more-menu,
+html.elunea-redesign:not(.elunea-light) .e94-history-menu .history-section{background:#1e1e1e;border-color:#3c4043;color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) #chatInput{color:#e8eaed!important}
+html.elunea-redesign:not(.elunea-light) #chatInput::placeholder{color:#9aa0a6}
+html.elunea-redesign:not(.elunea-light) .composer-tools{border-top-color:#3c4043}
+html.elunea-redesign:not(.elunea-light) .composer-tools .tool-btn{color:#bdc1c6}
+html.elunea-redesign:not(.elunea-light) .composer-tools .tool-btn:hover,
+html.elunea-redesign:not(.elunea-light) .e94-top-link:hover,
+html.elunea-redesign:not(.elunea-light) .e94-search-more-menu button:hover{background:#303134;color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) .e94-deep-toggle{color:#bdc1c6}
+html.elunea-redesign:not(.elunea-light) .e94-search-tabs{border-bottom-color:#3c4043}
+html.elunea-redesign:not(.elunea-light) .e94-search-tab.active{color:#8ab4f8}
+html.elunea-redesign:not(.elunea-light) .e94-search-tab.active:after{background:#8ab4f8}
+html.elunea-redesign:not(.elunea-light) #chatMessages .message{background:#121212;border-bottom-color:#303134}
+html.elunea-redesign:not(.elunea-light) #chatMessages .message.user{background:#303134;border-color:#3c4043;color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) #chatMessages .message-body pre{background:#202124;border-color:#3c4043;color:#e8eaed}
+html.elunea-redesign:not(.elunea-light) #chatMessages .verification-note{background:#282828;color:#bdc1c6}
+html.elunea-redesign:not(.elunea-light) .settings-panel,
+html.elunea-redesign:not(.elunea-light) .panel{background:#1e1e1e;border-color:#3c4043;color:#e8eaed}
