@@ -557,7 +557,10 @@ async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
  const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
- const targets=await liveAnalysisTargets(c,ids,task);
+ const deepAnalysis=body.deepAnalysis===true;
+ const perspectiveLimit=deepAnalysis?8:3;
+ const allTargets=await liveAnalysisTargets(c,ids,task);
+ const targets=allTargets.slice(0,perspectiveLimit);
  const precision="\n\nPROTOCOLE DE PRÉCISION ELUNEA : analyse indépendamment la demande et les pièces jointes réellement transmises en français. Pour une image, décris uniquement ce que les images permettent d'observer ; pour du code ou des documents, appuie-toi sur leur contenu extrait. Sépare les faits établis, les hypothèses et les conseils. N'invente aucune source, citation, mesure, version ni certitude. Repère les données manquantes et précise quand elles changeraient la conclusion. Pour les calculs, expose les données et vérifie le résultat. Pour le code ou l'électronique, indique prérequis, compatibilités, étapes vérifiables, risques et tests. Ne prétends jamais avoir exécuté un test qui ne l'a pas été. Donne une réponse utile et structurée sans raisonnement privé détaillé.";
  const analysisSystem=(body.system||"Tu es un analyste indépendant d'Elunea.")+precision+researchContext;
  const analysisLenses=[
@@ -572,7 +575,7 @@ async function analysis(userId:string,body:any){
  ];
  const outputs=targets.length
   ? await Promise.all(targets.map(async(target,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(target.provider,userId,messages,roleSystem,"analysis",target.id),modelLabel:target.name,modelId:target.id,analysisRole:lens.name,workers:target.workers};}catch(e){return {provider:target.provider,providerLabel:META[target.provider].name,model:target.id,modelLabel:target.name,analysisRole:lens.name,error:(e as Error).message,text:""};}}))
-  : await Promise.all(ids.map(async(id,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(id,userId,messages,roleSystem,"analysis"),analysisRole:lens.name};}catch(e){return {provider:id,providerLabel:META[id].name,analysisRole:lens.name,error:(e as Error).message,text:""};}}));
+  : await Promise.all(ids.slice(0,perspectiveLimit).map(async(id,index)=>{const lens=analysisLenses[index%analysisLenses.length],roleSystem=analysisSystem+"\n\nMISSION INDÉPENDANTE — "+lens.name+" : "+lens.instruction;try{return {...await call(id,userId,messages,roleSystem,"analysis"),analysisRole:lens.name};}catch(e){return {provider:id,providerLabel:META[id].name,analysisRole:lens.name,error:(e as Error).message,text:""};}}));
  const ok:any[]=outputs.filter((x:any)=>x.text);if(!ok.length)throw new Error(outputs.map((x:any)=>x.error).join(" | "));
  let synthesis="",synthesisProvider="",synthesisModel="";
  const synthesisIds=ids;
@@ -588,7 +591,7 @@ async function analysis(userId:string,body:any){
   synthesis=checked.text;verification=checked.verification;
  }else verification={status:"incomplete",note:"La synthèse n'a pas été produite ; aucune réponse finale n'a pu passer le contrôle croisé."};
   const quotaNotice=ids.includes("aihorde")?"AI Horde participe au routage : jusqu’à 3 analyses gratuites sont conservées pour réserver du quota à la synthèse et à son contrôle final.":"";
-  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,webResearch:{provider:research.sources.length?"tavily":null,sources:research.sources,note:research.note},quotaNotice,reviewStrategy:"independent-perspectives-v2",precisionVersion:"6"};
+  return {outputs,synthesis,synthesisProvider,synthesisModel,modelsConsulted:ok.length,verification,webResearch:{provider:research.sources.length?"tavily":null,sources:research.sources,note:research.note},quotaNotice,analysisDepth:deepAnalysis?"deep":"fast",perspectivesRequested:perspectiveLimit,reviewStrategy:"independent-perspectives-v2",precisionVersion:"6"};
 }
 function parseCoordinatorPlan(raw:string,agents:any[]){
  const text=String(raw||"").replace(/^\s*\x60{3}(?:json)?/i,"").replace(/\x60{3}\s*$/,"").trim();

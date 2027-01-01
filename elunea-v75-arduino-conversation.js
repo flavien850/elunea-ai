@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const state = {
     started:false, busy:false, turns:[], plan:null, code:'', libraries:[],
+    genericDeliverable:false, downloadName:'elunea-projet-arduino.ino',
     cameraStream:null, cameraTimer:null, cameraBusy:false, compiled:false
   };
   const MAX_TURNS = 18;
@@ -109,17 +110,17 @@
     ui.id='v75ArduinoConversation';
     ui.className='v75-arduino-conversation';
     ui.innerHTML=[
-      '<div class="v75-conversation-head"><span class="eyebrow">TON ASSISTANT ARDUINO</span><h3>On le construit ensemble</h3><p>Écris ce que tu veux faire. Elunea te guide avec une seule question à la fois, choisit les composants et prépare les réglages techniques.</p></div>',
+      '<div class="v75-conversation-head"><span class="eyebrow">ATELIER DE PROJETS</span><h3>On le construit ensemble</h3><p>Décris ton idée : site web, application, logiciel, projet électronique ou robot. Elunea te pose une seule question à la fois, puis prépare le livrable adapté.</p></div>',
       '<div id="v75ArduinoTranscript" class="v75-transcript" role="log" aria-live="polite" aria-relevant="additions"></div>',
       '<label class="v75-input-label" for="v75ArduinoInput" id="v75ArduinoQuestionLabel">Ton idée ou ta réponse</label>',
-      '<div class="v75-input-row"><textarea id="v75ArduinoInput" rows="3" aria-label="Ton idée ou ta réponse" placeholder="Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra."></textarea>',
+      '<div class="v75-input-row"><textarea id="v75ArduinoInput" rows="3" aria-label="Ton idée ou ta réponse" placeholder="Exemple : je veux créer un site web, une application ou un robot."></textarea>',
       '<button class="btn primary" type="button" id="v75SendTurn">Envoyer à Elunea</button></div>',
-      '<p id="v75ArduinoStatus" class="v75-status" role="status" aria-live="polite">Décris ton idée pour commencer. Tu n’as pas besoin de connaître la carte ou les broches.</p>',
+      '<p id="v75ArduinoStatus" class="v75-status" role="status" aria-live="polite">Décris ton idée pour commencer. Site web, application, logiciel ou projet matériel : tout commence par une conversation. Tu n’as pas besoin de remplir de formulaire ni de connaître la technique.</p>',
       '<div id="v75ArduinoNextActions" class="v75-actions" hidden>',
-      '<button class="btn primary" type="button" id="v75GenerateCode">Générer le code Arduino</button>',
+      '<button class="btn primary" type="button" id="v75GenerateCode">Générer le livrable</button>',
       '<button class="btn secondary" type="button" id="v75Restart">Recommencer</button></div>',
-      '<section class="v75-code-panel" id="v75CodePanel" hidden><h4>Ton programme Arduino</h4><p id="v75CodeStatus" class="v75-status" role="status"></p><pre id="v75CodeOutput" class="v75-code"></pre>',
-      '<div class="v75-actions"><button class="btn secondary" type="button" id="v75DownloadCode">Télécharger le fichier .ino</button><button class="btn secondary" type="button" id="v75CopyCode">Copier le code</button></div>',
+      '<section class="v75-code-panel" id="v75CodePanel" hidden><h4 id="v75DeliverableTitle">Ton livrable</h4><p id="v75CodeStatus" class="v75-status" role="status"></p><pre id="v75CodeOutput" class="v75-code"></pre>',
+      '<div class="v75-actions"><button class="btn secondary" type="button" id="v75DownloadCode">Télécharger le fichier</button><button class="btn secondary" type="button" id="v75CopyCode">Copier le contenu</button></div>',
       '<div id="v75UploadActions" class="v75-actions" hidden><button class="btn secondary" type="button" id="v75CompileCode">Vérifier la compilation</button><button class="btn primary" type="button" id="v75UploadCode" disabled>Téléverser sur ma carte</button></div>',
       '<p id="v75UploadStatus" class="v75-status" role="status"></p></section>',
       '<section class="v75-camera-panel"><h4>Observer le résultat avec la caméra</h4><p>La caméra reste éteinte tant que tu ne l’actives pas. Tu peux demander une analyse ponctuelle ou autoriser une capture envoyée aux IA toutes les 10 secondes. Ce n’est pas un flux vidéo continu.</p>',
@@ -197,8 +198,14 @@
     root.scrollTop=root.scrollHeight;
   }
 
+  function isHardwarePlan(data=state.plan) {
+    const type=String(data?.projectType||'arduino').toLowerCase();
+    return ['arduino','electronics','robotics','iot','embedded'].includes(type);
+  }
+
   function applyPlan(data) {
     state.plan=data;
+    if(!isHardwarePlan(data))return;
     const select=$('v27BoardSelect');
     const connected=!!(window.eluneaHardware&&window.eluneaHardware.isConnected&&window.eluneaHardware.isConnected());
     if(!connected && select && data.boardId){
@@ -244,10 +251,10 @@
     const label=$('v75ArduinoQuestionLabel');
     if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
     const status=$('v75ArduinoStatus');
-    if(status)status.textContent=data.question?'Elunea a besoin de cette précision pour continuer.':'Elunea a assez d’informations pour préparer le programme.';
+    if(status)status.textContent=data.question?'Elunea a besoin de cette précision pour continuer.':'Elunea a assez d’informations pour préparer le livrable.';
     const next=$('v75ArduinoNextActions');
     if(next)next.hidden=!data.readyForCode;
-    if(data.readyForCode)applyPlan(data);
+    if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
   }
 
   async function askElunea(userText) {
@@ -263,17 +270,20 @@
     try{
       const context=boardContext();
       const system=[
-        'Tu es Elunea, ingénieure Arduino, robotique et IoT, qui accompagne une personne débutante en français.',
-        'Tu conduis un entretien de conception. Pose UNE SEULE question à la fois, très courte, avec des exemples ou choix simples quand utile.',
+        'Tu es Elunea, cheffe de projet et ingénieure généraliste : tu accompagnes une personne débutante pour concevoir un site web, une application, un logiciel, un outil numérique, un projet électronique, Arduino, robotique, IoT ou une autre création.',
+        'Tu conduis un entretien de conception. Pose UNE SEULE question à la fois, très courte, avec des exemples ou choix simples quand utile. Ne donne jamais de formulaire à remplir.',
+        'Détecte d’abord le type de projet : projectType doit être exactement un de ces identifiants : arduino, electronics, robotics, iot, embedded, website, webapp, mobileapp, software, game, automation, data, other. Ne suppose pas qu’un projet est Arduino simplement parce que le contexte matériel est fourni.',
+        'Pour website, webapp, mobileapp, software, game, automation, data ou other : ignore le catalogue de cartes et de broches, conduis un entretien adapté au livrable (objectif, public/utilisateur, fonctions essentielles, plateforme, contraintes et style), puis prépare un livrable numérique. Ne renseigne aucun boardId, moduleIds ou composant matériel inventé.',
+        'Pour arduino, electronics, robotics, iot ou embedded : utilise le catalogue matériel fourni, pose les questions de sécurité nécessaires et ne propose aucune action physique.',
         'Ne demande jamais à la personne de connaître une carte, une broche, une résistance ou une bibliothèque. Si elle ne sait pas, recommande toi-même un choix raisonnable et explique-le.',
         'Demande seulement les informations indispensables qui ne peuvent pas être déduites : ce que le système doit faire, environnement, alimentation/charge dangereuse, matériel déjà possédé, contraintes importantes.',
         'Ne demande pas la carte si le catalogue permet de recommander une carte adaptée. Si elle a déjà une carte connectée, garde-la.',
         'N’invente pas les capacités de carte, broches, tensions ou courants. Tant que la carte n’est pas connectée, les broches sont des propositions à vérifier.',
         'Si une charge secteur, un chauffage puissant, une pompe ou un moteur est concerné, clarifie les conditions de sécurité et propose une alimentation/driver adaptés. Ne fournis pas de câblage secteur dangereux.',
         'Quand les détails non dangereux peuvent être décidés avec des valeurs prudentes, choisis-les sans interroger inutilement. Si la personne dit « je ne sais pas », fais une recommandation explicite.',
-        'readyForCode=true seulement lorsque tu peux écrire un sketch complet avec les hypothèses clairement annoncées et sans valeur électrique critique inventée. Sinon, question contient exactement la prochaine question.',
+        'readyForCode=true seulement lorsque tu peux préparer un livrable cohérent et complet pour le type de projet détecté. Pour un projet matériel, cela exige un sketch ou plan complet avec hypothèses claires et sans valeur électrique critique inventée. Sinon, question contient exactement la prochaine question.',
         'Ne déclenche jamais une action physique, ne connecte pas la carte, ne téléverse rien et ne prétends pas avoir testé le matériel.',
-        'Réponds UNIQUEMENT avec un JSON valide, sans Markdown, de schéma : {"assistantMessage":string,"question":string|null,"readyForCode":boolean,"projectSummary":string,"boardId":string|null,"boardName":string,"moduleIds":string[],"components":[{"id":string,"type":string,"name":string,"pins":object,"notes":string}],"connections":[{"from":{"component":string,"pin":string},"to":{"component":string,"pin":string},"signal":string,"wireColor":string,"note":string}],"settings":object,"missingInfo":string[],"warnings":string[],"codeRequirements":string[]}.',
+        'Réponds UNIQUEMENT avec un JSON valide, sans Markdown, de schéma : {"assistantMessage":string,"question":string|null,"readyForCode":boolean,"projectType":string,"projectSummary":string,"boardId":string|null,"boardName":string,"moduleIds":string[],"components":[{"id":string,"type":string,"name":string,"pins":object,"notes":string}],"connections":[{"from":{"component":string,"pin":string},"to":{"component":string,"pin":string},"signal":string,"wireColor":string,"note":string}],"settings":object,"missingInfo":string[],"warnings":string[],"codeRequirements":string[]}.',
         'boardId doit être exactement un identifiant du catalogue fourni ou null. settings ne doit contenir que des valeurs compatibles prouvées. Si une broche est inconnue, laisse-la absente ou null. Limite composants à 24 et connexions à 96.'
       ].join(' ');
       const result=await gateway()({
@@ -286,7 +296,14 @@
       });
       const data=parsePayload(verifiedResponseText(result,'la conception matérielle'));
       if(!data || typeof data!=='object' || typeof data.readyForCode!=='boolean')throw new Error('La réponse IA n’a pas respecté le format de conception. Réessaie ou reformule ta dernière réponse.');
+      const allowedTypes=['arduino','electronics','robotics','iot','embedded','website','webapp','mobileapp','software','game','automation','data','other'];
+      const originalBrief=state.turns.filter(item=>item.role==='user').map(item=>item.content).join(' ').toLowerCase();
+      data.projectType=allowedTypes.includes(String(data.projectType||'').toLowerCase())
+        ?String(data.projectType).toLowerCase()
+        :(/arduino|esp32|esp8266|robot qui|robot physique|robot mobile|moteur|capteur|microcontr[oô]leur|circuit|led|servo|gpio/.test(originalBrief)?'arduino':'other');
+      const hardwareProject=isHardwarePlan(data);
       data.moduleIds=Array.isArray(data.moduleIds)?data.moduleIds.filter(item=>typeof item==='string').slice(0,100):[];
+      if(!hardwareProject){data.boardId=null;data.boardName='Sans objet';data.moduleIds=[];data.components=[];data.connections=[];data.settings={};}
       data.components=Array.isArray(data.components)?data.components.slice(0,24):[];
       data.connections=Array.isArray(data.connections)?data.connections.slice(0,96):[];
       data.warnings=Array.isArray(data.warnings)?data.warnings.filter(item=>typeof item==='string').slice(0,20):[];
@@ -301,14 +318,18 @@
       }
       if(data.readyForCode && !String(data.projectSummary||'').trim())throw new Error('Elunea doit d’abord résumer clairement le projet avant de générer le code.');
       state.turns.push({role:'assistant',content:String(data.assistantMessage||data.question||'Je continue la préparation.')});
+      state.code='';state.libraries=[];state.genericDeliverable=false;state.compiled=false;state.downloadName='elunea-projet-arduino.ino';
+      if($('v75CodePanel'))$('v75CodePanel').hidden=true;
       state.plan=data;
       renderTranscript();
       const input=$('v75ArduinoInput');
       if(input){input.value='';input.placeholder=data.question?'Réponds à la question d’Elunea…':'Ajoute une précision si tu le souhaites…';}
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
-      if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
+      if(status)status.textContent=data.readyForCode?(isHardwarePlan(data)?'Projet matériel défini. Tu peux demander le code Arduino ; les hypothèses et points à vérifier resteront affichés.':'Projet numérique défini. Tu peux créer le livrable principal et le télécharger.')+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
       if($('v75ArduinoNextActions'))$('v75ArduinoNextActions').hidden=!data.readyForCode;
-      if(data.readyForCode)applyPlan(data);
+      if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
+      if($('v75GenerateCode'))$('v75GenerateCode').textContent=isHardwarePlan(data)?'Générer le code Arduino':'Créer le livrable';
+      if($('v75DeliverableTitle'))$('v75DeliverableTitle').textContent=isHardwarePlan(data)?'Ton programme Arduino':'Ton livrable';
     } finally {
       state.busy=false;
       if(send){send.disabled=false;send.textContent=state.started?'Envoyer ma réponse':'Envoyer à Elunea';}
@@ -318,8 +339,9 @@
   function fullProjectBrief() {
     const plan=state.plan||{};
     return [
-      'PROJET : '+String(plan.projectSummary||'Projet Arduino personnalisé'),
-      'CARTE RECOMMANDÉE : '+String(plan.boardName||'À choisir dans le catalogue'),
+      'TYPE DE PROJET : '+String(plan.projectType||'arduino'),
+      'PROJET : '+String(plan.projectSummary||'Projet Elunea'),
+      'CARTE RECOMMANDÉE : '+(isHardwarePlan(plan)?String(plan.boardName||'À choisir dans le catalogue'):'Sans objet — projet non matériel'),
       'ÉCHANGES AVEC L’UTILISATEUR :',
       state.turns.map(item=>(item.role==='user'?'Utilisateur : ':'Elunea : ')+item.content).join('\n'),
       'COMPOSANTS : '+JSON.stringify(plan.components||[]),
@@ -331,8 +353,47 @@
     ].join('\n\n').slice(0,MAX_CONTEXT+9000);
   }
 
+  async function generateGenericDeliverable() {
+    const result=await gateway()({
+      action:'analysis',providerPreference:'auto',freeOnly:true,
+      system:[
+        'Tu es une équipe gratuite de conception et de développement Elunea.',
+        'Crée un livrable principal complet adapté au type de projet : pour un site web, un fichier HTML autonome avec CSS/JS intégrés si possible ; pour du logiciel, le fichier source principal et les instructions indispensables ; pour un jeu, un prototype ou une spécification exécutable adaptée ; sinon un document de conception précis et actionnable.',
+        'Ne renvoie pas une maquette vague si un vrai fichier peut être produit. Le contenu doit être cohérent, autonome autant que possible, commenté, sans secret, sans clé API et sans dépendance payante.',
+        'Ne prétends jamais que le livrable a été exécuté, compilé, testé, publié ou déployé. Indique les étapes de vérification encore nécessaires.',
+        'Retourne uniquement un JSON valide : {"filename":string,"content":string,"notes":string[]}. filename doit être un nom de fichier simple sans chemin ni caractère spécial. content contient le livrable complet.'
+      ].join(' '),
+      messages:[{role:'user',content:fullProjectBrief()+'\n\nCrée le livrable principal complet adapté à ce projet.'}]
+    });
+    const parsed=parsePayload(verifiedResponseText(result,'la création du livrable'));
+    if(!parsed||typeof parsed.content!=='string'||!parsed.content.trim())throw new Error('Le livrable généré est vide ou invalide.');
+    const requested=String(parsed.filename||'elunea-projet.md').split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g,'-').slice(0,90);
+    state.code=parsed.content.slice(0,50000);
+    state.genericDeliverable=true;
+    state.downloadName=requested.includes('.')?requested:'elunea-projet.md';
+    state.libraries=[];
+    $('v75CodeOutput').textContent=state.code;
+    $('v75CodePanel').hidden=false;
+    $('v75DeliverableTitle').textContent='Ton livrable — '+state.downloadName;
+    $('v75DownloadCode').textContent='Télécharger '+state.downloadName;
+    $('v75CopyCode').textContent='Copier le contenu';
+    $('v75UploadActions').hidden=true;
+    $('v75CodeStatus').textContent='Livrable prêt. Il n’a pas été exécuté ni déployé.'+(Array.isArray(parsed.notes)&&parsed.notes.length?'\n\nÀ faire : '+parsed.notes.slice(0,8).join(' · '):'')+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'');
+    if($('v75UploadStatus'))$('v75UploadStatus').textContent='Aucune commande matérielle n’est associée à ce livrable.';
+  }
+
   async function generateCode() {
     if(state.busy || !state.plan || !state.plan.readyForCode)return;
+    if(!isHardwarePlan(state.plan)){
+      state.busy=true;
+      const button=$('v75GenerateCode');if(button){button.disabled=true;button.textContent='Les IA préparent le livrable…';}
+      const status=$('v75CodeStatus');if(status)status.textContent='Elunea prépare le livrable adapté à ton projet…';
+      try { await generateGenericDeliverable(); }
+      finally { state.busy=false;if(button){button.disabled=false;button.textContent='Régénérer le livrable';} }
+      return;
+    }
+    state.genericDeliverable=false;
+    state.downloadName='elunea-projet-arduino.ino';
     state.busy=true;state.compiled=false;
     const button=$('v75GenerateCode');if(button){button.disabled=true;button.textContent='Les IA écrivent le programme…';}
     const status=$('v75CodeStatus');if(status)status.textContent='Génération du sketch complet et vérification de sa structure…';
@@ -354,6 +415,10 @@
       const raw=verifiedResponseText(result,'la génération du firmware'),sketch=extractSketch(raw);
       if(!validateSketch(sketch.code))throw new Error('Le résultat ne contient pas un sketch .ino complet avec setup() et loop(). Demande une correction ou précise le matériel.');
       state.code=sketch.code;state.libraries=sketch.libraries;
+      state.genericDeliverable=false;state.downloadName='elunea-projet-arduino.ino';
+      $('v75DeliverableTitle').textContent='Ton programme Arduino';
+      $('v75DownloadCode').textContent='Télécharger le fichier .ino';
+      $('v75CopyCode').textContent='Copier le code';
       $('v75CodeOutput').textContent=state.code;
       $('v75CodePanel').hidden=false;
       if(status)status.textContent='Code prêt. Il n’a pas encore été compilé ni testé sur une carte.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.');
@@ -368,6 +433,7 @@
 
   function syncUploadActions() {
     const actions=$('v75UploadActions'),bridge=window.eluneaBridge;
+    if(state.genericDeliverable){if(actions)actions.hidden=true;return;}
     const available=!!(bridge&&bridge.isConnected&&bridge.isConnected());
     if(actions)actions.hidden=!available;
     const fqbn=$('v25BridgeFqbn'),port=$('v25BridgePort');
@@ -449,7 +515,7 @@
       const image=canvas.toDataURL('image/jpeg',.68);
       const result=await gateway()({
         action:'analysis',providerPreference:'auto',freeOnly:true,
-        system:'Tu es un assistant de vision pour un projet Arduino. Décris uniquement ce qui est visible sur cette image. Distingue observation certaine, incertitude et suggestion de correction. Ne prétends pas lire les mesures internes ni l’état électrique invisible. Ne propose aucune commande physique et ne déclenche rien. Réponds en français, brièvement et concrètement.',
+        system:'Tu es l’assistant de vision du projet Elunea. Décris uniquement ce qui est réellement visible sur cette image et relie tes observations au type de projet '+String(state.plan?.projectType||'autre')+'. Distingue observation certaine, incertitude et suggestion de correction. Ne prétends pas lire des mesures internes, valeurs électriques, performances ou états invisibles. Ne propose aucune commande physique et ne déclenche rien. Réponds en français, brièvement et concrètement.',
         messages:[{role:'user',content:[{type:'text',text:'Voici une image de la caméra du projet. Compare-la au résumé : '+String(state.plan?.projectSummary||'projet Arduino')+'. Dis-moi ce qui semble fonctionner et ce qui mérite une vérification.'},{type:'image_url',image_url:{url:image}}]}]
       });
       const text=verifiedResponseText(result,'l’analyse visuelle').trim();
@@ -476,17 +542,19 @@
   }
 
   function downloadCode() {
-    if(!state.code)throw new Error('Génère d’abord le code.');
-    const blob=new Blob([state.code+'\n'],{type:'text/x-arduino; charset=utf-8'});
+    if(!state.code)throw new Error('Génère d’abord le livrable.');
+    const name=state.downloadName||'elunea-projet.md';
+    const mime=state.genericDeliverable?'text/plain; charset=utf-8':'text/x-arduino; charset=utf-8';
+    const blob=new Blob([state.code+'\n'],{type:mime});
     const url=URL.createObjectURL(blob),anchor=document.createElement('a');
-    anchor.href=url;anchor.download='elunea-projet-arduino.ino';document.body.append(anchor);anchor.click();anchor.remove();
+    anchor.href=url;anchor.download=name;document.body.append(anchor);anchor.click();anchor.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
   async function copyCode() {
-    if(!state.code)throw new Error('Génère d’abord le code.');
+    if(!state.code)throw new Error('Génère d’abord le livrable.');
     if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(state.code);
-    else throw new Error('Copie indisponible dans ce navigateur. Télécharge le fichier .ino.');
+    else throw new Error('Copie indisponible dans ce navigateur. Télécharge le fichier généré.');
     if($('v75CodeStatus'))$('v75CodeStatus').textContent='Code copié.';
   }
 
@@ -500,9 +568,10 @@
     $('v75ArduinoInput')?.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();$('v75SendTurn')?.click();}});
     $('v75GenerateCode')?.addEventListener('click',()=>generateCode().catch(error=>{if($('v75CodeStatus'))$('v75CodeStatus').textContent=error.message;}));
     $('v75Restart')?.addEventListener('click',()=>{
-      state.started=false;state.turns=[];state.plan=null;state.code='';state.libraries=[];state.compiled=false;
+      state.started=false;state.turns=[];state.plan=null;state.code='';state.libraries=[];state.compiled=false;state.genericDeliverable=false;state.downloadName='elunea-projet-arduino.ino';
       renderTranscript();$('v75ArduinoNextActions').hidden=true;$('v75CodePanel').hidden=true;
-      $('v75ArduinoInput').value='';$('v75ArduinoInput').placeholder='Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra.';
+      $('v75GenerateCode').textContent='Générer le livrable';$('v75DeliverableTitle').textContent='Ton livrable';$('v75DownloadCode').textContent='Télécharger le fichier';$('v75CopyCode').textContent='Copier le contenu';
+      $('v75ArduinoInput').value='';$('v75ArduinoInput').placeholder='Exemple : je veux créer un site web, une application ou un robot qui évite les obstacles.';
       $('v75ArduinoQuestionLabel').textContent='Ton idée ou ta réponse';$('v75ArduinoStatus').textContent='Décris ton idée pour commencer.';
       if($('v75SendTurn'))$('v75SendTurn').textContent='Envoyer à Elunea';
     });
