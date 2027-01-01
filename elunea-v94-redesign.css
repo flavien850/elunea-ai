@@ -75,7 +75,7 @@ body.elunea-redesign{background:
 .elunea-redesign .chat-message{max-width:min(840px,95%);font-size:14px;line-height:1.7}
 .elunea-redesign .composer-wrap{position:sticky;bottom:10px;z-index:10;width:100%;max-width:980px;margin:0 auto;padding:0}
 .elunea-redesign .composer{display:flex;flex-direction:column;gap:10px;padding:13px;border:1px solid rgba(162,145,255,.25);border-radius:21px;background:rgba(17,24,40,.96);box-shadow:0 20px 55px rgba(0,0,0,.33);backdrop-filter:blur(22px)}
-.elunea-redesign .composer>textarea,.elunea-redesign #chatInput{width:100%;min-height:70px;max-height:180px;padding:13px 14px;border:0!important;outline:none!important;resize:vertical;background:transparent!important;color:var(--e94-text)!important;font:500 15px/1.6 inherit;box-shadow:none!important}
+.elunea-redesign .composer>textarea,.elunea-redesign #chatInput{width:100%;min-height:70px;max-height:180px;padding:13px 14px;border:0!important;outline:none!important;resize:vertical;background:transparent!important;color:var(--e94-text)!important;font-family:inherit;font-size:15px;font-weight:500;line-height:1.6;box-shadow:none!important}
 .elunea-redesign #chatInput::placeholder{color:#7f8ba5}
 .elunea-redesign .composer-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--e94-line);padding-top:10px}
 .elunea-redesign .composer-tools>div:first-child{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
@@ -209,3 +209,14 @@ html.elunea-high-contrast .elunea-redesign{--e94-line:rgba(220,230,255,.32);--e9
 @media(prefers-reduced-motion:reduce){
   .elunea-redesign *,html.elunea-reduce-motion .elunea-redesign *{animation:none!important;scroll-behavior:auto!important;transition:none!important}
 }
+
+/* First-visit brand motion. */
+.elunea-v94-splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 45%,rgba(119,96,226,.2),transparent 42%),#080b14;color:#f2f4ff;opacity:1;transition:opacity .48s ease,visibility .48s ease}
+.elunea-v94-splash.is-leaving{opacity:0;visibility:hidden}
+.elunea-v94-splash-mark{position:relative;width:116px;height:116px;display:grid;place-items:center;margin-bottom:12px;border:1px solid rgba(164,145,255,.32);border-radius:34px;background:linear-gradient(145deg,rgba(142,121,255,.2),rgba(83,190,181,.09));box-shadow:0 0 75px rgba(139,113,255,.23);animation:e94-logo-float 1.8s ease-in-out infinite}
+.elunea-v94-splash-mark:before,.elunea-v94-splash-mark:after{content:"";position:absolute;inset:-13px;border:1px solid rgba(151,130,255,.2);border-radius:43px;animation:e94-logo-ring 2.8s linear infinite}
+.elunea-v94-splash-mark:after{inset:-26px;border-color:rgba(97,210,194,.13);animation-direction:reverse;animation-duration:4.2s}
+.elunea-v94-splash-mark img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(168,147,255,.65))}
+.elunea-v94-splash>strong{font-size:14px;letter-spacing:.3em}
+.elunea-v94-splash>small{font-size:11px;color:#aab4cf}
+@media(prefers-reduced-motion:reduce){.elunea-v94-splash-mark,.elunea-v94-splash-mark:before,.elunea-v94-splash-mark:after{animation:none!important}}
