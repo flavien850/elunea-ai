@@ -254,7 +254,7 @@
     if(status)status.textContent=data.question?'Elunea a besoin de cette précision pour continuer.':'Elunea a assez d’informations pour préparer le programme.';
     const next=$('v75ArduinoNextActions');
     if(next)next.hidden=!data.readyForCode;
-    if(data.readyForCode)applyPlan(data);
+    if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
   }
 
   async function askElunea(userText) {
@@ -413,6 +413,10 @@
       const raw=verifiedResponseText(result,'la génération du firmware'),sketch=extractSketch(raw);
       if(!validateSketch(sketch.code))throw new Error('Le résultat ne contient pas un sketch .ino complet avec setup() et loop(). Demande une correction ou précise le matériel.');
       state.code=sketch.code;state.libraries=sketch.libraries;
+      state.genericDeliverable=false;state.downloadName='elunea-projet-arduino.ino';
+      $('v75DeliverableTitle').textContent='Ton programme Arduino';
+      $('v75DownloadCode').textContent='Télécharger le fichier .ino';
+      $('v75CopyCode').textContent='Copier le code';
       $('v75CodeOutput').textContent=state.code;
       $('v75CodePanel').hidden=false;
       if(status)status.textContent='Code prêt. Il n’a pas encore été compilé ni testé sur une carte.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.');
@@ -509,7 +513,7 @@
       const image=canvas.toDataURL('image/jpeg',.68);
       const result=await gateway()({
         action:'analysis',providerPreference:'auto',freeOnly:true,
-        system:'Tu es un assistant de vision pour un projet Arduino. Décris uniquement ce qui est visible sur cette image. Distingue observation certaine, incertitude et suggestion de correction. Ne prétends pas lire les mesures internes ni l’état électrique invisible. Ne propose aucune commande physique et ne déclenche rien. Réponds en français, brièvement et concrètement.',
+        system:'Tu es l’assistant de vision du projet Elunea. Décris uniquement ce qui est réellement visible sur cette image et relie tes observations au type de projet '+String(state.plan?.projectType||'autre')+'. Distingue observation certaine, incertitude et suggestion de correction. Ne prétends pas lire des mesures internes, valeurs électriques, performances ou états invisibles. Ne propose aucune commande physique et ne déclenche rien. Réponds en français, brièvement et concrètement.',
         messages:[{role:'user',content:[{type:'text',text:'Voici une image de la caméra du projet. Compare-la au résumé : '+String(state.plan?.projectSummary||'projet Arduino')+'. Dis-moi ce qui semble fonctionner et ce qui mérite une vérification.'},{type:'image_url',image_url:{url:image}}]}]
       });
       const text=verifiedResponseText(result,'l’analyse visuelle').trim();
@@ -562,9 +566,10 @@
     $('v75ArduinoInput')?.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();$('v75SendTurn')?.click();}});
     $('v75GenerateCode')?.addEventListener('click',()=>generateCode().catch(error=>{if($('v75CodeStatus'))$('v75CodeStatus').textContent=error.message;}));
     $('v75Restart')?.addEventListener('click',()=>{
-      state.started=false;state.turns=[];state.plan=null;state.code='';state.libraries=[];state.compiled=false;
+      state.started=false;state.turns=[];state.plan=null;state.code='';state.libraries=[];state.compiled=false;state.genericDeliverable=false;state.downloadName='elunea-projet-arduino.ino';
       renderTranscript();$('v75ArduinoNextActions').hidden=true;$('v75CodePanel').hidden=true;
-      $('v75ArduinoInput').value='';$('v75ArduinoInput').placeholder='Exemple : je veux un robot qui évite les obstacles et que je peux observer avec la caméra.';
+      $('v75GenerateCode').textContent='Générer le livrable';$('v75DeliverableTitle').textContent='Ton livrable';$('v75DownloadCode').textContent='Télécharger le fichier';$('v75CopyCode').textContent='Copier le contenu';
+      $('v75ArduinoInput').value='';$('v75ArduinoInput').placeholder='Exemple : je veux créer un site web, une application ou un robot qui évite les obstacles.';
       $('v75ArduinoQuestionLabel').textContent='Ton idée ou ta réponse';$('v75ArduinoStatus').textContent='Décris ton idée pour commencer.';
       if($('v75SendTurn'))$('v75SendTurn').textContent='Envoyer à Elunea';
     });
