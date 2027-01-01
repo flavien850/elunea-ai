@@ -31,7 +31,7 @@
     const body = document.body;
     root.classList.add('elunea-redesign');
     body.classList.add('elunea-redesign');
-    root.classList.toggle('elunea-light', read(STORE.theme, 'dark') === 'light');
+    root.classList.toggle('elunea-light', read(STORE.theme, 'light') === 'light');
     root.classList.toggle('elunea-accent-blue', read(STORE.accent, 'violet') === 'blue');
     root.classList.toggle('elunea-accent-mint', read(STORE.accent, 'violet') === 'mint');
     root.classList.toggle('elunea-text-large', read(STORE.text, 'normal') === 'large');
@@ -159,6 +159,7 @@
 
     const tabs=document.createElement('nav');
     tabs.className='e94-search-tabs';
+    const modeLabel=document.createElement('span');modeLabel.className='e94-search-mode-label';modeLabel.textContent='Mode IA';tabs.append(modeLabel);
     tabs.setAttribute('aria-label','Types de recherche');
     const modeItems=[
       {id:'all',label:'Tous'},
@@ -234,6 +235,10 @@
     layout.insertBefore(composerWrap,messages);
     layout.insertBefore(tabs,messages);
     layout.append(messages);
+    const footnote=document.createElement('p');
+    footnote.className='e94-search-footnote';
+    footnote.innerHTML='Les réponses de l’IA peuvent contenir des erreurs. Vérifie les informations importantes. <a href="./aide.html">En savoir plus</a>.';
+    layout.append(footnote);
 
     window.EluneaV94SearchMode='all';
     tabs.addEventListener('click',event=>{
@@ -431,7 +436,7 @@
     }
     grid.append(hardware);
 
-    $('e94Theme').value = read(STORE.theme, 'dark');
+    $('e94Theme').value = read(STORE.theme, 'light');
     $('e94Accent').value = read(STORE.accent, 'violet');
     $('e94Text').value = read(STORE.text, 'normal');
     $('e94Motion').value = read(STORE.motion, 'normal');
