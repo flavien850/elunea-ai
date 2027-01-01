@@ -12,7 +12,7 @@ const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 const worker = read('sw.js');
 
 test('V94 exposes a search-first home and only discreet Atelier/Settings destinations', () => {
-  assert.ok(ui.includes("button.dataset.view='devices'"), 'missing Atelier destination');
+  assert.ok(ui.includes("atelier.dataset.view='devices'"), 'missing Atelier destination');
   assert.ok(ui.includes("settings.dataset.view='settings'"), 'missing Settings destination');
   assert.ok(html.includes('id="screen-chat"'));
   assert.ok(html.includes('id="screen-devices"'));
@@ -22,7 +22,7 @@ test('V94 exposes a search-first home and only discreet Atelier/Settings destina
 });
 
 test('V94 keeps speech dictation in the existing chat composer', () => {
-  assert.ok(ui.includes("id = 'chatDeepAnalysis'"));
+  assert.ok(ui.includes("checkbox.id='chatDeepAnalysis'"));
   assert.ok(ui.includes("voice.textContent='Parler'"));
   assert.ok(ui.includes("input.placeholder='Pose une question ou écris ce que tu recherches…'"));
   assert.ok(voice.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
