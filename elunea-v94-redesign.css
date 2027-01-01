@@ -124,8 +124,10 @@ body.elunea-redesign{background:
 .elunea-redesign #v75CameraPreview{max-height:360px;border:1px solid var(--e94-line)}
 .elunea-redesign .v45-disclosure{border:1px solid var(--e94-line);border-radius:14px;background:rgba(255,255,255,.025);padding:12px}
 .elunea-redesign .v45-disclosure>summary{cursor:pointer;color:#d4d9e9;font-size:12px;font-weight:700}
-.elunea-redesign #v45LiveControls,
-.elunea-redesign #v45HardwareDetails{display:none!important}
+.elunea-redesign #v45LiveControls{display:none!important}
+.elunea-redesign #screen-settings #v45HardwareDetails{display:block!important;margin-top:16px;padding:14px;border:1px solid var(--e94-line);border-radius:14px;background:rgba(255,255,255,.025)}
+.elunea-redesign #screen-settings #v45HardwareDetails>summary{cursor:pointer;color:var(--e94-text);font-size:12px;font-weight:700}
+.elunea-redesign #screen-settings #v45HardwareDetails[open]{background:rgba(255,255,255,.035)}
 .elunea-redesign #v45SetupDetails{display:block;margin-top:3px}
 .elunea-redesign #v45PlanCard,.elunea-redesign #v45FirmwareCard{margin-top:9px;padding:16px;border:1px solid var(--e94-line);border-radius:18px;background:var(--e94-panel)}
 .elunea-redesign #arduinoPlanPanel{margin-top:13px}
