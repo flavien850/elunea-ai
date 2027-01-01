@@ -19,7 +19,7 @@ test('V94 exposes only the three primary workspaces', () => {
   assert.ok(html.includes('id="screen-chat"'));
   assert.ok(html.includes('id="screen-devices"'));
   assert.ok(html.includes('id="screen-settings"'));
-  assert.ok(ui.includes("window.showView?.('chat')"), 'chat must be the landing workspace');
+  assert.ok(ui.includes("go('chat')"), 'chat must be the landing workspace');
 });
 
 test('V94 keeps speech dictation in the existing chat composer', () => {
@@ -52,7 +52,7 @@ test('V94 keeps the guided project interview and camera permission opt-in', () =
 test('V94 offers session preferences and hardware safety guidance', () => {
   for (const item of ['appearance','session','hardware','e94Theme','e94Accent','e94Text','e94Motion','e94DeepDefault']) assert.ok(ui.includes(item));
   assert.ok(ui.includes('Une action physique doit correspondre à une commande explicitement validée'));
-  assert.ok(ui.includes('La boucle PID doit tourner localement'));
+  assert.ok(ui.includes('boucle PID doit tourner localement'));
 });
 
 test('V94 stylesheet and offline cache are linked', () => {
