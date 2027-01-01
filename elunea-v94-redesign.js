@@ -357,19 +357,19 @@
     $('e94Motion').addEventListener('change', event => { write(STORE.motion,event.target.value);applyPreferences(); });
     $('e94VoiceLength').addEventListener('change', event => {
       if ($('quickResponseLength')) $('quickResponseLength').value = event.target.value;
-      event.target.dispatchEvent(new Event('input',{bubbles:true}));
+      event.target.dispatchEvent(new Event('change',{bubbles:true}));
     });
     $('e94VoiceReply').addEventListener('change', event => {
       write(STORE.voiceReply,event.target.checked);
-      if ($('quickVoiceReplyDefault')) $('quickVoiceReplyDefault').checked = event.target.checked;
+      if ($('quickVoiceReplyDefault')) { $('quickVoiceReplyDefault').checked = event.target.checked; $('quickVoiceReplyDefault').dispatchEvent(new Event('change',{bubbles:true})); }
     });
     $('e94SendSound').addEventListener('change', event => {
       write(STORE.sendSound,event.target.checked);
-      if ($('quickSendSound')) $('quickSendSound').checked = event.target.checked;
+      if ($('quickSendSound')) { $('quickSendSound').checked = event.target.checked; $('quickSendSound').dispatchEvent(new Event('change',{bubbles:true})); }
     });
     $('e94DeepDefault').addEventListener('change', event => {
       write(STORE.deep,event.target.checked);
-      if ($('chatDeepAnalysis')) $('chatDeepAnalysis').checked = event.target.checked;
+      if ($('chatDeepAnalysis')) { $('chatDeepAnalysis').checked = event.target.checked; $('chatDeepAnalysis').dispatchEvent(new Event('change',{bubbles:true})); }
     });
     $('e94OpenProjects')?.addEventListener('click', () => window.showView?.('devices'));
     $('e94OpenCamera')?.addEventListener('click', () => {
