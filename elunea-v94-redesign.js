@@ -167,8 +167,7 @@
       {id:'all',label:'Tous'},
       {id:'videos',label:'Vidéos'},
       {id:'images',label:'Images'},
-      {id:'news',label:'Actualités'},
-      {id:'files',label:'Fichiers'}
+      {id:'news',label:'Actualités'}
     ];
     modeItems.forEach((item,index)=>{
       const button=document.createElement('button');
@@ -186,6 +185,7 @@
     const moreMenu=document.createElement('div');
     moreMenu.className='e94-search-more-menu';
     [
+      {id:'files',label:'Fichiers'},
       {id:'code',label:'Code & programmation'},
       {id:'3d',label:'Création 3D'},
       {id:'audio',label:'Audio & voix'}
