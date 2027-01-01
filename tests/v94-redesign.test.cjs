@@ -11,24 +11,35 @@ const voice = read('elunea-v14-voice-camera.js');
 const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 const worker = read('sw.js');
 
-test('V94 exposes only the three primary workspaces', () => {
-  for (const [view,label] of [['chat','Chat'],['devices','Atelier de projets'],['settings','Paramètres']]) {
-    assert.ok(ui.includes("view:'" + view + "'"), 'missing main destination ' + view);
-    assert.ok(ui.includes("label:'" + label + "'"), 'missing label ' + label);
-  }
+test('V94 exposes a search-first home and only discreet Atelier/Settings destinations', () => {
+  assert.ok(ui.includes("button.dataset.view='devices'"), 'missing Atelier destination');
+  assert.ok(ui.includes("settings.dataset.view='settings'"), 'missing Settings destination');
   assert.ok(html.includes('id="screen-chat"'));
   assert.ok(html.includes('id="screen-devices"'));
   assert.ok(html.includes('id="screen-settings"'));
   assert.ok(ui.includes("go('chat')"), 'chat must be the landing workspace');
+  assert.ok(ui.includes("brand.setAttribute('aria-label', 'Elunea — accueil')"));
 });
 
 test('V94 keeps speech dictation in the existing chat composer', () => {
   assert.ok(ui.includes("id = 'chatDeepAnalysis'"));
-  assert.ok(ui.includes("voice.textContent = 'Dicter'"));
-  assert.ok(ui.includes("input.placeholder = 'Écris à Elunea… ou utilise Dicter pour parler.'"));
+  assert.ok(ui.includes("voice.textContent='Parler'"));
+  assert.ok(ui.includes("input.placeholder='Pose une question ou écris ce que tu recherches…'"));
   assert.ok(voice.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
 });
 
+test('V94 matches the minimal search page and treats tabs as capability-aware hints', () => {
+  for (const item of ['Tous','Vidéos','Images','Actualités','Fichiers','Plus']) assert.ok(ui.includes("label:'" + item + "'") || ui.includes("textContent='" + item + "'") || ui.includes("label:'" + item + "'"));
+  assert.ok(ui.includes("modeLabel.textContent='Mode IA'"));
+  assert.ok(ui.includes("hero.className='e94-search-hero'"));
+  assert.ok(ui.includes("composerWrap.classList.add('e94-search-composer')"));
+  assert.ok(app.includes("const searchModeSystem=({"));
+  assert.ok(app.includes("Ne fabrique aucun titre, lien ou contenu vidéo"));
+  assert.ok(app.includes("Ne présente pas une information non vérifiée comme une actualité en temps réel"));
+  assert.ok(css.includes('.e94-search-hero'));
+  assert.ok(css.includes('.e94-search-tabs'));
+  assert.ok(css.includes('.elunea-redesign .sidebar{display:none!important}'));
+});
 test('V94 separates normal multi-AI work from deeper analysis', () => {
   assert.ok(app.includes("const deepAnalysis=$('chatDeepAnalysis')?.checked===true"));
   assert.ok(app.includes("deepAnalysis,system:"));
