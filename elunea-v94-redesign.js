@@ -48,6 +48,7 @@
     if (brand) {
       brand.href = '#screen-chat';
       brand.dataset.go = 'chat';
+      brand.dataset.view = 'chat';
       brand.setAttribute('aria-label', 'Elunea — accueil');
       brand.classList.add('e94-top-brand');
       topbar.prepend(brand);
