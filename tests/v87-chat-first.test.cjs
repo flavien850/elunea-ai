@@ -345,7 +345,7 @@ test('V88 frontend fails closed when verification metadata is missing', () => {
 });
 test('V88 specialised tools require reviewed final answers before displaying or acting', () => {
   assert.match(arduinoConversation, /function verifiedResponseText\(result, purpose\)/);
-  assert.equal((arduinoConversation.match(/verifiedResponseText\(result,/g)||[]).length,4);
+  assert.equal((arduinoConversation.match(/verifiedResponseText\(result,/g)||[]).length,5);
   assert.match(agentOrchestrator, /function hasVerifiedAnswer\(result\)/);
   assert.match(agentOrchestrator, /function requireVerifiedChatText\(result,purpose\)/);
   assert.match(agentOrchestrator, /function analysisText\(result\)/);
