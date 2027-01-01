@@ -359,8 +359,8 @@
     $('e94Text').addEventListener('change', event => { write(STORE.text,event.target.value);applyPreferences(); });
     $('e94Motion').addEventListener('change', event => { write(STORE.motion,event.target.value);applyPreferences(); });
     $('e94VoiceLength').addEventListener('change', event => {
+      write('elunea_v94_voice_length', event.target.value);
       if ($('quickResponseLength')) $('quickResponseLength').value = event.target.value;
-      event.target.dispatchEvent(new Event('change',{bubbles:true}));
     });
     $('e94VoiceReply').addEventListener('change', event => {
       write(STORE.voiceReply,event.target.checked);
@@ -419,10 +419,11 @@
     document.querySelectorAll('#settings-panel [data-settings-tab]').forEach(() => {});
     const ai = document.querySelector('[data-settings-panel="ai"]');
     if (ai) {
-      const providerLabel = $('settingsDefaultProvider')?.closest('label');
-      const modeLabel = $('settingsDefaultChatMode')?.closest('label');
-      if (providerLabel) providerLabel.hidden = true;
-      if (modeLabel) modeLabel.hidden = true;
+      const legacyControls = ['settingsDefaultProvider','settingsDefaultChatMode','quickResponseLength','quickVoiceReplyDefault','quickSendSound'];
+      legacyControls.forEach(id => {
+        const label = $(id)?.closest('label');
+        if (label) label.hidden = true;
+      });
     }
   }
 
