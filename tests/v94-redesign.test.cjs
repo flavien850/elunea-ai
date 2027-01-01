@@ -39,14 +39,19 @@ test('V94 separates normal multi-AI work from deeper analysis', () => {
   assert.ok(gateway.includes('analysisDepth:deepAnalysis?"deep":"fast"'));
 });
 
-test('V94 keeps the guided project interview and camera permission opt-in', () => {
+test('V94 guides both digital and hardware projects through one question at a time', () => {
   assert.ok(ui.includes("const panel = document.querySelector('#v75ArduinoConversation .v75-camera-panel')"));
   assert.ok(ui.includes("details.id = 'e94CameraDisclosure'"));
   assert.ok(ui.includes("recognition.start()"));
-  const arduino = read('elunea-v75-arduino-conversation.js');
-  assert.ok(arduino.includes('Tu conduis un entretien de conception. Pose UNE SEULE question à la fois'));
-  assert.ok(arduino.includes('const stream=await navigator.mediaDevices.getUserMedia'));
-  assert.ok(arduino.includes('J’autorise l’envoi automatique d’une image'));
+  const workshop = read('elunea-v75-arduino-conversation.js');
+  assert.ok(workshop.includes('Tu conduis un entretien de conception. Pose UNE SEULE question à la fois'));
+  assert.ok(workshop.includes("projectType doit être exactement un de ces identifiants"));
+  assert.ok(workshop.includes("Crée un livrable principal complet adapté au type de projet"));
+  assert.ok(workshop.includes("if(!isHardwarePlan(state.plan))"));
+  assert.ok(workshop.includes("if(data.readyForCode&&isHardwarePlan(data))applyPlan(data)"));
+  assert.ok(workshop.includes("const stream=await navigator.mediaDevices.getUserMedia"));
+  assert.ok(workshop.includes('J’autorise l’envoi automatique d’une image'));
+  assert.ok(workshop.includes("if(state.genericDeliverable){if(actions)actions.hidden=true;return;}"));
 });
 
 test('V94 offers session preferences and hardware safety guidance', () => {
