@@ -40,76 +40,83 @@
 
   function buildNavigation() {
     const host = document.querySelector('.main-nav');
-    if (!host) return;
-    const newChat = $('newChatBtn');
-    const history = document.querySelector('.history-section');
-    host.replaceChildren();
-
-    const navItems = [
-      {view:'chat',icon:'✧',label:'Chat'},
-      {view:'devices',icon:'⌘',label:'Atelier de projets'},
-      {view:'settings',icon:'⚙',label:'Paramètres'}
-    ];
-    navItems.forEach(item => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'nav-item';
-      button.dataset.view = item.view;
-      const icon = document.createElement('span');
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = item.icon;
-      const label = document.createElement('b');
-      label.textContent = item.label;
-      button.append(icon, label);
-      host.append(button);
-    });
-
-    if (history) {
-      const details = document.createElement('details');
-      details.className = 'elunea-history';
-      details.open = true;
-      const summary = document.createElement('summary');
-      summary.textContent = 'Conversations';
-      details.append(summary);
-      if (newChat) {
-        newChat.textContent = '＋ Nouvelle discussion';
-        details.append(newChat);
-      }
-      details.append(history);
-      host.append(details);
-    }
-
-    document.querySelectorAll('#v71SimpleNav,#v45MobileNav').forEach(node => node.remove());
-    const mobile = document.createElement('nav');
-    mobile.className = 'elunea-mobile-nav';
-    mobile.setAttribute('aria-label', 'Navigation principale');
-    navItems.forEach(item => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.view = item.view;
-      const icon = document.createElement('span');
-      icon.textContent = item.icon;
-      const label = document.createElement('b');
-      label.textContent = item.label === 'Atelier de projets' ? 'Projets' : item.label;
-      button.append(icon, label);
-      mobile.append(button);
-    });
-    document.body.append(mobile);
+    const sidebar = document.querySelector('.sidebar');
+    const topbar = document.querySelector('.topbar');
+    if (!host || !topbar) return;
 
     const brand = document.querySelector('.brand');
     if (brand) {
       brand.href = '#screen-chat';
       brand.dataset.go = 'chat';
-      brand.setAttribute('aria-label', 'Elunea — ouvrir le chat');
+      brand.setAttribute('aria-label', 'Elunea — accueil');
+      brand.classList.add('e94-top-brand');
+      topbar.prepend(brand);
     }
-    const home = document.querySelector('.home-nav-item');
-    if (home) home.remove();
+
+    const oldToggle = $('sidebarToggle');
+    if (oldToggle) oldToggle.remove();
+
+    const nav = document.createElement('nav');
+    nav.className = 'e94-top-nav';
+    nav.setAttribute('aria-label','Navigation');
+    const atelier = document.createElement('button');
+    atelier.type='button';
+    atelier.className='e94-top-link';
+    atelier.dataset.view='devices';
+    atelier.textContent='Atelier';
+    nav.append(atelier);
+
+    const history = document.querySelector('.history-section');
+    const newChat = $('newChatBtn');
+    if (history || newChat) {
+      const details=document.createElement('details');
+      details.className='e94-history-menu';
+      const summary=document.createElement('summary');
+      summary.textContent='Historique';
+      details.append(summary);
+      if(newChat){newChat.textContent='＋ Nouvelle discussion';newChat.classList.add('e94-new-chat');details.append(newChat);}
+      if(history)details.append(history);
+      nav.append(details);
+    }
+
+    const settings = $('topSettings');
+    if (settings) {
+      settings.textContent='Paramètres';
+      settings.title='Personnaliser Elunea';
+      settings.setAttribute('aria-label','Paramètres');
+      settings.className='e94-top-link';
+      settings.dataset.view='settings';
+    } else {
+      const button=document.createElement('button');
+      button.type='button';button.className='e94-top-link';button.dataset.view='settings';button.textContent='Paramètres';
+      nav.append(button);
+    }
+
+    const login=document.createElement('button');
+    login.type='button';
+    login.className='e94-login';
+    login.id='e94Login';
+    login.textContent='Connexion';
+    login.addEventListener('click',()=>{
+      window.showView?.('settings');
+      document.querySelector('[data-settings-tab="account"]')?.click();
+    });
+    nav.append(login);
+
+    const topActions=document.querySelector('.top-actions');
+    const sectionToolbar=$('sectionToolbar');
+    if(sectionToolbar)sectionToolbar.remove();
+    if(topActions)topActions.replaceChildren();
+    topbar.append(nav);
+    if(sidebar)sidebar.setAttribute('aria-hidden','true');
+    host.replaceChildren();
+    document.querySelectorAll('#v71SimpleNav,#v45MobileNav,.elunea-mobile-nav').forEach(node=>node.remove());
     syncNavigation();
   }
 
   function syncNavigation() {
     const active = document.querySelector('.screen.active')?.id?.replace('screen-', '') || 'chat';
-    document.querySelectorAll('.main-nav [data-view],.elunea-mobile-nav [data-view]').forEach(button => {
+    document.querySelectorAll('.e94-top-nav [data-view]').forEach(button => {
       const selected = button.dataset.view === active;
       button.classList.toggle('active', selected);
       if (selected) button.setAttribute('aria-current', 'page');
@@ -121,75 +128,148 @@
 
   function buildChat() {
     const layout = document.querySelector('#screen-chat .chat-layout');
+    const composerWrap = document.querySelector('#screen-chat .composer-wrap');
     const composer = document.querySelector('#screen-chat .composer');
     const tools = composer?.querySelector('.composer-tools');
-    if (!layout || !composer || !tools) return;
+    const messages = $('chatMessages');
+    if (!layout || !composerWrap || !composer || !tools || !messages) return;
 
     const mode = $('chatMode');
-    if (mode) {
-      mode.value = 'analysis';
-      mode.dispatchEvent(new Event('change', {bubbles:true}));
-    }
+    if (mode) { mode.value='analysis'; mode.dispatchEvent(new Event('change',{bubbles:true})); }
     const provider = $('v14ProviderPreference');
-    if (provider) provider.value = 'auto';
+    if (provider) provider.value='auto';
 
-    const disclosure = document.querySelector('.chat-advanced-disclosure');
-    if (disclosure) disclosure.hidden = true;
+    const disclosure=document.querySelector('.chat-advanced-disclosure');
+    if(disclosure)disclosure.hidden=true;
 
-    const deepRow = document.createElement('label');
-    deepRow.className = 'elunea-deep-toggle';
-    deepRow.htmlFor = 'chatDeepAnalysis';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.id = 'chatDeepAnalysis';
-    checkbox.checked = read(STORE.deep, 'false') === 'true';
-    const text = document.createElement('span');
-    const title = document.createElement('b');
-    title.textContent = 'Analyse approfondie';
-    const note = document.createElement('small');
-    note.textContent = 'Plus de regards et de vérifications';
-    text.append(title);
-    deepRow.append(checkbox, text, note);
-    const existing = $('chatDeepAnalysis');
-    if (existing) existing.closest('.elunea-deep-toggle')?.remove();
-    tools.insertAdjacentElement('beforebegin', deepRow);
+    const hero=document.createElement('section');
+    hero.className='e94-search-hero';
+    hero.setAttribute('aria-label','Accueil Elunea');
+    const logo=document.createElement('div');
+    logo.className='e94-search-logo';
+    const img=document.createElement('img');
+    img.src='./elunea-icon-192.png';img.alt='Logo Elunea';
+    logo.append(img);
+    const wordmark=document.createElement('div');
+    wordmark.className='e94-search-wordmark';
+    wordmark.textContent='Elunea';
+    const tagline=document.createElement('p');
+    tagline.textContent='Que souhaites-tu savoir ?';
+    hero.append(logo,wordmark,tagline);
 
-    checkbox.addEventListener('change', () => {
-      write(STORE.deep, checkbox.checked);
-      const hint = $('chatModeInfo');
-      if (hint) hint.textContent = checkbox.checked
-        ? 'Analyse approfondie activée : Elunea mobilise davantage de perspectives et de vérifications, selon les IA gratuites disponibles.'
-        : 'Mode rapide : Elunea choisit les IA gratuites disponibles, répartit les analyses utiles et vérifie la synthèse.';
+    const tabs=document.createElement('nav');
+    tabs.className='e94-search-tabs';
+    tabs.setAttribute('aria-label','Types de recherche');
+    const modeItems=[
+      {id:'all',label:'Tous'},
+      {id:'videos',label:'Vidéos'},
+      {id:'images',label:'Images'},
+      {id:'news',label:'Actualités'},
+      {id:'files',label:'Fichiers'}
+    ];
+    modeItems.forEach((item,index)=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='e94-search-tab'+(index===0?' active':'');
+      button.dataset.searchMode=item.id;
+      button.setAttribute('aria-pressed',String(index===0));
+      button.textContent=item.label;
+      tabs.append(button);
+    });
+    const more=document.createElement('details');
+    more.className='e94-search-more';
+    const moreSummary=document.createElement('summary');
+    moreSummary.textContent='Plus';
+    more.append(moreSummary);
+    const moreMenu=document.createElement('div');
+    moreMenu.className='e94-search-more-menu';
+    [
+      {id:'code',label:'Code & programmation'},
+      {id:'3d',label:'Création 3D'},
+      {id:'audio',label:'Audio & voix'}
+    ].forEach(item=>{
+      const button=document.createElement('button');
+      button.type='button';button.dataset.searchMode=item.id;button.textContent=item.label;
+      moreMenu.append(button);
+    });
+    more.append(moreMenu);tabs.append(more);
+
+    const deepRow=document.createElement('label');
+    deepRow.className='elunea-deep-toggle e94-deep-toggle';
+    deepRow.htmlFor='chatDeepAnalysis';
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';checkbox.id='chatDeepAnalysis';
+    checkbox.checked=read(STORE.deep,'false')==='true';
+    const deepLabel=document.createElement('span');
+    deepLabel.textContent='Analyse approfondie';
+    deepRow.append(checkbox,deepLabel);
+    const existing=$('chatDeepAnalysis');
+    if(existing)existing.closest('.elunea-deep-toggle')?.remove();
+    composer.insertBefore(deepRow,tools);
+
+    checkbox.addEventListener('change',()=>{
+      write(STORE.deep,checkbox.checked);
+      const note=$('chatStatus');
+      if(note)note.textContent=checkbox.checked
+        ?'Analyse approfondie : Elunea répartit davantage de missions et de vérifications, selon les IA disponibles.'
+        :'Mode rapide : Elunea choisit les IA disponibles et prépare une synthèse vérifiée.';
     });
 
-    const hint = $('chatModeInfo');
-    if (hint) hint.textContent = checkbox.checked
-      ? 'Analyse approfondie activée : Elunea mobilise davantage de perspectives et de vérifications, selon les IA gratuites disponibles.'
-      : 'Mode rapide : Elunea choisit les IA gratuites disponibles, répartit les analyses utiles et vérifie la synthèse.';
+    const input=$('chatInput');
+    if(input)input.placeholder='Pose une question ou écris ce que tu recherches…';
 
-    const voice = $('v14VoiceStart');
-    if (voice) {
-      voice.textContent = 'Dicter';
-      voice.title = 'Autoriser le micro et transcrire ta voix dans le champ de message';
-      voice.setAttribute('aria-label', 'Dicter un message avec le micro');
-    }
-    const stop = $('v14VoiceStop');
-    if (stop) {
-      stop.textContent = 'Arrêter le micro';
-      stop.title = 'Arrêter la dictée vocale';
-    }
-    const send = $('sendMessage');
-    if (send) {
-      send.title = 'Envoyer à Elunea';
-      send.setAttribute('aria-label', 'Envoyer le message');
-    }
-    const input = $('chatInput');
-    if (input) input.placeholder = 'Écris à Elunea… ou utilise Dicter pour parler.';
-    const status = $('chatProviderAvailability');
-    if (status) status.textContent = 'Elunea choisit automatiquement les IA gratuites disponibles et indique celles qui ont réellement participé.';
+    const voice=$('v14VoiceStart');
+    if(voice){voice.textContent='Parler';voice.title='Dicter ta demande dans le champ';voice.setAttribute('aria-label','Parler et dicter une demande');}
+    const stop=$('v14VoiceStop');
+    if(stop){stop.textContent='Arrêter';stop.title='Arrêter la dictée';}
+    const send=$('sendMessage');
+    if(send){send.title='Rechercher avec Elunea';send.setAttribute('aria-label','Envoyer la demande');}
+    const status=$('chatProviderAvailability');
+    if(status)status.textContent='Les IA disponibles sont choisies automatiquement.';
+
+    const accountNotice=$('chatAccountNotice');
+    if(accountNotice)accountNotice.classList.add('e94-compact-hidden');
+
+    composerWrap.classList.add('e94-search-composer');
+    layout.insertBefore(hero,composerWrap);
+    layout.insertBefore(composerWrap,messages);
+    layout.insertBefore(tabs,messages);
+    layout.append(messages);
+
+    window.EluneaV94SearchMode='all';
+    tabs.addEventListener('click',event=>{
+      const button=event.target.closest('[data-search-mode]');
+      if(!button)return;
+      window.EluneaV94SearchMode=button.dataset.searchMode;
+      tabs.querySelectorAll('[data-search-mode]').forEach(item=>{
+        const active=item===button;
+        item.classList.toggle('active',active);
+        item.setAttribute('aria-pressed',String(active));
+      });
+      more.open=false;
+      const placeholders={
+        all:'Pose une question ou écris ce que tu recherches…',
+        videos:'Que souhaites-tu trouver comme vidéos ?',
+        images:'Quelle image ou inspiration visuelle recherches-tu ?',
+        news:'Quel sujet d’actualité veux-tu vérifier ?',
+        files:'Quel fichier souhaites-tu analyser ou créer ?',
+        code:'Que souhaites-tu programmer ?',
+        '3d':'Quel objet souhaites-tu créer en 3D ?',
+        audio:'Que souhaites-tu faire avec la voix ou l’audio ?'
+      };
+      if(input)input.placeholder=placeholders[button.dataset.searchMode]||placeholders.all;
+      input?.focus();
+    });
+
+    const observer=new MutationObserver(()=>{
+      const hasResults=!!messages.querySelector('.message');
+      layout.classList.toggle('has-results',hasResults);
+    });
+    observer.observe(messages,{childList:true,subtree:true});
+    layout.classList.toggle('has-results',!!messages.querySelector('.message'));
+    window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
   }
 
-  function wrapProjectCamera() {
+    function wrapProjectCamera() {
     const panel = document.querySelector('#v75ArduinoConversation .v75-camera-panel');
     if (!panel || $('e94CameraDisclosure')) return;
     const details = document.createElement('details');
