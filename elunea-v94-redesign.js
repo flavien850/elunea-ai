@@ -86,6 +86,7 @@
       settings.setAttribute('aria-label','Paramètres');
       settings.className='e94-top-link';
       settings.dataset.view='settings';
+      nav.append(settings);
     } else {
       const button=document.createElement('button');
       button.type='button';button.className='e94-top-link';button.dataset.view='settings';button.textContent='Paramètres';
