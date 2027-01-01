@@ -21,7 +21,10 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, {once:true});
     else fn();
   };
-  const safeClick = selector => $(selector)?.click();
+  function go(view) {
+    const button = document.querySelector('.main-nav [data-view="' + view + '"],.elunea-mobile-nav [data-view="' + view + '"]') || document.querySelector('[data-view="' + view + '"]');
+    if (button) button.click();
+  }
 
   function applyPreferences() {
     const root = document.documentElement;
@@ -371,9 +374,9 @@
       write(STORE.deep,event.target.checked);
       if ($('chatDeepAnalysis')) { $('chatDeepAnalysis').checked = event.target.checked; $('chatDeepAnalysis').dispatchEvent(new Event('change',{bubbles:true})); }
     });
-    $('e94OpenProjects')?.addEventListener('click', () => window.showView?.('devices'));
+    $('e94OpenProjects')?.addEventListener('click', () => go('devices'));
     $('e94OpenCamera')?.addEventListener('click', () => {
-      window.showView?.('devices');
+      go('devices');
       $('e94CameraDisclosure')?.setAttribute('open','');
       $('e94CameraDisclosure')?.scrollIntoView({behavior:'smooth',block:'center'});
     });
@@ -436,7 +439,7 @@
     const title = $('pageTitle');
     if (title) observer.observe(title,{childList:true,subtree:true,characterData:true});
     window.addEventListener('pagehide',() => observer.disconnect(),{once:true});
-    window.showView?.('chat');
+    go('chat');
     syncNavigation();
     addSplash();
   }
