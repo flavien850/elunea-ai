@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const read = path => fs.readFileSync(path, 'utf8');
+const html = read('index.html');
+const ui = read('elunea-v94-redesign.js');
+const css = read('elunea-v94-redesign.css');
+const app = read('elunea-v14.js');
+const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
+const worker = read('sw.js');
+
+test('V94 exposes only the three primary workspaces', () => {
+  for (const [view,label] of [['chat','Chat'],['devices','Atelier de projets'],['settings','Paramètres']]) {
+    assert.ok(ui.includes("view:'" + view + "'"), 'missing main destination ' + view);
+    assert.ok(ui.includes("label:'" + label + "'"), 'missing label ' + label);
+  }
+  assert.ok(html.includes('id="screen-chat"'));
+  assert.ok(html.includes('id="screen-devices"'));
+  assert.ok(html.includes('id="screen-settings"'));
+  assert.ok(ui.includes("window.showView?.('chat')"), 'chat must be the landing workspace');
+});
+
+test('V94 keeps speech dictation in the existing chat composer', () => {
+  assert.ok(ui.includes("id = 'chatDeepAnalysis'"));
+  assert.ok(ui.includes("voice.textContent = 'Dicter'"));
+  assert.ok(ui.includes("input.placeholder = 'Écris à Elunea… ou utilise Dicter pour parler.'"));
+  assert.ok(app.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
+});
+
+test('V94 separates normal multi-AI work from deeper analysis', () => {
+  assert.ok(app.includes("const deepAnalysis=$('chatDeepAnalysis')?.checked===true"));
+  assert.ok(app.includes("deepAnalysis,system:"));
+  assert.ok(app.includes("payload.deepAnalysis === true ? GATEWAY_TIMEOUT_MS : 118000"));
+  assert.ok(gateway.includes("const perspectiveLimit=deepAnalysis?8:3"));
+  assert.ok(gateway.includes("targets=allTargets.slice(0,perspectiveLimit)"));
+  assert.ok(gateway.includes("ids.slice(0,perspectiveLimit)"));
+  assert.ok(gateway.includes('analysisDepth:deepAnalysis?"deep":"fast"'));
+});
+
+test('V94 keeps the guided project interview and camera permission opt-in', () => {
+  assert.ok(ui.includes("const panel = document.querySelector('#v75ArduinoConversation .v75-camera-panel')"));
+  assert.ok(ui.includes("details.id = 'e94CameraDisclosure'"));
+  assert.ok(ui.includes("recognition.start()"));
+  const arduino = read('elunea-v75-arduino-conversation.js');
+  assert.ok(arduino.includes('Tu conduis un entretien de conception. Pose UNE SEULE question à la fois'));
+  assert.ok(arduino.includes('const stream=await navigator.mediaDevices.getUserMedia'));
+  assert.ok(arduino.includes('J’autorise l’envoi automatique d’une image'));
+});
+
+test('V94 offers session preferences and hardware safety guidance', () => {
+  for (const item of ['appearance','session','hardware','e94Theme','e94Accent','e94Text','e94Motion','e94DeepDefault']) assert.ok(ui.includes(item));
+  assert.ok(ui.includes('Une action physique doit correspondre à une commande explicitement validée'));
+  assert.ok(ui.includes('La boucle PID doit tourner localement'));
+});
+
+test('V94 stylesheet and offline cache are linked', () => {
+  assert.ok(html.includes('elunea-v94-redesign.css?v=94.0'));
+  assert.ok(html.includes('elunea-v94-redesign.js?v=94.0'));
+  assert.ok(worker.includes('elunea-v94-three-space-conversational-redesign'));
+  assert.ok(worker.includes('./elunea-v94-redesign.css?v=94.0'));
+  assert.ok(worker.includes('./elunea-v94-redesign.js?v=94.0'));
+  assert.ok(css.includes('.elunea-v94-splash'));
+  assert.ok(css.includes('@media(max-width:700px)'));
+});
