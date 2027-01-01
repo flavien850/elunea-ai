@@ -6,7 +6,7 @@ const SUPABASE_PUBLIC_KEY = 'sb_publishable_AZigMzMr9ikP29gkIs--rw_OWWPDxoo';
 const EDGE_URL = `${SUPABASE_URL}/functions/v1/ai-gateway-v13`;
 const BUCKET = 'aelys-creations';
 const PING_ROUNDS_KEY = 'elunea_pingpong_rounds_v9';
-const GATEWAY_TIMEOUT_MS = 155000;
+const GATEWAY_TIMEOUT_MS = 142000;
 const MAX_CHAT_PROMPT_CHARS = 7000;
 const STORE = {
   chats: 'mr_chats', current: 'mr_current', roles: 'mr_roles', projects: 'mr_projects',
@@ -451,7 +451,8 @@ async function gateway(payload) {
     providerPreference: dynamicChatModel?.provider || requestedPreference
   };
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
+  const timeoutMs = payload.deepAnalysis === true ? GATEWAY_TIMEOUT_MS : 118000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(EDGE_URL,{
       method:'POST',
@@ -610,6 +611,7 @@ async function sendChat() {
   const requestChatId=activeChat.id;
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
+  const deepAnalysis=$('chatDeepAnalysis')?.checked===true;
   const simpleGuidedMode=window.eluneaGuidedMode?.isSimple?.()===true;
   // In simple mode, even an accidental Solo selection keeps the promised multi-model collective.
   const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);
@@ -730,7 +732,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
        const verificationNote=result.verification?.note||"Contrôle incomplet : la passerelle n’a pas renvoyé de rapport de vérification. La réponse ne doit pas être considérée comme validée.";
        addMessage('assistant',displayedAnswer,{provider:result.provider,model:result.model,providerLabel:result.providerLabel,verificationNote,agentName:verificationReady?(result.verification.status==='cross_checked'?'Elunea · réponse relue':'Elunea · réponse avec réserves'):'Elunea · contrôle incomplet'},requestChatId);
     } else if(mode==='analysis') {
-      const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,system:(autoDeepThinking?'Tu es le moteur de réflexion approfondie d’Elunea. Analyse la demande en plusieurs étapes internes, vérifie les hypothèses, mobilise les points de vue utiles puis rends une seule réponse finale claire et complète. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA. Chaque moteur doit examiner la demande indépendamment, exposer les faits et hypothèses, puis Elunea doit comparer les accords, désaccords, angles morts et limites dans une synthèse en français.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
+      const result=await gateway({action:'analysis',providerPreference:'auto',freeOnly:true,deepAnalysis,system:(deepAnalysis?'Tu es le moteur d’analyse approfondie d’Elunea. Mobilise plusieurs perspectives indépendantes, vérifie les hypothèses et fais comparer les solutions, risques et alternatives avant la synthèse. Ne révèle pas de raisonnement privé détaillé.':'Tu es Elunea, coordinatrice d’un collectif multi-IA rapide. Répartis la demande entre quelques perspectives complémentaires, fais ressortir les points essentiels, puis fais vérifier la synthèse.')+CHAT_QUALITY_GUIDELINES+robotPlanSystem,messages:requestHistory});
       const successfulOutputs=(result.outputs||[]).filter(output=>String(output.text||'').trim());
       modelsConsulted=Number(result.modelsConsulted)||successfulOutputs.length;
       const verifiedFinal=!!result.synthesis&&!/synthèse automatique indisponible/i.test(result.synthesis)&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
