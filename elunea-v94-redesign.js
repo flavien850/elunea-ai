@@ -98,6 +98,7 @@
     login.type='button';
     login.className='e94-login';
     login.id='e94Login';
+    login.dataset.view='settings';
     login.textContent='Connexion';
     login.addEventListener('click',()=>{
       window.showView?.('settings');
