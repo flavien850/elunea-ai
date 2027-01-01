@@ -343,6 +343,12 @@
       '<p class="tiny-note">L’observation caméra est désactivée par défaut. Les images ne sont envoyées aux IA que lorsque tu demandes une analyse ou actives explicitement le suivi.</p>',
       '<p class="tiny-note">Les commandes préautorisées par scénario ne sont pas encore un système d’autorisation autonome complet : les commandes existantes restent confirmées et contrôlées par le firmware connecté.</p>'
     ].join('');
+    const legacyHardware = $('v45HardwareDetails');
+    if (legacyHardware) {
+      const summary = legacyHardware.querySelector('summary');
+      if (summary) summary.textContent = 'Options techniques : connexion, carte, diagnostic et commandes manuelles';
+      hardware.append(legacyHardware);
+    }
     grid.append(hardware);
 
     $('e94Theme').value = read(STORE.theme, 'dark');
