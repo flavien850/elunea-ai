@@ -207,7 +207,7 @@ jobs:
           from pathlib import Path
           app = Path("elunea-v14.js").read_text()
           quick = Path("elunea-v15.js").read_text()
-          assert "const GATEWAY_TIMEOUT_MS = 155000;" in app, "Gateway timeout contract is missing."
+          assert "const GATEWAY_TIMEOUT_MS = 142000;" in app and "payload.deepAnalysis === true ? GATEWAY_TIMEOUT_MS : 118000" in app, "Gateway timeouts must remain below Supabase Free's 150-second limit."
           assert "new AbortController()" in app and "controller.abort()" in app, "Gateway requests must be abortable."
           assert "clearTimeout(timeoutId)" in app, "Gateway timeout must always be cleared."
           assert "if (error) throw error;" in app and "upsert(row,{onConflict:'id'})" in app, "Cloud conversation upsert errors must propagate."
@@ -230,7 +230,7 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
           expected_assets = (
-              'elunea-build-current" content="v93-single-coordinator-parallel-free-ai',
+              'elunea-build-current" content="v94-three-space-conversational-redesign',
               'elunea-build-v90" content="v90-zero-cost-ai-router',
               'elunea-build-v83" content="v83-chat-routing-clarity',
               'elunea-build-v82" content="v82-first-visit-consistency',
@@ -245,10 +245,12 @@ jobs:
               'elunea-v78-auto-sync-ai-provider-status.js?v=90.0',
               'elunea-v79-simple-mode.js?v=79.0',
               'elunea-v91-creation-lab.js?v=93.0',
-              'elunea-v91-creation-lab.css?v=93.0'
+              'elunea-v91-creation-lab.css?v=93.0',
+              'elunea-v94-redesign.js?v=94.0',
+              'elunea-v94-redesign.css?v=94.0'
           )
           missing_assets = [asset for asset in expected_assets if asset not in html]
-          if 'elunea-build-current" content="v93-single-coordinator-parallel-free-ai' not in html or 'elunea-build-v90" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=90.0' not in html or 'elunea-v91-creation-lab.js?v=93.0' not in html or 'elunea-v91-creation-lab.css?v=93.0' not in html:
+          if 'elunea-build-current" content="v94-three-space-conversational-redesign' not in html or 'elunea-build-v90" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=90.0' not in html or 'elunea-v91-creation-lab.js?v=93.0' not in html or 'elunea-v91-creation-lab.css?v=93.0' not in html:
               raise SystemExit("V91 HTML/cache marker contract missing: " + ", ".join(missing_assets))
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
           for item in ("v79ChatNote", "Voir les options avancées", "syncMobileNav", "syncHome", "elunea-simple-mode", "v71BoardChoices", "v71ProjectChoices"):
