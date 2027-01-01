@@ -63,7 +63,9 @@ jobs:
           node --check elunea-v80-first-visit-trust.js
           node --check elunea-v50-chat-workspace.js
           node --check elunea-v91-creation-lab.js
+          node --check elunea-v94-redesign.js
           node --test tests/v91-creation-lab.test.cjs
+          node --test tests/v94-redesign.test.cjs
           node --input-type=module --check < elunea-v22-3d.js
           node --check elunea-v42-performance.js
           node --input-type=module --check < elunea-v22-3d.js
@@ -882,3 +884,8 @@ jobs:
             throw new Error("V39 first-use step has no explanatory copy");
           console.log("V39: four first-use actions present and ordered");
           NODE
+
+      - name: Test V94 three-space redesign and zero-cost collective defaults
+        run: |
+          node --check elunea-v94-redesign.js
+          node --test tests/v94-redesign.test.cjs
