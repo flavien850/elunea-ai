@@ -251,7 +251,7 @@
     const label=$('v75ArduinoQuestionLabel');
     if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
     const status=$('v75ArduinoStatus');
-    if(status)status.textContent=data.question?'Elunea a besoin de cette précision pour continuer.':'Elunea a assez d’informations pour préparer le programme.';
+    if(status)status.textContent=data.question?'Elunea a besoin de cette précision pour continuer.':'Elunea a assez d’informations pour préparer le livrable.';
     const next=$('v75ArduinoNextActions');
     if(next)next.hidden=!data.readyForCode;
     if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
@@ -300,7 +300,7 @@
       const originalBrief=state.turns.filter(item=>item.role==='user').map(item=>item.content).join(' ').toLowerCase();
       data.projectType=allowedTypes.includes(String(data.projectType||'').toLowerCase())
         ?String(data.projectType).toLowerCase()
-        :(/arduino|esp32|esp8266|robot|moteur|capteur|microcontr[oô]leur|circuit|led|servo|gpio/.test(originalBrief)?'arduino':'other');
+        :(/arduino|esp32|esp8266|robot qui|robot physique|robot mobile|moteur|capteur|microcontr[oô]leur|circuit|led|servo|gpio/.test(originalBrief)?'arduino':'other');
       const hardwareProject=isHardwarePlan(data);
       data.moduleIds=Array.isArray(data.moduleIds)?data.moduleIds.filter(item=>typeof item==='string').slice(0,100):[];
       if(!hardwareProject){data.boardId=null;data.boardName='Sans objet';data.moduleIds=[];data.components=[];data.connections=[];data.settings={};}
@@ -318,12 +318,14 @@
       }
       if(data.readyForCode && !String(data.projectSummary||'').trim())throw new Error('Elunea doit d’abord résumer clairement le projet avant de générer le code.');
       state.turns.push({role:'assistant',content:String(data.assistantMessage||data.question||'Je continue la préparation.')});
+      state.code='';state.libraries=[];state.genericDeliverable=false;state.compiled=false;state.downloadName='elunea-projet-arduino.ino';
+      if($('v75CodePanel'))$('v75CodePanel').hidden=true;
       state.plan=data;
       renderTranscript();
       const input=$('v75ArduinoInput');
       if(input){input.value='';input.placeholder=data.question?'Réponds à la question d’Elunea…':'Ajoute une précision si tu le souhaites…';}
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
-      if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
+      if(status)status.textContent=data.readyForCode?(isHardwarePlan(data)?'Projet matériel défini. Tu peux demander le code Arduino ; les hypothèses et points à vérifier resteront affichés.':'Projet numérique défini. Tu peux créer le livrable principal et le télécharger.')+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
       if($('v75ArduinoNextActions'))$('v75ArduinoNextActions').hidden=!data.readyForCode;
       if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
       if($('v75GenerateCode'))$('v75GenerateCode').textContent=isHardwarePlan(data)?'Générer le code Arduino':'Créer le livrable';
