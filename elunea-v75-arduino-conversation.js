@@ -351,8 +351,47 @@
     ].join('\n\n').slice(0,MAX_CONTEXT+9000);
   }
 
+  async function generateGenericDeliverable() {
+    const result=await gateway()({
+      action:'analysis',providerPreference:'auto',freeOnly:true,
+      system:[
+        'Tu es une équipe gratuite de conception et de développement Elunea.',
+        'Crée un livrable principal complet adapté au type de projet : pour un site web, un fichier HTML autonome avec CSS/JS intégrés si possible ; pour du logiciel, le fichier source principal et les instructions indispensables ; pour un jeu, un prototype ou une spécification exécutable adaptée ; sinon un document de conception précis et actionnable.',
+        'Ne renvoie pas une maquette vague si un vrai fichier peut être produit. Le contenu doit être cohérent, autonome autant que possible, commenté, sans secret, sans clé API et sans dépendance payante.',
+        'Ne prétends jamais que le livrable a été exécuté, compilé, testé, publié ou déployé. Indique les étapes de vérification encore nécessaires.',
+        'Retourne uniquement un JSON valide : {"filename":string,"content":string,"notes":string[]}. filename doit être un nom de fichier simple sans chemin ni caractère spécial. content contient le livrable complet.'
+      ].join(' '),
+      messages:[{role:'user',content:fullProjectBrief()+'\n\nCrée le livrable principal complet adapté à ce projet.'}]
+    });
+    const parsed=parsePayload(verifiedResponseText(result,'la création du livrable'));
+    if(!parsed||typeof parsed.content!=='string'||!parsed.content.trim())throw new Error('Le livrable généré est vide ou invalide.');
+    const requested=String(parsed.filename||'elunea-projet.md').split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g,'-').slice(0,90);
+    state.code=parsed.content.slice(0,50000);
+    state.genericDeliverable=true;
+    state.downloadName=requested.includes('.')?requested:'elunea-projet.md';
+    state.libraries=[];
+    $('v75CodeOutput').textContent=state.code;
+    $('v75CodePanel').hidden=false;
+    $('v75DeliverableTitle').textContent='Ton livrable — '+state.downloadName;
+    $('v75DownloadCode').textContent='Télécharger '+state.downloadName;
+    $('v75CopyCode').textContent='Copier le contenu';
+    $('v75UploadActions').hidden=true;
+    $('v75CodeStatus').textContent='Livrable prêt. Il n’a pas été exécuté ni déployé.'+(Array.isArray(parsed.notes)&&parsed.notes.length?'\n\nÀ faire : '+parsed.notes.slice(0,8).join(' · '):'')+(result.verification?.note?'\n\nContrôle qualité : '+result.verification.note:'');
+    if($('v75UploadStatus'))$('v75UploadStatus').textContent='Aucune commande matérielle n’est associée à ce livrable.';
+  }
+
   async function generateCode() {
     if(state.busy || !state.plan || !state.plan.readyForCode)return;
+    if(!isHardwarePlan(state.plan)){
+      state.busy=true;
+      const button=$('v75GenerateCode');if(button){button.disabled=true;button.textContent='Les IA préparent le livrable…';}
+      const status=$('v75CodeStatus');if(status)status.textContent='Elunea prépare le livrable adapté à ton projet…';
+      try { await generateGenericDeliverable(); }
+      finally { state.busy=false;if(button){button.disabled=false;button.textContent='Régénérer le livrable';} }
+      return;
+    }
+    state.genericDeliverable=false;
+    state.downloadName='elunea-projet-arduino.ino';
     state.busy=true;state.compiled=false;
     const button=$('v75GenerateCode');if(button){button.disabled=true;button.textContent='Les IA écrivent le programme…';}
     const status=$('v75CodeStatus');if(status)status.textContent='Génération du sketch complet et vérification de sa structure…';
@@ -388,6 +427,7 @@
 
   function syncUploadActions() {
     const actions=$('v75UploadActions'),bridge=window.eluneaBridge;
+    if(state.genericDeliverable){if(actions)actions.hidden=true;return;}
     const available=!!(bridge&&bridge.isConnected&&bridge.isConnected());
     if(actions)actions.hidden=!available;
     const fqbn=$('v25BridgeFqbn'),port=$('v25BridgePort');
@@ -496,17 +536,19 @@
   }
 
   function downloadCode() {
-    if(!state.code)throw new Error('Génère d’abord le code.');
-    const blob=new Blob([state.code+'\n'],{type:'text/x-arduino; charset=utf-8'});
+    if(!state.code)throw new Error('Génère d’abord le livrable.');
+    const name=state.downloadName||'elunea-projet.md';
+    const mime=state.genericDeliverable?'text/plain; charset=utf-8':'text/x-arduino; charset=utf-8';
+    const blob=new Blob([state.code+'\n'],{type:mime});
     const url=URL.createObjectURL(blob),anchor=document.createElement('a');
-    anchor.href=url;anchor.download='elunea-projet-arduino.ino';document.body.append(anchor);anchor.click();anchor.remove();
+    anchor.href=url;anchor.download=name;document.body.append(anchor);anchor.click();anchor.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
   async function copyCode() {
-    if(!state.code)throw new Error('Génère d’abord le code.');
+    if(!state.code)throw new Error('Génère d’abord le livrable.');
     if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(state.code);
-    else throw new Error('Copie indisponible dans ce navigateur. Télécharge le fichier .ino.');
+    else throw new Error('Copie indisponible dans ce navigateur. Télécharge le fichier généré.');
     if($('v75CodeStatus'))$('v75CodeStatus').textContent='Code copié.';
   }
 
