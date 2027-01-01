@@ -360,7 +360,7 @@
     $('e94Motion').addEventListener('change', event => { write(STORE.motion,event.target.value);applyPreferences(); });
     $('e94VoiceLength').addEventListener('change', event => {
       write('elunea_v94_voice_length', event.target.value);
-      if ($('quickResponseLength')) $('quickResponseLength').value = event.target.value;
+      if ($('quickResponseLength')) { $('quickResponseLength').value = event.target.value; $('quickResponseLength').dispatchEvent(new Event('change',{bubbles:true})); }
     });
     $('e94VoiceReply').addEventListener('change', event => {
       write(STORE.voiceReply,event.target.checked);
