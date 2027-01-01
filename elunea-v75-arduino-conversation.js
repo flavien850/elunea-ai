@@ -296,7 +296,14 @@
       });
       const data=parsePayload(verifiedResponseText(result,'la conception matérielle'));
       if(!data || typeof data!=='object' || typeof data.readyForCode!=='boolean')throw new Error('La réponse IA n’a pas respecté le format de conception. Réessaie ou reformule ta dernière réponse.');
+      const allowedTypes=['arduino','electronics','robotics','iot','embedded','website','webapp','mobileapp','software','game','automation','data','other'];
+      const originalBrief=state.turns.filter(item=>item.role==='user').map(item=>item.content).join(' ').toLowerCase();
+      data.projectType=allowedTypes.includes(String(data.projectType||'').toLowerCase())
+        ?String(data.projectType).toLowerCase()
+        :(/arduino|esp32|esp8266|robot|moteur|capteur|microcontr[oô]leur|circuit|led|servo|gpio/.test(originalBrief)?'arduino':'other');
+      const hardwareProject=isHardwarePlan(data);
       data.moduleIds=Array.isArray(data.moduleIds)?data.moduleIds.filter(item=>typeof item==='string').slice(0,100):[];
+      if(!hardwareProject){data.boardId=null;data.boardName='Sans objet';data.moduleIds=[];data.components=[];data.connections=[];data.settings={};}
       data.components=Array.isArray(data.components)?data.components.slice(0,24):[];
       data.connections=Array.isArray(data.connections)?data.connections.slice(0,96):[];
       data.warnings=Array.isArray(data.warnings)?data.warnings.filter(item=>typeof item==='string').slice(0,20):[];
@@ -318,7 +325,9 @@
       const label=$('v75ArduinoQuestionLabel');if(label)label.textContent=data.question?'La question d’Elunea':'Une précision (facultatif)';
       if(status)status.textContent=data.readyForCode?'Projet défini. '+(data.appliedSettings?.length?'Réglages compatibles préparés : '+data.appliedSettings.join(', ')+'. ':'')+'Tu peux demander le code ; les hypothèses et points à vérifier resteront affichés.'+(result.verification?.note?' Contrôle qualité : '+result.verification.note:' Contrôle qualité final non confirmé.'):'Elunea a besoin de cette précision pour continuer.';
       if($('v75ArduinoNextActions'))$('v75ArduinoNextActions').hidden=!data.readyForCode;
-      if(data.readyForCode)applyPlan(data);
+      if(data.readyForCode&&isHardwarePlan(data))applyPlan(data);
+      if($('v75GenerateCode'))$('v75GenerateCode').textContent=isHardwarePlan(data)?'Générer le code Arduino':'Créer le livrable';
+      if($('v75DeliverableTitle'))$('v75DeliverableTitle').textContent=isHardwarePlan(data)?'Ton programme Arduino':'Ton livrable';
     } finally {
       state.busy=false;
       if(send){send.disabled=false;send.textContent=state.started?'Envoyer ma réponse':'Envoyer à Elunea';}
@@ -328,8 +337,9 @@
   function fullProjectBrief() {
     const plan=state.plan||{};
     return [
-      'PROJET : '+String(plan.projectSummary||'Projet Arduino personnalisé'),
-      'CARTE RECOMMANDÉE : '+String(plan.boardName||'À choisir dans le catalogue'),
+      'TYPE DE PROJET : '+String(plan.projectType||'arduino'),
+      'PROJET : '+String(plan.projectSummary||'Projet Elunea'),
+      'CARTE RECOMMANDÉE : '+(isHardwarePlan(plan)?String(plan.boardName||'À choisir dans le catalogue'):'Sans objet — projet non matériel'),
       'ÉCHANGES AVEC L’UTILISATEUR :',
       state.turns.map(item=>(item.role==='user'?'Utilisateur : ':'Elunea : ')+item.content).join('\n'),
       'COMPOSANTS : '+JSON.stringify(plan.components||[]),
