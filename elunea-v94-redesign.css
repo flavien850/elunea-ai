@@ -497,3 +497,6 @@ html.elunea-redesign:not(.elunea-light) #chatMessages .message-body pre{backgrou
 html.elunea-redesign:not(.elunea-light) #chatMessages .verification-note{background:#282828;color:#bdc1c6}
 html.elunea-redesign:not(.elunea-light) .settings-panel,
 html.elunea-redesign:not(.elunea-light) .panel{background:#1e1e1e;border-color:#3c4043;color:#e8eaed}
+
+.elunea-redesign .e94-history-menu:not([open]) .history-section{display:none!important}
+.elunea-redesign .e94-history-menu[open] .history-section{display:block!important}
