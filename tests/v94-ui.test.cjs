@@ -152,7 +152,7 @@ test('Bluetooth AI context identifies only the active authorized UART/NUS device
  assert.ok(agent.includes('getConnectionInfo?.()'));
  assert.ok(agent.includes('digitalPins:pinList(hardware?.digitalPins)'));
  assert.ok(agent.includes('analogPins:pinList(hardware?.analogPins,48)'));
- assert.ok(agent.includes('Toutes les IA du collectif reçoivent le même état matériel'));
+ assert.ok(agent.includes('tous les rôles IA reçoivent le même état matériel'));
  assert.ok(agent.includes('Le BLE pris en charge est le profil UART/NUS configuré'));
 });
 
