@@ -171,7 +171,8 @@ test('Bluetooth sensor context keeps numeric readings only and drops device text
  assert.ok(agent.includes('/^-?\\d+(?:\\.\\d+)?$/'));
  assert.ok(agent.includes('Number.isFinite(numericValue)'));
  assert.ok(!agent.includes("type==='error'"));
- assert.ok(agent.includes('recentDeviceTelemetry.slice(-12)'));
+ assert.ok(agent.includes('.slice(-12):[]'));
+ assert.ok(agent.includes('recentDeviceTelemetry:freshTelemetry'));
 });
 
 test('Settings can enable all eight collaborating specialists without changing the home',()=>{
