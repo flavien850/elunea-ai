@@ -80,7 +80,7 @@ test('V95 assets are linked and included in the offline cache',()=>{
  assert.ok(html.includes('elunea-v95-ui.css?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.js?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.css?v=95.0'));
- assert.ok(sw.includes("const CACHE='elunea-v95-elunea-approved-home'"));
+ assert.ok(sw.includes("const CACHE='elunea-v96-agent-control'"));
 });
 
 test('V96 keeps the approved home unchanged and adds no home shortcuts',()=>{
@@ -110,7 +110,8 @@ test('V96 never auto-runs actions and stores their result with the conversation'
  assert.ok(agent.includes('Rien ne se lance sans ton clic.'));
  assert.ok(app.includes("button.addEventListener('click', async () =>"));
  assert.ok(app.includes("action.status = 'done'"));
- assert.ok(app.includes('saveCurrentChatToCloud(destinationChatId)'));
+ assert.ok(app.includes('saveCurrentChatToCloud(chatId)'));
+ assert.ok(app.includes('syncChatIds = [...new Set([targetChat.id, destinationChatId])]'));
 });
 
 test('V96 capability context distinguishes browser support from Wi-Fi device access',()=>{
