@@ -32,7 +32,7 @@
       const rawValue=String(packet.value??'').trim();
       const numericValue=Number(rawValue);
       if(!mode||!/^[A-Za-z0-9._-]{1,24}$/.test(pin)||!rawValue||
-         !/^-?\\d+(?:\\.\\d+)?$/.test(rawValue)||!Number.isFinite(numericValue))return;
+         !/^-?\d+(?:\.\d+)?$/.test(rawValue)||!Number.isFinite(numericValue))return;
       recentDeviceTelemetry.push({type:'sensor',mode,pin,value:numericValue,receivedAt:new Date().toISOString()});
       if(recentDeviceTelemetry.length>12)recentDeviceTelemetry.splice(0,recentDeviceTelemetry.length-12);
     }
