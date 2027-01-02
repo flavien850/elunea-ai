@@ -11,7 +11,6 @@
     navigate:'Ouvrir',create_project:'Créer le projet',create_task:'Ajouter la tâche',
     new_chat:'Nouvelle conversation',save_current_file:'Enregistrer le fichier actuel',
     add_current_file_to_zip:'Ajouter le fichier à une archive',open_camera:'Ouvrir la caméra',
-    capture_camera:'Capturer une image',analyze_camera:'Analyser l’image',
     connect_bluetooth:'Choisir un appareil Bluetooth LE',connect_usb:'Choisir une carte USB / série',
     disconnect_device:'Déconnecter l’appareil',stop_device:'Envoyer STOP à la carte'
   };
@@ -57,7 +56,8 @@
       fence+'elunea-actions',
       '{"actions":[{"type":"navigate","view":"atelier","label":"Ouvrir l’Atelier"}]}',
       fence,
-      'Types autorisés : navigate(view), create_project(name), create_task(title,detail,status), new_chat, save_current_file, add_current_file_to_zip, open_camera, capture_camera, analyze_camera(prompt), connect_bluetooth, connect_usb, disconnect_device, stop_device.',
+      'Types autorisés : navigate(view), create_project(name), create_task(title,detail,status), new_chat, save_current_file, add_current_file_to_zip, open_camera, connect_bluetooth, connect_usb, disconnect_device, stop_device.',
+      'open_camera ouvre un panneau caméra dans la conversation. La personne choisit elle-même Capturer puis Analyser dans ce panneau ; n’envoie aucune image avant le clic sur Analyser.'
       'N’ajoute pas plus de trois actions à la fois. Ne crée aucune action pour une simple question ou une demande de conseil.',
       'Pour les commandes physiques autres que STOP, utilise exclusivement le plan robotique ELUNEA existant et ses contrôles de broches/firmware. Ne contourne jamais sa confirmation.',
       'Caméra et micro : une permission du navigateur est nécessaire. Bluetooth LE et USB série : la personne choisit elle-même l’appareil dans la fenêtre du navigateur. Le Bluetooth pris en charge par ELUNEA est le profil BLE UART/NUS configuré, pas n’importe quel appareil Bluetooth.',
@@ -85,14 +85,11 @@
       case 'save_current_file':
       case 'add_current_file_to_zip':
       case 'open_camera':
-      case 'capture_camera':
       case 'connect_bluetooth':
       case 'connect_usb':
       case 'disconnect_device':
       case 'stop_device':
         break;
-      case 'analyze_camera':
-        action.prompt=text(raw.prompt,400)||'Décris les éléments visibles et les points à vérifier.';break;
       default:return null;
     }
     if(!action.label) {
@@ -174,20 +171,8 @@
         window.addCurrentToZip();return 'Fichier ajouté à la file de préparation ZIP.';
       }
       case 'open_camera':
-        if(typeof window.v14StartCamera!=='function')throw new Error('La caméra ELUNEA est indisponible.');
-        window.showView?.('devices');await window.v14StartCamera();
-        return 'Caméra ouverte. Le navigateur a accordé l’accès.';
-      case 'capture_camera':
-        if(typeof window.v14CaptureCamera!=='function')throw new Error('La capture caméra est indisponible.');
-        window.v14CaptureCamera();return 'Image capturée et affichée dans l’espace Appareils.';
-      case 'analyze_camera': {
-        if(typeof window.v14AnalyzeImage!=='function')throw new Error('L’analyse d’image ELUNEA est indisponible.');
-        if(action.prompt&&$('v14VisionPrompt'))$('v14VisionPrompt').value=action.prompt;
-        await window.v14AnalyzeImage();
-        const result=text($('v14VisionResult')?.textContent||'',6000);
-        if(!result||result==='Aucune analyse.')throw new Error('Aucun résultat d’analyse n’a été reçu.');
-        return 'Analyse de la caméra terminée :\n'+result;
-      }
+        await openCameraPanel();
+        return 'Caméra ouverte dans le panneau de la conversation. Choisis « Capturer », puis « Analyser » lorsque tu es prêt.';
       case 'connect_bluetooth':
         if(typeof navigator.bluetooth?.requestDevice!=='function'||typeof window.v14ConnectBLE!=='function')
           throw new Error('Bluetooth LE non pris en charge par ce navigateur.');
@@ -208,5 +193,97 @@
       default:throw new Error('Cette action n’est pas autorisée par ELUNEA.');
     }
   }
+  let agentCameraStream=null;
+  let agentCameraImage='';
+  function closeCameraPanel() {
+    if(agentCameraStream){agentCameraStream.getTracks().forEach(track=>track.stop());agentCameraStream=null;}
+    agentCameraImage='';
+    $('eluneaAgentCamera')?.remove();
+  }
+  function ensureCameraPanel() {
+    let root=$('eluneaAgentCamera');
+    if(root)return root;
+    root=document.createElement('section');
+    root.id='eluneaAgentCamera';
+    root.className='elunea-agent-camera-backdrop';
+    root.setAttribute('role','dialog');
+    root.setAttribute('aria-modal','true');
+    root.setAttribute('aria-labelledby','eluneaAgentCameraTitle');
+    root.innerHTML=[
+      '<div class="elunea-agent-camera-panel">',
+      '<header class="elunea-agent-camera-head"><div><span>VISION ELUNEA</span><h2 id="eluneaAgentCameraTitle">Caméra</h2></div><button type="button" class="elunea-agent-camera-close" id="eluneaAgentCameraClose" aria-label="Fermer la caméra">×</button></header>',
+      '<video id="eluneaAgentCameraVideo" autoplay playsinline muted></video>',
+      '<canvas id="eluneaAgentCameraCanvas" hidden></canvas>',
+      '<img id="eluneaAgentCameraPreview" alt="Capture prête à être analysée" hidden>',
+      '<div class="elunea-agent-camera-actions"><button type="button" class="elunea-agent-camera-button" id="eluneaAgentCameraCapture">Capturer</button><button type="button" class="elunea-agent-camera-button primary" id="eluneaAgentCameraAnalyze" disabled>Analyser avec Elunea</button></div>',
+      '<label class="elunea-agent-camera-prompt" for="eluneaAgentCameraPrompt">Que souhaites-tu vérifier ?</label><textarea id="eluneaAgentCameraPrompt" rows="2" placeholder="Décris ce que tu veux observer…"></textarea>',
+      '<p id="eluneaAgentCameraStatus" role="status">La caméra attend ton autorisation.</p>',
+      '<div id="eluneaAgentCameraResult" class="elunea-agent-camera-result" hidden></div>',
+      '<p class="elunea-agent-camera-note">Aucune image n’est envoyée avant ton clic sur « Analyser avec Elunea ».</p>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(root);
+    $('eluneaAgentCameraClose').addEventListener('click',closeCameraPanel);
+    $('eluneaAgentCameraCapture').addEventListener('click',()=>{
+      try{
+        const video=$('eluneaAgentCameraVideo'),canvas=$('eluneaAgentCameraCanvas');
+        if(!video?.videoWidth)throw new Error('La vidéo n’est pas encore prête.');
+        canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+        canvas.getContext('2d').drawImage(video,0,0);
+        agentCameraImage=canvas.toDataURL('image/jpeg',.82);
+        const preview=$('eluneaAgentCameraPreview');
+        preview.src=agentCameraImage;preview.hidden=false;
+        $('eluneaAgentCameraAnalyze').disabled=false;
+        $('eluneaAgentCameraStatus').textContent='Capture prête. Vérifie l’image puis lance l’analyse.';
+      }catch(error){$('eluneaAgentCameraStatus').textContent=error.message;}
+    });
+    $('eluneaAgentCameraAnalyze').addEventListener('click',async()=>{
+      const button=$('eluneaAgentCameraAnalyze'),status=$('eluneaAgentCameraStatus'),resultNode=$('eluneaAgentCameraResult');
+      if(!agentCameraImage){status.textContent='Capture une image avant de lancer l’analyse.';return;}
+      if(typeof window.eluneaV44Gateway!=='function'){status.textContent='La passerelle IA est indisponible.';return;}
+      button.disabled=true;button.textContent='Analyse en cours…';status.textContent='Elunea analyse la capture…';
+      try{
+        const prompt=text($('eluneaAgentCameraPrompt')?.value,400)||'Décris les éléments visibles et les points à vérifier.';
+        const result=await window.eluneaV44Gateway({
+          action:'analysis',providerPreference:'auto',freeOnly:true,
+          system:'Tu es Elunea, un assistant de vision prudent. Décris uniquement ce qui est visible, distingue les faits des hypothèses et signale les limites de l’image. Réponds en français.',
+          messages:[{role:'user',content:[
+            {type:'text',text:prompt},
+            {type:'image_url',image_url:{url:agentCameraImage}}
+          ]}]
+        });
+        const outputs=(result.outputs||[]).filter(item=>text(item.text,6000));
+        const answer=text(result.synthesis||result.text||outputs.map(item=>item.text).join('\n\n'),6000);
+        if(!answer)throw new Error('Aucun résultat d’analyse exploitable n’a été reçu.');
+        resultNode.textContent=answer;resultNode.hidden=false;
+        status.textContent='Analyse terminée. La réponse a été ajoutée à cette conversation.';
+        if(typeof window.addMessage==='function'){
+          window.addMessage('assistant',answer,{agentName:'Elunea · analyse caméra',provider:result.synthesisProvider||result.provider||'vision'});
+          if(typeof window.saveCurrentChatToCloud==='function')window.saveCurrentChatToCloud().catch(error=>console.warn('Camera analysis sync:',error));
+        }
+      }catch(error){status.textContent='Analyse impossible : '+String(error?.message||error).slice(0,350);}
+      finally{button.disabled=!agentCameraImage;button.textContent='Analyser avec Elunea';}
+    });
+    root.addEventListener('click',event=>{if(event.target===root)closeCameraPanel();});
+    return root;
+  }
+  async function openCameraPanel() {
+    if(!window.isSecureContext||typeof navigator.mediaDevices?.getUserMedia!=='function')
+      throw new Error('La caméra nécessite HTTPS et un navigateur compatible.');
+    closeCameraPanel();
+    ensureCameraPanel();
+    try{
+      agentCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      const video=$('eluneaAgentCameraVideo');video.srcObject=agentCameraStream;
+      await video.play();
+      $('eluneaAgentCameraStatus').textContent='Caméra active sur cet appareil. Fais une capture quand tu es prêt.';
+      return true;
+    }catch(error){
+      closeCameraPanel();
+      throw new Error('Accès à la caméra refusé ou indisponible : '+String(error?.message||error));
+    }
+  }
+  window.addEventListener('pagehide',closeCameraPanel);
+
   window.eluneaAgentControl=Object.freeze({snapshot,systemPrompt,extract,renderActions,executeAction});
 })();
