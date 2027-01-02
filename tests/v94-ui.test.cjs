@@ -303,6 +303,9 @@ test('V96 actions require one-time approval or an explicit refusal',()=>{
 test('V97 exposes exactly three main spaces and nests work panels and providers under them',()=>{
  const ui97=read('elunea-v97-three-screen.js');
  const css97=read('elunea-v97-three-screen.css');
+ const buildTools=ui97.slice(ui97.indexOf('function buildChatTools'),ui97.indexOf('function updateModeHint'));
+ assert.ok(buildTools.includes("let tools=$('v97WorkspaceTools')"));
+ assert.ok(buildTools.includes('if(historyButton&&historyButton.parentElement!==tools)'));
  assert.ok(html.includes('name="elunea-build-v97" content="v97-three-screen-workspace"'));
  assert.ok(html.includes('elunea-v97-three-screen.css?v=97.0'));
  assert.ok(html.includes('elunea-v97-three-screen.js?v=97.0'));
