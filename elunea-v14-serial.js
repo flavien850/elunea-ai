@@ -462,6 +462,14 @@ function v28ValidateHardwareLine(line) {
 }
 window.eluneaHardware = {
   isConnected: () => !!(v14SerialWriter || v14BleRx),
+  getConnectionInfo: () => ({
+    connected: !!(v14SerialWriter || v14BleRx),
+    transport: v14SerialWriter ? "USB/UART" : (v14BleRx ? "Bluetooth LE · UART/NUS" : null),
+    deviceName: v14BleRx ? String(v14BleDevice?.name || "Périphérique BLE sélectionné").slice(0, 100) : null,
+    board: v14BoardCaps?.board ? String(v14BoardCaps.board).slice(0, 100) : null,
+    protocol: v14BoardCaps?.protocol === "ELUNEA/2" ? "ELUNEA/2" : null,
+    capabilitiesReady: !!(v14BoardCaps?.protocol === "ELUNEA/2" && Array.isArray(v14BoardCaps.commands))
+  }),
   getCapabilities: () => v14BoardCaps ? JSON.parse(JSON.stringify(v14BoardCaps)) : null,
   write: async line => {
     if (!(v14SerialWriter || v14BleRx)) throw new Error("Connecte d’abord la carte en USB ou Bluetooth LE.");
