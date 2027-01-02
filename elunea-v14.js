@@ -1055,7 +1055,7 @@ function bindEvents() {
   $('enableAllAgents').onclick=()=>{
     roles.forEach(agent=>{agent.enabled=true;});
     saveLocal();renderAgents();renderSettingsAgents();
-    saveWorkspace().then(()=>toast('Les huit spécialistes sont activés. Ils participeront au prochain travail en équipe, selon les quotas gratuits disponibles.')).catch(error=>toast('Préférences conservées localement ; synchronisation impossible : '+error.message));
+    saveWorkspace().then(cloud=>toast(cloud?'Les huit spécialistes sont activés et synchronisés.':'Les huit spécialistes sont activés sur cet appareil. Connecte-toi pour les synchroniser.')).catch(error=>toast('Préférences conservées localement ; synchronisation impossible : '+error.message));
   };
   $('saveWorkspace').onclick=saveWorkspace;$('exportBackup').onclick=exportBackup;$('importBackup').onclick=()=>$('importBackupFile').click();$('importBackupFile').onchange=async event=>{if(event.target.files[0])await importBackup(event.target.files[0]);event.target.value='';};
   $('clearTasks').onclick=()=>{if(confirm('Effacer l’historique local des tâches ?')){tasks=[];saveLocal();renderTasks();}};
