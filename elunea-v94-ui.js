@@ -24,7 +24,7 @@ function mountHistory(){
  d.innerHTML='<div class="v94-history-head"><strong>Historique</strong><button class="v94-history-close" id="v94CloseHistory" aria-label="Fermer">×</button></div><input id="v94HistorySearch" class="v94-history-search" type="search" placeholder="Rechercher une conversation…"><div id="v94NewChatSlot"></div><div class="v94-history-list" id="v94ChatSlot"></div>';document.body.append(d);
  if(newBtn){$('v94NewChatSlot').append(newBtn);newBtn.className='v94-history-new';newBtn.innerHTML='＋ Nouvelle discussion';}if(section)$('v94ChatSlot').append(section);
  $('v94CloseHistory').onclick=closeHistory;$('v94HistorySearch').oninput=()=>{const q=$('v94HistorySearch').value.toLowerCase();document.querySelectorAll('#chatList .chat-list-item').forEach(n=>n.hidden=!n.textContent.toLowerCase().includes(q));};
- $('sidebarToggle').addEventListener('click',()=>d.setAttribute('aria-hidden',document.body.classList.contains('sidebar-open')?'true':'false'));$('sidebarOverlay').addEventListener('click',closeHistory);side.setAttribute('aria-hidden','true');
+ $('sidebarToggle').addEventListener('click',()=>d.setAttribute('aria-hidden',document.body.classList.contains('sidebar-open')?'false':'true'));$('sidebarOverlay').addEventListener('click',closeHistory);side.setAttribute('aria-hidden','true');
 }
 function setupProgrammer(){
  const s=$('screen-studio');if(!s)return;const h=s.querySelector('.screen-intro h1'),p=s.querySelector('.screen-intro p');if(h)h.textContent='Programmer';if(p)p.textContent='Un espace de développement pour écrire, relire, prévisualiser et assembler tes fichiers de code.';
