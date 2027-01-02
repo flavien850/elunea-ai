@@ -66,6 +66,7 @@ jobs:
           node --check elunea-v94-ui.js
           node --check elunea-v95-ui.js
           node --check elunea-v96-agent-control.js
+          node --check elunea-v97-three-screen.js
           node --test tests/v94-ui.test.cjs
           node --test tests/v91-creation-lab.test.cjs
           node --input-type=module --check < elunea-v22-3d.js
