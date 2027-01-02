@@ -42,7 +42,7 @@ test('V94 matches the minimal search page and treats tabs as capability-aware hi
 });
 test('V94 separates normal multi-AI work from deeper analysis', () => {
   assert.ok(app.includes("const deepAnalysis=$('chatDeepAnalysis')?.checked===true"));
-  assert.ok(app.includes("deepAnalysis,system:"));
+  assert.ok(app.includes("deepAnalysis,searchMode:window.EluneaV94SearchMode||'all',system:"));
   assert.ok(app.includes("payload.deepAnalysis === true ? GATEWAY_TIMEOUT_MS : 118000"));
   assert.ok(gateway.includes("const perspectiveLimit=deepAnalysis?8:3"));
   assert.ok(gateway.includes("targets=allTargets.slice(0,perspectiveLimit)"));
@@ -74,17 +74,17 @@ test('V94 offers session preferences and hardware safety guidance', () => {
 });
 
 test('V94 stylesheet and offline cache are linked', () => {
-  assert.ok(html.includes('elunea-v94-redesign.css?v=94.0'));
-  assert.ok(html.includes('elunea-v94-redesign.js?v=94.0'));
-  assert.ok(html.includes('elunea-v14.js?v=94.0'));
+  assert.ok(html.includes('elunea-v94-redesign.css?v=95.0'));
+  assert.ok(html.includes('elunea-v94-redesign.js?v=95.0'));
+  assert.ok(html.includes('elunea-v14.js?v=95.0'));
   assert.ok(html.includes('elunea-v14-voice-camera.js?v=94.0'));
   assert.ok(html.includes('elunea-v75-arduino-conversation.js?v=94.0'));
-  assert.ok(worker.includes('elunea-v94-three-space-conversational-redesign'));
-  assert.ok(worker.includes('./elunea-v14.js?v=94.0'));
+  assert.ok(worker.includes('elunea-v95-search-connected'));
+  assert.ok(worker.includes('./elunea-v14.js?v=95.0'));
   assert.ok(worker.includes('./elunea-v14-voice-camera.js?v=94.0'));
   assert.ok(worker.includes('./elunea-v75-arduino-conversation.js?v=94.0'));
-  assert.ok(worker.includes('./elunea-v94-redesign.css?v=94.0'));
-  assert.ok(worker.includes('./elunea-v94-redesign.js?v=94.0'));
+  assert.ok(worker.includes('./elunea-v94-redesign.css?v=95.0'));
+  assert.ok(worker.includes('./elunea-v94-redesign.js?v=95.0'));
   assert.ok(css.includes('.elunea-v94-splash'));
   assert.ok(css.includes('@media(max-width:700px)'));
 });
