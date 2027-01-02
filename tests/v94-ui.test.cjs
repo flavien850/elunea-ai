@@ -83,7 +83,7 @@ test('V95 assets are linked and included in the offline cache',()=>{
  assert.ok(html.includes('elunea-v95-ui.css?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.js?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.css?v=95.0'));
- assert.ok(sw.includes("const CACHE='elunea-v96-agent-control'"));
+ assert.ok(sw.includes("const CACHE='elunea-v98-watch-music'"));
 });
 
 test('V96 keeps the approved home unchanged and adds no home shortcuts',()=>{
@@ -312,7 +312,7 @@ test('V97 exposes exactly three main spaces and nests work panels and providers 
  assert.ok(sw.includes('elunea-v97-three-screen.css?v=97.0'));
  assert.ok(sw.includes('elunea-v97-three-screen.js?v=97.0'));
  assert.ok(ui97.includes("const ROOT_VIEWS = new Set(['overview','chat','settings'])"));
- assert.ok(ui97.includes("const WORK_VIEWS = ['team','studio','atelier','library','projects','tasks']"));
+ assert.ok(ui97.includes("const WORK_VIEWS = ['team','studio','atelier','library','projects','tasks','music']"));
  assert.ok(ui97.includes("const SETTINGS_VIEWS = ['providers','devices']"));
  assert.ok(ui97.includes("['overview','Accueil'],['chat','Discuter'],['settings','Paramètres']"));
  assert.ok(ui97.includes("section.classList.remove('screen','active')"));
