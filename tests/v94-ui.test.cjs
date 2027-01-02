@@ -162,3 +162,11 @@ test('The default ELUNEA collective exposes eight enabled specialist roles',()=>
  assert.ok(defaults.includes('mesures de capteurs'));
  assert.ok(defaults.includes('véritable maillage généré'));
 });
+
+test('Bluetooth sensor context keeps numeric readings only and drops device text payloads',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('/^-?\\\\d+(?:\\\\.\\\\d+)?$/'));
+ assert.ok(agent.includes('Number.isFinite(numericValue)'));
+ assert.ok(!agent.includes("type==='error'"));
+ assert.ok(agent.includes('recentDeviceTelemetry.slice(-12)'));
+});
