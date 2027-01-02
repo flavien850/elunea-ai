@@ -319,8 +319,8 @@ jobs:
           for item in ("EPUB", "PDF textuels", "images-clés", "piste audio", "transcription", "30 Mo", "50 Mo"):
               if item.lower() not in v72.lower():
                   raise SystemExit("V72 file capability note is missing: " + item)
-          if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in chat_hint:
-              raise SystemExit("V72 simple mode must force collective analysis when Solo is accidentally selected")
+          if "const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;" not in chat_hint or "const mode=automaticCollectiveMode?'team':autoDeepThinking?'analysis':requestedMode;" not in chat_hint:
+              raise SystemExit("V72 simple mode must route Chat through the selected specialist collective")
           media = Path("elunea-v22.js").read_text(encoding="utf-8")
           for item in ("image-vision", "audio-not-transcribed", "audio-transcribed", "video-frames", "model-geometry", "not-decoded", "epub"):
               if item not in media:
@@ -435,8 +435,8 @@ jobs:
               raise SystemExit("V82 static or dynamic chat welcome still suggests a misleading generic model count")
           if "renderChats();renderMessages();" not in delete_chat:
               raise SystemExit("V82 chat deletion must refresh the sidebar after removing a conversation")
-          if "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" not in v14_source:
-              raise SystemExit("V68 chat must use multi-model mode by default")
+          if "const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;" not in v14_source or "const mode=automaticCollectiveMode?'team':autoDeepThinking?'analysis':requestedMode;" not in v14_source:
+              raise SystemExit("V68 chat must route simple mode through the automatic specialist collective")
           if 'value="analysis" selected' not in html:
               raise SystemExit("V68 multi-model mode is not the selected chat default")
           if "return targets.slice(0,8)" not in gateway_source or 'openRouterLimit=ids.includes("aihorde")?2:4' not in gateway_source or 'targets.filter(x=>x.provider==="openrouter").length>=openRouterLimit' not in gateway_source:
@@ -488,7 +488,7 @@ jobs:
               raise SystemExit("V55 audio reminder must only apply to untranscribed audio")
 
           v14_chat = Path("elunea-v14.js").read_text(encoding="utf-8")
-          for item in ("autoDeepThinking", "simpleGuidedMode", "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
+          for item in ("autoDeepThinking", "simpleGuidedMode", "const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;", "Réflexion approfondie", "providerPreference:'auto',freeOnly:true"):
               if item.lower() not in v14_chat.lower():
                   raise SystemExit(f"V68 default multi-AI chat integration missing: {item}")
           if 'value="analysis" selected' not in html:
