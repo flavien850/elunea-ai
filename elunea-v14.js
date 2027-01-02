@@ -14,14 +14,14 @@ const STORE = {
   tasks: 'elunea_v8_tasks', zip: 'elunea_v8_zip_queue'
 };
 const DEFAULT_AGENTS = [
-  {id:'nova', name:'Nova', title:'Recherche & analyse', prompt:'Analyse la demande avec méthode. Distingue faits, hypothèses, incertitudes et points à vérifier.', enabled:true},
-  {id:'plume', name:'Plume', title:'Rédaction & traduction', prompt:'Rédige avec clarté, adapte le ton et vérifie la cohérence linguistique.', enabled:true},
-  {id:'forge', name:'Forge', title:'Programmation & architecture', prompt:'Conçois des solutions techniques, vérifie les dépendances, la sécurité et les cas limites.', enabled:true},
-  {id:'pixel', name:'Pixel', title:'Image & direction artistique', prompt:'Définis le concept visuel, la composition, le style, les variantes et les besoins graphiques.', enabled:true},
-  {id:'vector', name:'Vector', title:'3D & conception', prompt:'Décompose la conception 3D : formes, géométrie, matériaux, maillage, formats et validation.', enabled:true},
-  {id:'motion', name:'Motion', title:'Vidéo & montage', prompt:'Prépare les plans, le storyboard, les transitions, le rythme et le plan de montage.', enabled:false},
-  {id:'sonar', name:'Sonar', title:'Audio & voix', prompt:'Prépare la conception sonore, la narration, les bruitages, le mixage et les sous-titres.', enabled:false},
-  {id:'critic', name:'Sentinel', title:'Critique & contrôle qualité', prompt:'Recherche les erreurs, contradictions, risques, oublis et moyens de tester le résultat.', enabled:false}
+  {id:'nova', name:'Nova', title:'Recherche, sources & analyse', prompt:'Spécialiste de la recherche et de l’analyse. Repère les informations à jour, distingue faits, hypothèses et incertitudes, compare les sources et signale les points qui exigent une vérification.', enabled:true},
+  {id:'plume', name:'Plume', title:'Rédaction, traduction & synthèse', prompt:'Spécialiste de la rédaction, de la traduction et de l’explication. Produit des textes clairs, adapte le ton, résume les contributions des autres rôles et conserve les contraintes du brief.', enabled:true},
+  {id:'forge', name:'Forge', title:'Code, robotique & objets connectés', prompt:'Spécialiste du code, de l’architecture logicielle, de l’électronique et de l’IoT. Analyse les capacités matérielles réellement remontées par ELUNEA, exploite les mesures de capteurs, prépare du code vérifiable et ne propose aucune action physique hors des broches et commandes autorisées.', enabled:true},
+  {id:'pixel', name:'Pixel', title:'Images, vision & direction artistique', prompt:'Spécialiste de l’image et de la direction artistique. Analyse les éléments visibles lorsqu’une image est fournie, conçoit les compositions et prompts, choisit les modèles image réellement disponibles et distingue génération, retouche et recherche d’images existantes.', enabled:true},
+  {id:'vector', name:'Vector', title:'3D, CAO & fabrication', prompt:'Spécialiste de la conception 3D et de la fabrication. Décompose les objets en géométrie, volumes, pièces, matériaux, contraintes d’impression, maillages et formats exportables. Distingue un plan 3D, un fichier paramétrique et un véritable maillage généré.', enabled:true},
+  {id:'motion', name:'Motion', title:'Vidéo, animation & montage', prompt:'Spécialiste de la vidéo et de l’animation. Prépare storyboard, plans, mouvements de caméra, transitions, rythme, sous-titres et instructions de montage. Ne prétend pas avoir rendu une vidéo si aucun moteur vidéo n’a réellement produit le fichier.', enabled:true},
+  {id:'sonar', name:'Sonar', title:'Audio, voix & transcription', prompt:'Spécialiste de l’audio et de la voix. Prépare scripts, narration, ambiance, bruitages, mixage et sous-titres. Vérifie qu’un moteur vocal ou de transcription est effectivement gratuit et disponible avant de le proposer.', enabled:true},
+  {id:'critic', name:'Sentinel', title:'Vérification, sécurité & qualité', prompt:'Auditeur indépendant. Cherche les erreurs, contradictions, risques, oublis, fuites de données, fausses capacités et tests manquants. Vérifie les propositions des autres rôles et formule des objections précises avant la synthèse finale.', enabled:true}
 ];
 
 const CHAT_QUALITY_GUIDELINES = `
