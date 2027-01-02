@@ -328,7 +328,8 @@ function renderMessages() {
         saveLocal();
         const destinationChatId = action.type === 'new_chat' ? currentChatId : targetChat.id;
         addMessage('assistant', action.result, {agentName:'Elunea · action effectuée'}, destinationChatId);
-        saveCurrentChatToCloud(destinationChatId).catch(error => {
+        const syncChatIds = [...new Set([targetChat.id, destinationChatId])];
+        Promise.all(syncChatIds.map(chatId => saveCurrentChatToCloud(chatId))).catch(error => {
           console.warn('Action sync:', error);
           toast('Action effectuée, mais synchronisation de la conversation impossible.');
         });
