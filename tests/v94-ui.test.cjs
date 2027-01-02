@@ -315,6 +315,8 @@ test('V97 exposes exactly three main spaces and nests work panels and providers 
  assert.ok(ui97.includes("section.dataset.settingsPanel=name==='providers'?'ai':'devices'"));
  assert.ok(ui97.includes("addTab('permissions','Autorisations')"));
  assert.ok(ui97.includes("function routeView(name)"));
+ assert.ok(ui97.includes("if($('v97ReturnToChat'))$('v97ReturnToChat').hidden=true;"));
+ assert.ok(ui97.includes("if($('v97ReturnToChat'))$('v97ReturnToChat').hidden=false;"));
  assert.ok(css97.includes('.v97-main-nav'));
  assert.ok(css97.includes('.v97-workspace-tools'));
  assert.ok(css97.includes('.v97-permission-grid'));
