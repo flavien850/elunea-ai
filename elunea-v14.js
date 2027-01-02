@@ -1052,6 +1052,11 @@ function bindEvents() {
   $('providerSearch').addEventListener('input',event=>{providerSearch=String(event.target.value||'').trim().toLowerCase();renderProviders();});
   document.querySelectorAll('[data-provider-filter]').forEach(button=>button.addEventListener('click',()=>{providerFilter=button.dataset.providerFilter;document.querySelectorAll('[data-provider-filter]').forEach(item=>item.classList.toggle('active',item===button));renderProviders();}));
   $('signIn').onclick=()=>authenticate('signin');$('signUp').onclick=()=>authenticate('signup');$('signOut').onclick=async()=>{if(supa){const {error}=await supa.auth.signOut();if(error)toast(error.message);session=null;user=null;switchStorageScope(null);updateAccount();providersState={};renderProviders();renderMessages();renderAgents();renderProjects();renderSettingsAgents();renderTasks();renderZipQueue();await loadLibrary();}};
+  $('enableAllAgents').onclick=()=>{
+    roles.forEach(agent=>{agent.enabled=true;});
+    saveLocal();renderAgents();renderSettingsAgents();
+    saveWorkspace().then(()=>toast('Les huit spécialistes sont activés. Ils participeront au prochain travail en équipe, selon les quotas gratuits disponibles.')).catch(error=>toast('Préférences conservées localement ; synchronisation impossible : '+error.message));
+  };
   $('saveWorkspace').onclick=saveWorkspace;$('exportBackup').onclick=exportBackup;$('importBackup').onclick=()=>$('importBackupFile').click();$('importBackupFile').onchange=async event=>{if(event.target.files[0])await importBackup(event.target.files[0]);event.target.value='';};
   $('clearTasks').onclick=()=>{if(confirm('Effacer l’historique local des tâches ?')){tasks=[];saveLocal();renderTasks();}};
 }
