@@ -317,9 +317,22 @@ function renderMessages() {
       const targetChat = chats.find(item => item.id === currentChatId);
       const message = targetChat?.messages?.[messageIndex];
       const action = message?.agentActions?.[actionIndex];
-      if (!targetChat || !action || action.status === 'done') return;
+      if (!targetChat || !action || ['done','rejected','running'].includes(action.status)) return;
+      if (button.dataset.eluneaAgentDecision === 'deny') {
+        action.status = 'rejected';
+        action.result = 'Action refusée. Rien n’a été exécuté.';
+        saveLocal();
+        renderMessages();
+        saveCurrentChatToCloud(targetChat.id).catch(error => {
+          console.warn('Action refusal sync:', error);
+          toast('Refus enregistré sur cet appareil, mais synchronisation impossible.');
+        });
+        return;
+      }
+      action.status = 'running';
       button.disabled = true;
       button.textContent = 'En cours…';
+      saveLocal();
       try {
         if (!window.eluneaAgentControl?.executeAction) throw new Error('Le contrôle des actions ELUNEA n’est pas chargé.');
         const result = await window.eluneaAgentControl.executeAction(action);
