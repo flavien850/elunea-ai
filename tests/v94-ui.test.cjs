@@ -170,3 +170,11 @@ test('Bluetooth sensor context keeps numeric readings only and drops device text
  assert.ok(!agent.includes("type==='error'"));
  assert.ok(agent.includes('recentDeviceTelemetry.slice(-12)'));
 });
+
+test('Settings can enable all eight collaborating specialists without changing the home',()=>{
+ assert.ok(html.includes('id="enableAllAgents"'));
+ assert.ok(app.includes("$('enableAllAgents').onclick"));
+ assert.ok(app.includes("roles.forEach(agent=>{agent.enabled=true;})"));
+ assert.ok(app.includes("renderAgents();renderSettingsAgents();"));
+ assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
+});
