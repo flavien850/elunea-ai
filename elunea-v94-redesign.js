@@ -272,7 +272,7 @@
       url.searchParams.set('q',query);url.searchParams.set('page_size','8');url.searchParams.set('filter_dead','true');
       const data=await requestJson(url.href,'Openverse');
       return (Array.isArray(data.results)?data.results:[]).map(item=>{
-        const landing=safeHttps(item.foreign_landing_url),thumb=item.id?'https://api.openverse.org/v1/images/'+encodeURIComponent(String(item.id))+'/thumb/':safeHttps(item.thumbnail);
+        const landing=safeHttps(item.foreign_landing_url),thumb=safeHttps(item.thumbnail);
         if(!landing||!safeHttps(item.url)||!thumb)return null;
         return {source:'Openverse',title:String(item.title||'Image sans titre').replace(/<[^>]*>/g,'').slice(0,180),landing,thumbnail:thumb,creator:String(item.creator||'Auteur non précisé').slice(0,120),license:String(item.license||'À vérifier').toUpperCase()};
       }).filter(Boolean);
