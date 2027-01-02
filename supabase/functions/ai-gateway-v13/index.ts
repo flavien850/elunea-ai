@@ -274,12 +274,12 @@ async function queryTavily(userId:string,query:string,topic:"general"|"news"="ge
  const sources=normalizeTavilyResults(payload.results,6);
  return {sources,credits:Number(payload.usage?.credits||1),requestId:String(payload.request_id||""),query:safeQuery};
 }
-async function searchWebSources(userId:string,messages:any[],forceNews=false){
- if(!forceNews&&!needsExternalVerification(messages))return {sources:[],note:"",query:""};
+async function searchWebSources(userId:string,messages:any[]){
+ if(!needsExternalVerification(messages))return {sources:[],note:"",query:""};
  const question=messages.filter((message:any)=>message.role==="user").map((message:any)=>plain(message.content)).filter(Boolean).slice(-2).join("\n").slice(0,700);
  const risk=classifyAnswerRisk(question);
  if(risk.highImpact)return {sources:[],note:"Recherche Web non déclenchée : le sujet est classé à fort impact et le message n’est pas transmis à un moteur tiers.",query:""};
- const topic=forceNews||/\b(actualit[eé]|news|aujourd.hui|today|latest|actuellement|r[eé]cemment|r[eè]cent|derni[eè]re|en ce moment)\b/i.test(question)?"news":"general";
+ const topic=/\b(actualit[eé]|news|aujourd.hui|today|latest|actuellement|r[eé]cemment|r[eè]cent|derni[eè]re|en ce moment)\b/i.test(question)?"news":"general";
  try{
   const result=await queryTavily(userId,question,topic);
   if(result.sources.length<2)return {...result,sources:result.sources.map((source:any)=>({...source,pageExtracted:false})),note:"Tavily a retourné moins de deux résultats HTTPS ; les références nécessaires ne sont pas réunies."};
@@ -473,7 +473,7 @@ async function reviewExternalDraft(userId:string,body:any){
 }
 async function chat(userId:string,body:any){
   const messages=clean(body.messages||[]),task=classify(messages),c=config(),modelId=String(body.modelId||"").trim(),preference=String(body.providerPreference||"auto"),errors:string[]=[];
-  const research=await searchWebSources(userId,messages,body.searchMode==="news"),researchContext=buildTavilyContext(research.sources);
+  const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
   if(modelId&&!FREE_ONLY_PROVIDER_IDS.has(preference))throw new Error("Le modèle choisi ne correspond pas à un fournisseur autorisé en mode zéro dépense.");
   const ids=selectedCandidates(c,task,{...body,providerPreference:preference}).slice(0,6);
   if(!ids.length)throw new Error("Aucun moteur strictement gratuit n'est actuellement disponible.");
@@ -556,7 +556,7 @@ async function liveAnalysisTargets(c:Record<string,any>,ids:string[],task:string
 async function analysis(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
  if(!ids.length)throw new Error("Aucun fournisseur gratuit configuré.");
- const research=await searchWebSources(userId,messages,body.searchMode==="news"),researchContext=buildTavilyContext(research.sources);
+ const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
  const deepAnalysis=body.deepAnalysis===true;
  const perspectiveLimit=deepAnalysis?8:3;
  const allTargets=await liveAnalysisTargets(c,ids,task);
@@ -619,7 +619,7 @@ function parseCoordinatorPlan(raw:string,agents:any[]){
 }
 async function team(userId:string,body:any){
  const messages=clean(body.messages||[]),task=classify(messages),c=config(),ids=selectedCandidates(c,task,body);
- const research=await searchWebSources(userId,messages,body.searchMode==="news"),researchContext=buildTavilyContext(research.sources);
+ const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
  const requestedRoles=Array.isArray(body.team)?body.team.length:0,creationKind=String(body.creationKind||"");
 
  // Resolve the live, confirmed-free model catalogue once. Quota caps are based on
@@ -792,7 +792,7 @@ async function team(userId:string,body:any){
 }
 async function pingpong(userId:string,body:any){
  const messages=clean(body.messages||[]),c=config(),ids=selectedCandidates(c,classify(messages),body),roleIds=ids.filter(id=>id!=="aihorde");
- const research=await searchWebSources(userId,messages,body.searchMode==="news"),researchContext=buildTavilyContext(research.sources);
+ const research=await searchWebSources(userId,messages),researchContext=buildTavilyContext(research.sources);
  const hordeLimited=ids.includes("aihorde")&&roleIds.length<2,roleProviders=roleIds.length<2?ids:roleIds,requestedParticipants=(body.participants||[]).length;
  const agents=(body.participants||[]).slice(0,hordeLimited?2:4);
  if(agents.length<2)throw new Error("Le débat nécessite deux rôles et deux moteurs/participants.");
