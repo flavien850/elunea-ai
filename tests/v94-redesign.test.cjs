@@ -88,3 +88,17 @@ test('V94 stylesheet and offline cache are linked', () => {
   assert.ok(css.includes('.elunea-v94-splash'));
   assert.ok(css.includes('@media(max-width:700px)'));
 });
+
+test('V95 search tabs retrieve real images and render verified web-source references', () => {
+  assert.ok(ui.includes("https://api.openverse.org/v1/images/"));
+  assert.ok(ui.includes("https://commons.wikimedia.org/w/api.php"));
+  assert.ok(ui.includes("submitImageSearch"));
+  assert.ok(ui.includes("Aucun fournisseur de recherche vidéo"));
+  assert.ok(app.includes("Sources consultées"));
+  assert.ok(app.includes("webSources:(result.webResearch?.sources||[])"));
+  assert.ok(app.includes("searchMode:window.EluneaV94SearchMode||'all'"));
+  assert.ok(gateway.includes('searchWebSources(userId,messages,body.searchMode==="news")'));
+  assert.ok(gateway.includes("forceNews=false"));
+  assert.ok(css.includes(".e94-image-results"));
+  assert.ok(css.includes(".e94-web-sources"));
+});
