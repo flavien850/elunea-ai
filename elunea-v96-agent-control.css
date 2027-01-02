@@ -30,3 +30,10 @@
 .elunea-agent-camera-result{margin-top:12px;padding:13px;border:1px solid rgba(155,132,238,.2);border-radius:13px;background:rgba(104,83,168,.10);color:#f2efff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .elunea-agent-camera-note{margin:9px 0 0;color:#9089ad;font-size:.73rem}
 @media(max-width:600px){.elunea-agent-camera-backdrop{padding:9px}.elunea-agent-camera-panel{padding:14px;border-radius:17px}.elunea-agent-camera-actions{display:grid;grid-template-columns:1fr 1fr}.elunea-agent-camera-button{padding:9px 8px;font-size:.85rem}}
+
+.elunea-agent-action-decisions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto}
+.elunea-agent-action-decline{min-height:36px;padding:7px 12px;border:1px solid rgba(202,167,174,.3);border-radius:10px;background:rgba(160,77,87,.08);color:#e6c6cb;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.elunea-agent-action-decline:hover{border-color:rgba(225,160,169,.55);background:rgba(160,77,87,.16);color:#fff}
+.elunea-agent-action-decline:focus-visible{outline:2px solid #e6aeb8;outline-offset:3px}
+.elunea-agent-action-decline:disabled{opacity:.55;cursor:default}
+@media(max-width:600px){.elunea-agent-action-row{flex-wrap:wrap}.elunea-agent-action-decisions{width:100%;justify-content:flex-end}}
