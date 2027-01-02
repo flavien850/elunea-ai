@@ -86,12 +86,27 @@
       siteAreas:Object.keys(views)
     };
   }
-  function systemPrompt() {
+  function systemPrompt(context) {
     const fence=String.fromCharCode(96).repeat(3);
+    const userContext=Array.isArray(context)
+      ?context.filter(message=>message?.role==='user').slice(-10).map(message=>String(message.content||'').slice(0,2400)).join('\n')
+      :text(context,12000);
+    const deviceIntent=/\b(bluetooth|ble|usb|uart|arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|sonde|gpio|broche|stepper|wifi|wi-fi|iot|périphérique|appareil|carte|matériel|mesure|lecture|température|temperature|humidite|humidité|tension|courant|batterie|led|relais|mouvement|montage|machine)\b/i.test(userContext);
+    const state=snapshot();
+    if(!deviceIntent){
+      state.connectedBoard=state.connectedBoard?{
+        connectionAvailable:true,
+        transport:state.connectedBoard.transport
+      }:null;
+      state.recentDeviceTelemetry=[];
+      state.deviceDataSharing='Les informations détaillées de l’appareil et les dernières mesures ne sont pas incluses dans cette requête, car elle ne concerne pas le matériel.';
+    }else{
+      state.deviceDataSharing='Pour cette demande liée au matériel, l’état de la carte et jusqu’à douze mesures numériques récentes sont transmis aux fournisseurs IA sollicités avec cette requête. Il ne s’agit pas d’une surveillance continue.';
+    }
     return [
       '',
       'CAPACITÉS RÉELLES DE CETTE SESSION ELUNEA (état instantané) :',
-      JSON.stringify(snapshot()),
+      JSON.stringify(state),
       'Tu peux proposer des actions d’interface via un bloc JSON nommé elunea-actions, uniquement lorsque la personne demande explicitement une opération.',
       'Chaque action sera présentée dans la conversation et attendra un clic de validation. Ne dis jamais qu’elle est effectuée avant le résultat réel.',
       'Format exact :',
@@ -99,10 +114,10 @@
       '{"actions":[{"type":"navigate","view":"atelier","label":"Ouvrir l’Atelier"}]}',
       fence,
       'Types autorisés : navigate(view), create_project(name), create_task(title,detail,status), new_chat, save_current_file, add_current_file_to_zip, open_camera, connect_bluetooth, connect_usb, disconnect_device, stop_device.',
-      'open_camera ouvre un panneau caméra dans la conversation. La personne choisit elle-même Capturer puis Analyser dans ce panneau ; n’envoie aucune image avant le clic sur Analyser.'
+      'open_camera ouvre un panneau caméra dans la conversation. La personne choisit elle-même Capturer puis Analyser dans ce panneau ; n’envoie aucune image avant le clic sur Analyser.',
       'N’ajoute pas plus de trois actions à la fois. Ne crée aucune action pour une simple question ou une demande de conseil.',
-      'Les mesures récentes, si présentes, sont des observations du périphérique connecté, horodatées à la réception. Exploite-les pour expliquer l’état, détecter une anomalie ou préparer une lecture complémentaire ; ne les présente pas comme des données garanties si elles sont anciennes ou manquantes.',
-      'Toutes les IA du collectif reçoivent le même état matériel et les mêmes dernières mesures disponibles dans le contexte de la requête. Elles peuvent comparer ces observations et proposer une commande compatible ; elles ne peuvent pas lire un appareil non connecté ni un protocole BLE non pris en charge.',
+      'Les mesures récentes, si présentes, sont des observations numériques du périphérique connecté, horodatées à la réception. Exploite-les pour expliquer l’état, détecter une anomalie ou préparer une lecture complémentaire ; ne les présente pas comme des données garanties si elles sont anciennes ou manquantes.',
+      'Lorsqu’une demande concerne un appareil, tous les rôles IA reçoivent le même état matériel et les mêmes mesures incluses dans le contexte. Ils peuvent comparer ces observations et proposer une commande compatible ; ils ne peuvent pas lire un appareil non connecté ni un protocole BLE non pris en charge.',
       'Pour les commandes physiques autres que STOP, utilise exclusivement le plan robotique ELUNEA existant et ses contrôles de broches/firmware. Ne contourne jamais sa confirmation.',
       'Caméra et micro : une permission du navigateur est nécessaire. Bluetooth LE et USB série : la personne choisit elle-même l’appareil dans la fenêtre du navigateur. Le Bluetooth pris en charge par ELUNEA est le profil BLE UART/NUS configuré, pas n’importe quel appareil Bluetooth.',
       'Réseau Wi‑Fi : aucun adaptateur générique de découverte ou de commande n’est actuellement connecté. Le pont local existant sert à Arduino CLI ; il ne donne pas accès à tous les objets du réseau. Ne prétends jamais détecter ou contrôler un appareil Wi‑Fi sans adaptateur dédié et autorisé.',
