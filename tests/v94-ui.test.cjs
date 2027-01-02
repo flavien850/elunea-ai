@@ -109,6 +109,18 @@ test('V96 exposes only allowlisted, user-confirmed site and device actions',()=>
  assert.ok(app.includes('window.eluneaAgentControl.executeAction(action)'));
 });
 
+test('Simple chat automatically delegates to enabled specialists and returns one controlled Elunea answer',()=>{
+ assert.ok(app.includes("const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;"));
+ assert.ok(app.includes("const mode=automaticCollectiveMode?'team':autoDeepThinking?'analysis':requestedMode;"));
+ assert.ok(app.includes("!hasPendingMultimodal&&!automaticCollectiveMode"));
+ assert.ok(app.includes("Elunea · Réponse unique du collectif"));
+ assert.ok(app.includes("result.orchestration?.distinctModelsUsed"));
+ assert.ok(app.includes("result.orchestration?.successfulRoles"));
+ assert.ok(app.includes("Décris simplement ton objectif. Elunea choisit les spécialistes"));
+ assert.ok(app.includes("['cross_checked','reviewed_with_caveats'].includes(result.verification?.status)"));
+ assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
+});
+
 test('V96 never auto-runs actions and stores their result with the conversation',()=>{
  const agent=read('elunea-v96-agent-control.js');
  assert.ok(agent.includes('Rien ne se lance sans ton clic.'));
