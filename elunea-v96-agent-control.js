@@ -252,19 +252,22 @@
             {type:'image_url',image_url:{url:agentCameraImage}}
           ]}]
         });
+        const verified=['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
+        if(!verified)throw new Error(result.verification?.note||'Analyse suspendue : le contrôle indépendant est incomplet. Aucune conclusion non vérifiée ne sera affichée.');
         const outputs=(result.outputs||[]).filter(item=>text(item.text,6000));
         const answer=text(result.synthesis||result.text||outputs.map(item=>item.text).join('\n\n'),6000);
         if(!answer)throw new Error('Aucun résultat d’analyse exploitable n’a été reçu.');
         resultNode.textContent=answer;resultNode.hidden=false;
-        status.textContent='Analyse terminée. La réponse a été ajoutée à cette conversation.';
+        status.textContent='Analyse terminée et contrôlée. La réponse a été ajoutée à cette conversation.';
         if(typeof window.addMessage==='function'){
-          window.addMessage('assistant',answer,{agentName:'Elunea · analyse caméra',provider:result.synthesisProvider||result.provider||'vision'});
+          window.addMessage('assistant',answer,{agentName:'Elunea · analyse caméra relue',provider:result.synthesisProvider||result.provider||'vision',verificationNote:result.verification?.note||''});
           if(typeof window.saveCurrentChatToCloud==='function')window.saveCurrentChatToCloud().catch(error=>console.warn('Camera analysis sync:',error));
         }
       }catch(error){status.textContent='Analyse impossible : '+String(error?.message||error).slice(0,350);}
       finally{button.disabled=!agentCameraImage;button.textContent='Analyser avec Elunea';}
     });
     root.addEventListener('click',event=>{if(event.target===root)closeCameraPanel();});
+    root.addEventListener('keydown',event=>{if(event.key==='Escape')closeCameraPanel();});
     return root;
   }
   async function openCameraPanel() {
