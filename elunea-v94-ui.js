@@ -45,7 +45,7 @@ function meterStart(){
 }
 function pulseStop(){if(pulse)cancelAnimationFrame(pulse);pulse=0;}
 function speak(t){
- const fence=String.fromCharCode(96).repeat(3),clean=String(t||'').replace(new RegExp(fence+'[\\s\\S]*?'+fence,'g'),' bloc de code ')..replace(/[*_#>]/g,' ').replace(/\s+/g,' ').trim();
+ const fence=String.fromCharCode(96).repeat(3),clean=String(t||'').replace(new RegExp(fence+'[\\s\\S]*?'+fence,'g'),' bloc de code ').replace(/[*_#>]/g,' ').replace(/\s+/g,' ').trim();
  if(!clean||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return;if($('quickVoiceReplyDefault')&&$('quickVoiceReplyDefault').checked===false)return;
  speechSynthesis.cancel();const v=speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang)),u=new SpeechSynthesisUtterance(clean.slice(0,3800));u.lang=v?v.lang:'fr-FR';if(v)u.voice=v;u.rate=.98;u.onstart=()=>{visual('speaking');const start=performance.now();const tick=n=>{const o=$('v94LuneaOrb');if(!o)return;const l=.25+.45*Math.abs(Math.sin((n-start)/170));o.style.setProperty('--v94-level',l);o.style.setProperty('--v94-speed',1+l*1.5);pulse=requestAnimationFrame(tick);};pulse=requestAnimationFrame(tick);};u.onend=()=>{pulseStop();visual('idle');};u.onerror=()=>{pulseStop();visual('idle');};speechSynthesis.speak(u);
 }
