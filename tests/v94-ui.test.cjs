@@ -326,7 +326,7 @@ test('V97 voice home keeps the animated ELUNEA orb and displays the latest assis
  const css97=read('elunea-v97-three-screen.css');
  assert.ok(voice.includes('id="v94LuneaOrb"'));
  assert.ok(voice.includes('<h1 class="v94-home-label">ELUNEA</h1>'));
- assert.ok(voice.includes("labels={idle:'Prête à t’écouter.',listening:'ELUNEA t’écoute.'"));
+ assert.ok(voice.includes("labels={idle:'Prête à t’écouter. Touche le logo pour parler.',listening:'ELUNEA t’écoute.'"));
  assert.ok(ui97.includes("const home=$('v94Home')"));
  assert.ok(ui97.includes("id='v97HomeReply'"));
  assert.ok(ui97.includes("messages[messages.length-1]"));
