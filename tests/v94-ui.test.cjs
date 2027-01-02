@@ -189,3 +189,11 @@ test('Hardware details and sensor telemetry are sent only for hardware-related r
  assert.ok(agent.includes('state.deviceDataSharing='));
  assert.ok(app.includes('systemPrompt(requestHistory)'));
 });
+
+test('Hardware identifiers are sanitized before being shared with remote AI providers',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('function safeLabel(value,max=100)'));
+ assert.ok(agent.includes('deviceName:safeLabel(connection?.deviceName||\'\',100)||null'));
+ assert.ok(agent.includes('board:safeLabel(connection?.board||hardware?.board||\'Carte connectée\',100)'));
+ assert.ok(agent.includes('commands.slice(0,32).map(item=>safeLabel(String(item),32)'));
+});
