@@ -177,6 +177,7 @@
     const layout=$('screen-chat')?.querySelector('.chat-layout'),host=$('v97WorkspacePanels');
     if(layout)layout.hidden=false;
     if(host){host.hidden=true;host.querySelectorAll('.v97-work-panel').forEach(panel=>{panel.hidden=true;});}
+    if($('v97ReturnToChat'))$('v97ReturnToChat').hidden=true;
     if(legacyShowView)legacyShowView(name);else document.querySelectorAll('.screen').forEach(node=>node.classList.toggle('active',node.id==='screen-'+name));
     if(name==='settings')selectSettingsTab(lastSettingsTab);
     if($('v97WorkTitle')){$('v97WorkTitle').hidden=true;$('v97WorkTitle').textContent='';}
