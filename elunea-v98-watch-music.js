@@ -232,7 +232,8 @@
     panel.hidden=true;
     panel.innerHTML=[
       '<div class="screen-intro"><span class="eyebrow">LECTURE LOCALE · CONTRÔLES MULTIMÉDIAS</span><h1>Musique & montre</h1><p>Écoute tes fichiers sur ton téléphone et transmets les commandes lecture, pause et piste suivante aux contrôles multimédias du système.</p></div>',
-      '<div class="v98-music-layout">',
+      '<div class="v98-first-test"><span>PREMIER TEST</span><p>Commence par vérifier qu’Elunea te répond dans Discuter, puis reviens ici pour préparer la montre et la musique.</p><button type="button" class="btn secondary" id="v98OpenChat">① Tester une réponse dans Discuter</button></div>',
+      '<div class="v98-music-layout">
       '<section class="panel v98-player-panel" aria-label="Lecteur de musique ELUNEA">',
       '<div class="v98-now-playing"><div class="v98-record" aria-hidden="true">♫</div><div class="v98-now-copy"><span class="eyebrow">EN COURS DE LECTURE</span><h2 id="v98TrackTitle">Aucun titre sélectionné</h2><p id="v98TrackSubtitle">Ajoute des fichiers audio depuis cet appareil.</p></div></div>',
       '<div class="v98-controls"><button type="button" class="btn secondary" id="v98Prev" disabled aria-label="Piste précédente">|◀</button><button type="button" class="btn primary" id="v98Play" disabled>▶ Lire</button><button type="button" class="btn secondary" id="v98Next" disabled aria-label="Piste suivante">▶|</button><button type="button" class="btn secondary" id="v98Stop" disabled>■ Arrêter</button></div>',
@@ -247,7 +248,8 @@
       '<span class="eyebrow">MONTRE DÉTECTÉE PAR LE PARCOURS</span><h2>CGV GEKO WATCH 2 PRO</h2><p>Cette montre se connecte au téléphone avec l’application GloryFIT. Sa fonction musique pilote le lecteur du smartphone : elle ne remplace pas le téléphone comme source audio.</p>',
       '<div class="v98-watch-status"><span class="v98-status-dot"></span><span id="v98WatchCommand">Aucune commande de la montre reçue pour le moment.</span></div>',
       '<h3>Préparer la connexion Bluetooth</h3><ol class="v98-setup-steps">',
-      '<li><b>Active le Bluetooth</b> dans les réglages du téléphone. Un site web ne peut pas allumer la radio Bluetooth à ta place.</li>',
+      '<li><b>Teste d’abord une réponse</b> : ouvre Discuter et envoie « Réponds uniquement : ELUNEA fonctionne. » Vérifie que la réponse apparaît.</li>',
+      '<li><b>Autorise le Bluetooth</b> dans les réglages du téléphone. Un site web ne peut pas allumer la radio Bluetooth à ta place.</li>',
       '<li><b>Ouvre GloryFIT</b> et associe la GEKO WATCH 2 PRO depuis « Ajouter un appareil ». Autorise les demandes Bluetooth et les permissions proposées par le téléphone.</li>',
       '<li><b>Ouvre la fonction Musique</b> sur la montre et démarre d’abord un titre dans le lecteur ELUNEA ci-contre.</li>',
       '<li><b>Teste les boutons</b> Lecture/Pause et Piste suivante sur la montre. Le statut ci-dessus se mettra à jour si le navigateur reçoit la commande multimédia.</li>',
@@ -259,6 +261,7 @@
     host.append(panel);
     mounted=true;
 
+    $('v98OpenChat')?.addEventListener('click',()=>window.showView?.('chat'));
     $('v98Files')?.addEventListener('change',event=>{
       addFiles(event.target.files);
       event.target.value='';
