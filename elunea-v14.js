@@ -327,7 +327,11 @@ function renderMessages() {
         action.result = String(result || 'Action effectuée.');
         saveLocal();
         const destinationChatId = action.type === 'new_chat' ? currentChatId : targetChat.id;
-        addMessage('assistant', action.result, {agentName:'Elunea · action effectuée'}, destinationChatId);
+        if (action.type === 'new_chat') {
+          addMessage('assistant', action.result, {agentName:'Elunea · action effectuée'}, destinationChatId);
+        } else if (currentChatId === targetChat.id) {
+          renderMessages();
+        }
         const syncChatIds = [...new Set([targetChat.id, destinationChatId])];
         Promise.all(syncChatIds.map(chatId => saveCurrentChatToCloud(chatId))).catch(error => {
           console.warn('Action sync:', error);
