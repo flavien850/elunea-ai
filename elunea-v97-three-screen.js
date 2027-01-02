@@ -94,8 +94,9 @@
   function buildChatTools() {
     const chat=$('screen-chat'),layout=chat?.querySelector('.chat-layout'),head=chat?.querySelector('.chat-head');
     if(!chat||!layout||!head)return;
-    if(!$('v97WorkspaceTools')){
-      const tools=document.createElement('div');tools.id='v97WorkspaceTools';tools.className='v97-workspace-tools';
+    let tools=$('v97WorkspaceTools');
+    if(!tools){
+      tools=document.createElement('div');tools.id='v97WorkspaceTools';tools.className='v97-workspace-tools';
       tools.setAttribute('aria-label','Outils de l’espace de travail');
       tools.innerHTML=[
         '<span class="v97-tools-label">OUTILS</span><strong id="v97WorkTitle" class="v97-work-title" hidden></strong>',
@@ -107,6 +108,7 @@
       ].join('');
       layout.insertAdjacentElement('beforebegin',tools);
     }
+    if(!tools)return;
     if(!$('v97ChatAnalysisMode')){
       const mode=document.createElement('label');mode.id='v97ChatAnalysisMode';mode.className='v97-analysis-mode';
       mode.innerHTML='<input id="v97AnalysisToggle" type="checkbox"><span><b>Analyse approfondie</b><small>Plus de vérifications, de confrontations et de détails.</small></span>';
