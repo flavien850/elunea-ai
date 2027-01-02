@@ -98,14 +98,14 @@
       const tools=document.createElement('div');tools.id='v97WorkspaceTools';tools.className='v97-workspace-tools';
       tools.setAttribute('aria-label','Outils de l’espace de travail');
       tools.innerHTML=[
-        '<span class="v97-tools-label">OUTILS</span>',
+        '<span class="v97-tools-label">OUTILS</span><strong id="v97WorkTitle" class="v97-work-title" hidden></strong>',
         '<button type="button" data-view="studio">⌘ Programmation & fichiers</button>',
         '<button type="button" data-view="atelier">✧ Création & 3D</button>',
         '<button type="button" data-view="devices">⌁ Arduino & appareils</button>',
         '<button type="button" data-view="projects">◇ Projets</button>',
         '<button type="button" data-view="team">◈ Équipe IA</button>'
       ].join('');
-      head.insertAdjacentElement('afterend',tools);
+      layout.insertAdjacentElement('beforebegin',tools);
     }
     if(!$('v97ChatAnalysisMode')){
       const mode=document.createElement('label');mode.id='v97ChatAnalysisMode';mode.className='v97-analysis-mode';
@@ -120,7 +120,7 @@
       select?.addEventListener('change',()=>{$('v97AnalysisToggle').checked=select.value==='analysis';updateModeHint();});
       updateModeHint();
     }
-    if(historyButton&&!historyButton.isConnected){
+    if(historyButton&&historyButton.parentElement!==tools){
       historyButton.textContent='Historique';historyButton.title='Afficher les conversations précédentes';
       historyButton.setAttribute('aria-label','Afficher les conversations précédentes');
       historyButton.classList.add('v97-history-access');tools.append(historyButton);
@@ -177,6 +177,7 @@
     if(host){host.hidden=true;host.querySelectorAll('.v97-work-panel').forEach(panel=>{panel.hidden=true;});}
     if(legacyShowView)legacyShowView(name);else document.querySelectorAll('.screen').forEach(node=>node.classList.toggle('active',node.id==='screen-'+name));
     if(name==='settings')selectSettingsTab(lastSettingsTab);
+    if($('v97WorkTitle')){$('v97WorkTitle').hidden=true;$('v97WorkTitle').textContent='';}
     syncNavigation(name);
   }
 
@@ -185,6 +186,7 @@
     if(!section||!host||!WORK_VIEWS.includes(name)){showMain('chat');return;}
     showMain('chat');if(layout)layout.hidden=true;host.hidden=false;section.hidden=false;
     activeWorkView=name;if($('pageTitle'))$('pageTitle').textContent=WORK_LABELS[name]||'Espace de travail';
+    if($('v97WorkTitle')){$('v97WorkTitle').textContent=WORK_LABELS[name]||'Espace de travail';$('v97WorkTitle').hidden=false;}
     if($('v97ReturnToChat'))$('v97ReturnToChat').hidden=false;
     document.querySelectorAll('#v97WorkspaceTools [data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===name));
   }
