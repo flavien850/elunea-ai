@@ -23,7 +23,7 @@
     return typeof value === 'string' ? value.trim().slice(0,max) : '';
   }
   function safeLabel(value,max=100) {
-    return text(value,max).replace(/[^A-Za-zÀ-ÿ0-9 ._:/+-]/g,' ').replace(/\\s+/g,' ').trim().slice(0,max);
+    return text(value,max).replace(/[^A-Za-zÀ-ÿ0-9 ._:/+-]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
   }
   const recentDeviceTelemetry=[];
   window.addEventListener('elunea:device-response',event=>{
