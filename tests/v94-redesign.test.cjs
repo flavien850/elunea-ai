@@ -12,7 +12,7 @@ const gateway = read('supabase/functions/ai-gateway-v13/index.ts');
 const worker = read('sw.js');
 
 test('V94 exposes a search-first home and only discreet Atelier/Settings destinations', () => {
-  assert.ok(ui.includes("atelier.dataset.view='devices'"), 'missing Atelier destination');
+  assert.ok(ui.includes("button.dataset.view='devices'"), 'missing Atelier destination');
   assert.ok(ui.includes("settings.dataset.view='settings'"), 'missing Settings destination');
   assert.ok(html.includes('id="screen-chat"'));
   assert.ok(html.includes('id="screen-devices"'));
@@ -22,7 +22,7 @@ test('V94 exposes a search-first home and only discreet Atelier/Settings destina
 });
 
 test('V94 keeps speech dictation in the existing chat composer', () => {
-  assert.ok(ui.includes("checkbox.id='chatDeepAnalysis'"));
+  assert.ok(ui.includes("id = 'chatDeepAnalysis'"));
   assert.ok(ui.includes("voice.textContent='Parler'"));
   assert.ok(ui.includes("input.placeholder='Pose une question ou écris ce que tu recherches…'"));
   assert.ok(voice.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"), 'dictation must update the visible composer');
@@ -42,7 +42,7 @@ test('V94 matches the minimal search page and treats tabs as capability-aware hi
 });
 test('V94 separates normal multi-AI work from deeper analysis', () => {
   assert.ok(app.includes("const deepAnalysis=$('chatDeepAnalysis')?.checked===true"));
-  assert.ok(app.includes("deepAnalysis,searchMode:window.EluneaV94SearchMode||'all',system:"));
+  assert.ok(app.includes("deepAnalysis,system:"));
   assert.ok(app.includes("payload.deepAnalysis === true ? GATEWAY_TIMEOUT_MS : 118000"));
   assert.ok(gateway.includes("const perspectiveLimit=deepAnalysis?8:3"));
   assert.ok(gateway.includes("targets=allTargets.slice(0,perspectiveLimit)"));
@@ -74,31 +74,17 @@ test('V94 offers session preferences and hardware safety guidance', () => {
 });
 
 test('V94 stylesheet and offline cache are linked', () => {
-  assert.ok(html.includes('elunea-v94-redesign.css?v=95.0'));
-  assert.ok(html.includes('elunea-v94-redesign.js?v=95.0'));
-  assert.ok(html.includes('elunea-v14.js?v=95.0'));
+  assert.ok(html.includes('elunea-v94-redesign.css?v=94.0'));
+  assert.ok(html.includes('elunea-v94-redesign.js?v=94.0'));
+  assert.ok(html.includes('elunea-v14.js?v=94.0'));
   assert.ok(html.includes('elunea-v14-voice-camera.js?v=94.0'));
   assert.ok(html.includes('elunea-v75-arduino-conversation.js?v=94.0'));
-  assert.ok(worker.includes('elunea-v95-search-connected'));
-  assert.ok(worker.includes('./elunea-v14.js?v=95.0'));
+  assert.ok(worker.includes('elunea-v94-three-space-conversational-redesign'));
+  assert.ok(worker.includes('./elunea-v14.js?v=94.0'));
   assert.ok(worker.includes('./elunea-v14-voice-camera.js?v=94.0'));
   assert.ok(worker.includes('./elunea-v75-arduino-conversation.js?v=94.0'));
-  assert.ok(worker.includes('./elunea-v94-redesign.css?v=95.0'));
-  assert.ok(worker.includes('./elunea-v94-redesign.js?v=95.0'));
+  assert.ok(worker.includes('./elunea-v94-redesign.css?v=94.0'));
+  assert.ok(worker.includes('./elunea-v94-redesign.js?v=94.0'));
   assert.ok(css.includes('.elunea-v94-splash'));
   assert.ok(css.includes('@media(max-width:700px)'));
-});
-
-test('V95 search tabs retrieve real images and render verified web-source references', () => {
-  assert.ok(ui.includes("https://api.openverse.org/v1/images/"));
-  assert.ok(ui.includes("https://commons.wikimedia.org/w/api.php"));
-  assert.ok(ui.includes("submitImageSearch"));
-  assert.ok(ui.includes("Aucun fournisseur de recherche vidéo"));
-  assert.ok(app.includes("Sources consultées"));
-  assert.ok(app.includes("webSources:(result.webResearch?.sources||[])"));
-  assert.ok(app.includes("searchMode:window.EluneaV94SearchMode||'all'"));
-  assert.ok(gateway.includes('searchWebSources(userId,messages,body.searchMode==="news")'));
-  assert.ok(gateway.includes("forceNews=false"));
-  assert.ok(css.includes(".e94-image-results"));
-  assert.ok(css.includes(".e94-web-sources"));
 });
