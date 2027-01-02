@@ -6,6 +6,7 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const html=read('index.html');
+const app=read('elunea-v14.js');
 const ui=read('elunea-v95-ui.js');
 const css=read('elunea-v95-ui.css');
 const oldUi=read('elunea-v94-ui.js');
@@ -74,10 +75,49 @@ test('Programmer keeps the code editor and connects it to ELUNEA chat',()=>{
 });
 
 test('V95 assets are linked and included in the offline cache',()=>{
- assert.ok(html.includes('elunea-build-current" content="v95-elunea-approved-home'));
+ assert.ok(html.includes('elunea-build-current" content="v96-agent-control'));
  assert.ok(html.includes('elunea-v95-ui.js?v=95.0'));
  assert.ok(html.includes('elunea-v95-ui.css?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.js?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.css?v=95.0'));
  assert.ok(sw.includes("const CACHE='elunea-v95-elunea-approved-home'"));
+});
+
+test('V96 keeps the approved home unchanged and adds no home shortcuts',()=>{
+ assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
+ assert.ok(ui.includes('<div class="v95-wordmark">ELUNEA</div>'));
+ assert.ok(html.includes('elunea-v96-agent-control.js?v=96.0'));
+ assert.ok(html.includes('elunea-v96-agent-control.css?v=96.0'));
+});
+
+test('V96 exposes only allowlisted, user-confirmed site and device actions',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('function sanitizeAction(raw)'));
+ assert.ok(agent.includes('window.eluneaAgentControl'));
+ assert.ok(agent.includes('connect_bluetooth'));
+ assert.ok(agent.includes('connect_usb'));
+ assert.ok(agent.includes('open_camera'));
+ assert.ok(agent.includes('stop_device'));
+ assert.ok(agent.includes('wifiDeviceAdapter:false'));
+ assert.ok(!agent.includes("case 'delete_project'"));
+ assert.ok(!agent.includes("case 'connect_wifi'"));
+ assert.ok(app.includes('window.eluneaAgentControl?.extract(content)'));
+ assert.ok(app.includes('window.eluneaAgentControl?.executeAction(action)'));
+});
+
+test('V96 never auto-runs actions and stores their result with the conversation',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('Rien ne se lance sans ton clic.'));
+ assert.ok(app.includes("button.addEventListener('click', async () =>"));
+ assert.ok(app.includes("action.status = 'done'"));
+ assert.ok(app.includes('saveCurrentChatToCloud(destinationChatId)'));
+});
+
+test('V96 capability context distinguishes browser support from Wi-Fi device access',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('navigator.mediaDevices?.getUserMedia'));
+ assert.ok(agent.includes('navigator.bluetooth?.requestDevice'));
+ assert.ok(agent.includes('navigator.serial?.requestPort'));
+ assert.ok(agent.includes('aucun adaptateur générique'));
+ assert.ok(sw.includes("'./elunea-v96-agent-control.js?v=96.0'"));
 });
