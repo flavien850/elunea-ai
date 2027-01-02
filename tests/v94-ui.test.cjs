@@ -11,6 +11,7 @@ const ui=read('elunea-v95-ui.js');
 const css=read('elunea-v95-ui.css');
 const oldUi=read('elunea-v94-ui.js');
 const sw=read('sw.js');
+const wf=read('.github/workflows/elunea-validation.yml');
 
 test('ELUNEA home uses the approved brand, greeting and message composer',()=>{
  assert.ok(ui.includes('<div class="v95-wordmark">ELUNEA</div>'));
@@ -89,6 +90,7 @@ test('V96 keeps the approved home unchanged and adds no home shortcuts',()=>{
  assert.ok(html.includes('name="elunea-build-v96" content="v96-agent-control"'));
  assert.ok(html.includes('elunea-v96-agent-control.js?v=96.0'));
  assert.ok(html.includes('elunea-v96-agent-control.css?v=96.0'));
+ assert.ok(wf.includes('node --check elunea-v96-agent-control.js'));
 });
 
 test('V96 exposes only allowlisted, user-confirmed site and device actions',()=>{
