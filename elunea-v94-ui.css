@@ -82,7 +82,7 @@ body.sidebar-open #sidebarOverlay{opacity:1;visibility:visible;pointer-events:au
 .v94-code-assistant{max-width:1320px;margin:0 auto 16px;padding:18px 20px;border:1px solid rgba(174,154,255,.18);border-radius:18px;background:linear-gradient(120deg,rgba(117,91,202,.13),rgba(61,164,184,.07))}
 .v94-code-assistant-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#f4efff;font:650 13px 'Inter',system-ui,sans-serif}
 .v94-code-assistant-head span{display:grid;place-items:center;width:29px;height:29px;border-radius:10px;background:rgba(162,137,255,.16);color:#d7caff}
-.v94-code-assistant p{margin:0 0 12px;color:#a8a4c3;font-size:11px;line-height:1.55}
+.v94-code-assistant>strong{display:block;margin-bottom:10px;color:#f4efff;font:650 13px 'Inter',system-ui,sans-serif}.v94-code-assistant p{margin:0 0 12px;color:#a8a4c3;font-size:11px;line-height:1.55}
 .v94-code-assistant-row{display:flex;gap:9px;align-items:stretch}
 .v94-code-assistant-row input{flex:1;min-width:0;min-height:43px;padding:0 13px;border:1px solid rgba(177,161,244,.19);border-radius:11px;background:rgba(7,9,26,.65);color:#f5f1ff}
 .v94-code-assistant-row button{min-height:43px;padding:0 15px;border:1px solid rgba(171,149,255,.3);border-radius:11px;background:linear-gradient(110deg,rgba(144,112,235,.28),rgba(76,176,202,.16));color:#f5efff;font:650 11px 'Inter',system-ui,sans-serif;white-space:nowrap;cursor:pointer}
