@@ -21,12 +21,15 @@ const agentOrchestrator = read('elunea-v45-agent-orchestrator.js');
 const guidedArduino = read('elunea-v71-guided-mode.js');
 const codeReview = read('elunea-v14-research.js');
 
-test('opens on Lunéa voice-first home with the persistent chat as a separate destination', () => {
+test('opens on the approved ELUNEA home with persistent Chat and Programmer available', () => {
   assert.match(html, /<section class="screen active" id="screen-overview">/);
   assert.match(html, /<section class="screen" id="screen-chat">/);
-  assert.match(html, /id="v94LuneaOrb"/);
-  assert.match(html, /elunea-v94-ui\.js\?v=94\.0/);
-  assert.match(html, /elunea-v94-ui\.css\?v=94\.0/);
+  assert.match(html, /elunea-v95-ui\.js\?v=95\.0/);
+  assert.match(html, /elunea-v95-ui\.css\?v=95\.0/);
+  assert.match(html, /data-view="atelier"/);
+  assert.match(read('elunea-v95-ui.js'), /Bonjour, que souhaites-tu faire/);
+  assert.match(read('elunea-v95-ui.js'), /data-view="chat"/);
+  assert.match(read('elunea-v95-ui.js'), /data-view="studio"/);
   assert.match(app, /parler:'Vocal temporaire',chat:'Chat avec historique'/);
 });
 
@@ -62,7 +65,7 @@ test('Studio preview starts with an empty state and refuses to print blank conte
 });
 
 test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes provider assets', () => {
-  assert.match(html, /name="elunea-build-current" content="v94-lunea-voice-first/);
+  assert.match(html, /name="elunea-build-current" content="v95-elunea-approved-home/);
   assert.match(html, /name="elunea-build-v90" content="v90-zero-cost-ai-router"/);
   assert.match(html, /elunea-v14\.js\?v=90\.0/);
   assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);

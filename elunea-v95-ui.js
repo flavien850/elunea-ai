@@ -94,7 +94,9 @@ function stopMeter(){
  const orb=$('v95Orb');if(orb){orb.style.setProperty('--v95-level','.12');orb.style.setProperty('--v95-speed','1');}
 }
 function startMeter(){
- stopMeter();if(!state.stream)return;
+ if(state.meterFrame)cancelAnimationFrame(state.meterFrame);state.meterFrame=0;
+ if(state.audioContext){state.audioContext.close().catch(()=>{});state.audioContext=null;}state.analyser=null;
+ if(!state.stream)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  try{
   state.audioContext=new AC();const source=state.audioContext.createMediaStreamSource(state.stream);
