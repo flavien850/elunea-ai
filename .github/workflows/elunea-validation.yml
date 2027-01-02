@@ -423,7 +423,7 @@ jobs:
           assert "Assistant IA gratuit en français" in landing and "rel=" in landing and "canonical" in landing, "The public French multi-AI landing page needs clear indexable metadata."
           assert "assistant-ia-gratuit.html" in sitemap and "aide.html" in sitemap, "The sitemap must include the landing and help pages."
           v14_source = Path("elunea-v14.js").read_text(encoding="utf-8")
-          if "providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" not in v14_source:
+          if "providerPreference:selectedProvider,freeOnly:true" not in v14_source or "CHAT_QUALITY_GUIDELINES+agentControlSystem+robotPlanSystem" not in v14_source:
               raise SystemExit("V66 solo chat must apply the precision protocol")
           if "jusqu’à huit modèles distincts" not in v14_source or "six sources zéro dépense" not in v14_source:
             raise SystemExit("V90 collective mode must document up to eight models and six zero-spend provider sources")
