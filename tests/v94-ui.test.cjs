@@ -122,3 +122,17 @@ test('V96 capability context distinguishes browser support from Wi-Fi device acc
  assert.ok(agent.includes('aucun adaptateur générique'));
  assert.ok(sw.includes("'./elunea-v96-agent-control.js?v=96.0'"));
 });
+
+test('V96 camera opens in chat, captures locally and only analyzes after an explicit click',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ const css=read('elunea-v96-agent-control.css');
+ assert.ok(agent.includes('function openCameraPanel()'));
+ assert.ok(agent.includes("navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})"));
+ assert.ok(agent.includes("eluneaAgentCameraCapture"));
+ assert.ok(agent.includes("eluneaAgentCameraAnalyze"));
+ assert.ok(agent.includes("window.eluneaV44Gateway"));
+ assert.ok(agent.includes("Aucune image n’est envoyée avant ton clic sur"));
+ assert.ok(agent.includes("window.addEventListener('pagehide',closeCameraPanel)"));
+ assert.ok(css.includes('.elunea-agent-camera-backdrop'));
+ assert.ok(!agent.includes("window.showView?.('devices');await window.v14StartCamera()"));
+});
