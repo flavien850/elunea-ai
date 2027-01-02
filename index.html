@@ -25,7 +25,8 @@
   <meta name="elunea-build-v72" content="v72-guided-multi-ai-files">
   <meta name="elunea-build-v71" content="v71-simple-guided-assistant">
   <meta name="elunea-build-v70" content="v70-onboarding-seo-multi-ai">
-  <meta name="elunea-build-current" content="v93-single-coordinator-parallel-free-ai">
+  <meta name="elunea-build-current" content="v94-lunea-voice-first">
+  <meta name="elunea-build-v94" content="v94-lunea-voice-first">
   <meta name="elunea-build-v90" content="v90-zero-cost-ai-router">
   <meta name="elunea-build-v87" content="v87-chat-first-clarity">
   <meta name="elunea-build-v86" content="v86-chat-prompt-fidelity-plus">
@@ -66,6 +67,7 @@
   <link rel="stylesheet" href="./elunea-v50-chat-workspace.css">
   <link rel="stylesheet" href="./elunea-v87-chat-first.css">
   <link rel="stylesheet" href="./elunea-v91-creation-lab.css?v=93.0">
+  <link rel="stylesheet" href="./elunea-v94-ui.css?v=94.0">
 
   <title>Assistant IA gratuit en français | Elunea multi-IA</title>
   <script type="application/ld+json">
@@ -115,6 +117,7 @@
   <script defer src="./elunea-v79-simple-mode.js?v=79.0"></script>
   <script defer src="./elunea-v80-first-visit-trust.js?v=90.0"></script>
   <script defer src="./elunea-v91-creation-lab.js?v=93.0"></script>
+  <script defer src="./elunea-v94-ui.js?v=94.0"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Aller au contenu principal</a>
@@ -170,26 +173,9 @@
       <div class="section-toolbar" id="sectionToolbar" aria-label="Options de la rubrique"></div><div class="top-actions"><span class="free-pill"><i></i> Aucun fournisseur payant automatique</span><button class="icon-btn" id="topSettings" title="Réglages">⚙</button></div>
     </header>
 
-    <section class="screen" id="screen-overview">
-      <div class="hero-panel">
-        <div class="hero-copy"><span class="eyebrow">BIENVENUE · ASSISTANT IA EN FRANÇAIS</span><h1>Elunea<br><em>les moteurs IA disponibles, une réponse claire.</em></h1><p>Pose une question, ajoute un fichier ou imagine un projet. En mode collectif, les moteurs IA gratuits disponibles examinent ta demande et Elunea rassemble les réponses reçues. Tu peux aussi créer des documents et préparer des projets Arduino, sans devoir tout configurer au départ.</p><div class="hero-actions"><button class="btn primary" data-go="chat">Poser une question <span>→</span></button><button class="btn secondary" data-go="studio">Créer un fichier</button></div><a class="text-btn" href="./assistant-ia-gratuit.html">Découvrir le collectif multi-IA et ses limites →</a></div>
-        <div class="orbital-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="core"><img src="./elunea-icon-192.png" alt=""></div><span class="orbit-node node-a">N</span><span class="orbit-node node-b">P</span><span class="orbit-node node-c">F</span><span class="orbit-node node-d">M</span></div>
-      </div>
-      <div class="section-heading"><div><span class="eyebrow">PANNEAU DE CONTRÔLE</span><h2>État général d’Elunea</h2></div><span class="subtle" id="lastSync">Données locales en attente de connexion</span></div>
-      <div class="metric-grid">
-        <article class="metric-card"><span class="metric-icon purple">◉</span><div><small>Fournisseurs configurés</small><strong id="metricProviders">—</strong><span>Détectés par la passerelle</span></div></article>
-        <article class="metric-card"><span class="metric-icon blue">✧</span><div><small>Modèles référencés</small><strong id="metricModels">—</strong><span>Modèles et routes de chat</span></div></article>
-        <article class="metric-card"><span class="metric-icon teal">▤</span><div><small>Créations archivées</small><strong id="metricCreations">0</strong><span>Bibliothèque personnelle</span></div></article>
-        <article class="metric-card"><span class="metric-icon amber">◷</span><div><small>Tâches suivies</small><strong id="metricTasks">0</strong><span>Sur cet appareil</span></div></article>
-      </div>
-      <div class="home-columns">
-        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ACCÈS RAPIDE</span><h3>Que veux-tu faire ?</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="chat"><b>✧</b><span>Discuter avec Elunea</span><small>Une IA choisie automatiquement</small></button><button class="quick-action quick-action-featured" data-go="parler"><b>◉</b><span>Chat rapide vocal</span><small>Parle et écoute les réponses</small></button><button class="quick-action" data-go="team"><b>◈</b><span>Concevoir en équipe</span><small>Plusieurs rôles et modèles</small></button><button class="quick-action" data-go="studio"><b>▧</b><span>Créer un fichier</span><small>Texte, code, HTML, données</small></button><button class="quick-action" data-go="providers"><b>◉</b><span>Voir les IA disponibles</span><small>État réel des connecteurs</small></button></div></article>
-        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ÉTAT DU RÉSEAU</span><h3>Disponibilité des moteurs</h3></div><button class="text-btn" data-go="providers">Tout voir →</button></div><div id="homeProviderList" class="provider-mini-list"><div class="empty-state">Connecte-toi pour vérifier les IA disponibles.</div></div></article>
-      </div>
-      <div class="notice-line"><span>ⓘ</span><p>Les quotas des fournisseurs sont indépendants. Le remplacement automatique utilise uniquement les connecteurs activés comme gratuits ; si toutes les réserves sont épuisées, Elunea suspend la requête.</p></div>
-    </section>
+    <section class="screen active" id="screen-overview"><div class="v94-home" id="v94Home"><button class="v94-lunea-orb" id="v94LuneaOrb" type="button" data-state="idle" aria-label="Toucher Lunéa pour parler" aria-pressed="false"><span class="v94-orb-aura"></span><span class="v94-orbit orbit-a"></span><span class="v94-orbit orbit-b"></span><span class="v94-orbit orbit-c"></span><span class="v94-orb-glass"></span><span class="v94-orb-stars"></span><span class="v94-core-star" aria-hidden="true">✦</span></button><h1 class="v94-home-label">Lunéa</h1><p class="v94-home-status" id="v94VoiceStatus" aria-live="polite"></p></div></section>
 
-    <section class="screen active" id="screen-chat">
+    <section class="screen" id="screen-chat">
       <div class="chat-layout">
         <div class="chat-head"><div><span class="eyebrow">CONVERSATION</span><h2 id="chatTitle">Nouvelle conversation</h2></div><div class="chat-head-actions"><details class="chat-advanced-disclosure"><summary>Options du chat</summary><div class="chat-advanced-panel"><select id="v14ProviderPreference" class="select-control" aria-label="Moteur gratuit du Chat"><option value="auto">Automatique · recommandé</option><option value="openrouter">OpenRouter Free</option><option value="aihorde">AI Horde · réseau communautaire</option><option value="gemini">Google Gemini Free</option><option value="groq">Groq Free</option><option value="cloudflare">Cloudflare Workers Free</option><option value="cohere">Cohere Trial</option></select><select id="chatMode" class="select-control" aria-label="Mode de réponse IA"><option value="analysis" selected>Collectif multi-IA automatique · selon disponibilité</option><option value="chat">Solo IA + relecture IA (si disponible)</option><option value="team">Équipe multi-IA · jusqu’à 8 rôles</option><option value="pingpong">Ping-pong entre IA</option></select><label class="settings-option chat-prompt-option"><span><b>Affiner le prompt automatiquement</b><small>Option facultative, désactivée par défaut pour conserver ta formulation et préserver les quotas gratuits.</small></span><input id="chatPromptOptimize" type="checkbox"></label><label id="chatPingRoundsWrap" class="chat-round-selector hidden">Tours <select id="chatPingRounds" class="select-control" aria-label="Nombre de tours ping-pong"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label><button class="icon-btn" id="renameConversation" title="Renommer la conversation" aria-label="Renommer la conversation">✎</button><button class="icon-btn" id="exportConversation" title="Exporter la conversation" aria-label="Exporter la conversation">⇩</button></div></details></div></div>
         <div id="chatModeInfo" class="mode-hint">Mode recommandé : les moteurs gratuits disponibles analysent ta demande ; Elunea confronte les réponses reçues et prépare une synthèse.</div>
@@ -492,7 +478,7 @@
       <label class="settings-option"><span><b>Réponse vocale automatique</b><small>Elunea lit sa réponse après l’envoi, lorsque le navigateur le permet.</small></span><input id="quickVoiceReplyDefault" type="checkbox" checked></label>
       <label class="settings-option"><span><b>Son discret à l’envoi</b><small>Joue un petit signal sonore lorsque le message est envoyé.</small></span><input id="quickSendSound" type="checkbox" checked></label>
       <p class="tiny-note" id="quickPreferencesStatus" role="status">Les modifications sont enregistrées automatiquement sur cet appareil.</p>
-    </article></div></section>
+    <p class="tiny-note"><a href="./assistant-ia-gratuit.html" target="_blank" rel="noopener noreferrer">Découvrir le collectif multi-IA et ses limites</a></p></article></div></section>
   <footer class="app-footer"><span class="app-footer-status">Elunea · Version bêta</span><nav class="app-footer-links" aria-label="Liens utiles"><a href="./aide.html">Aide & démarrage</a><a href="https://github.com/flavien850/elunea-ai/tree/main/docs">Documentation</a><a href="https://github.com/flavien850/elunea-ai">Code source</a></nav></footer>
   </main>
 </div>

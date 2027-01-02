@@ -230,7 +230,7 @@ jobs:
           sw = Path("sw.js").read_text(encoding="utf-8")
           assert 'id="chatStopFileAnalysis"' in html and "stopFileAnalysis()" in media, "V54 chat file analysis must be cancellable."
           expected_assets = (
-              'elunea-build-current" content="v93-single-coordinator-parallel-free-ai',
+              'elunea-build-current" content="v94-lunea-voice-first',
               'elunea-build-v90" content="v90-zero-cost-ai-router',
               'elunea-build-v83" content="v83-chat-routing-clarity',
               'elunea-build-v82" content="v82-first-visit-consistency',
@@ -245,10 +245,12 @@ jobs:
               'elunea-v78-auto-sync-ai-provider-status.js?v=90.0',
               'elunea-v79-simple-mode.js?v=79.0',
               'elunea-v91-creation-lab.js?v=93.0',
-              'elunea-v91-creation-lab.css?v=93.0'
+              'elunea-v91-creation-lab.css?v=93.0',
+              'elunea-v94-ui.js?v=94.0',
+              'elunea-v94-ui.css?v=94.0'
           )
           missing_assets = [asset for asset in expected_assets if asset not in html]
-          if 'elunea-build-current" content="v93-single-coordinator-parallel-free-ai' not in html or 'elunea-build-v90" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=90.0' not in html or 'elunea-v91-creation-lab.js?v=93.0' not in html or 'elunea-v91-creation-lab.css?v=93.0' not in html:
+          if 'elunea-build-current" content="v94-lunea-voice-first' not in html or 'elunea-build-v90" content="v90-zero-cost-ai-router' not in html or 'elunea-build-v83" content="v83-chat-routing-clarity' not in html or 'elunea-v14.js?v=90.0' not in html or 'elunea-v72-guided-chat.js?v=90.0' not in html or 'elunea-v78-auto-sync-ai-provider-status.js?v=90.0' not in html or 'elunea-v74-chat-performance.js?v=84.0' not in html or 'elunea-v14-research.js?v=89.0' not in html or 'elunea-v45-agent-orchestrator.js?v=89.0' not in html or 'elunea-v71-guided-mode.js?v=89.0' not in html or 'elunea-v75-arduino-conversation.js?v=89.0' not in html or 'elunea-v79-simple-mode.js?v=79.0' not in html or 'elunea-v80-first-visit-trust.js?v=90.0' not in html or 'elunea-v91-creation-lab.js?v=93.0' not in html or 'elunea-v91-creation-lab.css?v=93.0' not in html or 'elunea-v94-ui.js?v=94.0' not in html or 'elunea-v94-ui.css?v=94.0' not in html:
               raise SystemExit("V91 HTML/cache marker contract missing: " + ", ".join(missing_assets))
           v79 = Path("elunea-v79-simple-mode.js").read_text(encoding="utf-8")
           for item in ("v79ChatNote", "Voir les options avancées", "syncMobileNav", "syncHome", "elunea-simple-mode", "v71BoardChoices", "v71ProjectChoices"):
@@ -264,7 +266,7 @@ jobs:
               assert item in guided, f"V71 guided beginner flow is missing: {item}"
           for item in ('data-v71-launch', "askNext", "submitAnswer", "showView"):
               assert item in guided, f"V71 conversational navigation is missing: {item}"
-          assert "elunea-v91-collective-creation-workshop" in sw and "'./elunea-v91-creation-lab.js?v=93.0'" in sw and "'./elunea-v91-creation-lab.css?v=93.0'" in sw and "elunea-v72-guided-multi-ai-files" in sw and "elunea-v75-guided-arduino-vision-upload" in sw and "elunea-v78-auto-sync-ai-provider-status" in sw and "elunea-v79-simpler-guided-mode" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=89.0'" in sw and "'./elunea-v72-guided-chat.js?v=90.0'" in sw and "'./elunea-v73-voice-first.js?v=87.0'" in sw and "'./elunea-v74-chat-performance.js?v=84.0'" in sw and "'./elunea-v75-arduino-conversation.js?v=89.0'" in sw and "'./elunea-v78-auto-sync-ai-provider-status.js?v=90.0'" in sw and "'./elunea-v79-simple-mode.js?v=79.0'" in sw and "'./elunea-v80-first-visit-trust.js?v=90.0'" in sw and "'./donnees.html'" in sw and "elunea-v80-first-visit-trust" in sw and "elunea-v81-public-copy-audit" in sw and "elunea-v82-first-visit-consistency" in sw and "elunea-v83-chat-routing-clarity" in sw and "elunea-v85-chat-prompt-integrity" in sw and "elunea-v86-chat-prompt-fidelity-plus" in sw and "'./elunea-prompt-refinement-guard.js?v=86.0'" in sw and "'./elunea-v14.js?v=90.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=89.0'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V90 offline cache is missing current application assets."
+          assert "elunea-v91-collective-creation-workshop" in sw and "elunea-v94-lunea-voice-first-ui" in sw and "'./elunea-v94-ui.js?v=94.0'" in sw and "'./elunea-v94-ui.css?v=94.0'" in sw and "'./elunea-v91-creation-lab.js?v=93.0'" in sw and "'./elunea-v91-creation-lab.css?v=93.0'" in sw and "elunea-v72-guided-multi-ai-files" in sw and "elunea-v75-guided-arduino-vision-upload" in sw and "elunea-v78-auto-sync-ai-provider-status" in sw and "elunea-v79-simpler-guided-mode" in sw and "elunea-v71-simple-guided-assistant" in sw and "'./elunea-v71-guided-mode.js?v=89.0'" in sw and "'./elunea-v72-guided-chat.js?v=90.0'" in sw and "'./elunea-v73-voice-first.js?v=87.0'" in sw and "'./elunea-v74-chat-performance.js?v=84.0'" in sw and "'./elunea-v75-arduino-conversation.js?v=89.0'" in sw and "'./elunea-v78-auto-sync-ai-provider-status.js?v=90.0'" in sw and "'./elunea-v79-simple-mode.js?v=79.0'" in sw and "'./elunea-v80-first-visit-trust.js?v=90.0'" in sw and "'./donnees.html'" in sw and "elunea-v80-first-visit-trust" in sw and "elunea-v81-public-copy-audit" in sw and "elunea-v82-first-visit-consistency" in sw and "elunea-v83-chat-routing-clarity" in sw and "elunea-v85-chat-prompt-integrity" in sw and "elunea-v86-chat-prompt-fidelity-plus" in sw and "'./elunea-prompt-refinement-guard.js?v=86.0'" in sw and "'./elunea-v14.js?v=90.0'" in sw and "'./elunea-v22.js?v=72.0'" in sw and "'./elunea-v45-agent-orchestrator.js?v=89.0'" in sw and "'./elunea-v50-chat-workspace.js?v=69.1'" in sw and "'./elunea-v35-simple-onboarding.js?v=70.0'" in sw, "V90 offline cache is missing current application assets."
           assert "Réponse conservée sur cet appareil" in app and "Synchronisation de la conversation impossible" in app, "Chat cloud sync errors must be visible."
           send_start = quick.index("async function sendQuickMessage(")
           send_end = quick.index("async function speakQuickReply(", send_start)
@@ -329,7 +331,7 @@ jobs:
 
           PY
 
-      - name: Check four-section navigation, chat-first and preserved features
+      - name: Check retained navigation contracts and V94 voice-first experience
         run: |
           python - <<'PY'
           import re
@@ -360,9 +362,9 @@ jobs:
 
           screens = set(re.findall(r'id="screen-([^"]+)"', html))
           assert set(all_views) == screens, f"Every screen must appear once in the four groups: nav={set(all_views)} screens={screens}"
-          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-chat"' in html and 'class="screen" id="screen-overview"' in html, "V87 must open the history-backed chat while keeping overview and temporary voice available."
+          assert 'id="screen-parler"' in html and 'class="screen quick-screen" id="screen-parler"' in html and 'class="screen active" id="screen-overview"' in html and 'class="screen" id="screen-chat"' in html, "V94 must open Lunéa and keep the persistent chat as a separate destination."
           assert 'id="screen-home"' not in html and 'id="screen-quick"' not in html, "Old separate home/quick screens must be replaced."
-          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Former dashboard must remain under Plus."
+          assert 'id="screen-overview"' in html and 'data-view="overview"' in html, "Lunéa voice-first home must retain the overview destination."
           assert 'id="newChatBtn"' in html and 'id="chatList"' in html, "New chat and recent conversation history must remain available."
           assert 'id="quickMessages"' in html and 'id="quickInput"' in html and 'id="quickMic"' in html, "Parler voice, keyboard and conversation must remain."
           assert '<details class="quick-extra-options">' in html and 'id="quickVoiceReply"' in html and 'id="quickReplay"' in html, "Optional Parler voice controls must remain available behind a disclosure."
@@ -389,7 +391,7 @@ jobs:
           assert "function playQuickSendTone()" in voice and "speechSynthesis.speak(utterance)" in voice, "Send sound or speech reply capability missing."
           assert ".settings-panel[hidden]" in css and ".settings-subnav" in css, "Settings category presentation missing."
           assert "elunea-v17-1-progressive-disclosure" in sw, "Service-worker cache must refresh for V17."
-          print("V87: four groups preserved; chat-history-first; temporary voice and advanced controls remain available on demand; all existing modules and actions remain available.")
+          print("V94: legacy routes and settings preserved; Lunéa voice-first home, persistent chat and advanced modules remain available.")
           PY
 
       - name: Check V19 responsive desktop/mobile design and circular Parler logo
@@ -681,7 +683,7 @@ jobs:
           assert 're-téléverser entre les commandes' in html and 'en temps réel' in html, 'The one-time-flash / live-command workflow must be described in the UI.'
           assert 'elunea-v34-universal-extensions.js?v=34.5' in html and 'elunea-v34-universal-extensions.js?v=34.5' in sw, 'V34 extension manager must be linked and cached.'
           onboarding = Path('elunea-v35-simple-onboarding.js').read_text()
-          assert 'class="screen active" id="screen-chat"' in html and 'data-view="chat" aria-current="page"' in html, 'V87 must open on the history-backed chat screen.'
+          assert 'class="screen active" id="screen-overview"' in html and 'class="screen" id="screen-chat"' in html and 'id="v94LuneaOrb"' in html, 'V94 must open on the Lunéa voice-first home.'
           assert 'assistant-ia-gratuit.html' in html and 'assistant-ia-gratuit.html' in sw, 'The public multi-AI landing page must be linked and cached.'
           assert 'elunea-v35-simple-onboarding.js?v=70.0' in html and 'elunea-v35-simple-onboarding.js?v=70.0' in sw, 'V70 simple-first onboarding script must be linked and cached.'
           v15_nav_css = Path("elunea-v15.css").read_text()
@@ -727,7 +729,7 @@ jobs:
           v74_chat = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
           assert "message.optimizedContent || message.content ||" in v74_chat, "V84 future chat turns must reuse the optimized prompt while preserving the original message."
           landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
-          assert '<h1>Elunea' in html and 'les moteurs IA disponibles, une réponse claire.' in html and 'href="./assistant-ia-gratuit.html"' in html, 'V70 home must explain the multi-AI value and link to the public introduction.'
+          assert '<h1>Un assistant IA gratuit' in landing and 'moteurs disponibles' in landing and 'href="./assistant-ia-gratuit.html"' in html, 'V70 public introduction must explain the multi-AI value and remain linked from Settings.'
           assert '<h1>Un assistant IA gratuit' in landing and 'atelier Arduino' in landing, 'The public landing page must describe the target search topic and Arduino capabilities.'
           assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
           assert 'v34AccountShortcut' in extensions and 'Mon compte' in extensions and 'Connexion' in extensions, 'Cross-device account shortcut missing.'
