@@ -153,3 +153,12 @@ test('Bluetooth AI context identifies only the active authorized UART/NUS device
  assert.ok(agent.includes('Toutes les IA du collectif reçoivent le même état matériel'));
  assert.ok(agent.includes('Le BLE pris en charge est le profil UART/NUS configuré'));
 });
+
+test('The default ELUNEA collective exposes eight enabled specialist roles',()=>{
+ const defaults=app.slice(app.indexOf('const DEFAULT_AGENTS = ['),app.indexOf('];',app.indexOf('const DEFAULT_AGENTS = ['))+2);
+ for(const role of ["Nova","Plume","Forge","Pixel","Vector","Motion","Sonar","Sentinel"])assert.ok(defaults.includes("name:'"+role+"'"));
+ assert.equal((defaults.match(/enabled:true/g)||[]).length,8);
+ assert.ok(defaults.includes('objets connectés'));
+ assert.ok(defaults.includes('mesures de capteurs'));
+ assert.ok(defaults.includes('véritable maillage généré'));
+});
