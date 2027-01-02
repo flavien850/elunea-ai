@@ -34,7 +34,7 @@
     bin:'application/octet-stream'
   };
   const BINARY_PREVIEWABLE = new Set(['png','jpg','jpeg','webp','gif','mp3','wav','ogg','m4a','mp4','webm']);
-  const PREVIEWABLE = new Set(['html','svg', ...BINARY_PREVIEWABLE]);
+  const PREVIEWABLE = new Set(['html','svg','txt','md','csv','tsv','json','jsonc','xml','yaml','yml','sql','scad','pdf','docx','xlsx','pptx', ...BINARY_PREVIEWABLE]);
 
   function normalizeExtension(language) {
     const key = String(language || '').trim().toLowerCase().replace(/^language-/, '');
@@ -295,6 +295,9 @@
     const style = '<style>html,body{min-height:100%;margin:0}body{box-sizing:border-box;padding:18px;font:14px/1.55 system-ui,sans-serif;color:#172033;background:#fff}img,video,svg{max-width:100%;height:auto}audio,video{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}' + safeStyle(css) + '</style>';
     const ext = String(selected.ext || '').toLowerCase();
     const raw = String(selected.content || '');
+    if (String(selected.language || '').toLowerCase() === 'base64' && !BINARY_PREVIEWABLE.has(ext)) {
+      return '<!doctype html><meta charset="utf-8"><body>Ce fichier binaire ne peut pas être prévisualisé comme du texte. Utilise le bouton Télécharger pour l’ouvrir dans une application adaptée.</body>';
+    }
     if (String(selected.language || '').toLowerCase() === 'base64' && BINARY_PREVIEWABLE.has(ext)) {
       const encoded = raw.replace(/\s+/g, '');
       const valid = encoded.length > 0 && encoded.length <= 12000000 &&
