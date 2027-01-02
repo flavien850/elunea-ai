@@ -210,7 +210,9 @@
     home.dataset.v97ReplyObserver='true';
     const update=()=>{
       const messages=root.querySelectorAll('.message:not(.user) .message-body'),last=messages[messages.length-1];
-      if(!last)return;const value=String(last.innerText||last.textContent||'').trim();if(!value)return;
+      if(!last){reply.textContent='';reply.hidden=true;return;}
+      const value=String(last.innerText||last.textContent||'').trim();
+      if(!value){reply.textContent='';reply.hidden=true;return;}
       reply.textContent=value.length>2400?value.slice(0,2397)+'…':value;reply.hidden=false;
     };
     const observer=new MutationObserver(update);observer.observe(root,{childList:true,subtree:true,characterData:true});
