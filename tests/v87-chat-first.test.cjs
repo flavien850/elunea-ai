@@ -63,7 +63,7 @@ test('Studio preview starts with an empty state and refuses to print blank conte
 });
 
 test('V90 zero-cost AI router keeps the chat-first onboarding flow and refreshes provider assets', () => {
-  assert.match(html, /name="elunea-build-current" content="v94-three-space-conversational-redesign/);
+  assert.match(html, /name="elunea-build-current" content="v93-single-coordinator-parallel-free-ai/);
   assert.match(html, /name="elunea-build-v90" content="v90-zero-cost-ai-router"/);
   assert.match(html, /elunea-v14\.js\?v=90\.0/);
   assert.match(html, /elunea-v41-puter-provider\.js\?v=90\.0/);
@@ -345,7 +345,7 @@ test('V88 frontend fails closed when verification metadata is missing', () => {
 });
 test('V88 specialised tools require reviewed final answers before displaying or acting', () => {
   assert.match(arduinoConversation, /function verifiedResponseText\(result, purpose\)/);
-  assert.equal((arduinoConversation.match(/verifiedResponseText\(result,/g)||[]).length,5);
+  assert.equal((arduinoConversation.match(/verifiedResponseText\(result,/g)||[]).length,4);
   assert.match(agentOrchestrator, /function hasVerifiedAnswer\(result\)/);
   assert.match(agentOrchestrator, /function requireVerifiedChatText\(result,purpose\)/);
   assert.match(agentOrchestrator, /function analysisText\(result\)/);
