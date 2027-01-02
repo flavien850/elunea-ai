@@ -106,8 +106,8 @@
       :text(context,2400);
     // Only the latest user request may authorize sharing hardware context.
     // Generic words such as "carte", "appareil" or "mesure" are intentionally insufficient.
-    const deviceIntent=/\\b(bluetooth|ble|usb|uart|arduino|esp32|esp8266|robot(?:ique)?|moteur|servo|capteur|sonde|gpio|broche|stepper|wi-?fi|iot|relais|led|driver|pwm|analogique|numérique)\\b/i.test(userContext)||
-      /\\b(?:carte|appareil|périphérique|objet)\\s+(?:électronique|electronique|connecté|connectée|arduino|esp32|esp8266|bluetooth|usb|iot)\\b/i.test(userContext);
+    const deviceIntent=/\b(bluetooth|ble|usb|uart|arduino|esp32|esp8266|robot(?:ique)?|moteur|servo|capteur|sonde|gpio|broche|stepper|wi-?fi|iot|relais|led|driver|pwm|analogique|numérique)\b/i.test(userContext)||
+      /\b(?:carte|appareil|périphérique|objet)\s+(?:électronique|electronique|connecté|connectée|arduino|esp32|esp8266|bluetooth|usb|iot)\b/i.test(userContext);
     const state=snapshot();
     if(!deviceIntent){
       state.connectedBoard=state.connectedBoard?{
