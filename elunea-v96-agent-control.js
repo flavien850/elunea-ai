@@ -27,16 +27,13 @@
     const packet=event?.detail;
     if(!packet||typeof packet!=='object')return;
     if(packet.type==='sensor'){
-      const mode=packet.mode==='analog'?'analog':'digital';
-      const pin=text(String(packet.pin??''),24);
-      const value=typeof packet.value==='number'&&Number.isFinite(packet.value)
-        ?packet.value
-        :text(String(packet.value??''),48);
-      if(!pin||value==='')return;
-      recentDeviceTelemetry.push({type:'sensor',mode,pin,value,receivedAt:new Date().toISOString()});
-      if(recentDeviceTelemetry.length>12)recentDeviceTelemetry.splice(0,recentDeviceTelemetry.length-12);
-    }else if(packet.type==='error'){
-      recentDeviceTelemetry.push({type:'error',detail:text(String(packet.detail||'Commande refusée'),120),receivedAt:new Date().toISOString()});
+      const mode=packet.mode==='analog'?'analog':packet.mode==='digital'?'digital':null;
+      const pin=String(packet.pin??'').trim();
+      const rawValue=String(packet.value??'').trim();
+      const numericValue=Number(rawValue);
+      if(!mode||!/^[A-Za-z0-9._-]{1,24}$/.test(pin)||!rawValue||
+         !/^-?\\d+(?:\\.\\d+)?$/.test(rawValue)||!Number.isFinite(numericValue))return;
+      recentDeviceTelemetry.push({type:'sensor',mode,pin,value:numericValue,receivedAt:new Date().toISOString()});
       if(recentDeviceTelemetry.length>12)recentDeviceTelemetry.splice(0,recentDeviceTelemetry.length-12);
     }
   });
