@@ -117,7 +117,7 @@
       state.recentDeviceTelemetry=[];
       state.deviceDataSharing='Les informations détaillées de l’appareil et les dernières mesures ne sont pas incluses dans cette requête, car elle ne concerne pas le matériel.';
     }else{
-      state.deviceDataSharing='Pour cette demande liée au matériel, l’état de la carte et jusqu’à douze mesures numériques récentes sont transmis aux fournisseurs IA sollicités avec cette requête. Il ne s’agit pas d’une surveillance continue.';
+      state.deviceDataSharing='Pour cette demande liée au matériel, l’état de la carte et jusqu’à douze mesures numériques des cinq dernières minutes sont transmis aux fournisseurs IA sollicités avec cette requête. Il ne s’agit pas d’une surveillance continue.';
     }
     return [
       '',
