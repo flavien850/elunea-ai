@@ -237,6 +237,23 @@
     layout.insertBefore(hero,composerWrap);
     layout.insertBefore(composerWrap,messages);
     layout.insertBefore(tabs,messages);
+    const capability=document.createElement('p');
+    capability.className='e94-search-capability';
+    capability.hidden=true;
+    capability.setAttribute('role','status');
+    capability.setAttribute('aria-live','polite');
+    const imageResults=document.createElement('section');
+    imageResults.className='e94-image-results';
+    imageResults.hidden=true;
+    imageResults.setAttribute('aria-label','Résultats de recherche d’images');
+    const imageStatus=document.createElement('p');
+    imageStatus.className='e94-image-status';
+    imageStatus.setAttribute('role','status');
+    const imageGrid=document.createElement('div');
+    imageGrid.className='e94-image-grid';
+    imageResults.append(imageStatus,imageGrid);
+    layout.insertBefore(capability,messages);
+    layout.insertBefore(imageResults,messages);
     layout.append(messages);
     const footnote=document.createElement('p');
     footnote.className='e94-search-footnote';
@@ -244,6 +261,75 @@
     layout.append(footnote);
 
     window.EluneaV94SearchMode='all';
+    const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'?url.href:'';}catch(_){return '';}};
+    const requestJson=async(url,label)=>{
+      const response=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(18000)});
+      if(!response.ok)throw new Error(label+' HTTP '+response.status);
+      return response.json();
+    };
+    async function searchOpenverse(query){
+      const url=new URL('https://api.openverse.org/v1/images/');
+      url.searchParams.set('q',query);url.searchParams.set('page_size','8');url.searchParams.set('filter_dead','true');
+      const data=await requestJson(url.href,'Openverse');
+      return (Array.isArray(data.results)?data.results:[]).map(item=>{
+        const landing=safeHttps(item.foreign_landing_url),thumb=safeHttps(item.thumbnail);
+        if(!landing||!safeHttps(item.url)||!thumb)return null;
+        return {source:'Openverse',title:String(item.title||'Image sans titre').replace(/<[^>]*>/g,'').slice(0,180),landing,thumbnail:thumb,creator:String(item.creator||'Auteur non précisé').slice(0,120),license:String(item.license||'À vérifier').toUpperCase()};
+      }).filter(Boolean);
+    }
+    async function searchCommons(query){
+      const url=new URL('https://commons.wikimedia.org/w/api.php');
+      const params={action:'query',generator:'search',gsrsearch:query,gsrnamespace:'6',gsrlimit:'8',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'480',format:'json',origin:'*'};
+      Object.keys(params).forEach(key=>url.searchParams.set(key,params[key]));
+      const data=await requestJson(url.href,'Wikimedia Commons');
+      return Object.values(data.query?.pages||{}).map(page=>{
+        const info=page.imageinfo?.[0];if(!info)return null;
+        const landing=safeHttps(info.descriptionurl),thumbnail=safeHttps(info.thumburl||info.url);
+        if(!landing||!thumbnail)return null;
+        const metadata=info.extmetadata||{};
+        const clean=value=>String(value||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp);/gi,' ').replace(/\s+/g,' ').trim().slice(0,180);
+        return {source:'Wikimedia Commons',title:String(page.title||'Fichier sans titre').replace(/^File:/,'').slice(0,180),landing,thumbnail,creator:clean(metadata.Artist?.value||info.user||'Auteur non précisé'),license:clean(metadata.LicenseShortName?.value||'Licence à vérifier')};
+      }).filter(Boolean);
+    }
+    function renderImageCards(items){
+      imageGrid.replaceChildren();
+      items.forEach(item=>{
+        const article=document.createElement('article');article.className='e94-image-card';
+        const link=document.createElement('a');link.href=item.landing;link.target='_blank';link.rel='noopener noreferrer';
+        const img=document.createElement('img');img.src=item.thumbnail;img.alt=item.title;img.loading='lazy';img.decoding='async';
+        const title=document.createElement('span');title.className='e94-image-title';title.textContent=item.title;
+        const credit=document.createElement('small');credit.textContent=[item.source,item.creator,item.license].filter(Boolean).join(' · ');
+        const text=document.createElement('span');text.className='e94-image-credit';text.append(credit);
+        link.append(img,title,text);article.append(link);imageGrid.append(article);
+      });
+    }
+    async function runImageSearch(){
+      const query=String(input?.value||'').trim().slice(0,180);
+      imageResults.hidden=false;imageGrid.replaceChildren();
+      if(query.length<2){imageStatus.textContent='Décris brièvement l’image que tu recherches.';input?.focus();return;}
+      imageStatus.textContent='Recherche dans Openverse et Wikimedia Commons…';
+      capability.hidden=false;
+      capability.textContent='Vérifie toujours la licence et les conditions de réutilisation sur la page source de chaque image.';
+      try{
+        const results=await Promise.allSettled([searchOpenverse(query),searchCommons(query)]);
+        const openverse=results[0].status==='fulfilled'?results[0].value:[];
+        const commons=results[1].status==='fulfilled'?results[1].value:[];
+        const seen=new Set(),merged=[];
+        [...openverse,...commons].forEach(item=>{if(!seen.has(item.landing)&&merged.length<16){seen.add(item.landing);merged.push(item);}});
+        renderImageCards(merged);
+        if(!merged.length){
+          const errors=results.filter(item=>item.status==='rejected').map(item=>String(item.reason?.message||'service indisponible'));
+          imageStatus.textContent='Aucune image récupérée.'+(errors.length?' '+errors.join(' · '):' Réessaie avec une autre description.');
+        }else imageStatus.textContent=merged.length+' images trouvées · '+openverse.length+' Openverse · '+commons.length+' Wikimedia Commons. Ouvre une image pour vérifier sa licence.';
+      }catch(error){imageStatus.textContent='Recherche d’images indisponible : '+String(error?.message||error).slice(0,180);}
+    }
+    const submitImageSearch=event=>{
+      if(window.EluneaV94SearchMode!=='images')return;
+      if(event.type==='keydown'&&(event.key!=='Enter'||event.shiftKey||event.isComposing))return;
+      event.preventDefault();event.stopImmediatePropagation();runImageSearch();
+    };
+    input?.addEventListener('keydown',submitImageSearch,true);
+    $('sendMessage')?.addEventListener('click',submitImageSearch,true);
     tabs.addEventListener('click',event=>{
       const button=event.target.closest('[data-search-mode]');
       if(!button)return;
@@ -265,9 +351,19 @@
         audio:'Que souhaites-tu faire avec la voix ou l’audio ?'
       };
       if(input)input.placeholder=placeholders[button.dataset.searchMode]||placeholders.all;
+      const mode=button.dataset.searchMode;
+      imageResults.hidden=mode!=='images';
+      capability.hidden=!['videos','news','images'].includes(mode);
+      capability.textContent=mode==='videos'
+        ?'Aucun fournisseur de recherche vidéo n’est actuellement connecté. Elunea ne fabriquera pas de titres ni de liens vidéo.'
+        :mode==='news'
+          ?'Le mode Actualités demande des sources Web vérifiables. Si la recherche gratuite n’est pas configurée, Elunea le signalera au lieu d’inventer des références.'
+          :mode==='images'
+            ?'Recherche réelle dans Openverse et Wikimedia Commons. Chaque résultat affiche sa source et sa licence.'
+            :'';
+      if(mode==='images'){imageGrid.replaceChildren();imageStatus.textContent='Saisis une description, puis lance la recherche.';}
       input?.focus();
     });
-
     const observer=new MutationObserver(()=>{
       const hasResults=!!messages.querySelector('.message');
       layout.classList.toggle('has-results',hasResults);
