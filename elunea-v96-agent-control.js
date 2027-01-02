@@ -22,10 +22,46 @@
   function text(value,max=500) {
     return typeof value === 'string' ? value.trim().slice(0,max) : '';
   }
+  const recentDeviceTelemetry=[];
+  window.addEventListener('elunea:device-response',event=>{
+    const packet=event?.detail;
+    if(!packet||typeof packet!=='object')return;
+    if(packet.type==='sensor'){
+      const mode=packet.mode==='analog'?'analog':'digital';
+      const pin=text(String(packet.pin??''),24);
+      const value=typeof packet.value==='number'&&Number.isFinite(packet.value)
+        ?packet.value
+        :text(String(packet.value??''),48);
+      if(!pin||value==='')return;
+      recentDeviceTelemetry.push({type:'sensor',mode,pin,value,receivedAt:new Date().toISOString()});
+      if(recentDeviceTelemetry.length>12)recentDeviceTelemetry.splice(0,recentDeviceTelemetry.length-12);
+    }else if(packet.type==='error'){
+      recentDeviceTelemetry.push({type:'error',detail:text(String(packet.detail||'Commande refusée'),120),receivedAt:new Date().toISOString()});
+      if(recentDeviceTelemetry.length>12)recentDeviceTelemetry.splice(0,recentDeviceTelemetry.length-12);
+    }
+  });
+  function pinList(value,limit=96){
+    if(!Array.isArray(value))return [];
+    return value.slice(0,limit).map(item=>{
+      if(typeof item==='number'&&Number.isFinite(item))return item;
+      if(typeof item==='string')return text(item,24);
+      if(item&&typeof item==='object'){
+        const result={};
+        if(typeof item.channel==='number'&&Number.isFinite(item.channel))result.channel=item.channel;
+        if(typeof item.pin==='number'&&Number.isFinite(item.pin))result.pin=item.pin;
+        else if(typeof item.pin==='string')result.pin=text(item.pin,24);
+        if(typeof item.name==='string')result.name=text(item.name,48);
+        return result;
+      }
+      return null;
+    }).filter(Boolean);
+  }
   function snapshot() {
-    let hardware=null,bridge=false;
+    let hardware=null,connection=null,bridge=false;
     try { hardware=window.eluneaHardware?.getCapabilities?.() || null; } catch (_) {}
+    try { connection=window.eluneaHardware?.getConnectionInfo?.() || null; } catch (_) {}
     try { bridge=window.eluneaBridge?.isConnected?.() === true; } catch (_) {}
+    const connected=window.eluneaHardware?.isConnected?.()===true;
     return {
       secureContext:window.isSecureContext===true,
       browserApis:{
@@ -34,11 +70,20 @@
         bluetoothLE:typeof navigator.bluetooth?.requestDevice==='function',
         usbSerial:typeof navigator.serial?.requestPort==='function'
       },
-      connectedBoard:window.eluneaHardware?.isConnected?.()===true?{
-        board:text(hardware?.board||'Carte connectée',100),
-        protocol:text(hardware?.protocol||'',32),
-        commands:Array.isArray(hardware?.commands)?hardware.commands.slice(0,30):[]
+      connectedBoard:connected?{
+        board:text(connection?.board||hardware?.board||'Carte connectée',100),
+        deviceName:text(connection?.deviceName||'',100)||null,
+        transport:text(connection?.transport||'',48)||'Transport non identifié',
+        protocol:text(hardware?.protocol||connection?.protocol||'',32),
+        architecture:text(hardware?.architecture||'',64)||null,
+        commands:Array.isArray(hardware?.commands)?hardware.commands.slice(0,32).map(item=>text(String(item),32)) : [],
+        digitalPins:pinList(hardware?.digitalPins),
+        pwmPins:pinList(hardware?.pwmPins),
+        analogPins:pinList(hardware?.analogPins,48),
+        transports:Array.isArray(hardware?.transports)?hardware.transports.slice(0,8).map(item=>text(String(item),32)):[]
       }:null,
+      recentDeviceTelemetry:recentDeviceTelemetry.slice(-12),
+      deviceAccessNote:'Les mesures ci-dessus proviennent uniquement des messages reçus du périphérique ELUNEA actuellement connecté. Le BLE pris en charge est le profil UART/NUS configuré ; les autres appareils Bluetooth ne sont pas automatiquement accessibles.',
       arduinoLocalBridge:bridge,
       wifiDeviceAdapter:false,
       siteAreas:Object.keys(views)
@@ -59,6 +104,8 @@
       'Types autorisés : navigate(view), create_project(name), create_task(title,detail,status), new_chat, save_current_file, add_current_file_to_zip, open_camera, connect_bluetooth, connect_usb, disconnect_device, stop_device.',
       'open_camera ouvre un panneau caméra dans la conversation. La personne choisit elle-même Capturer puis Analyser dans ce panneau ; n’envoie aucune image avant le clic sur Analyser.'
       'N’ajoute pas plus de trois actions à la fois. Ne crée aucune action pour une simple question ou une demande de conseil.',
+      'Les mesures récentes, si présentes, sont des observations du périphérique connecté, horodatées à la réception. Exploite-les pour expliquer l’état, détecter une anomalie ou préparer une lecture complémentaire ; ne les présente pas comme des données garanties si elles sont anciennes ou manquantes.',
+      'Toutes les IA du collectif reçoivent le même état matériel et les mêmes dernières mesures disponibles dans le contexte de la requête. Elles peuvent comparer ces observations et proposer une commande compatible ; elles ne peuvent pas lire un appareil non connecté ni un protocole BLE non pris en charge.',
       'Pour les commandes physiques autres que STOP, utilise exclusivement le plan robotique ELUNEA existant et ses contrôles de broches/firmware. Ne contourne jamais sa confirmation.',
       'Caméra et micro : une permission du navigateur est nécessaire. Bluetooth LE et USB série : la personne choisit elle-même l’appareil dans la fenêtre du navigateur. Le Bluetooth pris en charge par ELUNEA est le profil BLE UART/NUS configuré, pas n’importe quel appareil Bluetooth.',
       'Réseau Wi‑Fi : aucun adaptateur générique de découverte ou de commande n’est actuellement connecté. Le pont local existant sert à Arduino CLI ; il ne donne pas accès à tous les objets du réseau. Ne prétends jamais détecter ou contrôler un appareil Wi‑Fi sans adaptateur dédié et autorisé.',
