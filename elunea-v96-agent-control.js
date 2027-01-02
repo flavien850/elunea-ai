@@ -196,16 +196,20 @@
   function renderActions(actions,messageIndex) {
     if(!Array.isArray(actions)||!actions.length)return '';
     const rows=actions.map((action,actionIndex)=>{
-      const done=action.status==='done',failed=action.status==='error';
-      const buttonText=done?'Effectué':failed?'Réessayer':'Confirmer';
+      const done=action.status==='done',rejected=action.status==='rejected',running=action.status==='running',failed=action.status==='error';
+      const disabled=done||rejected||running;
+      const buttonText=done?'Effectué':rejected?'Refusée':running?'En cours…':failed?'Réessayer':'Autoriser une fois';
       const result=action.result?'<small class="elunea-agent-action-result">'+escapeHtml(action.result)+'</small>':'';
+      const key=messageIndex+':'+actionIndex;
       return '<div class="elunea-agent-action-row"><div class="elunea-agent-action-copy"><b>'+
         escapeHtml(action.label||labels[action.type]||'Action')+'</b>'+result+
-        '</div><button type="button" class="elunea-agent-action-button" data-elunea-agent-action="'+
-        messageIndex+':'+actionIndex+'"'+(done?' disabled':'')+'>'+buttonText+'</button></div>';
+        '</div><div class="elunea-agent-action-decisions"><button type="button" class="elunea-agent-action-button" data-elunea-agent-action="'+
+        key+'"'+(disabled?' disabled':'')+'>'+buttonText+'</button>'+
+        (!disabled?'<button type="button" class="elunea-agent-action-decline" data-elunea-agent-action="'+key+'" data-elunea-agent-decision="deny">Refuser</button>':'')+
+        '</div></div>';
     }).join('');
     return '<section class="elunea-agent-actions" aria-label="Actions proposées par Elunea">'+
-      '<div class="elunea-agent-actions-head"><b>Action proposée</b><span>Rien ne se lance sans ton clic.</span></div>'+
+      '<div class="elunea-agent-actions-head"><b>Elunea demande ton autorisation</b><span>Chaque action est ponctuelle. Tu peux la refuser.</span></div>'+
       rows+'</section>';
   }
   async function executeAction(action) {
