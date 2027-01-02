@@ -110,6 +110,33 @@
       <p>La synthèse n’est pas une garantie d’exactitude. Pour les sujets sensibles ou les informations récentes, vérifie les sources et les résultats importants.</p>
     </section>
 
+    <section id="modeles-gratuits">
+      <span class="eyebrow">Moteurs et modèles disponibles</span>
+      <h2>Un collectif de grandes IA, sans activer de paiement</h2>
+      <p>Elunea privilégie les offres gratuites réellement autorisées. Une clé API peut être nécessaire, mais elle ne doit pas être accompagnée d'un moyen de paiement ni d'un basculement automatique vers une formule payante.</p>
+      <div class="grid">
+        <article class="item"><span class="number">01 · MODÈLES GRATUITS À LA CARTE</span><h3>OpenRouter Free</h3><p>Un catalogue qui évolue, avec des modèles de plusieurs familles. Elunea ne retient que les variantes <code>:free</code> ou la route gratuite explicitement vérifiée. Le plafond courant des variantes gratuites est de 50 requêtes par jour et 20 par minute sans achat de crédits. <a href="https://openrouter.ai/collections/free-models" target="_blank" rel="noopener noreferrer">Voir le catalogue gratuit</a>.</p></article>
+        <article class="item"><span class="number">02 · MULTIMODAL</span><h3>Google Gemini Free Tier</h3><p>Certains modèles Gemini sont disponibles gratuitement dans AI Studio pour du texte et, selon le modèle configuré, de la vision. Les quotas varient par modèle et peuvent changer. Attention : les données du niveau gratuit peuvent être utilisées par Google pour améliorer ses produits ; évite d'y envoyer des informations confidentielles. <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</p></article>
+        <article class="item"><span class="number">03 · RAPIDE</span><h3>Groq Free</h3><p>Des modèles rapides pour les réponses et le code, selon le catalogue et les limites gratuites disponibles sur le compte. Elunea demande une clé Groq Free et une confirmation qu'aucun moyen de paiement n'est lié ; aucun passage au plan Developer n'est automatique. <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Clés Groq</a>.</p></article>
+        <article class="item"><span class="number">04 · QUOTA QUOTIDIEN</span><h3>Cloudflare Workers AI Free</h3><p>La formule Workers Free fournit une allocation de 10 000 Neurons par jour. Elunea vérifie les confirmations de gratuité et exclut les modèles réservés aux offres payantes. Quand le quota gratuit est atteint, la requête doit échouer plutôt que basculer vers une facturation. <a href="https://developers.cloudflare.com/workers-ai/platform/pricing/" target="_blank" rel="noopener noreferrer">Tarifs Workers AI</a>.</p></article>
+        <article class="item"><span class="number">05 · ESSAI LIMITÉ</span><h3>Cohere Trial</h3><p>Une clé Trial donne accès à certains endpoints avec des plafonds d'essai, par exemple un quota mensuel de requêtes pour le chat. Ce n'est pas une offre illimitée ni une garantie permanente : Elunea la laisse facultative et refuse une clé Production payante. <a href="https://dashboard.cohere.com/api-keys" target="_blank" rel="noopener noreferrer">Clés Cohere</a>.</p></article>
+        <article class="item"><span class="number">06 · COMMUNAUTAIRE</span><h3>AI Horde</h3><p>Un réseau de volontaires qui met à disposition des modèles de texte et d'image sans clé API obligatoire. Les workers, les délais et la qualité varient selon les personnes connectées ; certaines créations peuvent attendre dans une file. <a href="https://aihorde.net/" target="_blank" rel="noopener noreferrer">Réseau AI Horde</a>.</p></article>
+      </div>
+      <p class="note">Les clés nécessaires se configurent côté serveur dans les secrets Supabase, jamais dans une conversation, dans le navigateur ou dans un fichier GitHub. Les quotas gratuits sont limités et partagés avec les autres usages du même compte.</p>
+    </section>
+
+    <section id="mistral-images-3d">
+      <span class="eyebrow">Mistral, images et 3D</span>
+      <h2>Ce qui est réellement gratuit — et ce qui ne l'est pas</h2>
+      <div class="grid">
+        <article class="item"><span class="number">MISTRAL · CLOUD</span><h3>L'API Mistral n'est pas gratuite en mode Free</h3><p>Créer une clé API ne suffit pas : en mode Free, les appels API sont refusés avec une erreur HTTP 402 tant qu'un abonnement ou des crédits prépayés ne sont pas activés. Pour respecter le zéro paiement, Elunea n'active donc pas la clé Mistral Cloud.</p></article>
+        <article class="item"><span class="number">MISTRAL · LOCAL</span><h3>Une possibilité avec Ollama</h3><p>Un modèle Mistral peut tourner sur ton propre ordinateur sans facture API. Par exemple, Mistral Small 3.2 (24B) est proposé par Ollama sous forme d'un fichier d'environ 15 Go et accepte texte et images. Il faut une machine suffisamment puissante, de la mémoire, de l'espace disque et de l'électricité. La connexion locale à Elunea n'est pas encore intégrée.</p><p><a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Installer Ollama</a> · <a href="https://ollama.com/library/mistral-small3.2" target="_blank" rel="noopener noreferrer">Mistral Small 3.2</a>.</p></article>
+        <article class="item"><span class="number">IMAGES · SANS API PAYANTE</span><h3>Création et recherche d'images</h3><p>Le chemin de génération sans paiement déjà présent dans Elunea s'appuie sur les workers image d'AI Horde. La disponibilité dépend du réseau communautaire. Le Studio peut aussi rechercher des images existantes dans Openverse et Wikimedia Commons ; ce n'est pas la même chose que générer une image originale.</p></article>
+        <article class="item"><span class="number">3D · COMPTE EXTERNE</span><h3>Tripo Studio et les outils locaux</h3><p>Tripo Studio propose un espace de création 3D avec un quota de crédits qui dépend de son offre. Son serveur MCP officiel peut exposer ses outils à des clients IA compatibles, mais consomme le même solde de crédits que le site Tripo. L'API Tripo directe utilise un système de crédits distinct et payant : elle reste désactivée dans le mode zéro dépense d'Elunea.</p><p><a href="https://studio.tripo3d.ai/" target="_blank" rel="noopener noreferrer">Ouvrir Tripo Studio</a> · <a href="https://studio.tripo3d.ai/fr/mcp" target="_blank" rel="noopener noreferrer">Documentation Tripo Studio MCP</a>.</p></article>
+      </div>
+      <p class="note">Une IA qui analyse une image n'est pas nécessairement capable d'en générer une ; un modèle qui décrit un objet 3D ne peut pas forcément produire un maillage exportable. Elunea doit afficher chaque capacité séparément et ne pas annoncer un résultat qui n'a pas été créé.</p>
+    </section>
+
     <section>
       <span class="eyebrow">Un espace polyvalent</span>
       <h2>Ce que tu peux faire avec Elunea</h2>
@@ -142,6 +169,14 @@
       <details>
         <summary>Pourquoi faut-il créer un compte ?</summary>
         <p>Une session Elunea est nécessaire pour envoyer les demandes à la passerelle IA. Avec le même compte, les conversations et les éléments pris en charge de l’espace de travail sont synchronisés avec Supabase. Tu peux néanmoins consulter les pages publiques et préparer des fichiers locaux sans compte ; dans ce cas, l’historique du Chat reste uniquement dans le navigateur.</p>
+      </details>
+      <details>
+        <summary>Mistral est-il disponible gratuitement dans le Chat d’Elunea ?</summary>
+        <p>Pas via son API en mode Free : une clé peut être créée, mais les appels sont bloqués avec HTTP 402 sans activation d’une offre API ou de crédits prépayés. Une autre voie consiste à exécuter un modèle Mistral localement avec Ollama ; cela ne facture pas les requêtes à l’API, mais demande un ordinateur suffisamment puissant. Cette connexion locale n’est pas encore intégrée à Elunea.</p>
+      </details>
+      <details>
+        <summary>Elunea peut-il générer des images et des modèles 3D sans payer ?</summary>
+        <p>Pour les images, Elunea dispose déjà d’une route AI Horde communautaire, dont l’attente et les workers varient. Pour la 3D, Tripo Studio propose un quota de crédits sur son propre service ; son API directe est distincte et reste désactivée dans le mode zéro dépense. L’intégration directe de Tripo Studio MCP à Elunea n’est pas encore disponible.</p>
       </details>
       <details>
         <summary>Combien de moteurs gratuits peuvent répondre ?</summary>
