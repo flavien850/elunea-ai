@@ -180,3 +180,12 @@ test('Settings can enable all eight collaborating specialists without changing t
  assert.ok(app.includes("renderAgents();renderSettingsAgents();"));
  assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
 });
+
+test('Hardware details and sensor telemetry are sent only for hardware-related requests',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('function systemPrompt(context)'));
+ assert.ok(agent.includes('const deviceIntent='));
+ assert.ok(agent.includes('state.recentDeviceTelemetry=[]'));
+ assert.ok(agent.includes('state.deviceDataSharing='));
+ assert.ok(app.includes('systemPrompt(requestHistory)'));
+});
