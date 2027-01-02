@@ -729,7 +729,7 @@ jobs:
           v74_chat = Path("elunea-v74-chat-performance.js").read_text(encoding="utf-8")
           assert "message.optimizedContent || message.content ||" in v74_chat, "V84 future chat turns must reuse the optimized prompt while preserving the original message."
           landing = Path('assistant-ia-gratuit.html').read_text(encoding='utf-8')
-          assert '<h1>Elunea' in html and 'les moteurs IA disponibles, une réponse claire.' in html and 'href="./assistant-ia-gratuit.html"' in html, 'V70 home must explain the multi-AI value and link to the public introduction.'
+          assert '<h1>Un assistant IA gratuit' in landing and 'moteurs disponibles' in landing and 'href="./assistant-ia-gratuit.html"' in html, 'V70 public introduction must explain the multi-AI value and remain linked from Settings.'
           assert '<h1>Un assistant IA gratuit' in landing and 'atelier Arduino' in landing, 'The public landing page must describe the target search topic and Arduino capabilities.'
           assert 'beforeinstallprompt' in extensions and 'appinstalled' in extensions and 'Installer Elunea' in extensions, 'Cross-device PWA installation guidance missing.'
           assert 'v34AccountShortcut' in extensions and 'Mon compte' in extensions and 'Connexion' in extensions, 'Cross-device account shortcut missing.'
