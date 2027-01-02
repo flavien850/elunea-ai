@@ -16,7 +16,7 @@ test('V91 creation lab is loaded in the Studio and the service worker cache', ()
     assert.ok(index.includes('id="' + id + '"'), 'missing UI element ' + id);
   }
   assert.ok(index.includes('data-studio="creation"'));
-  assert.ok(index.includes('elunea-build-current" content="v95-elunea-approved-home'));
+  assert.ok(index.includes('elunea-build-current" content="v96-agent-control'));
   assert.ok(index.includes('elunea-v91-creation-lab.js?v=93.0'));
   assert.ok(index.includes('elunea-v91-creation-lab.css?v=93.0'));
   assert.ok(sw.includes('elunea-v91-collective-creation-workshop'));
