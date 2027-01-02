@@ -788,7 +788,9 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       modelsConsulted=distinctModelCount||contributorCount;
       const collectiveTitle=automaticCollectiveMode?'Elunea · Réponse unique du collectif':'Elunea · Synthèse contrôlée';
       const modelSummary=distinctModelCount?distinctModelCount+' modèle(s) gratuit(s) distinct(s)':(Number(result.orchestration?.availableDistinctModels)||contributorCount)+' moteur(s) disponible(s)';
-      addMessage('assistant',result.synthesis,{agentName:collectiveTitle+' ('+contributorCount+' spécialiste(s))',provider:'IA gratuites coordonnées',model:modelSummary,verificationNote:[result.verification?.note,result.quotaNotice,result.orchestration?.planFallbackNotice].filter(Boolean).join(' ')},requestChatId);
+      const selectedRoleNames=Array.isArray(result.orchestration?.selectedRoleNames)?result.orchestration.selectedRoleNames:[];
+      const roleSummary=selectedRoleNames.length?'Spécialistes mobilisés : '+selectedRoleNames.join(', '):'';
+      addMessage('assistant',result.synthesis,{agentName:collectiveTitle+' ('+contributorCount+' spécialiste(s))',provider:'IA gratuites coordonnées',model:modelSummary,verificationNote:[result.verification?.note,result.quotaNotice,result.orchestration?.planFallbackNotice,roleSummary].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+agentControlSystem+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
