@@ -1,5 +1,9 @@
 /* Elunea V98 — local audio player and GloryFIT watch guidance. */
 .v98-music-panel{max-width:1480px!important}
+.v98-first-test{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;border:1px solid rgba(104,208,211,.2);border-radius:12px;background:rgba(104,208,211,.045)}
+.v98-first-test>span{color:#a7e7e8;font-size:9px;font-weight:800;letter-spacing:.13em}
+.v98-first-test p{flex:1 1 260px;margin:0;color:#d4d1e5;font-size:12px;line-height:1.45}
+.v98-first-test button{white-space:nowrap}
 .v98-music-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.8fr);gap:16px;align-items:start}
 .v98-player-panel,.v98-watch-panel{min-width:0;padding:clamp(16px,2.4vw,28px)}
 .v98-now-playing{display:flex;align-items:center;gap:16px;min-width:0}
