@@ -22,6 +22,9 @@
   function text(value,max=500) {
     return typeof value === 'string' ? value.trim().slice(0,max) : '';
   }
+  function safeLabel(value,max=100) {
+    return text(value,max).replace(/[^A-Za-zÀ-ÿ0-9 ._:/+-]/g,' ').replace(/\\s+/g,' ').trim().slice(0,max);
+  }
   const recentDeviceTelemetry=[];
   window.addEventListener('elunea:device-response',event=>{
     const packet=event?.detail;
@@ -41,13 +44,13 @@
     if(!Array.isArray(value))return [];
     return value.slice(0,limit).map(item=>{
       if(typeof item==='number'&&Number.isFinite(item))return item;
-      if(typeof item==='string')return text(item,24);
+      if(typeof item==='string')return safeLabel(item,24);
       if(item&&typeof item==='object'){
         const result={};
         if(typeof item.channel==='number'&&Number.isFinite(item.channel))result.channel=item.channel;
         if(typeof item.pin==='number'&&Number.isFinite(item.pin))result.pin=item.pin;
-        else if(typeof item.pin==='string')result.pin=text(item.pin,24);
-        if(typeof item.name==='string')result.name=text(item.name,48);
+        else if(typeof item.pin==='string')result.pin=safeLabel(item.pin,24);
+        if(typeof item.name==='string')result.name=safeLabel(item.name,48);
         return result;
       }
       return null;
@@ -68,16 +71,16 @@
         usbSerial:typeof navigator.serial?.requestPort==='function'
       },
       connectedBoard:connected?{
-        board:text(connection?.board||hardware?.board||'Carte connectée',100),
-        deviceName:text(connection?.deviceName||'',100)||null,
-        transport:text(connection?.transport||'',48)||'Transport non identifié',
-        protocol:text(hardware?.protocol||connection?.protocol||'',32),
-        architecture:text(hardware?.architecture||'',64)||null,
-        commands:Array.isArray(hardware?.commands)?hardware.commands.slice(0,32).map(item=>text(String(item),32)) : [],
+        board:safeLabel(connection?.board||hardware?.board||'Carte connectée',100),
+        deviceName:safeLabel(connection?.deviceName||'',100)||null,
+        transport:safeLabel(connection?.transport||'',48)||'Transport non identifié',
+        protocol:safeLabel(hardware?.protocol||connection?.protocol||'',32),
+        architecture:safeLabel(hardware?.architecture||'',64)||null,
+        commands:Array.isArray(hardware?.commands)?hardware.commands.slice(0,32).map(item=>safeLabel(String(item),32).replace(/[^A-Za-z0-9_+-]/g,'')) : [],
         digitalPins:pinList(hardware?.digitalPins),
         pwmPins:pinList(hardware?.pwmPins),
         analogPins:pinList(hardware?.analogPins,48),
-        transports:Array.isArray(hardware?.transports)?hardware.transports.slice(0,8).map(item=>text(String(item),32)):[]
+        transports:Array.isArray(hardware?.transports)?hardware.transports.slice(0,8).map(item=>safeLabel(String(item),32)):[]
       }:null,
       recentDeviceTelemetry:recentDeviceTelemetry.slice(-12),
       deviceAccessNote:'Les mesures ci-dessus proviennent uniquement des messages reçus du périphérique ELUNEA actuellement connecté. Le BLE pris en charge est le profil UART/NUS configuré ; les autres appareils Bluetooth ne sont pas automatiquement accessibles.',
