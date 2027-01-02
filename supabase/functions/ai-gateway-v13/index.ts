@@ -604,10 +604,10 @@ function parseCoordinatorPlan(raw:string,agents:any[]){
    if(typeof task==="string"&&task.trim().length>=20)assignments[key]=task.trim().slice(0,1400);
   }
   if(!Object.keys(assignments).length)return null;
-  const requestedRoles=Array.isArray(parsed.selected_roles)
+  const requestedRoles:string[]=Array.isArray(parsed.selected_roles)
    ?parsed.selected_roles.map((key:any)=>String(key||"").trim())
    :Object.keys(assignments);
-  const selectedRoles=Array.from(new Set(requestedRoles.filter((key:string)=>allowed.has(key)&&!!assignments[key]))).slice(0,4);
+  const selectedRoles:string[]=Array.from(new Set<string>(requestedRoles.filter((key:string)=>allowed.has(key)&&!!assignments[key]))).slice(0,4);
   if(!selectedRoles.length)return null;
   const selectedAssignments:Record<string,string>={};
   for(const key of selectedRoles)selectedAssignments[key]=assignments[key];
