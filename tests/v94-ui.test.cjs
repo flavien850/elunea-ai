@@ -75,7 +75,7 @@ test('Programmer keeps the code editor and connects it to ELUNEA chat',()=>{
 });
 
 test('V95 assets are linked and included in the offline cache',()=>{
- assert.ok(html.includes('elunea-build-current" content="v96-agent-control'));
+ assert.ok(html.includes('elunea-build-current" content="v95-elunea-approved-home'));
  assert.ok(html.includes('elunea-v95-ui.js?v=95.0'));
  assert.ok(html.includes('elunea-v95-ui.css?v=95.0'));
  assert.ok(sw.includes('elunea-v95-ui.js?v=95.0'));
@@ -86,6 +86,7 @@ test('V95 assets are linked and included in the offline cache',()=>{
 test('V96 keeps the approved home unchanged and adds no home shortcuts',()=>{
  assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
  assert.ok(ui.includes('<div class="v95-wordmark">ELUNEA</div>'));
+ assert.ok(html.includes('name="elunea-build-v96" content="v96-agent-control"'));
  assert.ok(html.includes('elunea-v96-agent-control.js?v=96.0'));
  assert.ok(html.includes('elunea-v96-agent-control.css?v=96.0'));
 });
