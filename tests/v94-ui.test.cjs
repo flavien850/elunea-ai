@@ -361,3 +361,27 @@ test('V97 adds a 3D option to the generated-file side viewer',()=>{
  assert.ok(workspace.includes('id: \'eluneaChatPreview\''));
  assert.ok(workspace.includes('buildPreviewDocument'));
 });
+
+test('V98 local music player exposes phone media controls and the correct GEKO GloryFIT setup',()=>{
+ const music=read('elunea-v98-watch-music.js');
+ const musicCss=read('elunea-v98-watch-music.css');
+ const ui97=read('elunea-v97-three-screen.js');
+ assert.ok(html.includes('name="elunea-build-v98" content="v98-local-music-gloryfit-media-session"'));
+ assert.ok(html.includes('elunea-v98-watch-music.css?v=98.0'));
+ assert.ok(html.includes('elunea-v98-watch-music.js?v=98.0'));
+ assert.ok(sw.includes('elunea-v98-watch-music.css?v=98.0'));
+ assert.ok(sw.includes('elunea-v98-watch-music.js?v=98.0'));
+ assert.ok(ui97.includes("'music'"));
+ assert.ok(ui97.includes('data-view="music"'));
+ assert.ok(music.includes('navigator.mediaSession'));
+ assert.ok(music.includes('setActionHandler(name,handler)'));
+ assert.ok(music.includes('nexttrack'));
+ assert.ok(music.includes('previoustrack'));
+ assert.ok(music.includes('URL.createObjectURL(file)'));
+ assert.ok(music.includes('URL.revokeObjectURL(url)'));
+ assert.ok(music.includes('GEKO WATCH 2 PRO'));
+ assert.ok(music.includes('GloryFIT'));
+ assert.ok(music.includes('Un site web ne peut pas allumer la radio Bluetooth à ta place.'));
+ assert.ok(music.includes('Les fichiers restent sur cet appareil et ne sont pas envoyés à Elunea.'));
+ assert.ok(musicCss.includes('.v98-music-layout'));
+});
