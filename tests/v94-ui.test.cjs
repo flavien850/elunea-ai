@@ -139,3 +139,17 @@ test('V96 camera opens in chat, captures locally and only analyzes after an expl
  assert.ok(css.includes('.elunea-agent-camera-backdrop'));
  assert.ok(!agent.includes("window.showView?.('devices');await window.v14StartCamera()"));
 });
+
+test('Bluetooth AI context identifies only the active authorized UART/NUS device',()=>{
+ const serial=read('elunea-v14-serial.js');
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(serial.includes('getConnectionInfo: () =>'));
+ assert.ok(serial.includes('v14BleDevice?.name'));
+ assert.ok(serial.includes('Bluetooth LE · UART/NUS'));
+ assert.ok(agent.includes('recentDeviceTelemetry'));
+ assert.ok(agent.includes('getConnectionInfo?.()'));
+ assert.ok(agent.includes('digitalPins:pinList(hardware?.digitalPins)'));
+ assert.ok(agent.includes('analogPins:pinList(hardware?.analogPins,48)'));
+ assert.ok(agent.includes('Toutes les IA du collectif reçoivent le même état matériel'));
+ assert.ok(agent.includes('Le BLE pris en charge est le profil UART/NUS configuré'));
+});
