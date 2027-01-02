@@ -336,6 +336,14 @@ test('V97 voice home keeps the animated ELUNEA orb and displays the latest assis
  assert.ok(css97.includes('.v97-home-reply'));
 });
 
+test('The chat side viewer previews text and structured documents without exposing binary payloads as text',()=>{
+ const workspace=read('elunea-v50-chat-workspace.js');
+ assert.ok(workspace.includes("new Set(['html','svg','txt','md','csv','tsv','json','jsonc','xml','yaml','yml','sql','scad','pdf','docx','xlsx','pptx'"));
+ assert.ok(workspace.includes("if (String(selected.language || '').toLowerCase() === 'base64' && !BINARY_PREVIEWABLE.has(ext))"));
+ assert.ok(workspace.includes('Ce fichier binaire ne peut pas être prévisualisé comme du texte.'));
+ assert.ok(workspace.includes('Télécharger pour l’ouvrir dans une application adaptée.'));
+});
+
 test('V97 adds a 3D option to the generated-file side viewer',()=>{
  const ui97=read('elunea-v97-three-screen.js');
  const workspace=read('elunea-v50-chat-workspace.js');
