@@ -51,6 +51,7 @@
     if(count)count.textContent=state.tracks.length+' titre'+(state.tracks.length>1?'s':'');
     const empty=$('v98QueueEmpty');
     if(empty)empty.hidden=state.tracks.length>0;
+    const clear=$('v98Clear');if(clear)clear.disabled=state.tracks.length===0;
     ['v98Prev','v98Next','v98Play','v98Stop'].forEach(id=>{const el=$(id);if(el)el.disabled=state.tracks.length===0;});
   }
 
