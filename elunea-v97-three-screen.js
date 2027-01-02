@@ -111,7 +111,9 @@
       const mode=document.createElement('label');mode.id='v97ChatAnalysisMode';mode.className='v97-analysis-mode';
       mode.innerHTML='<input id="v97AnalysisToggle" type="checkbox"><span><b>Analyse approfondie</b><small>Plus de vérifications, de confrontations et de détails.</small></span>';
       chat.querySelector('.chat-head-actions')?.prepend(mode);
-      const select=$('chatMode'),analysis=$('settingsDefaultChatMode')?.value==='analysis';
+      const select=$('chatMode');
+      const collectiveReady=typeof window.getSelectedAgents==='function'?window.getSelectedAgents().length>0:typeof getSelectedAgents==='function'&&getSelectedAgents().length>0;
+      const analysis=$('settingsDefaultChatMode')?.value==='analysis'||!collectiveReady;
       if(select)select.value=analysis?'analysis':'team';
       $('v97AnalysisToggle').checked=analysis;
       $('v97AnalysisToggle').addEventListener('change',()=>{
