@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const html=read('index.html');
@@ -189,6 +190,67 @@ test('Hardware details and sensor telemetry are sent only for hardware-related r
  assert.ok(agent.includes('state.deviceDataSharing='));
  assert.ok(app.includes("const agentControlSystem = window.eluneaAgentControl?.systemPrompt?.(requestHistory) || ''"));
  assert.equal(app.split('+agentControlSystem+robotPlanSystem').length-1,4);
+});
+
+test('V96 shares hardware context only for the latest explicit request and fresh connected telemetry',()=>{
+ const source=read('elunea-v96-agent-control.js');
+ let now=Date.now();
+ class FakeDate extends Date {
+  constructor(...args){super(...(args.length?args:[now]));}
+  static now(){return now;}
+ }
+ let connected=true;
+ const listeners={};
+ const windowMock={
+  isSecureContext:true,
+  addEventListener(name,handler){listeners[name]=handler;},
+  eluneaHardware:{
+   isConnected(){return connected;},
+   getCapabilities(){return {board:'Test board',protocol:'ELUNEA/2',commands:['READ']};},
+   getConnectionInfo(){return {connected,transport:'USB/UART',board:'Test board'};}
+  },
+  eluneaBridge:{isConnected(){return false;}}
+ };
+ vm.runInNewContext(source,{
+  window:windowMock,
+  document:{getElementById(){return null;}},
+  navigator:{mediaDevices:{getUserMedia(){}},bluetooth:{requestDevice(){}},serial:{requestPort(){}}},
+  Date:FakeDate,
+  console
+ },{timeout:1000});
+ const api=windowMock.eluneaAgentControl;
+ const readState=prompt=>{
+  const marker='CAPACITÉS RÉELLES DE CETTE SESSION ELUNEA (état instantané) :\n';
+  const start=prompt.indexOf(marker);
+  assert.notEqual(start,-1);
+  const jsonStart=start+marker.length;
+  const end=prompt.indexOf('\nTu peux proposer des actions',jsonStart);
+  return JSON.parse(prompt.slice(jsonStart,end));
+ };
+ listeners['elunea:device-response']({detail:{type:'sensor',mode:'analog',pin:'A0',value:'512'}});
+ const mixed=api.systemPrompt([
+  {role:'user',content:'Lis le capteur A0 et donne sa valeur.'},
+  {role:'assistant',content:'Mesure reçue.'},
+  {role:'user',content:'Que penses-tu de ma carte bancaire ?'}
+ ]);
+ const mixedState=readState(mixed);
+ assert.equal(mixedState.recentDeviceTelemetry.length,0);
+ assert.equal(mixedState.connectedBoard.connectionAvailable,true);
+ assert.equal(mixedState.connectedBoard.board,undefined);
+ const hardware=readState(api.systemPrompt([{role:'user',content:'Lis le capteur A0.'}]));
+ assert.equal(hardware.recentDeviceTelemetry.length,1);
+ assert.equal(hardware.recentDeviceTelemetry[0].value,512);
+ now+=6*60*1000;
+ const stale=readState(api.systemPrompt([{role:'user',content:'Lis le capteur A0.'}]));
+ assert.equal(stale.recentDeviceTelemetry.length,0);
+ listeners['elunea:device-response']({detail:{type:'sensor',mode:'digital',pin:'D2',value:'1'}});
+ listeners['elunea:device-capabilities']();
+ const reset=readState(api.systemPrompt([{role:'user',content:'Lis le capteur D2.'}]));
+ assert.equal(reset.recentDeviceTelemetry.length,0);
+ connected=false;
+ const disconnected=readState(api.systemPrompt([{role:'user',content:'Lis le capteur D2.'}]));
+ assert.equal(disconnected.connectedBoard,null);
+ assert.equal(disconnected.recentDeviceTelemetry.length,0);
 });
 
 test('Hardware identifiers are sanitized before being shared with remote AI providers',()=>{
