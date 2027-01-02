@@ -284,3 +284,65 @@ test('Hardware identifiers are sanitized before being shared with remote AI prov
  assert.ok(agent.includes('board:safeLabel(connection?.board||hardware?.board||\'Carte connectée\',100)'));
  assert.ok(agent.includes('commands.slice(0,32).map(item=>safeLabel(String(item),32)'));
 });
+
+
+test('V96 actions require one-time approval or an explicit refusal',()=>{
+ const agent=read('elunea-v96-agent-control.js');
+ assert.ok(agent.includes('Autoriser une fois'));
+ assert.ok(agent.includes('data-elunea-agent-decision="deny"'));
+ assert.ok(agent.includes('Elunea demande ton autorisation'));
+ assert.ok(agent.includes("action.status==='rejected'"));
+ assert.ok(app.includes("button.dataset.eluneaAgentDecision === 'deny'"));
+ assert.ok(app.includes("Action refusée. Rien n’a été exécuté."));
+ assert.ok(app.includes("['done','rejected','running'].includes(action.status)"));
+ assert.ok(!app.includes("action.status === 'done') return;"));
+});
+
+test('V97 exposes exactly three main spaces and nests work panels and providers under them',()=>{
+ const ui97=read('elunea-v97-three-screen.js');
+ const css97=read('elunea-v97-three-screen.css');
+ assert.ok(html.includes('name="elunea-build-v97" content="v97-three-screen-workspace"'));
+ assert.ok(html.includes('elunea-v97-three-screen.css?v=97.0'));
+ assert.ok(html.includes('elunea-v97-three-screen.js?v=97.0'));
+ assert.ok(sw.includes('elunea-v97-three-screen.css?v=97.0'));
+ assert.ok(sw.includes('elunea-v97-three-screen.js?v=97.0'));
+ assert.ok(ui97.includes("const ROOT_VIEWS = new Set(['overview','chat','settings'])"));
+ assert.ok(ui97.includes("const WORK_VIEWS = ['team','studio','atelier','library','projects','tasks']"));
+ assert.ok(ui97.includes("const SETTINGS_VIEWS = ['providers','devices']"));
+ assert.ok(ui97.includes("['overview','Accueil'],['chat','Discuter'],['settings','Paramètres']"));
+ assert.ok(ui97.includes("section.classList.remove('screen','active')"));
+ assert.ok(ui97.includes("section.classList.add('v97-work-panel')"));
+ assert.ok(ui97.includes("section.dataset.settingsPanel=name==='providers'?'ai':'devices'"));
+ assert.ok(ui97.includes("addTab('permissions','Autorisations')"));
+ assert.ok(ui97.includes("function routeView(name)"));
+ assert.ok(css97.includes('.v97-main-nav'));
+ assert.ok(css97.includes('.v97-workspace-tools'));
+ assert.ok(css97.includes('.v97-permission-grid'));
+});
+
+test('V97 voice home keeps the animated ELUNEA orb and displays the latest assistant reply',()=>{
+ const voice=read('elunea-v94-ui.js');
+ const ui97=read('elunea-v97-three-screen.js');
+ const css97=read('elunea-v97-three-screen.css');
+ assert.ok(voice.includes('id="v94LuneaOrb"'));
+ assert.ok(voice.includes('<h1 class="v94-home-label">ELUNEA</h1>'));
+ assert.ok(voice.includes("labels={idle:'Prête à t’écouter.',listening:'ELUNEA t’écoute.'"));
+ assert.ok(ui97.includes("const home=$('v94Home')"));
+ assert.ok(ui97.includes("id='v97HomeReply'"));
+ assert.ok(ui97.includes("messages[messages.length-1]"));
+ assert.ok(css97.includes('#screen-overview .v94-lunea-orb'));
+ assert.ok(css97.includes('.v97-home-reply'));
+});
+
+test('V97 adds a 3D option to the generated-file side viewer',()=>{
+ const ui97=read('elunea-v97-three-screen.js');
+ const workspace=read('elunea-v50-chat-workspace.js');
+ assert.ok(ui97.includes('v97Preview3DButton'));
+ assert.ok(ui97.includes('eluneaV50ChatWorkspace?.extractArtifacts'));
+ assert.ok(ui97.includes("['glb','gltf','stl','obj','ply','fbx','3mf']"));
+ assert.ok(ui97.includes('ensureUniversalViewer'));
+ assert.ok(ui97.includes('viewer.loadFile'));
+ assert.ok(ui97.includes('viewer.loadUrl'));
+ assert.ok(workspace.includes('id: \'eluneaChatPreview\''));
+ assert.ok(workspace.includes('buildPreviewDocument'));
+});
