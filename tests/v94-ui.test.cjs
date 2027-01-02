@@ -134,6 +134,8 @@ test('V96 camera opens in chat, captures locally and only analyzes after an expl
  assert.ok(agent.includes("window.eluneaV44Gateway"));
  assert.ok(agent.includes("Aucune image n’est envoyée avant ton clic sur"));
  assert.ok(agent.includes("window.addEventListener('pagehide',closeCameraPanel)"));
+ assert.ok(agent.includes("['cross_checked','reviewed_with_caveats'].includes(result.verification?.status)"));
+ assert.ok(agent.includes("event.key==='Escape'"));
  assert.ok(css.includes('.elunea-agent-camera-backdrop'));
  assert.ok(!agent.includes("window.showView?.('devices');await window.v14StartCamera()"));
 });
