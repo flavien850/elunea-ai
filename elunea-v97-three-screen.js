@@ -3,11 +3,11 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const ROOT_VIEWS = new Set(['overview','chat','settings']);
-  const WORK_VIEWS = ['team','studio','atelier','library','projects','tasks'];
+  const WORK_VIEWS = ['team','studio','atelier','library','projects','tasks','music'];
   const SETTINGS_VIEWS = ['providers','devices'];
   const WORK_LABELS = {
     team:'Équipe IA',studio:'Création & programmation',atelier:'Atelier intelligent',
-    library:'Mes fichiers',projects:'Projets',tasks:'Tâches et suivi'
+    library:'Mes fichiers',projects:'Projets',tasks:'Tâches et suivi',music:'Musique & montre'
   };
   const legacyShowView = typeof window.showView === 'function' ? window.showView.bind(window) : null;
   let activeWorkView = '';
@@ -61,7 +61,7 @@
         '<section><b>🎙 Microphone</b><p>Utilisé quand tu touches le logo vocal ou le bouton de dictée. La permission est demandée par le navigateur.</p><span class="v97-permission-tag">À la demande</span></section>',
         '<section><b>📷 Caméra</b><p>Ouverture après confirmation. L’image n’est transmise à l’IA qu’après ton clic sur « Analyser ».</p><span class="v97-permission-tag">Capture confirmée</span></section>',
         '<section><b>📁 Fichiers</b><p>Elunea lit les fichiers que tu sélectionnes ou joins. Elle ne parcourt pas le disque de manière autonome.</p><span class="v97-permission-tag">Sélection manuelle</span></section>',
-        '<section><b>🔵 Bluetooth LE</b><p>Tu choisis le périphérique dans le navigateur. Le profil pris en charge est BLE UART/NUS compatible ELUNEA.</p><span class="v97-permission-tag">Appareil choisi par toi</span></section>',
+        '<section><b>🔵 Bluetooth & montre</b><p>Pour la GEKO WATCH 2 PRO, active le Bluetooth et associe la montre dans GloryFIT. Elunea transmet les commandes du lecteur du téléphone ; le site ne peut pas allumer seul la radio Bluetooth. Le BLE UART/NUS reste réservé aux appareils compatibles ELUNEA.</p><span class="v97-permission-tag">Accord dans le système et GloryFIT</span></section>',
         '<section><b>🔌 USB / série</b><p>Tu sélectionnes le port dans le navigateur. Les commandes matérielles sensibles gardent leur confirmation.</p><span class="v97-permission-tag">Port choisi par toi</span></section>',
         '<section><b>🌐 Publication en ligne</b><p>GitHub et les plateformes de déploiement nécessitent une connexion dédiée et une autorisation séparée. Aucun compte de publication n’est connecté ici.</p><span class="v97-permission-tag pending">Connexion à configurer</span></section>',
         '</div><p class="tiny-note">« Autoriser une fois » ne signifie jamais « accès permanent ». Tu peux aussi révoquer les permissions dans les paramètres de ton navigateur.</p>',
@@ -104,6 +104,7 @@
         '<button type="button" data-view="atelier">✧ Création & 3D</button>',
         '<button type="button" data-view="devices">⌁ Arduino & appareils</button>',
         '<button type="button" data-view="projects">◇ Projets</button>',
+        '<button type="button" data-view="music">♫ Musique & montre</button>',
         '<button type="button" data-view="team">◈ Équipe IA</button>'
       ].join('');
       layout.insertAdjacentElement('beforebegin',tools);
