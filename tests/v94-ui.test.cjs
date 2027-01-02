@@ -134,7 +134,7 @@ test('Elunea coordinator automatically selects only relevant specialist roles',(
 
 test('V96 never auto-runs actions and stores their result with the conversation',()=>{
  const agent=read('elunea-v96-agent-control.js');
- assert.ok(agent.includes('Rien ne se lance sans ton clic.'));
+ assert.ok(agent.includes('Elunea demande ton autorisation'));\n assert.ok(agent.includes('Autoriser une fois'));\n assert.ok(agent.includes('data-elunea-agent-decision="deny"'));
  assert.ok(app.includes("button.addEventListener('click', async () =>"));
  assert.ok(app.includes("action.status = 'done'"));
  assert.ok(app.includes('saveCurrentChatToCloud(chatId)'));
