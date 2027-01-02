@@ -187,7 +187,8 @@ test('Hardware details and sensor telemetry are sent only for hardware-related r
  assert.ok(agent.includes('const deviceIntent='));
  assert.ok(agent.includes('state.recentDeviceTelemetry=[]'));
  assert.ok(agent.includes('state.deviceDataSharing='));
- assert.ok(app.includes('systemPrompt(requestHistory)'));
+ assert.ok(app.includes("const agentControlSystem = window.eluneaAgentControl?.systemPrompt?.(requestHistory) || ''"));
+ assert.equal((app.match(/\\+agentControlSystem\\+robotPlanSystem/g)||[]).length,4);
 });
 
 test('Hardware identifiers are sanitized before being shared with remote AI providers',()=>{
