@@ -102,7 +102,7 @@ test('V96 exposes only allowlisted, user-confirmed site and device actions',()=>
  assert.ok(!agent.includes("case 'delete_project'"));
  assert.ok(!agent.includes("case 'connect_wifi'"));
  assert.ok(app.includes('window.eluneaAgentControl.extract(content)'));
- assert.ok(app.includes('window.eluneaAgentControl?.executeAction(action)'));
+ assert.ok(app.includes('window.eluneaAgentControl.executeAction(action)'));
 });
 
 test('V96 never auto-runs actions and stores their result with the conversation',()=>{
