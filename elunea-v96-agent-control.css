@@ -1,0 +1,14 @@
+/* ELUNEA V96 — discreet action cards inside conversations only. */
+.elunea-agent-actions{margin:14px 0 2px;padding:13px 15px;border:1px solid rgba(163,139,255,.24);border-radius:15px;background:linear-gradient(135deg,rgba(118,91,197,.10),rgba(17,21,43,.56))}
+.elunea-agent-actions-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}
+.elunea-agent-actions-head b{font-size:.88rem;color:#e8e1ff}
+.elunea-agent-actions-head span{font-size:.75rem;color:#aaa7c4}
+.elunea-agent-action-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(188,174,255,.10)}
+.elunea-agent-action-copy{display:grid;gap:3px;min-width:0}
+.elunea-agent-action-copy b{font-size:.84rem;font-weight:600;color:#f5f2ff;overflow-wrap:anywhere}
+.elunea-agent-action-result{font-size:.76rem;line-height:1.45;color:#aaa7c4;white-space:pre-wrap;overflow-wrap:anywhere}
+.elunea-agent-action-button{flex:0 0 auto;min-height:36px;padding:7px 13px;border:1px solid rgba(178,157,255,.45);border-radius:10px;background:rgba(143,115,238,.16);color:#f5f2ff;font:inherit;font-size:.8rem;font-weight:650;cursor:pointer}
+.elunea-agent-action-button:hover:not(:disabled){background:rgba(143,115,238,.28);border-color:rgba(197,181,255,.7)}
+.elunea-agent-action-button:focus-visible{outline:2px solid #c6b7ff;outline-offset:3px}
+.elunea-agent-action-button:disabled{opacity:.62;cursor:default}
+@media(max-width:600px){.elunea-agent-actions{padding:11px 12px}.elunea-agent-action-row{align-items:flex-start}.elunea-agent-action-button{padding:7px 10px}}
