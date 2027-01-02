@@ -10,7 +10,7 @@ function setVoiceState(name,message){
  const mic=$('v95VoiceBtn');if(mic){mic.setAttribute('aria-pressed',String(name==='listening'));mic.textContent=name==='listening'?'■ Terminer':'🎙 Dicter';}
 }
 function buildHome(){
- const screen=$('screen-overview');if(!screen||$('v95Home'))return;
+ const screen=$('screen-overview');if(!screen||$('v95Home')||$('v94Home'))return;
  screen.innerHTML=[
  '<section class="v95-home" id="v95Home" aria-labelledby="v95Greeting">',
  '<div class="v95-brand-hero"><div class="v95-orb" id="v95Orb" data-state="idle" aria-hidden="true">',
