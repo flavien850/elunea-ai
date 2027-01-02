@@ -381,6 +381,8 @@ test('V98 local music player exposes phone media controls and the correct GEKO G
  assert.ok(music.includes('URL.revokeObjectURL(url)'));
  assert.ok(music.includes('GEKO WATCH 2 PRO'));
  assert.ok(music.includes('GloryFIT'));
+ assert.ok(!music.includes('navigator.bluetooth.requestDevice'));
+ assert.ok(!music.includes('fetch('));
  assert.ok(music.includes('v98OpenChat'));
  assert.ok(music.includes('Un site web ne peut pas allumer la radio Bluetooth à ta place.'));
  assert.ok(music.includes('Les fichiers restent sur cet appareil et ne sont pas envoyés à Elunea.'));
