@@ -104,3 +104,6 @@ html,body{min-height:100%;background:#080a18}
 @media(prefers-reduced-motion:reduce){
   .v97-main-nav-item,.v97-workspace-tools button{transition:none!important}
 }
+
+.v97-work-title{flex:0 0 auto;margin:0 4px;color:#eee9ff;font:650 11px 'Space Grotesk',sans-serif;white-space:nowrap}
+.v97-work-title[hidden]{display:none!important}
