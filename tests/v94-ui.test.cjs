@@ -8,6 +8,7 @@ const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const html=read('index.html');
 const app=read('elunea-v14.js');
+const gateway=read('supabase/functions/ai-gateway-v13/index.ts');
 const ui=read('elunea-v95-ui.js');
 const css=read('elunea-v95-ui.css');
 const oldUi=read('elunea-v94-ui.js');
@@ -119,6 +120,16 @@ test('Simple chat automatically delegates to enabled specialists and returns one
  assert.ok(app.includes("Décris simplement ton objectif. Elunea choisit les spécialistes"));
  assert.ok(app.includes("['cross_checked','reviewed_with_caveats'].includes(result.verification?.status)"));
  assert.equal((ui.match(/class="v95-shortcut"/g)||[]).length,2);
+});
+
+test('Elunea coordinator automatically selects only relevant specialist roles',()=>{
+ assert.ok(gateway.includes('function parseCoordinatorPlan(raw:string,agents:any[])'));
+ assert.ok(gateway.includes('parsed.selected_roles'));
+ assert.ok(gateway.includes('.slice(0,4)'));
+ assert.ok(gateway.includes('Choisis uniquement les spécialistes qui apportent une valeur réelle'));
+ assert.ok(gateway.includes('if(coordinatorPlan?.selectedRoles?.length)'));
+ assert.ok(gateway.includes('selectedRoleNames:agents.map'));
+ assert.ok(gateway.includes('fallbackAgents.length?fallbackAgents:agents.slice(0,Math.min(2,agents.length))'));
 });
 
 test('V96 never auto-runs actions and stores their result with the conversation',()=>{
