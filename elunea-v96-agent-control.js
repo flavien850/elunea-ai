@@ -26,6 +26,10 @@
     return text(value,max).replace(/[^A-Za-zÀ-ÿ0-9 ._:/+-]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
   }
   const recentDeviceTelemetry=[];
+  window.addEventListener('elunea:device-capabilities',()=>{
+    // A new ELUNEA/2 handshake identifies a new active device session.
+    recentDeviceTelemetry.length=0;
+  });
   window.addEventListener('elunea:device-response',event=>{
     const packet=event?.detail;
     if(!packet||typeof packet!=='object')return;
@@ -62,6 +66,11 @@
     try { connection=window.eluneaHardware?.getConnectionInfo?.() || null; } catch (_) {}
     try { bridge=window.eluneaBridge?.isConnected?.() === true; } catch (_) {}
     const connected=window.eluneaHardware?.isConnected?.()===true;
+    const now=Date.now();
+    const freshTelemetry=connected?recentDeviceTelemetry.filter(item=>{
+      const receivedAt=Date.parse(item.receivedAt);
+      return Number.isFinite(receivedAt)&&now>=receivedAt&&now-receivedAt<=5*60*1000;
+    }).slice(-12):[];
     return {
       secureContext:window.isSecureContext===true,
       browserApis:{
@@ -82,7 +91,7 @@
         analogPins:pinList(hardware?.analogPins,48),
         transports:Array.isArray(hardware?.transports)?hardware.transports.slice(0,8).map(item=>safeLabel(String(item),32)):[]
       }:null,
-      recentDeviceTelemetry:recentDeviceTelemetry.slice(-12),
+      recentDeviceTelemetry:freshTelemetry,
       deviceAccessNote:'Les mesures ci-dessus proviennent uniquement des messages reçus du périphérique ELUNEA actuellement connecté. Le BLE pris en charge est le profil UART/NUS configuré ; les autres appareils Bluetooth ne sont pas automatiquement accessibles.',
       arduinoLocalBridge:bridge,
       wifiDeviceAdapter:false,
@@ -91,10 +100,14 @@
   }
   function systemPrompt(context) {
     const fence=String.fromCharCode(96).repeat(3);
-    const userContext=Array.isArray(context)
-      ?context.filter(message=>message?.role==='user').slice(-10).map(message=>String(message.content||'').slice(0,2400)).join('\n')
-      :text(context,12000);
-    const deviceIntent=/\b(bluetooth|ble|usb|uart|arduino|esp32|esp8266|robot|robotique|moteur|servo|capteur|sonde|gpio|broche|stepper|wifi|wi-fi|iot|périphérique|appareil|carte|matériel|mesure|lecture|température|temperature|humidite|humidité|tension|courant|batterie|led|relais|mouvement|montage|machine)\b/i.test(userContext);
+    const lastUserMessage=Array.isArray(context)?context.filter(message=>message?.role==='user').slice(-1)[0]:null;
+    const userContext=lastUserMessage
+      ?String(lastUserMessage.content||'').slice(0,2400)
+      :text(context,2400);
+    // Only the latest user request may authorize sharing hardware context.
+    // Generic words such as "carte", "appareil" or "mesure" are intentionally insufficient.
+    const deviceIntent=/\\b(bluetooth|ble|usb|uart|arduino|esp32|esp8266|robot(?:ique)?|moteur|servo|capteur|sonde|gpio|broche|stepper|wi-?fi|iot|relais|led|driver|pwm|analogique|numérique)\\b/i.test(userContext)||
+      /\\b(?:carte|appareil|périphérique|objet)\\s+(?:électronique|electronique|connecté|connectée|arduino|esp32|esp8266|bluetooth|usb|iot)\\b/i.test(userContext);
     const state=snapshot();
     if(!deviceIntent){
       state.connectedBoard=state.connectedBoard?{
