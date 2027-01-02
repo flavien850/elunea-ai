@@ -299,7 +299,7 @@ function renderMessages() {
   const chat = currentChat();
   $('chatTitle').textContent = chat.title || 'Nouvelle conversation';
   if (!chat.messages?.length) {
-    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Pose une question, importe un fichier ou demande au collectif de comparer plusieurs approches.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
+    root.innerHTML = `<div class="welcome-card"><div class="welcome-symbol"><img src="./elunea-icon-192.png" alt=""></div><h3>Bonjour, que créons-nous ?</h3><p>Décris simplement ton objectif. Elunea choisit les spécialistes et les IA gratuites utiles, rassemble leurs contributions et te présente une seule réponse contrôlée.</p><div class="suggestion-row"><button data-prompt="Analyse cette idée et propose un plan concret.">Analyser une idée</button><button data-prompt="Aide-moi à concevoir un projet complet.">Concevoir un projet</button><button data-prompt="Compare plusieurs solutions et critique-les.">Comparer des solutions</button></div></div>`;
     return;
   }
   root.innerHTML = chat.messages.map((message, messageIndex) => {
@@ -649,10 +649,11 @@ async function sendChat() {
   const requestPendingMedia=Array.isArray(window.__eluneaV22PendingMedia)?[...window.__eluneaV22PendingMedia]:[];
   const requestedMode=$('chatMode').value;
   const simpleGuidedMode=window.eluneaGuidedMode?.isSimple?.()===true;
-  // In simple mode, even an accidental Solo selection keeps the promised multi-model collective.
-  const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);
-  const mode=autoDeepThinking?'analysis':requestedMode;
-  let selectedProvider=autoDeepThinking?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
+  // In simple mode, the enabled specialist collective works behind one chat interface.
+  const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;
+  const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode&&!automaticCollectiveMode);
+  const mode=automaticCollectiveMode?'team':autoDeepThinking?'analysis':requestedMode;
+  let selectedProvider=(automaticCollectiveMode||autoDeepThinking)?'auto':(document.getElementById('v14ProviderPreference')?.value || 'auto');
   if(selectedProvider==='puter'){
     const providerSelect=document.getElementById('v14ProviderPreference');
     if(providerSelect)providerSelect.value='auto';
@@ -681,7 +682,7 @@ async function sendChat() {
   addMessage('user',fullPrompt+(fileContext?`\n\nCONTENU DES FICHIERS JOINTS :\n${fileContext}`:''),{attachments:attached.map(file=>file.name)},requestChatId);
   const storedUserMessage=activeChat.messages[activeChat.messages.length-1];
   input.value=''; input.style.height='auto'; isSending=true; $('sendMessage').disabled=true;
-  setStatus('chatStatus',autoDeepThinking?'Elunea interroge plusieurs IA gratuites puis prépare une synthèse…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
+  setStatus('chatStatus',automaticCollectiveMode?'Elunea distribue ta demande aux spécialistes, puis assemble et contrôle une seule réponse…':autoDeepThinking?'Elunea interroge plusieurs IA gratuites puis prépare une synthèse…':mode==='team'?'L’équipe travaille…':mode==='pingpong'?'Les IA débattent…':'Elunea consulte les moteurs gratuits…');
   const started=Date.now();
   let modelsConsulted=0;
   try {
@@ -689,7 +690,7 @@ async function sendChat() {
     let requestHistory=history;
     const promptOptimizationEnabled=$('chatPromptOptimize')?.checked!==false;
     const simpleAcknowledgement=/^(?:bonjour|bonsoir|salut|coucou|hello|hi|merci|merci beaucoup|ok|okay|oui|non|d'accord|parfait|super|exactement|compris)[.!?\s]*$/i.test(prompt);
-    const canRefinePrompt=promptOptimizationEnabled&&Boolean(prompt)&&!simpleAcknowledgement&&!hasPendingMultimodal;
+    const canRefinePrompt=promptOptimizationEnabled&&Boolean(prompt)&&!simpleAcknowledgement&&!hasPendingMultimodal&&!automaticCollectiveMode;
     if(canRefinePrompt){
       setStatus('chatStatus','Elunea affine ta demande pour la rendre plus claire avant de la transmettre…');
       try{
@@ -782,8 +783,12 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       const result=await gateway({action:'team',messages:requestHistory,system:'Tu es Elunea, coordinatrice d’une équipe de spécialistes. Réponds en français.'+CHAT_QUALITY_GUIDELINES+agentControlSystem+robotPlanSystem,team:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),synthesize:true});
       const verifiedFinal=!!result.synthesis&&['cross_checked','reviewed_with_caveats'].includes(result.verification?.status);
       if(!verifiedFinal)throw new Error(result.verification?.note||'Réponse suspendue : la synthèse de l’équipe n’a pas passé les six contrôles obligatoires. Les contributions brutes ne sont pas affichées.');
-      const contributorCount=(result.outputs||[]).filter(output=>String(output.text||'').trim()).length;
-      addMessage('assistant',result.synthesis,{agentName:'Elunea · Synthèse contrôlée ('+contributorCount+' spécialiste(s))',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
+      const contributorCount=Number(result.orchestration?.successfulRoles)||(result.outputs||[]).filter(output=>String(output.text||'').trim()).length;
+      const distinctModelCount=Number(result.orchestration?.distinctModelsUsed)||0;
+      modelsConsulted=distinctModelCount||contributorCount;
+      const collectiveTitle=automaticCollectiveMode?'Elunea · Réponse unique du collectif':'Elunea · Synthèse contrôlée';
+      const modelSummary=distinctModelCount?distinctModelCount+' modèle(s) gratuit(s) distinct(s)':(Number(result.orchestration?.availableDistinctModels)||contributorCount)+' moteur(s) disponible(s)';
+      addMessage('assistant',result.synthesis,{agentName:collectiveTitle+' ('+contributorCount+' spécialiste(s))',provider:'IA gratuites coordonnées',model:modelSummary,verificationNote:[result.verification?.note,result.quotaNotice,result.orchestration?.planFallbackNotice].filter(Boolean).join(' ')},requestChatId);
     } else if(mode==='pingpong') {
       const selected=getSelectedAgents().slice(0,4); if(selected.length<2)throw new Error('Le ping-pong nécessite au moins deux spécialistes activés.');
       const result=await gateway({action:'pingpong',messages:requestHistory,system:'Tu es un participant à un débat multi-IA. Réponds en français et fais progresser la réflexion.'+CHAT_QUALITY_GUIDELINES+agentControlSystem+robotPlanSystem,participants:selected.map(agent=>({roleKey:agent.id,roleName:agent.name+' — '+agent.title,rolePrompt:agent.prompt,provider:'auto'})),rounds:Number($('chatPingRounds').value)||4,synthesize:true});
@@ -793,7 +798,7 @@ Types de composants utiles : stepper_motor, dc_motor, servo, led, sensor, button
       addMessage('assistant',result.synthesis,{agentName:'Elunea · Conclusion contrôlée du débat ('+contributorCount+' intervention(s))',provider:result.synthesisProvider,model:result.synthesisModel,verificationNote:[result.verification?.note,result.quotaNotice].filter(Boolean).join(' ')},requestChatId);
     }
     addTask(`Conversation · ${mode}`,`Temps : ${Math.round((Date.now()-started)/1000)} s · mode ${mode}`,'Réussie');
-    setStatus('chatStatus',autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
+    setStatus('chatStatus',automaticCollectiveMode?`Elunea a réuni ${modelsConsulted} modèle(s) gratuit(s) et les contributions de ses spécialistes, puis a contrôlé la réponse finale.`:autoDeepThinking?`Synthèse terminée après comparaison de ${modelsConsulted} modèle(s) gratuit(s) disponible(s).`:mode==='analysis'?`Comparaison terminée : ${modelsConsulted} modèle(s) gratuit(s) consulté(s), puis synthèse Elunea.`:'Réponse reçue. Le modèle utilisé est indiqué sous la contribution.');
   } catch(error) {
     const failedMessageIndex=chats.find(item=>item.id===requestChatId)?.messages?.indexOf(storedUserMessage);
     addMessage('assistant',`La demande n’a pas pu être terminée.\n\n${error.message}`,{agentName:'Elunea · indisponibilité',retryMessageIndex:Number.isInteger(failedMessageIndex)&&failedMessageIndex>=0?failedMessageIndex:null},requestChatId);
