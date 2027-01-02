@@ -292,9 +292,9 @@ jobs:
           chat = Path("elunea-v14.js").read_text(encoding="utf-8")
           gateway = Path("supabase/functions/ai-gateway-v13/index.ts").read_text(encoding="utf-8")
           assert "MÉTHODE DE PRÉCISION ELUNEA" in chat, "Chat precision guidelines are missing."
-          assert "providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+robotPlanSystem" in chat, "V90 Solo chat must use the strict-free gateway and precision guidelines."
+          assert "providerPreference:selectedProvider,freeOnly:true,system:'Tu es Elunea, un assistant utile, précis et honnête. Réponds en français.'+CHAT_QUALITY_GUIDELINES+agentControlSystem+robotPlanSystem" in chat, "V90 Solo chat must use the strict-free gateway and precision guidelines."
           assert all(f'<option value="{provider}">' in html for provider in ("openrouter","aihorde","gemini","groq","cloudflare","cohere")), "V90 chat selector must expose the six zero-spend providers."
-          assert "const autoDeepThinking=requestedMode==='analysis'||(requestedMode==='chat'&&simpleGuidedMode);" in chat and 'value="analysis" selected' in html, "V72 collective analysis must stay the default and persist in simple mode."
+          assert "const automaticCollectiveMode=requestedMode==='chat'&&simpleGuidedMode&&getSelectedAgents().length>0;" in chat and "const mode=automaticCollectiveMode?'team':autoDeepThinking?'analysis':requestedMode;" in chat and 'value="analysis" selected' in html, "Simple mode must route Chat through the automatic specialist collective while preserving the explicit deep-analysis option."
           assert "async function extractPdfVisualPages" in Path("elunea-v22.js").read_text() and "async function extractVideoFrames" in Path("elunea-v22.js").read_text(), "V68 scanned PDF and video visual extraction missing."
           v22_files = Path("elunea-v22.js").read_text()
           assert "videoNotAnalyzed" in v22_files and "pdfNotAnalyzed" in v22_files, "V68 attachment status must distinguish visual extraction from unparsed files."

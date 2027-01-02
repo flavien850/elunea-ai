@@ -1,0 +1,48 @@
+/* Elunea V98 — local audio player and GloryFIT watch guidance. */
+.v98-music-panel{max-width:1480px!important}
+.v98-first-test{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;border:1px solid rgba(104,208,211,.2);border-radius:12px;background:rgba(104,208,211,.045)}
+.v98-first-test>span{color:#a7e7e8;font-size:9px;font-weight:800;letter-spacing:.13em}
+.v98-first-test p{flex:1 1 260px;margin:0;color:#d4d1e5;font-size:12px;line-height:1.45}
+.v98-first-test button{white-space:nowrap}
+.v98-music-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.8fr);gap:16px;align-items:start}
+.v98-player-panel,.v98-watch-panel{min-width:0;padding:clamp(16px,2.4vw,28px)}
+.v98-now-playing{display:flex;align-items:center;gap:16px;min-width:0}
+.v98-record{display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;border:1px solid rgba(169,152,229,.25);border-radius:22px;background:radial-gradient(circle at 50% 50%,rgba(172,149,255,.3),rgba(99,80,170,.15) 48%,rgba(13,16,34,.9) 50%);color:#e8e2ff;font-size:32px}
+.v98-now-copy{min-width:0}
+.v98-now-copy h2{margin:5px 0 4px;color:#fff;font-size:clamp(17px,2.4vw,24px);overflow-wrap:anywhere}
+.v98-now-copy p,.v98-watch-panel>p{margin:0;color:var(--v97-muted,#aaa7c5);font-size:13px;line-height:1.55}
+.v98-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:24px 0 16px}
+.v98-controls button{min-width:46px}
+.v98-controls #v98Play{min-width:104px}
+.v98-progress{display:flex;align-items:center;gap:12px}
+.v98-progress input{flex:1;min-width:0;accent-color:#b6a1ff}
+.v98-progress span{min-width:92px;color:var(--v97-muted,#aaa7c5);font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.v98-add-files{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 22px}
+.v98-add-files input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.v98-add-files label{display:inline-flex;align-items:center;cursor:pointer}
+.v98-add-files>span{color:var(--v97-muted,#aaa7c5);font-size:12px}
+.v98-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--v97-line,rgba(185,169,255,.16))}
+.v98-queue-heading h3,.v98-watch-panel h3{margin:0;color:#f2efff;font-size:14px}
+.v98-text-button{border:0;background:transparent;color:#c3b4ff;font:600 12px inherit;cursor:pointer}
+.v98-text-button:disabled{opacity:.35;cursor:not-allowed}
+.v98-empty-queue{padding:18px 0;color:var(--v97-muted,#aaa7c5);font-size:12px}
+.v98-music-queue{display:grid;gap:5px;max-height:300px;overflow:auto;padding:0;margin:0;list-style:none}
+.v98-track{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.025);color:#d8d4ed;text-align:left;cursor:pointer}
+.v98-track:hover,.v98-track.active{border-color:rgba(172,149,255,.35);background:rgba(139,113,235,.11)}
+.v98-track-number,.v98-track-duration{color:var(--v97-muted,#aaa7c5);font-size:10px;font-variant-numeric:tabular-nums}
+.v98-track-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.v98-status{min-height:40px;margin:16px 0 0;padding:10px 12px;border:1px solid rgba(185,169,255,.17);border-radius:10px;background:rgba(255,255,255,.025);color:#c8c3dd;font-size:11px;line-height:1.5}
+.v98-status[data-kind="success"]{border-color:rgba(96,198,170,.32);color:#baf0d9}
+.v98-status[data-kind="warning"]{border-color:rgba(244,190,103,.32);color:#f4d8a4}
+.v98-status[data-kind="error"]{border-color:rgba(246,119,132,.34);color:#ffc1ca}
+.v98-watch-panel h2{margin:8px 0 12px;color:#fff;font-size:clamp(20px,2.5vw,25px)}
+.v98-watch-status{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:12px;border:1px solid rgba(185,169,255,.18);border-radius:10px;background:rgba(255,255,255,.025);color:#d5d0e9;font-size:11px;line-height:1.5}
+.v98-status-dot{flex:0 0 9px;width:9px;height:9px;margin-top:3px;border-radius:50%;background:#a99ad1;box-shadow:0 0 0 4px rgba(169,154,209,.1)}
+.v98-watch-panel h3{margin:19px 0 10px}
+.v98-setup-steps{display:grid;gap:10px;padding-left:22px;color:#c8c3dd;font-size:12px;line-height:1.55}
+.v98-setup-steps li::marker{color:#c3a9ff;font-weight:700}
+.v98-setup-steps b{color:#fff}
+.v98-support-note{margin:16px 0 0!important;padding:10px 12px;border-radius:10px;background:rgba(139,113,235,.09);color:#d6ccff!important;font-size:11px!important;line-height:1.55}
+.v98-watch-panel .tiny-note{margin-top:12px;color:var(--v97-muted,#aaa7c5);font-size:10px;line-height:1.5}
+@media(max-width:850px){.v98-music-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.v98-player-panel,.v98-watch-panel{padding:14px}.v98-record{flex-basis:60px;width:60px;height:60px;border-radius:18px}.v98-controls{gap:6px}.v98-controls button{min-width:42px;padding-inline:9px}.v98-progress{gap:8px}.v98-progress span{min-width:82px;font-size:10px}}
