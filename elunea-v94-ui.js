@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let recognition=null,listening=false,sendAfterStop=false,finalText='',stream=null,ctx=null,analyser=null,meter=0,pulse=0,responseWatch=null,replyTimer=0;
-function visual(s){const o=$('v94LuneaOrb');if(o)o.dataset.state=s;}
+function visual(s){const o=$('v94LuneaOrb');if(o)o.dataset.state=s;const p=$('v94VoiceStatus');if(p){const labels={idle:'Prête à t’écouter.',listening:'Lunéa t’écoute.',thinking:'Lunéa prépare sa réponse.',speaking:'Lunéa te répond.'};p.textContent=labels[s]||'';}}
 function mountHome(){
  const screen=$('screen-overview');if(!screen)return;
  screen.innerHTML='<div class="v94-home" id="v94Home"><button class="v94-lunea-orb" id="v94LuneaOrb" type="button" data-state="idle" aria-label="Toucher Lunéa pour parler" aria-pressed="false"><span class="v94-orb-aura"></span><span class="v94-orbit orbit-a"></span><span class="v94-orbit orbit-b"></span><span class="v94-orbit orbit-c"></span><span class="v94-orb-glass"></span><span class="v94-orb-stars"></span><span class="v94-core-star"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M50 3C56 32 68 44 97 50C68 56 56 68 50 97C44 68 32 56 3 50C32 44 44 32 50 3Z" fill="url(#s)" stroke="#fff" stroke-opacity=".8"/><defs><linearGradient id="s" x1="20" y1="14" x2="80" y2="88"><stop stop-color="#fff"/><stop offset=".4" stop-color="#d9cbff"/><stop offset="1" stop-color="#83e7f2"/></linearGradient></defs></svg></span></button><h1 class="v94-home-label">Lunéa</h1><p class="v94-home-status" id="v94VoiceStatus" aria-live="polite"></p></div>';
@@ -57,16 +57,16 @@ function watchReply(){
 function stopVoice(send){sendAfterStop=!!send;if(!recognition){listening=false;visual('idle');return;}listening=false;visual('thinking');meterStop();try{recognition.stop();}catch(e){recognition=null;visual('idle');}}
 function toggleVoice(){if(listening){stopVoice(true);return;}startVoice();}
 function startVoice(){
- const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API){window.showView('chat');if(window.toast)window.toast('La dictée vocale n’est pas prise en charge par ce navigateur.');return;}if(!window.isSecureContext){if(window.toast)window.toast('Le microphone nécessite HTTPS.');return;}if(window.speechSynthesis)speechSynthesis.cancel();
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API){window.showView('chat');if(window.toast)window.toast('La dictée vocale n’est pas prise en charge par ce navigateur.');return;}if(!window.isSecureContext){if(window.toast)window.toast('Le microphone nécessite HTTPS.');return;}if(window.speechSynthesis){speechSynthesis.cancel();pulseStop();}
  const r=new API();recognition=r;finalText='';sendAfterStop=false;listening=true;r.lang='fr-FR';r.continuous=true;r.interimResults=true;
  r.onresult=e=>{const a=[];for(let i=0;i<e.results.length;i++)if(e.results[i].isFinal)a.push(e.results[i][0].transcript);finalText=a.join(' ').trim();};
- r.onerror=e=>{recognition=null;listening=false;sendAfterStop=false;meterStop();visual('idle');if(window.toast&&e.error!=='no-speech')window.toast('Vérifie les autorisations du microphone puis réessaie.');};
+ r.onerror=e=>{recognition=null;listening=false;sendAfterStop=false;meterStop();visual('idle');$('v94LuneaOrb').setAttribute('aria-pressed','false');if(window.toast&&e.error!=='no-speech')window.toast('Vérifie les autorisations du microphone puis réessaie.');};
  r.onend=()=>{const text=finalText.trim(),send=sendAfterStop&&!!text;recognition=null;listening=false;sendAfterStop=false;meterStop();$('v94LuneaOrb').setAttribute('aria-pressed','false');if(send){$('chatInput').value=text;$('chatInput').dispatchEvent(new Event('input',{bubbles:true}));watchReply();visual('thinking');$('sendMessage').click();}else{visual('idle');if(!text&&window.toast)window.toast('Je n’ai rien entendu. Touche Lunéa puis parle.');}};
  try{r.start();$('v94LuneaOrb').setAttribute('aria-pressed','true');visual('listening');meterStart();}catch(e){recognition=null;listening=false;visual('idle');if(window.toast)window.toast('Microphone indisponible : '+e.message);}
 }
 function init(){
  mountHome();mountHeader();mountHistory();setupProgrammer();setupAnalysis();
- document.addEventListener('click',e=>{const n=e.target.closest('[data-view],[data-go]');if(!n)return;const dest=n.dataset.view||n.dataset.go;if(dest!=='overview'&&listening)stopVoice(false);if(dest!=='overview'&&window.speechSynthesis)speechSynthesis.cancel();if(dest==='chat'||dest==='studio'||dest==='settings')closeHistory();});
+ document.addEventListener('click',e=>{const n=e.target.closest('[data-view],[data-go]');if(!n)return;const dest=n.dataset.view||n.dataset.go;if(dest!=='overview'&&listening)stopVoice(false);if(dest!=='overview'&&window.speechSynthesis){speechSynthesis.cancel();pulseStop();visual('idle');}if(dest==='chat'||dest==='studio'||dest==='settings')closeHistory();});
  window.showView('overview');window.EluneaV94={version:'94.0',openHistory:()=>document.body.classList.add('sidebar-open')};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
